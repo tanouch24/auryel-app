@@ -22,10 +22,13 @@ class TirageApi {
   Future<TirageResult> create({
     required String bearer,
     required List<String> cardKeys,
+    String? experienceType,
+    String? idempotencyKey,
   }) async {
-    final json = await _client.postJson('/api/tirages', {
-      'card_keys': cardKeys,
-    }, bearer: bearer);
+    final body = <String, dynamic>{'card_keys': cardKeys};
+    if (experienceType != null) body['experience_type'] = experienceType;
+    if (idempotencyKey != null) body['idempotency_key'] = idempotencyKey;
+    final json = await _client.postJson('/api/tirages', body, bearer: bearer);
     return TirageResult.fromJson(json);
   }
 

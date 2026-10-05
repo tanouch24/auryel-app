@@ -20,6 +20,7 @@ import '../state/auryel_state.dart';
 import '../screens/onboarding/email_auth_screen.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
+import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/gold_button.dart';
@@ -40,12 +41,17 @@ class TirageScreen extends StatefulWidget {
     super.key,
     this.selectorAudioOverride,
     this.initialResult,
+    this.explorerGeneration = false,
   });
 
   /// Test uniquement : lecteur audio injecté dans le sélecteur de conseillers
   /// ouvert par « En parler » (aucun canal plateforme en test).
   final AdvisorAudio? selectorAudioOverride;
   final TirageResult? initialResult;
+
+  /// True only for a new Tarot generation opened from Explorer. The daily
+  /// draw and historical result screens keep their existing contract.
+  final bool explorerGeneration;
 
   @override
   State<TirageScreen> createState() => _TirageScreenState();
@@ -65,6 +71,12 @@ class _TirageScreenState extends State<TirageScreen> {
 
   bool _revealed = false;
   _SaveState _save = _SaveState.idle;
+  bool _generationReady = true;
+  bool _generationLoading = false;
+  bool _rewardBusy = false;
+  String? _generationError;
+  String? _generationRequestKey;
+  bool _generationAccessRequested = false;
 
   /// Tirage canonique renvoyé par le serveur (source de vérité de l'affichage).
   TirageResult? _result;
@@ -84,6 +96,162 @@ class _TirageScreenState extends State<TirageScreen> {
     _result = widget.initialResult;
     _revealed = widget.initialResult != null;
     _save = widget.initialResult == null ? _SaveState.idle : _SaveState.saved;
+    if (widget.explorerGeneration && widget.initialResult == null) {
+      _generationReady = false;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.explorerGeneration &&
+        widget.initialResult == null &&
+        !_generationAccessRequested) {
+      _generationAccessRequested = true;
+      unawaited(_loadGenerationAccess());
+    }
+  }
+
+  Future<void> _loadGenerationAccess() async {
+    final auth = AuthScope.maybeOf(context);
+    final rewards = auth?.rewardsApi;
+    if (auth == null || rewards == null) {
+      // Isolated legacy fixtures do not provide the rewards API. The server
+      // remains authoritative when the real app is wired.
+      if (mounted) setState(() => _generationReady = true);
+      return;
+    }
+    final token = await auth.currentToken();
+    if (!mounted || token == null || token.isEmpty) return;
+    setState(() {
+      _generationLoading = true;
+      _generationError = null;
+    });
+    try {
+      final status = await rewards.getExplorerGenerationStatus(
+        bearer: token,
+        experienceType: 'tarot',
+      );
+      if (!mounted) return;
+      if (status.rewardRequired) {
+        unawaited(
+          FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+            'explorer_reward_required',
+            properties: const {'experience_type': 'tarot'},
+          ),
+        );
+      }
+      setState(() => _generationReady = status.canGenerate);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _generationReady = false;
+        _generationError = e.code == 'invalid_experience_type'
+            ? 'Cette expérience est indisponible.'
+            : 'Vérifie ta connexion pour continuer.';
+      });
+    } on ApiNetworkException {
+      if (!mounted) return;
+      setState(() {
+        _generationReady = false;
+        _generationError = 'Vérifie ta connexion pour continuer.';
+      });
+    } finally {
+      if (mounted) setState(() => _generationLoading = false);
+    }
+  }
+
+  Future<void> _unlockExplorerGeneration() async {
+    if (_rewardBusy) return;
+    final auth = AuthScope.maybeOf(context);
+    final rewards = auth?.rewardsApi;
+    final account = auth?.account;
+    final token = await auth?.currentToken();
+    if (rewards == null || account == null || token == null || token.isEmpty) {
+      if (mounted)
+        setState(() => _generationError = 'Connecte-toi pour continuer.');
+      return;
+    }
+    setState(() {
+      _rewardBusy = true;
+      _generationError = null;
+    });
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+    unawaited(
+      analytics?.log(
+        'explorer_reward_started',
+        properties: const {'experience_type': 'tarot'},
+      ),
+    );
+    String? session;
+    try {
+      session = await rewards.createExplorerRewardSession(
+        bearer: token,
+        experienceType: 'tarot',
+      );
+    } catch (_) {}
+    if (!mounted || session == null) {
+      if (mounted) {
+        setState(() {
+          _rewardBusy = false;
+          _generationError = 'La vidéo est indisponible pour le moment.';
+        });
+      }
+      return;
+    }
+    var credited = false;
+    final shown = await AuryelAds.instance.showRewarded(
+      ssvOptions: rewardedSsvOptions(
+        userId: account.userId,
+        customData: session,
+      ),
+      onReward: () async {
+        for (var i = 0; i < 8 && mounted; i++) {
+          if (i > 0) await Future<void>.delayed(const Duration(seconds: 2));
+          try {
+            final current = await auth!.currentToken();
+            if (current == null) break;
+            credited = await rewards.isAdmobRewardCredited(
+              bearer: current,
+              sessionId: session!,
+            );
+          } catch (_) {}
+          if (credited) break;
+        }
+      },
+    );
+    if (!mounted) return;
+    if (credited) {
+      unawaited(
+        analytics?.log(
+          'explorer_reward_completed',
+          properties: const {'experience_type': 'tarot'},
+        ),
+      );
+      unawaited(
+        analytics?.log(
+          'explorer_generation_unlocked',
+          properties: const {'experience_type': 'tarot'},
+        ),
+      );
+      setState(() {
+        _rewardBusy = false;
+        _generationReady = true;
+      });
+    } else {
+      unawaited(
+        analytics?.log(
+          'explorer_reward_failed',
+          properties: const {'experience_type': 'tarot'},
+        ),
+      );
+      setState(() {
+        _rewardBusy = false;
+        _generationError = shown
+            ? 'Validation serveur en cours. Réessaie dans un instant.'
+            : 'La vidéo n’a pas été validée.';
+      });
+    }
   }
 
   @override
@@ -146,6 +314,10 @@ class _TirageScreenState extends State<TirageScreen> {
       final result = await auth.tirageApi.create(
         bearer: token,
         cardKeys: _selectedKeys,
+        experienceType: widget.explorerGeneration ? 'tarot' : null,
+        idempotencyKey: widget.explorerGeneration
+            ? (_generationRequestKey ??= generateIdempotencyKey('tarot'))
+            : null,
       );
       if (!mounted) return;
       setState(() {
@@ -174,9 +346,23 @@ class _TirageScreenState extends State<TirageScreen> {
     } on ApiNetworkException {
       if (!mounted) return;
       setState(() => _save = _SaveState.saveRetryable);
-    } on ApiException {
-      // 5xx / réponse inattendue — récupérable, les 3 sélections restent.
+    } on ApiException catch (e) {
       if (!mounted) return;
+      if (e.code == 'explorer_reward_required') {
+        unawaited(
+          FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+            'explorer_reward_required',
+            properties: const {'experience_type': 'tarot'},
+          ),
+        );
+        setState(() {
+          _save = _SaveState.idle;
+          _generationReady = false;
+          _generationError =
+              'Regarde une courte vidéo pour débloquer un nouveau tirage.';
+        });
+        return;
+      }
       setState(() => _save = _SaveState.saveRetryable);
     }
   }
@@ -188,7 +374,9 @@ class _TirageScreenState extends State<TirageScreen> {
       _result = null;
       _revealed = false;
       _save = _SaveState.idle;
+      _generationRequestKey = null;
     });
+    if (widget.explorerGeneration) unawaited(_loadGenerationAccess());
   }
 
   String get _subtitle {
@@ -299,7 +487,45 @@ class _TirageScreenState extends State<TirageScreen> {
               right: 6,
               child: SafeArea(child: _TirageLikeButton()),
             ),
+            if (widget.explorerGeneration && !_revealed && !_generationReady)
+              Positioned.fill(child: _buildGenerationGate()),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGenerationGate() {
+    final loading = _generationLoading;
+    return ColoredBox(
+      color: const Color(0xE6120E17),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                loading ? 'Vérification…' : 'Un nouveau tirage',
+                textAlign: TextAlign.center,
+                style: AuryelText.display(fontSize: 25),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                _generationError ?? 'Regarde une courte vidéo pour débloquer un nouveau tirage.',
+                textAlign: TextAlign.center,
+                style: AuryelText.body(color: AuryelColors.textMuted),
+              ),
+              const SizedBox(height: 22),
+              if (loading || _rewardBusy)
+                const CircularProgressIndicator()
+              else
+                AuryelGoldButton(
+                  label: 'Regarder la vidéo',
+                  onTap: _unlockExplorerGeneration,
+                ),
+            ],
+          ),
         ),
       ),
     );

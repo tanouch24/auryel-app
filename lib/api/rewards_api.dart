@@ -399,6 +399,30 @@ class RewardsApi {
     return id;
   }
 
+  Future<String> createExplorerRewardSession({
+    required String bearer,
+    required String experienceType,
+  }) async {
+    final json = await _client.postJson('/api/app/rewards/admob/session', {
+      'purpose': 'explorer_$experienceType',
+    }, bearer: bearer);
+    final id = json['session_id']?.toString() ?? '';
+    if (id.isEmpty) throw const FormatException('session_id manquant');
+    return id;
+  }
+
+  Future<ExplorerGenerationStatus> getExplorerGenerationStatus({
+    required String bearer,
+    required String experienceType,
+  }) async {
+    final path = Uri(
+      path: '/api/app/explorer/generation-status',
+      queryParameters: {'experience_type': experienceType},
+    ).toString();
+    final json = await _client.getJson(path, bearer: bearer);
+    return ExplorerGenerationStatus.fromJson(json);
+  }
+
   Future<bool> isAdmobRewardCredited({
     required String bearer,
     required String sessionId,
@@ -441,4 +465,36 @@ class RewardsApi {
     );
     return ExpressConsultationResult.fromJson(json);
   }
+}
+
+class ExplorerGenerationStatus {
+  const ExplorerGenerationStatus({
+    required this.experienceType,
+    required this.isPremium,
+    required this.generationCount,
+    required this.firstFreeAvailable,
+    required this.entitlementsAvailable,
+    required this.canGenerate,
+    required this.rewardRequired,
+  });
+
+  final String experienceType;
+  final bool isPremium;
+  final int generationCount;
+  final bool firstFreeAvailable;
+  final int entitlementsAvailable;
+  final bool canGenerate;
+  final bool rewardRequired;
+
+  factory ExplorerGenerationStatus.fromJson(Map<String, dynamic> json) =>
+      ExplorerGenerationStatus(
+        experienceType: (json['experience_type'] ?? '').toString(),
+        isPremium: json['is_premium'] == true,
+        generationCount: (json['generation_count'] as num?)?.toInt() ?? 0,
+        firstFreeAvailable: json['first_free_available'] == true,
+        entitlementsAvailable:
+            (json['entitlements_available'] as num?)?.toInt() ?? 0,
+        canGenerate: json['can_generate'] == true,
+        rewardRequired: json['reward_required'] == true,
+      );
 }
