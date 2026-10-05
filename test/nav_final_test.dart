@@ -165,14 +165,12 @@ void main() {
     );
 
     testWidgets(
-      'N4 — le bouton d\'en-tête « Mon compte » de l\'Accueil ouvre le '
-      'Dashboard existant (pas de 2ᵉ implémentation, plus d\'onglet dédié)',
+      'N4 — la destination Profil unique ouvre le Dashboard existant',
       (t) async {
         await t.pumpWidget(_shell());
         await t.pumpAndSettle();
 
-        expect(find.byKey(const Key('home-my-account-button')), findsOneWidget);
-        await t.tap(find.byKey(const Key('home-my-account-button')));
+        await t.tap(_tab('Profil'));
         await t.pumpAndSettle();
         expect(find.byType(DashboardScreen), findsOneWidget);
         expect(find.text('Mon espace'), findsOneWidget);
@@ -211,11 +209,10 @@ void main() {
       expect(find.text('TES MISSIONS DU JOUR'), findsNothing);
       expect(find.text('Carte du jour'), findsNothing);
       expect(find.text('Prends ton temps'), findsNothing);
-      expect(find.byKey(const Key('home-premium-offer')), findsOneWidget);
-      expect(
-        find.text('Gagne des minutes de consultation gratuitement'),
-        findsNothing,
-      );
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+      expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
+      expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
     });
 
     testWidgets('H2 — les onglets fonctionnels restent présents', (t) async {

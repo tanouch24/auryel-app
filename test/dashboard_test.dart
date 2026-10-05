@@ -160,8 +160,9 @@ Widget _dash({
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('A/B — le bouton « Mon compte » de l\'accueil ouvre le Dashboard '
-      '« Mon espace »', (t) async {
+  testWidgets('A/B — Home ne duplique pas la destination Profil/compte', (
+    t,
+  ) async {
     await t.pumpWidget(
       AuryelStateScope(
         state: _state(),
@@ -170,14 +171,9 @@ void main() {
     );
     await t.pump(const Duration(seconds: 1));
 
-    final accountButton = find.byKey(const Key('home-my-account-button'));
-    expect(accountButton, findsOneWidget);
-    expect(find.text('Mon compte'), findsOneWidget);
-    await t.tap(accountButton);
-    await t.pumpAndSettle();
-
-    expect(find.byType(DashboardScreen), findsOneWidget);
-    expect(find.text('Mon espace'), findsOneWidget);
+    expect(find.byKey(const Key('home-my-account-button')), findsNothing);
+    expect(find.text('Mon compte'), findsNothing);
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
   });
 
   testWidgets('C/D — conseiller affiché + CTA « Changer de conseiller »', (

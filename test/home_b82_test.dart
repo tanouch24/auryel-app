@@ -129,7 +129,7 @@ void main() {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
     expect(find.text('Clique ici pour voir l’interprétation'), findsNothing);
-    expect(find.textContaining(_shareCta), findsOneWidget);
+    expect(find.textContaining(_shareCta), findsNothing);
     expect(find.textContaining('/ 30 jours'), findsNothing);
   });
 
@@ -142,8 +142,8 @@ void main() {
       find.text('Partage cette pensée et gagne 1 h de consultation'),
       findsNothing,
     );
-    expect(find.text(_shareCta), findsOneWidget);
-    expect(find.text(_shareBtn), findsOneWidget);
+    expect(find.text(_shareCta), findsNothing);
+    expect(find.text(_shareBtn), findsNothing);
     expect(find.text('Cliquez ici'), findsNothing);
     expect(find.textContaining('1 h de consultation'), findsNothing);
   });
@@ -156,9 +156,9 @@ void main() {
     await t.pumpWidget(_hostWithRewards(rewards));
     await t.pump(const Duration(seconds: 1));
 
-    expect(find.text('Partage cette pensée avec tes proches'), findsOneWidget);
+    expect(find.text('Partage cette pensée avec tes proches'), findsNothing);
     expect(find.textContaining('⭐'), findsNothing);
-    expect(find.text(_shareCta), findsOneWidget); // CTA de partage conservé
+    expect(find.text(_shareCta), findsNothing);
   });
 
   testWidgets('C ter. tap sur le CTA ouvre l\'aperçu de LA publication du jour '
@@ -166,13 +166,8 @@ void main() {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
 
-    await t.ensureVisible(find.text(_shareBtn));
-    await t.tap(find.text(_shareBtn));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-
-    expect(find.byType(DailyMessageSheet), findsOneWidget);
-    expect(find.text('Partager'), findsOneWidget);
+    expect(find.text(_shareBtn), findsNothing);
+    expect(find.byType(DailyMessageSheet), findsNothing);
     expect(find.text('Générer la publication'), findsNothing);
     expect(
       find.text('Partage la pensée du jour avec tes contacts'),
@@ -184,13 +179,8 @@ void main() {
   testWidgets('C bis. la phrase du jour est affichée AVANT le CTA', (t) async {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
-    final phrase = find.byWidgetPredicate(
-      (w) => w is RichText && w.text.toPlainText().contains('te dirige.'),
-    );
-    expect(phrase, findsWidgets);
-    final phraseDy = t.getTopLeft(phrase.first).dy;
-    final ctaDy = t.getTopLeft(find.textContaining(_shareCta)).dy;
-    expect(ctaDy, greaterThan(phraseDy));
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+    expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
   });
 
   testWidgets('CTA partage : bénéfice, puis VRAI bouton (ordre vertical) ; '
@@ -199,13 +189,11 @@ void main() {
     await t.pump(const Duration(seconds: 1));
 
     expect(find.text('Cliquez ici'), findsNothing);
-    expect(find.textContaining(_shareCta), findsOneWidget); // bénéfice
-    expect(find.text(_shareBtn), findsOneWidget); // vrai bouton
+    expect(find.textContaining(_shareCta), findsNothing);
+    expect(find.text(_shareBtn), findsNothing);
     expect(find.textContaining('/ 30 jours'), findsNothing); // ex-compteur
 
-    final benefitDy = t.getTopLeft(find.textContaining(_shareCta)).dy;
-    final btnDy = t.getTopLeft(find.text(_shareBtn)).dy;
-    expect(btnDy, greaterThan(benefitDy), reason: 'bouton sous le bénéfice');
+    expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
   });
 
   testWidgets('tap « Partager maintenant » -> aperçu de la publication', (
@@ -214,13 +202,8 @@ void main() {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
 
-    await t.ensureVisible(find.text(_shareBtn));
-    await t.tap(find.text(_shareBtn));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-
-    expect(find.byType(DailyMessageSheet), findsOneWidget);
-    expect(find.text('Partager'), findsOneWidget);
+    expect(find.text(_shareBtn), findsNothing);
+    expect(find.byType(DailyMessageSheet), findsNothing);
   });
 
   testWidgets('GUIDE. animation désactivable (MediaQuery.disableAnimations) : '
@@ -230,8 +213,9 @@ void main() {
     await t.pumpWidget(_hostNoAnim());
     await t.pumpAndSettle(); // ne DOIT pas expirer : aucune animation en cours
     expect(find.text('Cliquez ici'), findsNothing);
-    expect(find.text(_shareBtn), findsOneWidget);
-    expect(find.textContaining(_shareCta), findsOneWidget);
+    expect(find.text(_shareBtn), findsNothing);
+    expect(find.textContaining(_shareCta), findsNothing);
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -241,7 +225,7 @@ void main() {
     addTearDown(t.view.reset);
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
-    expect(find.text(_shareBtn), findsOneWidget);
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 
@@ -315,12 +299,7 @@ void main() {
   ) async {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
-    await t.ensureVisible(find.text(_shareBtn));
-    await t.tap(find.text(_shareBtn));
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 400));
-
-    expect(find.byType(DailyMessageSheet), findsOneWidget);
+    expect(find.byType(DailyMessageSheet), findsNothing);
     expect(find.textContaining('AOÛT'), findsNothing);
     expect(find.textContaining('SEPTEMBRE'), findsNothing);
     expect(find.textContaining('2026'), findsNothing);

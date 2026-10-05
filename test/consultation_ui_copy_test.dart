@@ -169,7 +169,8 @@ void main() {
         find.text('Découvre les solutions ci-dessous pour continuer.'),
         findsOneWidget,
       );
-      expect(find.text('Auryel Premium'), findsOneWidget);
+      expect(find.text('Auryel Premium'), findsNothing);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
 
     testWidgets('reprise -> "Consultation en cours" + "X disponibles"', (

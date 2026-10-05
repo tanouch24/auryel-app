@@ -79,8 +79,8 @@ void main() {
     await c.refresh();
     await t.pumpWidget(_host(c));
     await t.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('home-stars-pill')), findsOneWidget);
-    expect(find.text('3 questions gratuites'), findsOneWidget);
+    expect(find.byKey(const Key('home-stars-pill')), findsNothing);
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
   });
   testWidgets('tap ouvre Consultation gratuite', (t) async {
     final c = _rewards(
@@ -94,12 +94,8 @@ void main() {
     await c.refresh();
     await t.pumpWidget(_host(c));
     await t.pump(const Duration(seconds: 1));
-    await t.tap(find.byKey(const Key('home-stars-pill')));
-    await t.pumpAndSettle();
-    expect(find.byType(RewardsWalletScreen), findsOneWidget);
-    expect(find.text('Consultation gratuite'), findsOneWidget);
-    expect(find.text('Questions disponibles'), findsOneWidget);
-    expect(find.text('2/10 pubs vers +5 min'), findsOneWidget);
+    expect(find.byKey(const Key('home-stars-pill')), findsNothing);
+    expect(find.byType(RewardsWalletScreen), findsNothing);
   });
   testWidgets('erreur serveur ne provoque pas de crash', (t) async {
     final c = _rewards(() => http.Response('error', 500));

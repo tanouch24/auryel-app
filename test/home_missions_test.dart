@@ -37,11 +37,9 @@ void main() {
     expect(find.text('Suis ton parcours pendant 30 jours'), findsNothing);
     expect(find.text('Carte du jour'), findsNothing);
     expect(find.text('Prends ton temps'), findsNothing);
-    expect(find.byKey(const Key('home-premium-offer')), findsOneWidget);
-    expect(
-      find.text('Gagne des minutes de consultation gratuitement'),
-      findsNothing,
-    );
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+    expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+    expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
   });
 
   testWidgets('Home garde le contenu quotidien après les offres', (
@@ -49,8 +47,8 @@ void main() {
   ) async {
     await tester.pumpWidget(_home());
     await tester.pump(const Duration(seconds: 1));
-    await tester.ensureVisible(find.text('Partager maintenant'));
-    expect(find.text('Partager maintenant'), findsOneWidget);
+    expect(find.text('Partager maintenant'), findsNothing);
+    expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

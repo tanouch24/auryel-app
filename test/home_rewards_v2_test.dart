@@ -55,18 +55,13 @@ void main() {
       ),
     );
     await t.pump(const Duration(seconds: 1));
-    expect(find.byKey(const Key('home-stars-pill')), findsOneWidget);
-    expect(find.text('1 question gratuite'), findsOneWidget);
-    expect(find.text('Ouvrir la consultation →'), findsOneWidget);
-    expect(find.byKey(const Key('home-premium-offer')), findsOneWidget);
-    expect(find.text('4 h de consultation par mois'), findsOneWidget);
-    expect(find.text('4,99 €/mois'), findsOneWidget);
-    expect(find.text('Sans publicité'), findsOneWidget);
+    expect(find.byKey(const Key('home-stars-pill')), findsNothing);
+    expect(find.byKey(const Key('home-premium-offer')), findsNothing);
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+    expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
     expect(find.textContaining('⭐'), findsNothing);
 
-    await t.tap(find.byKey(const Key('home-stars-pill')));
-    await t.pumpAndSettle();
-    expect(find.byType(RewardsWalletScreen), findsOneWidget);
+    expect(find.byType(RewardsWalletScreen), findsNothing);
   });
 
   testWidgets(
@@ -110,8 +105,8 @@ void main() {
         ),
       );
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('0 question gratuite'), findsOneWidget);
-      expect(find.text('Obtenir des questions →'), findsOneWidget);
+      expect(find.byKey(const Key('home-stars-pill')), findsNothing);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     },
   );
 }

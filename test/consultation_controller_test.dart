@@ -643,7 +643,8 @@ void main() {
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
       expect(find.text('Temps de consultation épuisé'), findsOneWidget);
-      expect(find.byKey(const Key('home-premium-offer')), findsOneWidget);
+      expect(find.byKey(const Key('home-premium-offer')), findsNothing);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
 
     testWidgets('temps disponible -> CTA "Commencer une consultation"', (
@@ -680,7 +681,8 @@ void main() {
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
       expect(find.text('Temps de consultation épuisé'), findsOneWidget);
-      expect(find.byKey(const Key('home-premium-offer')), findsOneWidget);
+      expect(find.byKey(const Key('home-premium-offer')), findsNothing);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
 
     testWidgets('Premium SANS temps restant -> solutions Premium', (t) async {

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
@@ -129,16 +128,12 @@ void main() {
 
       // « Mon compte » : bouton d'en-tête Accueil -> le Dashboard existant
       // (une seule implémentation), plus un onglet dédié.
-      await tester.tap(find.byKey(const Key('home-my-account-button')));
+      await tester.tap(_tab('Profil'));
       await tester.pumpAndSettle();
       expect(find.byType(DashboardScreen), findsOneWidget);
       // Dashboard utilise une flèche retour custom (PhosphorIcon), pas un
       // BackButton Material -> `pageBack()` ne la reconnaît pas.
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) => w is PhosphorIcon && w.icon == PhosphorIconsRegular.arrowLeft,
-        ),
-      );
+      await tester.tap(_tab('Accueil'));
       await tester.pumpAndSettle();
 
       // Explorer ouvre le hub et réutilise le moteur Tarot existant.

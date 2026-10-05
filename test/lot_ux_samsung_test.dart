@@ -71,12 +71,14 @@ void main() {
     testWidgets('offres visibles et anciennes missions absentes', (t) async {
       await t.pumpWidget(_home());
       await t.pumpAndSettle();
-      expect(find.byKey(const Key('home-premium-offer')), findsOneWidget);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
       expect(
         find.text('Gagne des minutes de consultation gratuitement'),
         findsNothing,
       );
-      expect(find.text('4,99 €/mois'), findsOneWidget);
+      expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
+      expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
       expect(find.text('TES MISSIONS DU JOUR'), findsNothing);
       expect(find.text('Suis ton parcours pendant 30 jours'), findsNothing);
     });
@@ -86,8 +88,8 @@ void main() {
     ) async {
       await t.pumpWidget(_home());
       await t.pumpAndSettle();
-      await t.ensureVisible(find.text('Partager maintenant'));
-      expect(find.text('Partager maintenant'), findsOneWidget);
+      expect(find.text('Partager maintenant'), findsNothing);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
 
     testWidgets('petit écran Samsung 360×640 : pas d\'overflow', (t) async {
