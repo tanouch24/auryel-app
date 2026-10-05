@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -16,6 +14,7 @@ import '../data/daily_like_store.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
 import '../data/tirage.dart';
+import '../data/portrait_variant.dart';
 import '../screens/splash_screen.dart';
 import '../screens/consultation_screen.dart';
 import '../state/auryel_state.dart';
@@ -27,11 +26,11 @@ import '../state/rewards_controller.dart';
 import '../state/wellbeing_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
-import '../widgets/auryel_wordmark.dart';
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/main_nav_scope.dart';
 import '../widgets/auryel_banner.dart';
+import '../widgets/auryel_wordmark.dart';
 import 'dashboard_screen.dart';
 import 'premium_screen.dart';
 import 'rewards_wallet_screen.dart';
@@ -50,9 +49,9 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
   );
 }
 
-/// Accueil commercial Auryel : conseiller, temps disponible, offres puis
-/// contenu quotidien. Les missions restent accessibles depuis le portefeuille
-/// Étoiles, jamais supprimées de l'application.
+/// Accueil guide-first : une présence personnelle d'abord, puis les deux
+/// portes d'entrée secondaires du monde Auryel. Les fonctions historiques
+/// restent disponibles plus bas ou dans leurs destinations dédiées.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.thoughtRepository});
 
@@ -69,193 +68,243 @@ class HomeScreen extends StatelessWidget {
     // par défaut (Séléna = `guide=selena` côté backend) au lieu de crasher.
     final advisor = advisorByName(state.selectedAdvisor ?? '');
     final consultation = ConsultationScope.maybeReadOf(context);
-    final haloSize = math.min(360.0, MediaQuery.sizeOf(context).width);
+    final variant = portraitVariantFor(
+      advisor.guideKey,
+      state.portraitVariantId,
+    );
 
     return Container(
       decoration: const BoxDecoration(
         gradient: AuryelColors.backgroundGradient,
       ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: 140,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              child: Center(
-                child: Container(
-                  width: haloSize,
-                  height: haloSize,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: RadialGradient(
-                      colors: [
-                        AuryelColors.gold.withValues(alpha: 0.16),
-                        AuryelColors.gold.withValues(alpha: 0.0),
-                      ],
-                    ),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const _AccountRow(),
+                const SizedBox(height: 4),
+                const AuryelWordmark(fontSize: 22),
+                const SizedBox(height: 4),
+                Text(
+                  'ESPACE PRIVÉ',
+                  textAlign: TextAlign.center,
+                  style: AuryelText.body(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: AuryelColors.textMuted,
+                    letterSpacing: 2.2,
                   ),
                 ),
-              ),
-            ),
-          ),
-          SafeArea(
-            child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
-                child: Column(
-                  children: [
-                    // « Mon compte » / consultation gratuite
-                    // rejoignent le flux normal de la colonne (au lieu d'un
-                    // overlay `Positioned` au-dessus du wordmark) : sur les
-                    // petits écrans (Samsung Galaxy A07/A075F), les 2 pilules
-                    // pouvaient chevaucher visuellement « AURYEL ». En
-                    // séquence, aucun chevauchement possible, quelle que soit
-                    // la largeur d'écran — le logo qui suit reste toujours
-                    // parfaitement centré en dessous.
-                    const _AccountAndStarsRow().animate().fadeIn(
-                      delay: 100.ms,
-                      duration: 400.ms,
-                    ),
-                    const SizedBox(height: 10),
-                    const AuryelWordmark().animate().fadeIn(duration: 500.ms),
-                    const SizedBox(height: 6),
-                    Text(
-                      'ESPACE PRIVÉ',
-                      textAlign: TextAlign.center,
-                      style: AuryelText.body(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w500,
-                        color: AuryelColors.textMuted,
-                        letterSpacing: 2.4,
-                      ),
-                    ).animate().fadeIn(delay: 120.ms, duration: 500.ms),
-                    const SizedBox(height: 10),
-                    const _Ornament().animate().fadeIn(
-                      delay: 200.ms,
-                      duration: 500.ms,
-                    ),
-                    const SizedBox(height: 6),
-                    _GuideFirstBlock(
-                      advisor: advisor,
-                      firstName: state.firstName,
-                    ).animate().fadeIn(delay: 230.ms, duration: 500.ms),
-                    const SizedBox(height: 10),
-                    _DailyThoughtZone(repository: thoughtRepository)
-                        .animate()
-                        .fadeIn(delay: 260.ms, duration: 500.ms),
-                    const SizedBox(height: 10),
-                    const _DailyTirageCard(),
-                    const SizedBox(height: 10),
-                    (consultation == null
-                            ? _TimeAvailableBlock(
-                                consultation: null,
-                                preferredAdvisor: advisor,
-                              )
-                            : ListenableBuilder(
-                                listenable: consultation,
-                                builder: (context, _) => _TimeAvailableBlock(
-                                  consultation: consultation,
-                                  preferredAdvisor: advisor,
-                                ),
-                              ))
-                        .animate()
-                        .fadeIn(delay: 340.ms, duration: 500.ms),
-                    const SizedBox(height: 6),
-                    (consultation == null
-                            ? const _ConsultationOffers(isPremium: false)
-                            : ListenableBuilder(
-                                listenable: consultation,
-                                builder: (context, _) =>
-                                    consultation.quota?.isPremium == true
-                                    ? const SizedBox.shrink()
-                                    : const _ConsultationOffers(
-                                        isPremium: false,
-                                      ),
-                              ))
-                        .animate()
-                        .fadeIn(delay: 400.ms, duration: 500.ms),
-                    const SizedBox(height: 6),
-                    consultation == null
-                        ? const SizedBox.shrink()
-                        : ListenableBuilder(
-                            listenable: consultation,
-                            builder: (context, _) => AuryelBanner(
-                              isPremium: consultation.quota?.isPremium,
-                            ),
-                          ),
-                  ],
+                const SizedBox(height: 18),
+                _GuideHero(
+                  advisor: advisor,
+                  portraitAsset: variant?.assetPath ?? advisor.assetPath,
+                  firstName: state.firstName,
+                  hasConversation:
+                      consultation?.consultations.any(
+                        (item) => item.advisorId == advisor.guideKey,
+                      ) ==
+                      true,
                 ),
-              ),
+                const SizedBox(height: 22),
+                const _DailyTirageCard(),
+                const SizedBox(height: 18),
+                const _ExplorerPreview(),
+                // Ces blocs historiques ne sont pas supprimés : ils restent
+                // accessibles après l'entrée relationnelle principale.
+                const SizedBox(height: 30),
+                _LegacyHomeAccess(repository: thoughtRepository),
+                if (consultation != null) ...[
+                  const SizedBox(height: 10),
+                  ListenableBuilder(
+                    listenable: consultation,
+                    builder: (context, _) =>
+                        AuryelBanner(isPremium: consultation.quota?.isPremium),
+                  ),
+                ],
+              ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
 
-/// Structure guide-first de l'Accueil. La direction artistique détaillée
-/// reste volontairement inchangée pour le lot suivant ; ce bloc établit
-/// seulement la hiérarchie produit et réutilise la consultation existante.
-class _GuideFirstBlock extends StatelessWidget {
-  const _GuideFirstBlock({required this.advisor, this.firstName});
-
-  final AdvisorInfo advisor;
-  final String? firstName;
+class _AccountRow extends StatelessWidget {
+  const _AccountRow();
 
   @override
-  Widget build(BuildContext context) {
-    final name = (firstName ?? '').trim();
-    final greeting = name.isEmpty ? 'Ton guide est là' : 'Bonjour $name';
-    final activeConsultation =
-        ConsultationScope.maybeReadOf(context)?.hasActiveSession == true;
-    return Semantics(
-      container: true,
-      label: 'Guide ${advisor.name}, $greeting',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              ClipOval(
-                child: Image.asset(
-                  advisor.assetPath,
-                  width: 58,
-                  height: 58,
-                  fit: BoxFit.cover,
-                ),
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      GestureDetector(
+        onLongPress: kDebugMode ? () => _debugResetOnboarding(context) : null,
+        child: Semantics(
+          button: true,
+          label: 'Mon compte',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('home-my-account-button'),
+              borderRadius: BorderRadius.circular(999),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DashboardScreen()),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(greeting, style: AuryelText.body(fontSize: 12)),
-                    const SizedBox(height: 2),
-                    Text(advisor.name, style: AuryelText.display(fontSize: 19)),
+                    const PhosphorIcon(
+                      PhosphorIconsFill.userCircle,
+                      size: 21,
+                      color: AuryelColors.goldLight,
+                    ),
+                    const SizedBox(width: 7),
                     Text(
-                      'Je suis là pour t’éclairer.',
+                      'Mon compte',
                       style: AuryelText.body(
-                        fontSize: 12,
-                        color: AuryelColors.textMuted,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AuryelColors.textCream,
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
+        ),
+      ),
+      const _FreeConsultationPill(),
+    ],
+  );
+}
+
+class _GuideHero extends StatelessWidget {
+  const _GuideHero({
+    required this.advisor,
+    required this.portraitAsset,
+    required this.firstName,
+    required this.hasConversation,
+  });
+
+  final AdvisorInfo advisor;
+  final String portraitAsset;
+  final String? firstName;
+  final bool hasConversation;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      key: const Key('home-guide-hero'),
+      container: true,
+      label: 'Guide personnel ${advisor.name}',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            height: 252,
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: IgnorePointer(
+                    child: Container(
+                      height: 208,
+                      decoration: BoxDecoration(
+                        color: AuryelColors.surfaceLight.withValues(
+                          alpha: 0.72,
+                        ),
+                        borderRadius: const BorderRadius.only(
+                          topLeft: Radius.circular(90),
+                          topRight: Radius.circular(18),
+                          bottomRight: Radius.circular(110),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: -8,
+                  bottom: 24,
+                  left: 12,
+                  right: 12,
+                  child: Image.asset(
+                    portraitAsset,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: DecoratedBox(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.transparent,
+                          AuryelColors.backgroundDeep,
+                        ],
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 42, 8, 0),
+                      child: Text(
+                        advisor.name,
+                        style: AuryelText.screenTitle(
+                          color: AuryelColors.textCream,
+                        ).copyWith(fontSize: 30),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              _personaLine(advisor.guideKey),
+              style: AuryelText.body(
+                fontSize: 14,
+                height: 1.4,
+                color: AuryelColors.textSecondary,
+              ),
+            ),
+          ),
+          if ((firstName ?? '').trim().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                'Je suis là pour reprendre le fil avec toi, ${(firstName ?? '').trim()}.',
+                style: AuryelText.body(
+                  fontSize: 12,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 54,
+            child: ElevatedButton(
               key: const Key('home-guide-consultation-cta'),
               onPressed: () =>
                   MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
-              icon: const PhosphorIcon(PhosphorIconsRegular.chatCircle),
-              label: Text(
-                activeConsultation
+              child: Text(
+                hasConversation
                     ? 'Reprendre ma consultation'
                     : 'Parler avec ${advisor.name}',
               ),
@@ -263,6 +312,133 @@ class _GuideFirstBlock extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  String _personaLine(String guideKey) {
+    switch (guideKey) {
+      case 'selena':
+        return 'Une présence douce pour laisser venir ce qui compte.';
+      case 'luna':
+        return 'Une présence patiente pour avancer sans te brusquer.';
+      case 'maia':
+        return 'Une présence claire pour retrouver ton axe.';
+      case 'thea':
+        return 'Une présence vive pour remettre du mouvement.';
+      case 'cassandre':
+        return 'Une présence attentive pour regarder plus loin.';
+      case 'myriam':
+        return 'Une présence franche pour nommer l’essentiel.';
+      case 'orion':
+        return 'Une présence ouverte pour élargir ton regard.';
+      case 'ezra':
+        return 'Une présence posée pour relier les signes.';
+      case 'kael':
+        return 'Une présence solide pour passer à l’action.';
+      case 'raphael':
+        return 'Une présence lumineuse pour retrouver confiance.';
+      default:
+        return 'Une présence pour garder le fil de ton histoire.';
+    }
+  }
+}
+
+class _ExplorerPreview extends StatelessWidget {
+  const _ExplorerPreview();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Explorer les expériences Auryel',
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('home-explorer-preview'),
+        onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabExplorer),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 2, 4, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'EXPLORER',
+                      style: AuryelText.body(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 2,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      'Découvre ce qu’Auryel peut révéler autrement.',
+                      style: AuryelText.sectionTitle().copyWith(fontSize: 19),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Tarot · Rêves · autres chemins',
+                      style: AuryelText.body(
+                        fontSize: 12.5,
+                        color: AuryelColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              const PhosphorIcon(
+                PhosphorIconsRegular.arrowUpRight,
+                size: 24,
+                color: AuryelColors.goldLight,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _LegacyHomeAccess extends StatelessWidget {
+  const _LegacyHomeAccess({this.repository});
+
+  final DailyThoughtRepository? repository;
+
+  @override
+  Widget build(BuildContext context) {
+    final consultation = ConsultationScope.maybeReadOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _DailyThoughtZone(repository: repository),
+        const SizedBox(height: 18),
+        if (consultation == null)
+          const _TimeAvailableBlock(consultation: null, preferredAdvisor: null)
+        else
+          ListenableBuilder(
+            listenable: consultation,
+            builder: (context, _) => _TimeAvailableBlock(
+              consultation: consultation,
+              preferredAdvisor: advisorByName(
+                AuryelStateScope.of(context).selectedAdvisor ?? '',
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        consultation == null
+            ? const _ConsultationOffers(isPremium: false)
+            : ListenableBuilder(
+                listenable: consultation,
+                builder: (context, _) => consultation.quota?.isPremium == true
+                    ? const SizedBox.shrink()
+                    : const _ConsultationOffers(isPremium: false),
+              ),
+      ],
     );
   }
 }

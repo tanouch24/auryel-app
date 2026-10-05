@@ -1,0 +1,79 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:auryel/data/onboarding_record.dart';
+import 'package:auryel/data/onboarding_repository.dart';
+import 'package:auryel/screens/home_screen.dart';
+import 'package:auryel/state/auryel_state.dart';
+import 'package:auryel/widgets/main_nav_scope.dart';
+
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  AuryelState state({String? variant}) => AuryelState(
+    repository: LocalOnboardingRepository(),
+    initial: OnboardingRecord(
+      userId: 'home-lot6',
+      selectedAdvisor: 'Séléna',
+      firstName: 'N',
+      birthDate: DateTime(1994, 1, 1),
+      portraitData: 'x',
+      portraitFeedback: 'y',
+      portraitVariantId: variant,
+      onboardingCompleted: true,
+    ),
+  );
+
+  testWidgets(
+    'Accueil guide-first affiche identité, portrait et CTA principal',
+    (t) async {
+      var selectedTab = -1;
+      await t.pumpWidget(
+        AuryelStateScope(
+          state: state(variant: 'variant-unknown'),
+          child: MainNavScope(
+            currentIndex: kTabHome,
+            goToTab: (index) => selectedTab = index,
+            child: const MaterialApp(home: HomeScreen()),
+          ),
+        ),
+      );
+      await t.pump(const Duration(seconds: 1));
+
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+      expect(find.text('Séléna'), findsOneWidget);
+      expect(find.text('Parler avec Séléna'), findsOneWidget);
+      expect(find.byType(Image), findsWidgets); // portrait fallback chargé
+
+      await t.tap(find.byKey(const Key('home-guide-consultation-cta')));
+      expect(selectedTab, kTabConsultation);
+    },
+  );
+
+  testWidgets(
+    'Accueil conserve le tirage existant et une entrée Explorer compacte',
+    (t) async {
+      await t.pumpWidget(
+        AuryelStateScope(
+          state: state(),
+          child: MainNavScope(
+            currentIndex: kTabHome,
+            goToTab: (_) {},
+            child: const MaterialApp(home: HomeScreen()),
+          ),
+        ),
+      );
+      await t.pump(const Duration(seconds: 1));
+
+      expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+      expect(
+        find.text('Découvre ce qu’Auryel peut révéler autrement.'),
+        findsOneWidget,
+      );
+      expect(find.text('Bien-être'), findsNothing);
+      expect(find.text('Memory game'), findsNothing);
+    },
+  );
+}
