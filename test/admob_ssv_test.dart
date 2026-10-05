@@ -55,6 +55,15 @@ void main() {
       AuryelAds.instance.rewardedUnitId,
       'ca-app-pub-3940256099942544/5224354917',
     );
+    expect(
+      AuryelAds.instance.productionAppOpenUnitId,
+      'ca-app-pub-9787163762873138/7440384547',
+    );
+    expect(
+      AuryelAds.instance.productionBannerUnitId,
+      'ca-app-pub-9787163762873138/9130449740',
+    );
+    expect(AuryelAds.instance.usesTestAds, isTrue);
   });
 
   test('Rewarded annonce une question conseiller dans son contrat SSV', () {
@@ -73,6 +82,8 @@ void main() {
         authenticated: true,
         onboardingComplete: true,
         blocked: false,
+        firstLaunch: false,
+        protectedExperienceActive: false,
       ),
       isTrue,
     );
@@ -87,6 +98,8 @@ void main() {
         authenticated: true,
         onboardingComplete: false,
         blocked: false,
+        firstLaunch: false,
+        protectedExperienceActive: false,
       ),
       isFalse,
     );
@@ -102,6 +115,8 @@ void main() {
           authenticated: true,
           onboardingComplete: true,
           blocked: false,
+          firstLaunch: false,
+          protectedExperienceActive: false,
         ),
         isFalse,
       );
@@ -117,6 +132,37 @@ void main() {
         authenticated: true,
         onboardingComplete: true,
         blocked: false,
+        firstLaunch: false,
+        protectedExperienceActive: false,
+      ),
+      isFalse,
+    );
+  });
+
+  test('App Open : premier lancement et expériences protégées exclus', () {
+    expect(
+      appOpenEligibility(
+        canRequestAds: true,
+        rewardedShowing: false,
+        isFree: true,
+        authenticated: true,
+        onboardingComplete: true,
+        blocked: false,
+        firstLaunch: true,
+        protectedExperienceActive: false,
+      ),
+      isFalse,
+    );
+    expect(
+      appOpenEligibility(
+        canRequestAds: true,
+        rewardedShowing: false,
+        isFree: true,
+        authenticated: true,
+        onboardingComplete: true,
+        blocked: false,
+        firstLaunch: false,
+        protectedExperienceActive: true,
       ),
       isFalse,
     );

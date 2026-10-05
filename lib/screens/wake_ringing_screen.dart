@@ -5,6 +5,7 @@ import 'package:audioplayers/audioplayers.dart' as ap;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../ads/ad_service.dart';
 import '../data/wake_sound_catalog.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/wake_video.dart';
@@ -71,6 +72,7 @@ class _WakeRingingScreenState extends State<WakeRingingScreen> {
   @override
   void initState() {
     super.initState();
+    AuryelAds.instance.setProtectedExperienceActive(true);
     _now = widget.now ?? DateTime.now();
     _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (mounted) setState(() => _now = DateTime.now());
@@ -79,6 +81,7 @@ class _WakeRingingScreenState extends State<WakeRingingScreen> {
 
   @override
   void dispose() {
+    AuryelAds.instance.setProtectedExperienceActive(false);
     _clockTimer?.cancel();
     unawaited(_videoKey.currentState?.stop());
     unawaited(_fallbackPlayer.stop());

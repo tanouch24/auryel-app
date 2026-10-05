@@ -6,6 +6,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/api_client.dart';
+import '../ads/ad_service.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation.dart';
@@ -76,7 +77,18 @@ class _TirageScreenState extends State<TirageScreen> {
   static const int _maxCards = 3;
 
   @override
+  void initState() {
+    super.initState();
+    AuryelAds.instance.setProtectedExperienceActive(true);
+    _deck = List.of(kTarotMajorArcana)..shuffle(_random);
+    _result = widget.initialResult;
+    _revealed = widget.initialResult != null;
+    _save = widget.initialResult == null ? _SaveState.idle : _SaveState.saved;
+  }
+
+  @override
   void dispose() {
+    AuryelAds.instance.setProtectedExperienceActive(false);
     _revealScroll.dispose();
     super.dispose();
   }
@@ -102,15 +114,6 @@ class _TirageScreenState extends State<TirageScreen> {
   @visibleForTesting
   List<String> get debugSelectionKeys =>
       _selectedIndexes.map((i) => _deck[i].key).toList();
-
-  @override
-  void initState() {
-    super.initState();
-    _deck = List.of(kTarotMajorArcana)..shuffle(_random);
-    _result = widget.initialResult;
-    _revealed = widget.initialResult != null;
-    _save = widget.initialResult == null ? _SaveState.idle : _SaveState.saved;
-  }
 
   void _select(int deckIndex) {
     if (_revealed || _save == _SaveState.saving) return;

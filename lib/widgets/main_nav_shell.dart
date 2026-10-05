@@ -8,6 +8,7 @@ import '../notifications/notification_payload.dart';
 import '../notifications/notification_router.dart';
 import '../notifications/notification_service.dart';
 import '../analytics/first_party_analytics.dart';
+import '../ads/ad_service.dart';
 import '../screens/consultation_screen.dart';
 import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
@@ -84,6 +85,9 @@ class _MainNavShellState extends State<MainNavShell> {
   void initState() {
     super.initState();
     _index = widget.initialTabIndex.clamp(0, 4);
+    AuryelAds.instance.setPrimaryDestinationProtected(
+      _index == kTabHome ? false : true,
+    );
     _pendingAdvisorId = ValueNotifier(null);
     _screens = [
       const HomeScreen(),
@@ -106,6 +110,7 @@ class _MainNavShellState extends State<MainNavShell> {
     if (i < 0 || i >= _screens.length) return;
     final changed = _index != i;
     if (changed) setState(() => _index = i);
+    AuryelAds.instance.setPrimaryDestinationProtected(i != kTabHome);
     // La mission « Moment » n'est PLUS cochée à l'ouverture de l'onglet : elle
     // l'est uniquement sur une écoute réellement aboutie (cf. MeditationScreen).
     //

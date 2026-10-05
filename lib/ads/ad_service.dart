@@ -35,13 +35,17 @@ bool appOpenEligibility({
   required bool authenticated,
   required bool onboardingComplete,
   required bool blocked,
+  required bool firstLaunch,
+  required bool protectedExperienceActive,
 }) =>
     canRequestAds &&
     !rewardedShowing &&
     isFree &&
     authenticated &&
     onboardingComplete &&
-    !blocked;
+    !blocked &&
+    !firstLaunch &&
+    !protectedExperienceActive;
 
 /// Façade unique AdMob. Les écrans ne manipulent jamais directement le SDK.
 /// En debug, seuls les identifiants de test Google sont utilisés.
@@ -61,6 +65,9 @@ class AuryelAds {
   AppOpenAd? _appOpen;
   bool _canRequestAds = false;
   bool _onboardingFlowActive = false;
+  bool _firstLaunch = false;
+  bool _primaryDestinationProtected = false;
+  bool _nestedExperienceProtected = false;
 
   /// Le parcours post-inscription (présentation + Réveil) reste sans App Open
   /// tant que l'utilisateur n'est pas réellement entré dans l'application.
@@ -68,6 +75,20 @@ class AuryelAds {
 
   void setOnboardingFlowActive(bool active) {
     _onboardingFlowActive = active;
+  }
+
+  /// Blocks App Open while a primary app destination or an immersive
+  /// experience is visible. This is deliberately a UI guard only: it never
+  /// changes entitlement, consultation time, or server state.
+  bool get protectedExperienceActive =>
+      _primaryDestinationProtected || _nestedExperienceProtected;
+
+  void setProtectedExperienceActive(bool active) {
+    _nestedExperienceProtected = active;
+  }
+
+  void setPrimaryDestinationProtected(bool active) {
+    _primaryDestinationProtected = active;
   }
 
   bool _initializing = false;
@@ -81,9 +102,13 @@ class AuryelAds {
     iosAppId: _iosAppId,
   );
 
-  String get rewardedUnitId => kDebugMode ? _rewardedTest : _rewardedProduction;
-  String get appOpenUnitId => kDebugMode ? _appOpenTest : _appOpenProduction;
-  String get bannerUnitId => kDebugMode ? _bannerTest : _bannerProduction;
+  /// Profile/test builds must be safe to run without generating production
+  /// impressions. Only a release build can select production unit IDs.
+  bool get usesTestAds => !kReleaseMode;
+  String get rewardedUnitId =>
+      usesTestAds ? _rewardedTest : _rewardedProduction;
+  String get appOpenUnitId => usesTestAds ? _appOpenTest : _appOpenProduction;
+  String get bannerUnitId => usesTestAds ? _bannerTest : _bannerProduction;
   String get productionRewardedUnitId => _rewardedProduction;
   String get productionAppOpenUnitId => _appOpenProduction;
   String get productionBannerUnitId => _bannerProduction;
@@ -135,6 +160,13 @@ class AuryelAds {
     if (_initializing) return;
     _initializing = true;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      _firstLaunch = !(prefs.getBool('admob_first_launch_seen') ?? false);
+      if (_firstLaunch) {
+        // Mark the process as seen before any asynchronous ad work. A first
+        // launch must never become eligible later in the same cold start.
+        await prefs.setBool('admob_first_launch_seen', true);
+      }
       await MobileAds.instance.initialize();
       final info = ConsentInformation.instance;
       final completer = Completer<void>();
@@ -261,6 +293,8 @@ class AuryelAds {
       authenticated: authenticated,
       onboardingComplete: onboardingComplete,
       blocked: blocked,
+      firstLaunch: _firstLaunch,
+      protectedExperienceActive: protectedExperienceActive,
     )) {
       return;
     }
