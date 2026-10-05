@@ -9,9 +9,9 @@ import '../notifications/notification_router.dart';
 import '../notifications/notification_service.dart';
 import '../analytics/first_party_analytics.dart';
 import '../screens/consultation_screen.dart';
+import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
-import '../screens/boutique_coming_soon_screen.dart';
-import '../screens/wellbeing_program_screen.dart';
+import '../screens/dashboard_screen.dart';
 import '../screens/wake_settings_screen.dart';
 import '../services/app_update_alert.dart';
 import '../state/auth_controller.dart';
@@ -26,19 +26,14 @@ export 'main_nav_scope.dart'
     show
         MainNavScope,
         kTabHome,
+        kTabExplorer,
         kTabBienEtre,
         kTabConsultation,
-        kTabBoutique,
-        kTabMeditation,
         kTabReveil;
 
-/// Coquille de navigation V2 (CORRECTIF « feed méditation + réveil vocal ») :
-/// 5 onglets — Accueil · Bien-être · CONSULTATION · Boutique · RÉVEIL.
-/// CONSULTATION est AU CENTRE (index 2) et mise en avant visuellement (icône
-/// + relief doré). « Mon compte » QUITTE la barre du bas : accessible depuis
-/// le nouvel en-tête de l'Accueil (voir `home_screen.dart`), qui ouvre le
-/// Dashboard existant. Le lecteur Méditation reste accessible par ses routes
-/// internes et depuis les missions ; la Boutique occupe l'onglet principal.
+/// Coquille de navigation produit : Accueil · Explorer · Consultation ·
+/// Réveil · Profil. Les destinations historiques restent dans le code, mais
+/// ne sont plus des onglets principaux.
 class MainNavShell extends StatefulWidget {
   const MainNavShell({super.key, this.notificationsOverride});
 
@@ -75,11 +70,11 @@ class _MainNavShellState extends State<MainNavShell> {
     super.initState();
     _pendingAdvisorId = ValueNotifier(null);
     _screens = [
-      HomeScreen(),
-      WellbeingProgramScreen(),
+      const HomeScreen(),
+      const ExplorerScreen(),
       ConsultationScreen(notificationAdvisorId: _pendingAdvisorId),
-      BoutiqueComingSoonScreen(),
-      WakeSettingsScreen(),
+      const WakeSettingsScreen(),
+      const DashboardScreen(showBackButton: false),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(AppUpdateAlertService().showIfNeeded(context));
@@ -90,8 +85,6 @@ class _MainNavShellState extends State<MainNavShell> {
     if (i < 0 || i >= _screens.length) return;
     final changed = _index != i;
     if (changed) setState(() => _index = i);
-    final unread = UnreadScope.maybeReadOf(context);
-    if (i == kTabBienEtre) unawaited(unread?.markRead('wellbeing'));
     // La mission « Moment » n'est PLUS cochée à l'ouverture de l'onglet : elle
     // l'est uniquement sur une écoute réellement aboutie (cf. MeditationScreen).
     //
@@ -150,13 +143,15 @@ class _MainNavShellState extends State<MainNavShell> {
   void _handlePayload(NotificationPayload payload) {
     final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
     if (analytics != null && payload.isActionable) {
-      unawaited(analytics.log(
-        'notification_opened',
-        properties: {
-          'category': payload.type.wire,
-          if (payload.advisor != null) 'advisor_id': payload.advisor!,
-        },
-      ));
+      unawaited(
+        analytics.log(
+          'notification_opened',
+          properties: {
+            'category': payload.type.wire,
+            if (payload.advisor != null) 'advisor_id': payload.advisor!,
+          },
+        ),
+      );
     }
     final route = _router.routeForPayload(payload);
     if (route == null || !mounted) return;
@@ -213,7 +208,6 @@ class _MainNavShellState extends State<MainNavShell> {
           currentIndex: _index,
           onTap: _goToTab,
           consultationUnread: UnreadScope.maybeOf(context)?.consultation ?? 0,
-          wellbeingUnread: UnreadScope.maybeOf(context)?.wellbeing ?? 0,
         ),
       ),
     );
@@ -225,13 +219,11 @@ class _AuryelTabBar extends StatelessWidget {
     required this.currentIndex,
     required this.onTap,
     this.consultationUnread = 0,
-    this.wellbeingUnread = 0,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTap;
   final int consultationUnread;
-  final int wellbeingUnread;
 
   static const _tabs = [
     (
@@ -240,9 +232,9 @@ class _AuryelTabBar extends StatelessWidget {
       activeIcon: PhosphorIconsFill.house,
     ),
     (
-      label: 'Bien-être',
-      icon: PhosphorIconsRegular.path,
-      activeIcon: PhosphorIconsFill.path,
+      label: 'Explorer',
+      icon: PhosphorIconsRegular.compass,
+      activeIcon: PhosphorIconsFill.compass,
     ),
     (
       label: 'Consultation',
@@ -250,14 +242,14 @@ class _AuryelTabBar extends StatelessWidget {
       activeIcon: PhosphorIconsFill.sparkle,
     ),
     (
-      label: 'Boutique',
-      icon: PhosphorIconsRegular.storefront,
-      activeIcon: PhosphorIconsFill.storefront,
-    ),
-    (
       label: 'Réveil',
       icon: PhosphorIconsRegular.alarm,
       activeIcon: PhosphorIconsFill.alarm,
+    ),
+    (
+      label: 'Profil',
+      icon: PhosphorIconsRegular.userCircle,
+      activeIcon: PhosphorIconsFill.userCircle,
     ),
   ];
 
@@ -315,11 +307,7 @@ class _AuryelTabBar extends StatelessWidget {
                       color: color,
                     );
 
-              final unread = i == kTabConsultation
-                  ? consultationUnread
-                  : i == kTabBienEtre
-                  ? wellbeingUnread
-                  : 0;
+              final unread = i == kTabConsultation ? consultationUnread : 0;
               return Expanded(
                 child: Semantics(
                   button: true,

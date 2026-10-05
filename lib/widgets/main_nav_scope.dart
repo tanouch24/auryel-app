@@ -1,22 +1,19 @@
 import 'package:flutter/widgets.dart';
 
-/// Index des onglets de [MainNavShell]. Navigation : Accueil · Bien-être ·
-/// Consultation · Boutique · Réveil. « Mon compte » QUITTE la
-/// barre du bas : accessible depuis le nouvel en-tête bien visible de
-/// l'Accueil (voir `home_screen.dart`), qui ouvre directement le Dashboard
-/// existant (aucun onglet dédié). (La Boutique n'est plus un onglet V1 — son
-/// code reste dans le repo pour plus tard.)
+/// Index des destinations principales de [MainNavShell]. Navigation produit :
+/// Accueil · Explorer · Consultation · Réveil · Profil.
 const int kTabHome = 0;
-const int kTabBienEtre = 1;
-// Alias de compatibilité pour les anciens appels internes. Cet index ouvre
-// désormais le Programme Bien-être, jamais l’ancien hub Tirage & Jeu.
-const int kTabTirage = kTabBienEtre;
+const int kTabExplorer = 1;
 const int kTabConsultation = 2;
-const int kTabBoutique = 3;
-const int kTabReveil = 4; // Réveil Auryel
+const int kTabReveil = 3;
+const int kTabProfil = 4;
 
-/// Compatibilité des routes/deep-links historiques vers le lecteur Méditation.
-const int kTabMeditation = kTabBoutique;
+/// Alias de compatibilité : les anciens contenus restent dans le code et leurs
+/// routes, mais ne redeviennent pas des destinations principales.
+const int kTabBienEtre = kTabExplorer;
+const int kTabTirage = kTabExplorer;
+const int kTabBoutique = kTabExplorer;
+const int kTabMeditation = kTabExplorer;
 
 /// Permet à un écran (ex. l'Accueil, depuis « Tes missions du jour ») de
 /// demander un changement d'onglet SANS reconstruire la barre de navigation, et

@@ -136,6 +136,11 @@ class HomeScreen extends StatelessWidget {
                       duration: 500.ms,
                     ),
                     const SizedBox(height: 6),
+                    _GuideFirstBlock(
+                      advisor: advisor,
+                      firstName: state.firstName,
+                    ).animate().fadeIn(delay: 230.ms, duration: 500.ms),
+                    const SizedBox(height: 10),
                     _DailyThoughtZone(repository: thoughtRepository)
                         .animate()
                         .fadeIn(delay: 260.ms, duration: 500.ms),
@@ -181,6 +186,78 @@ class HomeScreen extends StatelessWidget {
                           ),
                   ],
                 ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Structure guide-first de l'Accueil. La direction artistique détaillée
+/// reste volontairement inchangée pour le lot suivant ; ce bloc établit
+/// seulement la hiérarchie produit et réutilise la consultation existante.
+class _GuideFirstBlock extends StatelessWidget {
+  const _GuideFirstBlock({required this.advisor, this.firstName});
+
+  final AdvisorInfo advisor;
+  final String? firstName;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (firstName ?? '').trim();
+    final greeting = name.isEmpty ? 'Ton guide est là' : 'Bonjour $name';
+    final activeConsultation =
+        ConsultationScope.maybeReadOf(context)?.hasActiveSession == true;
+    return Semantics(
+      container: true,
+      label: 'Guide ${advisor.name}, $greeting',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              ClipOval(
+                child: Image.asset(
+                  advisor.assetPath,
+                  width: 58,
+                  height: 58,
+                  fit: BoxFit.cover,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(greeting, style: AuryelText.body(fontSize: 12)),
+                    const SizedBox(height: 2),
+                    Text(advisor.name, style: AuryelText.display(fontSize: 19)),
+                    Text(
+                      'Je suis là pour t’éclairer.',
+                      style: AuryelText.body(
+                        fontSize: 12,
+                        color: AuryelColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              key: const Key('home-guide-consultation-cta'),
+              onPressed: () =>
+                  MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
+              icon: const PhosphorIcon(PhosphorIconsRegular.chatCircle),
+              label: Text(
+                activeConsultation
+                    ? 'Reprendre ma consultation'
+                    : 'Parler avec ${advisor.name}',
               ),
             ),
           ),

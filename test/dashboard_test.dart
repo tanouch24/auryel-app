@@ -298,35 +298,36 @@ void main() {
     },
   );
 
-  testWidgets('I/J/K/L — Mon espace expose les Étoiles sans ancien bloc rewards', (
-    t,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-    await DailyLikeStore(prefs: prefs).toggleToday(now: DateTime(2026, 9, 1));
-    await DailyLikeStore(prefs: prefs).toggleToday(now: DateTime(2026, 9, 2));
-    final tracker = DailyShareTracker(prefs: prefs);
-    await tracker.recordShareAttempt(now: DateTime(2026, 9, 1));
-    await tracker.recordShareAttempt(now: DateTime(2026, 9, 2));
-    await tracker.recordShareAttempt(now: DateTime(2026, 9, 3));
+  testWidgets(
+    'I/J/K/L — Mon espace expose les Étoiles sans ancien bloc rewards',
+    (t) async {
+      final prefs = await SharedPreferences.getInstance();
+      await DailyLikeStore(prefs: prefs).toggleToday(now: DateTime(2026, 9, 1));
+      await DailyLikeStore(prefs: prefs).toggleToday(now: DateTime(2026, 9, 2));
+      final tracker = DailyShareTracker(prefs: prefs);
+      await tracker.recordShareAttempt(now: DateTime(2026, 9, 1));
+      await tracker.recordShareAttempt(now: DateTime(2026, 9, 2));
+      await tracker.recordShareAttempt(now: DateTime(2026, 9, 3));
 
-    await t.pumpWidget(_dash());
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 50));
+      await t.pumpWidget(_dash());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Voir ma consultation gratuite'), findsOneWidget);
-    expect(find.textContaining('Étoile'), findsNothing);
-    expect(find.text('3 jours de partage'), findsNothing);
-    expect(find.text('MES ÉTOILES'), findsNothing);
-    expect(find.text('Ta pensée du jour'), findsNothing);
-    // CORRECTIF PRODUIT — ancienne promesse retirée (univers Étoiles) ; sans
-    // RewardsScope câblé (comme ici), CTA neutre, aucun montant inventé.
-    expect(
-      find.text('30 jours de partage = 1 h de consultation offerte.'),
-      findsNothing,
-    );
-    expect(find.text('3 / 30 jours'), findsNothing);
-    expect(find.text('Partager ma pensée du jour'), findsNothing);
-  });
+      expect(find.text('Voir ma consultation gratuite'), findsOneWidget);
+      expect(find.textContaining('Étoile'), findsNothing);
+      expect(find.text('3 jours de partage'), findsNothing);
+      expect(find.text('MES ÉTOILES'), findsNothing);
+      expect(find.text('Ta pensée du jour'), findsNothing);
+      // CORRECTIF PRODUIT — ancienne promesse retirée (univers Étoiles) ; sans
+      // RewardsScope câblé (comme ici), CTA neutre, aucun montant inventé.
+      expect(
+        find.text('30 jours de partage = 1 h de consultation offerte.'),
+        findsNothing,
+      );
+      expect(find.text('3 / 30 jours'), findsNothing);
+      expect(find.text('Partager ma pensée du jour'), findsNothing);
+    },
+  );
 
   testWidgets('CORRECTIF PRODUIT — règle share_completed connue -> Dashboard '
       'annonce le gain RÉEL d\'Étoiles (même RewardsScope que « Voir mes '
@@ -456,20 +457,21 @@ void main() {
       );
       for (final label in [
         'Accueil',
-        'Bien-être',
+        'Explorer',
         'Consultation',
-        'Boutique',
         'Réveil',
+        'Profil',
       ]) {
         expect(tab(label), findsOneWidget);
       }
+      expect(tab('Bien-être'), findsNothing);
+      expect(tab('Boutique'), findsNothing);
       expect(tab('Méditation'), findsNothing);
       expect(tab('Bibliothèque'), findsNothing);
       expect(tab('Mon compte'), findsNothing);
 
-      // « Mon compte » = le bouton d'en-tête Accueil -> le Dashboard existant
-      // (une seule implémentation).
-      await t.tap(find.byKey(const Key('home-my-account-button')));
+      // Profil réutilise le Dashboard existant comme destination principale.
+      await t.tap(tab('Profil'));
       await t.pumpAndSettle();
       expect(find.byType(DashboardScreen), findsOneWidget);
     },
@@ -518,16 +520,19 @@ void main() {
     expect(find.byType(RewardsWalletScreen), findsNothing);
   });
 
-  testWidgets('Consultation gratuite — le raccourci du dashboard ouvre l’écran', (t) async {
-    await t.pumpWidget(_dash());
-    await t.pump();
+  testWidgets(
+    'Consultation gratuite — le raccourci du dashboard ouvre l’écran',
+    (t) async {
+      await t.pumpWidget(_dash());
+      await t.pump();
 
-    await t.ensureVisible(find.text('Voir ma consultation gratuite'));
-    await t.tap(find.text('Voir ma consultation gratuite'));
-    await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Voir ma consultation gratuite'));
+      await t.tap(find.text('Voir ma consultation gratuite'));
+      await t.pumpAndSettle();
 
-    expect(find.byType(RewardsWalletScreen), findsOneWidget);
-  });
+      expect(find.byType(RewardsWalletScreen), findsOneWidget);
+    },
+  );
 
   testWidgets('B10.1 B — la Bibliothèque en onglet principal n\'a PAS de '
       'flèche retour', (t) async {

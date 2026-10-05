@@ -109,10 +109,12 @@ void main() {
       await t.pumpAndSettle();
 
       expect(_tab('Accueil'), findsOneWidget);
-      expect(_tab('Bien-être'), findsOneWidget);
+      expect(_tab('Explorer'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
-      expect(_tab('Boutique'), findsOneWidget);
       expect(_tab('Réveil'), findsOneWidget);
+      expect(_tab('Profil'), findsOneWidget);
+      expect(_tab('Bien-être'), findsNothing);
+      expect(_tab('Boutique'), findsNothing);
       expect(_tab('Méditation'), findsNothing);
       expect(_tab('Mon compte'), findsNothing);
     });
@@ -124,10 +126,10 @@ void main() {
 
       final xs = [
         t.getCenter(_tab('Accueil')).dx,
-        t.getCenter(_tab('Bien-être')).dx,
+        t.getCenter(_tab('Explorer')).dx,
         t.getCenter(_tab('Consultation')).dx,
-        t.getCenter(_tab('Boutique')).dx,
         t.getCenter(_tab('Réveil')).dx,
+        t.getCenter(_tab('Profil')).dx,
       ];
       final sorted = [...xs]..sort();
       expect(xs, sorted, reason: 'ordre gauche→droite');
@@ -221,8 +223,11 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('auryel-bottom-tab-bar')), findsOneWidget);
       expect(find.text('Consultation'), findsOneWidget);
-      expect(find.text('Bien-être'), findsOneWidget);
-      expect(find.text('Boutique'), findsOneWidget);
+      expect(find.text('Explorer'), findsAtLeastNWidgets(1));
+      expect(find.text('Réveil'), findsAtLeastNWidgets(1));
+      expect(find.text('Profil'), findsAtLeastNWidgets(1));
+      expect(find.text('Bien-être'), findsNothing);
+      expect(find.text('Boutique'), findsNothing);
       expect(find.text('Méditation'), findsNothing);
     });
 
@@ -259,15 +264,18 @@ void main() {
       expect(find.text('Se déconnecter'), findsOneWidget);
     });
 
-    testWidgets('MC3 — espace compte nettoyé + suppression de compte présents', (t) async {
-      await t.pumpWidget(_dashboard(showBackButton: false));
-      await t.pumpAndSettle();
+    testWidgets(
+      'MC3 — espace compte nettoyé + suppression de compte présents',
+      (t) async {
+        await t.pumpWidget(_dashboard(showBackButton: false));
+        await t.pumpAndSettle();
 
-      expect(find.text('Voir ma consultation gratuite'), findsOneWidget);
-      expect(find.text('Découvrir Auryel'), findsNothing);
-      await t.ensureVisible(find.text('Supprimer mon compte'));
-      expect(find.text('Supprimer mon compte'), findsOneWidget);
-    });
+        expect(find.text('Voir ma consultation gratuite'), findsOneWidget);
+        expect(find.text('Découvrir Auryel'), findsNothing);
+        await t.ensureVisible(find.text('Supprimer mon compte'));
+        expect(find.text('Supprimer mon compte'), findsOneWidget);
+      },
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -287,13 +295,13 @@ void main() {
         expect(t.takeException(), isNull, reason: 'nav ${w.toInt()} dp');
 
         // Libellés longs lisibles / présents.
-        expect(_tab('Bien-être'), findsOneWidget);
+        expect(_tab('Explorer'), findsOneWidget);
         expect(_tab('Réveil'), findsOneWidget);
 
-        await t.tap(_tab('Bien-être'));
+        await t.tap(_tab('Explorer'));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: 'hub ${w.toInt()} dp');
-        expect(find.text('Bien-être'), findsWidgets);
+        expect(find.text('Explorer'), findsWidgets);
       });
     }
   });

@@ -18,9 +18,7 @@ import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/consultation_screen.dart';
 import 'package:auryel/screens/dashboard_screen.dart';
 import 'package:auryel/screens/home_screen.dart';
-import 'package:auryel/screens/boutique_coming_soon_screen.dart';
 import 'package:auryel/screens/tirage_screen.dart';
-import 'package:auryel/screens/wellbeing_program_screen.dart';
 import 'package:auryel/screens/wake_settings_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
@@ -94,10 +92,12 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_tab('Accueil'), findsOneWidget);
-      expect(_tab('Bien-être'), findsOneWidget);
+      expect(_tab('Explorer'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
-      expect(_tab('Boutique'), findsOneWidget);
       expect(_tab('Réveil'), findsOneWidget);
+      expect(_tab('Profil'), findsOneWidget);
+      expect(_tab('Bien-être'), findsNothing);
+      expect(_tab('Boutique'), findsNothing);
       // Boutique retirée de la bottom nav V1 ; Mon compte n'y est plus (V2).
       expect(_tab('Méditation'), findsNothing);
       expect(_tab('Bibliothèque'), findsNothing);
@@ -105,13 +105,13 @@ void main() {
       expect(_tab('Mon compte'), findsNothing);
 
       // Ordre visuel : Consultation au centre (index 2), Réveil en dernier.
-      final tirageX = tester.getCenter(_tab('Bien-être')).dx;
+      final tirageX = tester.getCenter(_tab('Explorer')).dx;
       final consultX = tester.getCenter(_tab('Consultation')).dx;
-      final boutiqueX = tester.getCenter(_tab('Boutique')).dx;
       final reveilX = tester.getCenter(_tab('Réveil')).dx;
+      final profilX = tester.getCenter(_tab('Profil')).dx;
       expect(consultX, greaterThan(tirageX));
-      expect(boutiqueX, greaterThan(consultX));
-      expect(reveilX, greaterThan(boutiqueX));
+      expect(reveilX, greaterThan(consultX));
+      expect(profilX, greaterThan(reveilX));
     },
   );
 
@@ -141,13 +141,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Bien-être ouvre directement le nouvel écran éditorial V1.
-      await tester.tap(_tab('Bien-être'));
+      // Explorer ouvre le hub et réutilise le moteur Tarot existant.
+      await tester.tap(_tab('Explorer'));
       await tester.pumpAndSettle();
-      expect(find.byType(WellbeingProgramScreen), findsOneWidget);
-      expect(find.text('Aujourd’hui'), findsOneWidget);
-      expect(find.text('Bibliothèque'), findsOneWidget);
-      expect(find.byType(TirageScreen), findsNothing);
+      expect(find.byKey(const Key('explorer-screen')), findsOneWidget);
+      expect(find.byKey(const Key('explorer-tarot')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('explorer-tarot')));
+      await tester.pumpAndSettle();
+      expect(find.byType(TirageScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(TirageScreen))).pop();
+      await tester.pumpAndSettle();
 
       // Consultation (J6-F2 : LISTE des discussions en cours).
       await tester.tap(_tab('Consultation'));
@@ -156,12 +159,10 @@ void main() {
       expect(find.text('Consultations en cours'), findsOneWidget);
 
       // Boutique : V1 sans produit ni paiement.
-      await tester.tap(_tab('Boutique'));
+      await tester.tap(_tab('Profil'));
       await tester.pumpAndSettle();
-      expect(find.byType(BoutiqueComingSoonScreen), findsOneWidget);
-      expect(find.text('Bientôt disponible'), findsOneWidget);
+      expect(find.byType(DashboardScreen), findsOneWidget);
 
-      // Réveil : nouvel onglet, écran de réglages.
       await tester.tap(_tab('Réveil'));
       await tester.pumpAndSettle();
       expect(find.byType(WakeSettingsScreen), findsOneWidget);

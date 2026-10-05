@@ -67,15 +67,17 @@ void main() {
     ShopCartStore.debugResetInstance();
     _cart = ShopCartStore(autoLoad: false);
   });
-  testWidgets('A/B/C/D — bottom nav V1 = 5 onglets avec Boutique', (t) async {
+  testWidgets('A/B/C/D — Lot 2 bottom nav = 5 destinations produit', (t) async {
     await t.pumpWidget(_nav());
     await t.pumpAndSettle();
 
     expect(_tab('Accueil'), findsOneWidget);
-    expect(_tab('Bien-être'), findsOneWidget);
+    expect(_tab('Explorer'), findsOneWidget);
     expect(_tab('Consultation'), findsOneWidget);
-    expect(_tab('Boutique'), findsOneWidget);
     expect(_tab('Réveil'), findsOneWidget);
+    expect(_tab('Profil'), findsOneWidget);
+    expect(_tab('Bien-être'), findsNothing);
+    expect(_tab('Boutique'), findsNothing);
 
     expect(_tab('Méditation'), findsNothing);
     expect(_tab('Bibliothèque'), findsNothing);
@@ -87,18 +89,10 @@ void main() {
     await t.pumpWidget(_nav());
     await t.pumpAndSettle();
 
-    expect(_tab('Boutique'), findsOneWidget);
-    await t.tap(_tab('Boutique'));
-    await t.pumpAndSettle();
-    expect(find.byType(BoutiqueComingSoonScreen), findsOneWidget);
-    expect(find.byType(BoutiqueScreen), findsNothing);
-    expect(find.byType(CartScreen), findsNothing);
-    expect(find.byType(ProductDetailScreen), findsNothing);
-    expect(find.byTooltip('Mon panier'), findsNothing);
-    // Les produits/panier Boutique restent absents de l'écran V1.
-    for (final p in kShopProducts) {
-      expect(find.text(p.name), findsNothing, reason: p.name);
-    }
+    expect(_tab('Boutique'), findsNothing);
+    expect(find.byType(BoutiqueComingSoonScreen), findsNothing);
+    // Le code Boutique reste testable par ses écrans dédiés ci-dessous, mais
+    // n'est plus monté dans la hiérarchie principale.
   });
 
   testWidgets(
@@ -270,7 +264,9 @@ void main() {
     expect(_cart.quantityFor('amethyste'), 1); // panier intact, rien consommé
   });
 
-  testWidgets('N — Dashboard « Voir mes missions » ouvre le wallet Étoiles', (t) async {
+  testWidgets('N — Dashboard « Voir mes missions » ouvre le wallet Étoiles', (
+    t,
+  ) async {
     await t.pumpWidget(
       AuryelStateScope(
         state: _state(),
