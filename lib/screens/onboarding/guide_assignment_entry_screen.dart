@@ -9,7 +9,7 @@ import '../../state/auryel_state.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/advisors_carousel.dart';
-import '../consultation_screen.dart';
+import '../../widgets/main_nav_shell.dart';
 import 'account_creation_screen.dart';
 
 /// Attribution du guide puis révélation. Le résultat est calculé avant toute
@@ -168,14 +168,16 @@ class _GuideAssignmentEntryScreenState
       return;
     }
     final result = _result!;
-    Navigator.of(context).push(
+    Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => ConsultationScreen(
-          initialAdvisorId: result.guideKey,
-          initialPortraitVariantId: result.portraitVariantId,
-          onboardingEntry: true,
+        builder: (_) => MainNavShell(
+          initialTabIndex: kTabConsultation,
+          initialConsultationAdvisorId: result.guideKey,
+          initialConsultationPortraitVariantId: result.portraitVariantId,
+          initialConsultationOnboardingEntry: true,
         ),
       ),
+      (route) => false,
     );
   }
 

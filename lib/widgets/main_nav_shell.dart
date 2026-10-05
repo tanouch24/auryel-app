@@ -35,11 +35,26 @@ export 'main_nav_scope.dart'
 /// Réveil · Profil. Les destinations historiques restent dans le code, mais
 /// ne sont plus des onglets principaux.
 class MainNavShell extends StatefulWidget {
-  const MainNavShell({super.key, this.notificationsOverride});
+  const MainNavShell({
+    super.key,
+    this.notificationsOverride,
+    this.initialTabIndex = kTabHome,
+    this.initialConsultationAdvisorId,
+    this.initialConsultationPortraitVariantId,
+    this.initialConsultationOnboardingEntry = false,
+  });
 
   /// Test uniquement : service de notifications injecté (sinon lu depuis
   /// [NotificationScope], sinon aucun traitement).
   final AuryelNotificationService? notificationsOverride;
+
+  /// Optional entry point used when onboarding hands off to the normal app.
+  /// The shell remains the owner of the bottom navigation while Consultation
+  /// opens the exact guide/thread requested by onboarding.
+  final int initialTabIndex;
+  final String? initialConsultationAdvisorId;
+  final String? initialConsultationPortraitVariantId;
+  final bool initialConsultationOnboardingEntry;
 
   @override
   State<MainNavShell> createState() => _MainNavShellState();
@@ -68,11 +83,17 @@ class _MainNavShellState extends State<MainNavShell> {
   @override
   void initState() {
     super.initState();
+    _index = widget.initialTabIndex.clamp(0, 4);
     _pendingAdvisorId = ValueNotifier(null);
     _screens = [
       const HomeScreen(),
       const ExplorerScreen(),
-      ConsultationScreen(notificationAdvisorId: _pendingAdvisorId),
+      ConsultationScreen(
+        notificationAdvisorId: _pendingAdvisorId,
+        initialAdvisorId: widget.initialConsultationAdvisorId,
+        initialPortraitVariantId: widget.initialConsultationPortraitVariantId,
+        onboardingEntry: widget.initialConsultationOnboardingEntry,
+      ),
       const WakeSettingsScreen(),
       const DashboardScreen(showBackButton: false),
     ];
