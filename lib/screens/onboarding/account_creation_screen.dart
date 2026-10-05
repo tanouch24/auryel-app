@@ -22,7 +22,12 @@ import '../wake_after_screen.dart';
 ///
 /// Apple / Google : traités dans un lot séparé (non affichés ici).
 class AccountCreationScreen extends StatefulWidget {
-  const AccountCreationScreen({super.key});
+  const AccountCreationScreen({super.key, this.returnToAssignment = false});
+
+  /// Le Lot 4 doit créer le compte avant l'écriture de l'attribution, sans
+  /// clôturer l'onboarding. Le parcours historique conserve son comportement
+  /// par défaut.
+  final bool returnToAssignment;
 
   @override
   State<AccountCreationScreen> createState() => _AccountCreationScreenState();
@@ -153,11 +158,17 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
       guide: advisor.guideKey,
       prenom: prenom,
       dateNaissance: _isoDate(birth),
+      portraitVariantId: state.portraitVariantId,
     );
     if (!mounted) return;
 
     switch (outcome) {
       case ProfileSyncOutcome.ok:
+        if (widget.returnToAssignment) {
+          if (!mounted) return;
+          Navigator.of(context).pop(true);
+          return;
+        }
         // Le parcours d'inscription rejoint directement l'expérience et
         // contourne le SplashScreen. Synchroniser ici le portefeuille temps
         // afin que la Home affiche immédiatement la bienvenue serveur

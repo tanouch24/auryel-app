@@ -19,5 +19,6 @@ Future<void> applyServerProfileToState(AuryelState state, AppProfile profile) {
     firstName: prenom.isEmpty ? null : prenom,
     birthDate: profile.birthDateOrNull,
     advisorName: advisorByGuideKey(profile.guide)?.name,
+    portraitVariantId: profile.portraitVariantId,
   );
 }

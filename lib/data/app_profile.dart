@@ -9,6 +9,7 @@ class AppProfile {
     required this.dateNaissance,
     required this.cheminDeVie,
     required this.signeZodiaque,
+    this.portraitVariantId,
   });
 
   final String userId;
@@ -19,6 +20,7 @@ class AppProfile {
   final String? dateNaissance;
   final String cheminDeVie;
   final String signeZodiaque;
+  final String? portraitVariantId;
 
   /// [dateNaissance] converti en [DateTime] normalisé à minuit (heure locale),
   /// ou `null` si absent / non ISO. Parsing STRICT ISO (`DateTime.tryParse`) :
@@ -42,6 +44,7 @@ class AppProfile {
       dateNaissance: (dn is String && dn.isNotEmpty) ? dn : null,
       cheminDeVie: (json['chemin_de_vie'] ?? '').toString(),
       signeZodiaque: (json['signe_zodiaque'] ?? '').toString(),
+      portraitVariantId: (json['portrait_variant_id'] as String?)?.trim(),
     );
   }
 }

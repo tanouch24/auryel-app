@@ -315,6 +315,7 @@ class AuthController extends ChangeNotifier {
     required String guide,
     required String prenom,
     required String dateNaissance,
+    String? portraitVariantId,
   }) async {
     final token = await _repo.currentToken();
     if (token == null || token.isEmpty) {
@@ -327,6 +328,7 @@ class AuthController extends ChangeNotifier {
         guide: guide,
         prenom: prenom,
         dateNaissance: dateNaissance,
+        portraitVariantId: portraitVariantId,
       );
       return ProfileSyncOutcome.ok;
     } on ApiUnauthorizedException {

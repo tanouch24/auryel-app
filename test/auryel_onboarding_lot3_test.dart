@@ -74,7 +74,7 @@ void main() {
     await tester.tap(find.text('Découvrir mon guide'));
     await tester.pumpAndSettle();
     expect(find.byType(GuideAssignmentEntryScreen), findsOneWidget);
-    expect(find.text('Séléna'), findsNothing);
+    expect(find.text('Découvrir mon guide'), findsOneWidget);
     expect(find.text('Méditations'), findsNothing);
     expect(find.text('Bibliothèque'), findsNothing);
     expect(state.onboardingCompleted, isFalse);

@@ -7,7 +7,7 @@ import '../data/app_profile.dart';
 ///   PATCH /api/app/profile   (Bearer) { guide?, prenom?, date_naissance? } -> AppProfile
 ///
 /// Le backend calcule lui-même chemin_de_vie / signe_zodiaque. On n'envoie
-/// jamais user_id / phone / genre / portrait / abonnement.
+/// jamais user_id / phone / genre / abonnement.
 class ProfileApi {
   ProfileApi(this._client);
 
@@ -24,13 +24,19 @@ class ProfileApi {
     String? guide,
     String? prenom,
     String? dateNaissance,
+    String? portraitVariantId,
   }) async {
     final body = <String, dynamic>{
       'guide': ?guide,
       'prenom': ?prenom,
       'date_naissance': ?dateNaissance,
+      'portrait_variant_id': ?portraitVariantId,
     };
-    final json = await _client.patchJson('/api/app/profile', body, bearer: bearer);
+    final json = await _client.patchJson(
+      '/api/app/profile',
+      body,
+      bearer: bearer,
+    );
     return AppProfile.fromJson(json);
   }
 }

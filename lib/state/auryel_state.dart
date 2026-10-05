@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../data/onboarding_record.dart';
 import '../data/onboarding_repository.dart';
 import '../data/auryel_profile_signals.dart';
+import '../data/portrait_variant.dart';
 import 'auth_controller.dart' show ProfileSyncOutcome;
 
 /// Synchronise le conseiller préféré côté backend (`PATCH /api/app/profile`,
@@ -50,6 +51,7 @@ class AuryelState extends ChangeNotifier {
        portraitData = initial?.portraitData,
        portraitFeedback = initial?.portraitFeedback,
        profileSignals = initial?.profileSignals ?? const AuryelProfileSignals(),
+       portraitVariantId = initial?.portraitVariantId,
        onboardingCompleted = initial?.onboardingCompleted ?? false;
 
   final OnboardingRepository repository;
@@ -68,6 +70,7 @@ class AuryelState extends ChangeNotifier {
   String? portraitData;
   String? portraitFeedback;
   AuryelProfileSignals profileSignals;
+  String? portraitVariantId;
   bool onboardingCompleted;
 
   /// Onboarding uniquement — sélection en cours de parcours. La persistance a
@@ -111,6 +114,7 @@ class AuryelState extends ChangeNotifier {
     }
 
     selectedAdvisor = advisorName;
+    portraitVariantId = defaultPortraitVariantId(guideKey);
     notifyListeners();
     await repository.save(_toRecord());
     return sync == null
@@ -150,6 +154,13 @@ class AuryelState extends ChangeNotifier {
     unawaited(repository.save(_toRecord()));
   }
 
+  void setAssignment({required String advisorName, required String variantId}) {
+    selectedAdvisor = advisorName;
+    portraitVariantId = variantId;
+    notifyListeners();
+    unawaited(repository.save(_toRecord()));
+  }
+
   /// PROFIL SERVEUR (multi-appareil) — applique le profil réel récupéré via
   /// `GET /api/app/profile` (`AuthController.fetchServerProfile` ->
   /// `ProfileRestoreOutcome.ok`). Le serveur PRIME pour prénom / date de
@@ -170,12 +181,16 @@ class AuryelState extends ChangeNotifier {
     String? firstName,
     DateTime? birthDate,
     String? advisorName,
+    String? portraitVariantId,
   }) async {
     if (userId.isNotEmpty) this.userId = userId;
     if (firstName != null && firstName.isNotEmpty) this.firstName = firstName;
     if (birthDate != null) this.birthDate = birthDate;
     if (advisorName != null && advisorName.isNotEmpty) {
       selectedAdvisor = advisorName;
+    }
+    if (portraitVariantId != null && portraitVariantId.isNotEmpty) {
+      this.portraitVariantId = portraitVariantId;
     }
     onboardingCompleted = true;
     notifyListeners();
@@ -221,6 +236,7 @@ class AuryelState extends ChangeNotifier {
     portraitData: portraitData,
     portraitFeedback: portraitFeedback,
     profileSignals: profileSignals,
+    portraitVariantId: portraitVariantId,
     onboardingCompleted: onboardingCompleted,
   );
 
@@ -251,6 +267,7 @@ class AuryelState extends ChangeNotifier {
     birthDate = null;
     portraitData = null;
     portraitFeedback = null;
+    portraitVariantId = null;
     profileSignals = const AuryelProfileSignals();
     onboardingCompleted = false;
     notifyListeners();

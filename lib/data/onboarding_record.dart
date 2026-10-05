@@ -12,6 +12,7 @@ class OnboardingRecord {
     required this.portraitData,
     required this.portraitFeedback,
     this.profileSignals = const AuryelProfileSignals(),
+    this.portraitVariantId,
     required this.onboardingCompleted,
   });
 
@@ -22,6 +23,7 @@ class OnboardingRecord {
   final String? portraitData;
   final String? portraitFeedback;
   final AuryelProfileSignals profileSignals;
+  final String? portraitVariantId;
   final bool onboardingCompleted;
 
   static const empty = OnboardingRecord(
@@ -32,6 +34,7 @@ class OnboardingRecord {
     portraitData: null,
     portraitFeedback: null,
     profileSignals: AuryelProfileSignals(),
+    portraitVariantId: null,
     onboardingCompleted: false,
   );
 
@@ -43,6 +46,7 @@ class OnboardingRecord {
     'portraitData': portraitData,
     'portraitFeedback': portraitFeedback,
     'profileSignals': profileSignals.toJson(),
+    'portraitVariantId': portraitVariantId,
     'onboardingCompleted': onboardingCompleted,
   };
 
@@ -60,6 +64,7 @@ class OnboardingRecord {
               Map<String, dynamic>.from(json['profileSignals'] as Map),
             )
           : const AuryelProfileSignals(),
+      portraitVariantId: json['portraitVariantId'] as String?,
       onboardingCompleted: json['onboardingCompleted'] as bool? ?? false,
     );
   }
