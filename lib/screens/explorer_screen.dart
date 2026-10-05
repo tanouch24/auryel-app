@@ -1,23 +1,30 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../analytics/first_party_analytics.dart';
+import '../data/explorer_experience.dart';
 import '../theme/auryel_theme.dart';
 import 'tirage_screen.dart';
 
 /// Hub structurel des expériences. Seul le Tarot est branché dans ce lot ;
 /// les autres entrées signalent explicitement leur état sans simuler un
 /// backend ou un parcours incomplet.
-class ExplorerScreen extends StatelessWidget {
+class ExplorerScreen extends StatefulWidget {
   const ExplorerScreen({super.key});
 
-  static const _comingSoon = <String>[
-    'Boule de cristal',
-    'Marc de café',
-    'Lecture de la main',
-    'Rêves',
-    'Compatibilité',
-    'À quoi ressemble ton âme sœur ?',
-  ];
+  @override
+  State<ExplorerScreen> createState() => _ExplorerScreenState();
+}
+
+class _ExplorerScreenState extends State<ExplorerScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      FirstPartyAnalyticsScope.maybeReadOf(context)?.log('explorer_opened');
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,20 +45,29 @@ class ExplorerScreen extends StatelessWidget {
               style: AuryelText.body(color: AuryelColors.textMuted),
             ),
             const SizedBox(height: 22),
-            _ExperienceTile(
-              key: const Key('explorer-tarot'),
-              title: 'Tarot',
-              subtitle: 'Tirage de 3 cartes',
-              icon: PhosphorIconsRegular.cardsThree,
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const TirageScreen())),
-            ),
-            for (final title in _comingSoon)
+            for (final experience in kExplorerExperiences)
               _ExperienceTile(
-                title: title,
-                subtitle: 'Bientôt disponible',
-                icon: PhosphorIconsRegular.sparkle,
+                key: experience.sourceType == 'tarot'
+                    ? const Key('explorer-tarot')
+                    : ValueKey('explorer-${experience.sourceType}'),
+                title: experience.title,
+                subtitle: experience.subtitle,
+                icon: experience.isAvailable
+                    ? PhosphorIconsRegular.cardsThree
+                    : PhosphorIconsRegular.sparkle,
+                onTap: experience.isAvailable
+                    ? () {
+                        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+                          'explorer_experience_opened',
+                          properties: {'source_type': experience.sourceType},
+                        );
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TirageScreen(),
+                          ),
+                        );
+                      }
+                    : null,
               ),
           ],
         ),

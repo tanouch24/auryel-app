@@ -11,6 +11,7 @@ import '../api/api_client.dart';
 import '../data/consultation.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
+import '../data/explorer_context.dart';
 import '../data/portrait_variant.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/content_recommendation.dart';
@@ -69,6 +70,7 @@ class ChatScreen extends StatefulWidget {
     this.consultationId,
     this.tirageId,
     this.initialMessage,
+    this.explorerContext,
     this.aiReportApi,
     this.portraitVariantId,
     this.onboardingIntro = false,
@@ -107,6 +109,11 @@ class ChatScreen extends StatefulWidget {
   /// Il reste un brouillon : aucune consultation ni consommation n’a lieu
   /// avant l’envoi explicite du premier message.
   final String? initialMessage;
+
+  /// Contexte structuré provenant d'Explorer. Il n'est jamais rendu comme un
+  /// message utilisateur ; pour Tarot, son `tirage_id` continue d'emprunter
+  /// le contrat serveur existant au premier message réel.
+  final ExplorerContext? explorerContext;
 
   /// Exposé pour les tests : formatage de `seconds_remaining`.
   static String debugFormatRemaining(int seconds) =>
@@ -185,7 +192,8 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    _pendingTirageId = widget.tirageId;
+    _pendingTirageId =
+        widget.tirageId ?? widget.explorerContext?.payload['tirage_id'];
     _input.text = widget.initialMessage?.trim() ?? '';
   }
 

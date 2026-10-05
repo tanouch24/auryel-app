@@ -16,7 +16,6 @@ import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/tarot_deck.dart';
 import 'package:auryel/data/token_store.dart';
-import 'package:auryel/screens/advisor_selector_screen.dart';
 import 'package:auryel/screens/chat_screen.dart';
 import 'package:auryel/screens/tirage_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
@@ -269,11 +268,8 @@ void main() {
   );
 
   // -------------------------------------------------------------------------
-  // J6-F2 §13 — TIRAGE « EN PARLER » : l'utilisateur CHOISIT le conseiller.
-  // Plus de `selectedAdvisor` automatique, plus de popup de confirmation :
-  //   A. fil existant pour ce conseiller -> on rouvre CE fil (tirage en attente)
-  //   B. aucun fil -> `openAdvisor()` puis ChatScreen sur le fil renvoyé
-  // Le `tirage_id` reste envoyé uniquement avec le 1er message (ChatScreen).
+  // Explorer → guide courant : le résultat est attaché à la Consultation du
+  // guide attribué, sans second sélecteur ni faux message utilisateur.
   // -------------------------------------------------------------------------
   _MultiEnv multiEnv({List<Map<String, dynamic>> threads = const []}) {
     final posts = <String>[];
@@ -384,7 +380,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('H-A/§24. « En parler » demande le conseiller (sélecteur)', (
+  testWidgets('H-A. « En parler » ouvre directement le guide courant', (
     tester,
   ) async {
     final e = multiEnv();
@@ -393,9 +389,10 @@ void main() {
 
     await tester.tap(find.text('En parler à mon conseiller'));
     await tester.pumpAndSettle();
-    expect(find.byType(AdvisorSelectorScreen), findsOneWidget);
-    expect(find.text('Avec qui veux-tu en parler ?'), findsOneWidget);
-    expect(find.byType(ChatScreen), findsNothing);
+    expect(find.byType(ChatScreen), findsOneWidget);
+    final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
+    expect(chat.advisor.name, 'Maïa');
+    expect(chat.tirageId, 'tir-abc-123');
   });
 
   testWidgets('H-B/§26/§19. nouveau conseiller -> openAdvisor puis '
@@ -407,15 +404,13 @@ void main() {
 
     await tester.tap(find.text('En parler à mon conseiller'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Parler avec Séléna'));
-    await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
 
-    expect(e.openBodies.single, {'advisor_id': 'selena'});
+    expect(e.openBodies.single, {'advisor_id': 'maia'});
     final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
-    expect(chat.consultationId, 'c-open-selena');
-    expect(chat.advisor.name, 'Séléna');
+    expect(chat.consultationId, 'c-open-maia');
+    expect(chat.advisor.name, 'Maïa');
     expect(chat.tirageId, 'tir-abc-123');
     expect(chat.initialMessage, contains('NOM-'));
     expect(chat.initialMessage, contains(_serverCombined));
@@ -438,8 +433,6 @@ void main() {
       await pumpToTalk(tester, e);
 
       await tester.tap(find.text('En parler à mon conseiller'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Parler avec Séléna'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
@@ -474,8 +467,8 @@ void main() {
     final e = multiEnv(
       threads: [
         {
-          'id': 'c-ezra-existing',
-          'advisor_id': 'ezra',
+          'id': 'c-maia-existing',
+          'advisor_id': 'maia',
           'started_at': '2026-09-01T10:00:00Z',
           'window_active': false,
           'preview': 'salut',
@@ -486,44 +479,30 @@ void main() {
 
     await tester.tap(find.text('En parler à mon conseiller'));
     await tester.pumpAndSettle();
-    // Ezra = kAdvisors[7] : défiler le feed vertical jusqu'à sa page.
-    for (var i = 0; i < 7; i++) {
-      await tester.fling(find.byType(PageView), const Offset(0, -500), 1400);
-      await tester.pumpAndSettle();
-    }
-    await tester.tap(find.text('Reprendre avec Ezra'));
-    await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
 
     final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
-    expect(chat.consultationId, 'c-ezra-existing');
-    expect(chat.advisor.name, 'Ezra');
+    expect(chat.consultationId, 'c-maia-existing');
+    expect(chat.advisor.name, 'Maïa');
     expect(chat.tirageId, 'tir-abc-123');
     expect(chat.initialMessage, contains('NOM-'));
     expect(chat.initialMessage, contains(_serverCombined));
     expect(e.posts.where((p) => p == 'POST /api/consultation/open'), isEmpty);
   });
 
-  testWidgets('H-D. annulation du sélecteur -> reste sur le tirage, aucun '
-      'ChatScreen, aucun POST', (tester) async {
+  testWidgets('H-D. le guide courant est ouvert sans message artificiel', (
+    tester,
+  ) async {
     final e = multiEnv();
     await pumpToTalk(tester, e);
 
     await tester.tap(find.text('En parler à mon conseiller'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Retour'));
-    await tester.pumpAndSettle();
 
-    expect(find.byType(ChatScreen), findsNothing);
-    expect(find.byType(TirageScreen), findsOneWidget);
-    expect(find.text('Ce que dit l’ensemble'), findsOneWidget);
+    expect(find.byType(ChatScreen), findsOneWidget);
     expect(
-      e.posts.where(
-        (p) =>
-            p.contains('consultation/open') ||
-            p.contains('consultation/message'),
-      ),
+      e.posts.where((p) => p == 'POST /api/consultation/message'),
       isEmpty,
     );
   });

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -5,14 +6,16 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/api_client.dart';
+import '../analytics/first_party_analytics.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation.dart';
 import '../data/daily_like_store.dart';
 import '../data/daily_mission_tracker.dart';
+import '../data/explorer_context.dart';
 import '../data/tarot_deck.dart';
 import '../data/tirage.dart';
-import '../screens/advisor_selector_screen.dart';
 import '../screens/chat_screen.dart';
+import '../state/auryel_state.dart';
 import '../screens/onboarding/email_auth_screen.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
@@ -155,6 +158,9 @@ class _TirageScreenState extends State<TirageScreen> {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _onRevealScrollMetrics(),
       );
+      // La persistance du contexte Explorer est indépendante de la mise en
+      // page du résultat : elle ne doit pas retarder ce callback visuel.
+      await _storeExplorerContext(result);
     } on ApiUnauthorizedException {
       await auth.invalidateSession();
       if (!mounted) return;
@@ -431,43 +437,101 @@ class _TirageScreenState extends State<TirageScreen> {
         'J’aimerais mieux comprendre ce qu’il signifie pour moi.';
   }
 
+  Future<ExplorerContext?> _storeExplorerContext(TirageResult result) async {
+    final state = AuryelStateScope.of(context);
+    final auth = AuthScope.maybeOf(context);
+    final advisor = advisorByName(state.selectedAdvisor ?? '');
+    final userId = auth?.account?.userId ?? state.userId ?? '';
+    if (userId.isEmpty) return null;
+    final explorerContext = ExplorerContext.fromTirage(
+      result: result,
+      userId: userId,
+      advisorId: advisor.guideKey,
+    );
+    try {
+      await ExplorerContextStore().save(explorerContext);
+    } catch (_) {
+      // Le mécanisme Tarot serveur (`tirage_id`) reste la source de vérité.
+      // Une panne du cache local ne doit pas empêcher la révélation.
+    }
+    if (!mounted) return explorerContext;
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+    unawaited(
+      analytics?.log(
+        'explorer_experience_completed',
+        properties: {'source_type': explorerContext.sourceType},
+        idempotencyKey: 'explorer_completed:${explorerContext.sourceId}',
+      ),
+    );
+    unawaited(
+      analytics?.log(
+        'explorer_result_viewed',
+        properties: {'source_type': explorerContext.sourceType},
+        idempotencyKey: 'explorer_result:${explorerContext.sourceId}',
+      ),
+    );
+    return explorerContext;
+  }
+
   Future<void> _talkAboutTirage(TirageResult result) async {
     final tirageId = result.tirageId;
     final controller = ConsultationScope.maybeReadOf(context);
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
 
+    final state = AuryelStateScope.of(context);
+    final advisor = advisorByName(state.selectedAdvisor ?? '');
+    final auth = AuthScope.maybeOf(context);
+    final userId = auth?.account?.userId ?? state.userId ?? '';
+    final explorerContext = ExplorerContext.fromTirage(
+      result: result,
+      userId: userId,
+      advisorId: advisor.guideKey,
+    );
+    unawaited(
+      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+        'explorer_talk_to_guide_clicked',
+        properties: {
+          'source_type': explorerContext.sourceType,
+          'advisor_id': advisor.guideKey,
+        },
+        idempotencyKey: 'explorer_talk:${explorerContext.sourceId}',
+      ),
+    );
+
     // On repart de la liste serveur à jour : « fil existant » ne doit pas
     // dépendre d'un état périmé.
     await controller?.refreshConsultations();
     if (!mounted) return;
 
-    final existing = <String, ConsultationSummaryDto>{
-      for (final c
-          in controller?.consultations ?? const <ConsultationSummaryDto>[])
-        c.advisorId: c,
-    };
-
-    final picked = await navigator.push<AdvisorInfo>(
-      MaterialPageRoute(
-        builder: (_) => AdvisorSelectorScreen(
-          title: 'Avec qui veux-tu en parler ?',
-          existingAdvisorIds: existing.keys.toSet(),
-          audioOverride: widget.selectorAudioOverride,
+    ConsultationSummaryDto? known;
+    for (final consultation
+        in controller?.consultations ?? const <ConsultationSummaryDto>[]) {
+      if (consultation.advisorId == advisor.guideKey) {
+        known = consultation;
+        break;
+      }
+    }
+    final existing = known;
+    if (existing != null) {
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+          'explorer_context_attached',
+          properties: {
+            'source_type': explorerContext.sourceType,
+            'advisor_id': advisor.guideKey,
+          },
+          idempotencyKey: 'explorer_attached:${explorerContext.sourceId}',
         ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-
-    final known = existing[picked.guideKey];
-    if (known != null) {
+      );
       navigator.push(
         MaterialPageRoute(
           builder: (_) => ChatScreen(
-            consultationId: known.id,
-            advisor: picked,
+            consultationId: existing.id,
+            advisor: advisor,
             tirageId: tirageId,
             initialMessage: _tirageContext(result),
+            explorerContext: explorerContext,
           ),
         ),
       );
@@ -476,16 +540,27 @@ class _TirageScreenState extends State<TirageScreen> {
     if (controller == null) return;
 
     try {
-      final dto = await controller.openAdvisor(picked.guideKey);
+      final dto = await controller.openAdvisor(advisor.guideKey);
       if (!mounted) return;
       navigator.push(
         MaterialPageRoute(
           builder: (_) => ChatScreen(
             consultationId: dto.id,
-            advisor: picked,
+            advisor: advisor,
             tirageId: tirageId,
             initialMessage: _tirageContext(result),
+            explorerContext: explorerContext,
           ),
+        ),
+      );
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+          'explorer_context_attached',
+          properties: {
+            'source_type': explorerContext.sourceType,
+            'advisor_id': advisor.guideKey,
+          },
+          idempotencyKey: 'explorer_attached:${explorerContext.sourceId}',
         ),
       );
     } on ApiUnauthorizedException {
