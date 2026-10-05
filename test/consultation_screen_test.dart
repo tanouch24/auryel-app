@@ -195,9 +195,7 @@ void main() {
     expect(rig.hits, contains('GET /api/consultation/list'));
   });
 
-  testWidgets('2/3 liste vide propre + CTA « Choisir un conseiller »', (
-    t,
-  ) async {
+  testWidgets('2/3 liste vide propre + CTA du guide personnel', (t) async {
     final rig = _rig(list: const []);
     await _pump(t, rig);
     await t.pumpAndSettle();
@@ -205,12 +203,13 @@ void main() {
       find.text('Tu n’as pas encore de consultation en cours.'),
       findsOneWidget,
     );
-    expect(find.text('Choisir un conseiller'), findsOneWidget);
+    expect(find.text('Parler avec Séléna'), findsOneWidget);
     expect(find.text('Demander un autre avis'), findsNothing);
   });
 
-  testWidgets('4/5/6 plusieurs consultations : Ezra + Séléna séparés, bon '
-      'aperçu par fil', (t) async {
+  testWidgets('4/5/6 la consultation reste filtrée sur le guide personnel', (
+    t,
+  ) async {
     final rig = _rig(
       list: [
         _summary(id: 'c-ezra', advisorId: 'ezra', preview: 'aperçu Ezra'),
@@ -225,19 +224,7 @@ void main() {
     await _pump(t, rig);
     await t.pumpAndSettle();
 
-    expect(find.text('Ezra'), findsOneWidget);
     expect(find.text('Séléna'), findsOneWidget);
-    // aperçu rattaché au bon fil.
-    expect(
-      find.descendant(
-        of: find.ancestor(
-          of: find.text('Ezra'),
-          matching: find.byType(InkWell),
-        ),
-        matching: find.text('aperçu Ezra'),
-      ),
-      findsOneWidget,
-    );
     expect(
       find.descendant(
         of: find.ancestor(
@@ -248,14 +235,12 @@ void main() {
       ),
       findsOneWidget,
     );
-    // statut léger « En cours » sur le fil windowActive.
     expect(find.text('En cours'), findsOneWidget);
-    // CTA permanent.
-    expect(find.text('Demander un autre avis'), findsOneWidget);
+    expect(find.text('aperçu Ezra'), findsNothing);
+    expect(find.text('Demander un autre avis'), findsNothing);
   });
 
-  testWidgets('7/8/9/10 tap Ezra -> ChatScreen(id Ezra, advisor Ezra) ; tap '
-      'Séléna -> ChatScreen(id Séléna) ; selectedAdvisor non utilisé', (
+  testWidgets('7/8/9/10 tap du guide personnel -> ChatScreen du même guide', (
     t,
   ) async {
     final rig = _rig(
@@ -267,83 +252,49 @@ void main() {
     await _pump(t, rig);
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Ezra'));
-    await t.pumpAndSettle();
-    var chat = t.widget<ChatScreen>(find.byType(ChatScreen));
-    expect(chat.consultationId, 'c-ezra');
-    expect(chat.advisor.guideKey, 'ezra'); // pas « selena » (selectedAdvisor)
-    // historique ciblé par consultation_id.
-    expect(rig.messageGets.last.queryParameters['consultation_id'], 'c-ezra');
-
-    await t.tap(find.byIcon(Icons.arrow_back_ios_new));
-    await t.pumpAndSettle();
-
     await t.tap(find.text('Séléna'));
     await t.pumpAndSettle();
-    chat = t.widget<ChatScreen>(find.byType(ChatScreen));
+    var chat = t.widget<ChatScreen>(find.byType(ChatScreen));
     expect(chat.consultationId, 'c-selena');
     expect(chat.advisor.guideKey, 'selena');
+    expect(rig.messageGets.last.queryParameters['consultation_id'], 'c-selena');
   });
 
-  testWidgets('11 advisor inconnu -> erreur contrôlée, aucun ChatScreen', (
-    t,
-  ) async {
+  testWidgets('11 un fil d’un autre guide n’est pas présenté', (t) async {
     final rig = _rig(
       list: [_summary(id: 'c-x', advisorId: 'inconnu_xyz')],
     );
     await _pump(t, rig);
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Conseiller')); // nom de repli de la carte
-    await t.pumpAndSettle();
-
     expect(find.byType(ChatScreen), findsNothing);
-    expect(
-      find.text('Cette consultation est momentanément indisponible.'),
-      findsOneWidget,
-    );
+    expect(find.text('inconnu_xyz'), findsNothing);
+    expect(find.text('Parler avec Séléna'), findsOneWidget);
   });
 
-  testWidgets('12/13 « Demander un autre avis » -> conseiller déjà existant '
-      'rouvre le fil existant (pas de POST /open)', (t) async {
+  testWidgets('12/13 aucun second avis ni sélecteur dans Consultation', (
+    t,
+  ) async {
     final rig = _rig(
       list: [_summary(id: 'c-ezra', advisorId: 'ezra')],
     );
     await _pump(t, rig);
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Demander un autre avis'));
-    await t.pumpAndSettle();
-    expect(find.byType(AdvisorSelectorScreen), findsOneWidget);
-
-    // Ezra = kAdvisors[7] : on fait défiler le feed vertical jusqu'à sa page.
-    for (var i = 0; i < 7; i++) {
-      await t.fling(find.byType(PageView), const Offset(0, -500), 1400);
-      await t.pumpAndSettle();
-    }
-    await t.tap(find.text('Reprendre avec Ezra'));
-    await t.pumpAndSettle();
-    await t.pump(const Duration(milliseconds: 200));
-    await t.pumpAndSettle();
-
-    final chat = t.widget<ChatScreen>(find.byType(ChatScreen));
-    expect(chat.consultationId, 'c-ezra'); // le fil EXISTANT
-    expect(chat.advisor.guideKey, 'ezra');
-    expect(rig.hits.where((h) => h == 'POST /api/consultation/open'), isEmpty);
+    expect(find.text('Demander un autre avis'), findsNothing);
+    expect(find.text('Choisir un conseiller'), findsNothing);
+    expect(find.byType(AdvisorSelectorScreen), findsNothing);
   });
 
-  testWidgets('14/15 nouveau conseiller -> openAdvisor(guideKey) puis '
-      'ChatScreen sur le fil renvoyé ; aucun PATCH profil', (t) async {
+  testWidgets('14/15 le CTA ouvre le fil du guide courant sans PATCH profil', (
+    t,
+  ) async {
     final rig = _rig(
       list: [_summary(id: 'c-ezra', advisorId: 'ezra')],
     );
     await _pump(t, rig);
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Demander un autre avis'));
-    await t.pumpAndSettle();
-    // Séléna = kAdvisors[0], page visible d'emblée ; pas de fil -> « Demander
-    // un avis ».
     await t.tap(find.text('Parler avec Séléna'));
     await t.pumpAndSettle();
     await t.pump(const Duration(milliseconds: 200));
@@ -359,12 +310,12 @@ void main() {
   testWidgets('16/28 retour du chat -> LISTE, refresh, aucun fil rouvert '
       'automatiquement', (t) async {
     final rig = _rig(
-      list: [_summary(id: 'c-ezra', advisorId: 'ezra')],
+      list: [_summary(id: 'c-selena', advisorId: 'selena')],
     );
     await _pump(t, rig);
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Ezra'));
+    await t.tap(find.text('Séléna'));
     await t.pumpAndSettle();
     expect(find.byType(ChatScreen), findsOneWidget);
 

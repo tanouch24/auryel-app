@@ -45,6 +45,9 @@ void main() {
       expect(find.text('Séléna'), findsOneWidget);
       expect(find.text('Parler avec Séléna'), findsOneWidget);
       expect(find.byType(Image), findsWidgets); // portrait fallback chargé
+      expect(find.text('Mon compte'), findsNothing);
+      expect(find.text('Partager maintenant'), findsNothing);
+      expect(find.byKey(const Key('home-time-card')), findsOneWidget);
 
       await t.tap(find.byKey(const Key('home-guide-consultation-cta')));
       expect(selectedTab, kTabConsultation);
@@ -74,6 +77,7 @@ void main() {
       );
       expect(find.text('Bien-être'), findsNothing);
       expect(find.text('Memory game'), findsNothing);
+      expect(find.text('Partager maintenant'), findsNothing);
     },
   );
 }

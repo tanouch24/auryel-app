@@ -29,7 +29,6 @@ import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/main_nav_scope.dart';
-import '../widgets/auryel_banner.dart';
 import '../widgets/auryel_wordmark.dart';
 import 'dashboard_screen.dart';
 import 'premium_screen.dart';
@@ -84,8 +83,6 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _AccountRow(),
-                const SizedBox(height: 4),
                 const AuryelWordmark(fontSize: 22),
                 const SizedBox(height: 4),
                 Text(
@@ -103,6 +100,24 @@ class HomeScreen extends StatelessWidget {
                   advisor: advisor,
                   portraitAsset: variant?.assetPath ?? advisor.assetPath,
                   firstName: state.firstName,
+                ),
+                const SizedBox(height: 22),
+                if (consultation == null)
+                  _TimeAvailableBlock(
+                    consultation: null,
+                    preferredAdvisor: advisor,
+                  )
+                else
+                  ListenableBuilder(
+                    listenable: consultation,
+                    builder: (context, _) => _TimeAvailableBlock(
+                      consultation: consultation,
+                      preferredAdvisor: advisor,
+                    ),
+                  ),
+                const SizedBox(height: 14),
+                _HomeConsultationCta(
+                  advisor: advisor,
                   hasConversation:
                       consultation?.consultations.any(
                         (item) => item.advisorId == advisor.guideKey,
@@ -113,18 +128,6 @@ class HomeScreen extends StatelessWidget {
                 const _DailyTirageCard(),
                 const SizedBox(height: 18),
                 const _ExplorerPreview(),
-                // Ces blocs historiques ne sont pas supprimés : ils restent
-                // accessibles après l'entrée relationnelle principale.
-                const SizedBox(height: 30),
-                _LegacyHomeAccess(repository: thoughtRepository),
-                if (consultation != null) ...[
-                  const SizedBox(height: 10),
-                  ListenableBuilder(
-                    listenable: consultation,
-                    builder: (context, _) =>
-                        AuryelBanner(isPremium: consultation.quota?.isPremium),
-                  ),
-                ],
               ],
             ),
           ),
@@ -134,69 +137,16 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
-class _AccountRow extends StatelessWidget {
-  const _AccountRow();
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-    children: [
-      GestureDetector(
-        onLongPress: kDebugMode ? () => _debugResetOnboarding(context) : null,
-        child: Semantics(
-          button: true,
-          label: 'Mon compte',
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: const Key('home-my-account-button'),
-              borderRadius: BorderRadius.circular(999),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const DashboardScreen()),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const PhosphorIcon(
-                      PhosphorIconsFill.userCircle,
-                      size: 21,
-                      color: AuryelColors.goldLight,
-                    ),
-                    const SizedBox(width: 7),
-                    Text(
-                      'Mon compte',
-                      style: AuryelText.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AuryelColors.textCream,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-      const _FreeConsultationPill(),
-    ],
-  );
-}
-
 class _GuideHero extends StatelessWidget {
   const _GuideHero({
     required this.advisor,
     required this.portraitAsset,
     required this.firstName,
-    required this.hasConversation,
   });
 
   final AdvisorInfo advisor;
   final String portraitAsset;
   final String? firstName;
-  final bool hasConversation;
 
   @override
   Widget build(BuildContext context) {
@@ -296,20 +246,6 @@ class _GuideHero extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 54,
-            child: ElevatedButton(
-              key: const Key('home-guide-consultation-cta'),
-              onPressed: () =>
-                  MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
-              child: Text(
-                hasConversation
-                    ? 'Reprendre ma consultation'
-                    : 'Parler avec ${advisor.name}',
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -341,6 +277,30 @@ class _GuideHero extends StatelessWidget {
         return 'Une présence pour garder le fil de ton histoire.';
     }
   }
+}
+
+class _HomeConsultationCta extends StatelessWidget {
+  const _HomeConsultationCta({
+    required this.advisor,
+    required this.hasConversation,
+  });
+
+  final AdvisorInfo advisor;
+  final bool hasConversation;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 54,
+    child: ElevatedButton(
+      key: const Key('home-guide-consultation-cta'),
+      onPressed: () => MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
+      child: Text(
+        hasConversation
+            ? 'Reprendre ma consultation'
+            : 'Parler avec ${advisor.name}',
+      ),
+    ),
+  );
 }
 
 class _ExplorerPreview extends StatelessWidget {
@@ -402,45 +362,6 @@ class _ExplorerPreview extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _LegacyHomeAccess extends StatelessWidget {
-  const _LegacyHomeAccess({this.repository});
-
-  final DailyThoughtRepository? repository;
-
-  @override
-  Widget build(BuildContext context) {
-    final consultation = ConsultationScope.maybeReadOf(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _DailyThoughtZone(repository: repository),
-        const SizedBox(height: 18),
-        if (consultation == null)
-          const _TimeAvailableBlock(consultation: null, preferredAdvisor: null)
-        else
-          ListenableBuilder(
-            listenable: consultation,
-            builder: (context, _) => _TimeAvailableBlock(
-              consultation: consultation,
-              preferredAdvisor: advisorByName(
-                AuryelStateScope.of(context).selectedAdvisor ?? '',
-              ),
-            ),
-          ),
-        const SizedBox(height: 8),
-        consultation == null
-            ? const _ConsultationOffers(isPremium: false)
-            : ListenableBuilder(
-                listenable: consultation,
-                builder: (context, _) => consultation.quota?.isPremium == true
-                    ? const SizedBox.shrink()
-                    : const _ConsultationOffers(isPremium: false),
-              ),
-      ],
-    );
-  }
 }
 
 class _DailyTirageCard extends StatefulWidget {

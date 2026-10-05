@@ -13,25 +13,23 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/unread_controller.dart';
 import '../theme/auryel_theme.dart';
-import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByGuideKey;
+import '../widgets/advisors_carousel.dart'
+    show AdvisorInfo, advisorByGuideKey, advisorByNameOrNull;
 import '../widgets/main_nav_scope.dart';
 import 'adult_gate.dart';
-import 'advisor_selector_screen.dart';
 import 'chat_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 
 /// Onglet central « CONSULTATION » — J6-F2.
 ///
-/// Contenu principal : la LISTE des discussions en cours (une par conseiller).
-/// L'utilisateur revient toujours ici et choisit lui-même le fil à reprendre.
-/// Il N'Y A PAS de conseiller référent : `AuryelState.selectedAdvisor` ne
-/// détermine plus aucun fil, et aucune action de cet écran n'appelle
-/// `changeAdvisor` / ne PATCH le profil.
+/// Contenu principal : le fil du guide personnel uniquement.
+/// Le changement de guide reste une action volontaire du Profil ; Consultation
+/// ne présente jamais un catalogue ni un second avis.
 ///
 ///  - au chargement (et à chaque retour sur l'onglet / retour du chat) :
 ///    `ConsultationController.refreshConsultations()` ;
-///  - liste vide -> état propre + CTA « Choisir un conseiller » ;
-///  - liste non vide -> cartes + CTA permanent « Demander un autre avis » ;
+///  - liste vide -> CTA d'ouverture avec le guide attribué ;
+///  - liste non vide -> uniquement le fil du guide attribué ;
 ///  - tap sur une carte -> `ChatScreen(consultationId, advisor)` EXACTS. Aucun
 ///    repli silencieux : conseiller inconnu -> erreur utilisateur contrôlée ;
 ///  - le temps disponible vient du serveur (`ConsultationController`), aucun
@@ -104,6 +102,19 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     if (!mounted) return;
     _refreshedOnce = true;
     await ConsultationScope.maybeReadOf(context)?.refreshConsultations();
+  }
+
+  AdvisorInfo? _preferredAdvisor(BuildContext context) {
+    final initial = widget.initialAdvisorId;
+    if (initial != null && initial.isNotEmpty) {
+      return advisorByGuideKey(initial);
+    }
+    final element = context
+        .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
+    final state = element?.widget is AuryelStateScope
+        ? (element!.widget as AuryelStateScope).notifier
+        : null;
+    return advisorByNameOrNull(state?.selectedAdvisor);
   }
 
   Future<void> _openInitialGuide() async {
@@ -225,47 +236,36 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     await _refresh();
   }
 
-  Future<void> _chooseAdvisor() async {
+  Future<void> _openPreferredConsultation() async {
     if (_busy) return;
     final controller = _controller;
-    final navigator = Navigator.of(context);
+    final advisor = _preferredAdvisor(context);
+    if (controller == null || advisor == null) {
+      _snack('Ton guide n’est pas encore disponible.');
+      return;
+    }
     final existing = <String, ConsultationSummaryDto>{
-      for (final c
-          in controller?.consultations ?? const <ConsultationSummaryDto>[])
-        c.advisorId: c,
+      for (final c in controller.consultations) c.advisorId: c,
     };
 
-    final picked = await navigator.push<AdvisorInfo>(
-      MaterialPageRoute(
-        builder: (_) => AdvisorSelectorScreen(
-          existingAdvisorIds: existing.keys.toSet(),
-          audioOverride: widget.audioOverride,
-        ),
-      ),
-    );
-    if (picked == null || !mounted) return;
-
-    // Fil déjà existant pour ce conseiller -> on rouvre CE fil (jamais un
-    // nouveau, jamais `changeAdvisor`).
-    final known = existing[picked.guideKey];
+    final known = existing[advisor.guideKey];
     if (known != null) {
       await _openThread(known, initialMessage: widget.pendingContext);
       return;
     }
-    if (controller == null) return;
 
-    // Nouveau conseiller -> `openAdvisor` (POST /open) puis ChatScreen sur le
-    // fil renvoyé. Aucun PATCH profil, aucun `changeAdvisor`.
+    // Le seul POST /open possible ici concerne le guide déjà attribué.
     setState(() => _busy = true);
     try {
-      final dto = await controller.openAdvisor(picked.guideKey);
+      final dto = await controller.openAdvisor(advisor.guideKey);
       if (!mounted) return;
       setState(() => _busy = false);
       await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => ChatScreen(
             consultationId: dto.id,
-            advisor: picked,
+            advisor: advisor,
+            portraitVariantId: portraitVariantFor(advisor.guideKey, null)?.id,
             initialMessage: widget.pendingContext,
           ),
         ),
@@ -321,7 +321,8 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         child: controller == null
             ? _Body(
                 controller: null,
-                onChoose: _chooseAdvisor,
+                onStart: _openPreferredConsultation,
+                preferredAdvisor: _preferredAdvisor(context),
                 onOpen: _openThread,
                 busy: _busy,
                 unreadAdvisorIds:
@@ -332,7 +333,8 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                 listenable: controller,
                 builder: (context, _) => _Body(
                   controller: controller,
-                  onChoose: _chooseAdvisor,
+                  onStart: _openPreferredConsultation,
+                  preferredAdvisor: _preferredAdvisor(context),
                   onOpen: _openThread,
                   busy: _busy,
                   unreadAdvisorIds:
@@ -350,14 +352,16 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
 class _Body extends StatelessWidget {
   const _Body({
     required this.controller,
-    required this.onChoose,
+    required this.onStart,
+    required this.preferredAdvisor,
     required this.onOpen,
     required this.busy,
     required this.unreadAdvisorIds,
   });
 
   final ConsultationController? controller;
-  final VoidCallback onChoose;
+  final VoidCallback onStart;
+  final AdvisorInfo? preferredAdvisor;
   final ValueChanged<ConsultationSummaryDto> onOpen;
   final bool busy;
   final Set<String> unreadAdvisorIds;
@@ -365,7 +369,15 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    final consultations = c?.consultations ?? const <ConsultationSummaryDto>[];
+    final allConsultations =
+        c?.consultations ?? const <ConsultationSummaryDto>[];
+    final consultations = preferredAdvisor == null
+        ? (allConsultations.isEmpty
+              ? const <ConsultationSummaryDto>[]
+              : <ConsultationSummaryDto>[allConsultations.first])
+        : allConsultations
+              .where((item) => item.advisorId == preferredAdvisor!.guideKey)
+              .toList(growable: false);
     final loading = (c?.consultationsLoading ?? false) && consultations.isEmpty;
     final timeLabel = c?.availableTimeLabel ?? 'Temps offert disponible';
 
@@ -382,6 +394,17 @@ class _Body extends StatelessWidget {
             ),
           ),
         ),
+        if (preferredAdvisor != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+            child: Text(
+              'Avec ${preferredAdvisor!.name}',
+              style: AuryelText.body(
+                fontSize: 12,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
           child: Row(
@@ -420,11 +443,13 @@ class _Body extends StatelessWidget {
                   ),
                 )
               : consultations.isEmpty
-              ? _EmptyState(onChoose: busy ? null : onChoose)
+              ? _EmptyState(
+                  advisor: preferredAdvisor,
+                  onStart: busy ? null : onStart,
+                )
               : _ConsultationList(
                   consultations: consultations,
                   onOpen: onOpen,
-                  onAskAnother: busy ? null : onChoose,
                   unreadAdvisorIds: unreadAdvisorIds,
                 ),
         ),
@@ -434,9 +459,10 @@ class _Body extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.onChoose});
+  const _EmptyState({required this.advisor, required this.onStart});
 
-  final VoidCallback? onChoose;
+  final AdvisorInfo? advisor;
+  final VoidCallback? onStart;
 
   @override
   Widget build(BuildContext context) {
@@ -462,7 +488,12 @@ class _EmptyState extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            _GoldButton(label: 'Choisir un conseiller', onTap: onChoose),
+            _GoldButton(
+              label: advisor == null
+                  ? 'Ouvrir ma consultation'
+                  : 'Parler avec ${advisor!.name}',
+              onTap: onStart,
+            ),
           ],
         ),
       ),
@@ -474,13 +505,11 @@ class _ConsultationList extends StatelessWidget {
   const _ConsultationList({
     required this.consultations,
     required this.onOpen,
-    required this.onAskAnother,
     required this.unreadAdvisorIds,
   });
 
   final List<ConsultationSummaryDto> consultations;
   final ValueChanged<ConsultationSummaryDto> onOpen;
-  final VoidCallback? onAskAnother;
   final Set<String> unreadAdvisorIds;
 
   @override
@@ -495,8 +524,6 @@ class _ConsultationList extends StatelessWidget {
             onTap: () => onOpen(summary),
             unread: unreadAdvisorIds.contains(summary.advisorId),
           ),
-        const SizedBox(height: 8),
-        _OutlineButton(label: 'Demander un autre avis', onTap: onAskAnother),
       ],
     );
   }

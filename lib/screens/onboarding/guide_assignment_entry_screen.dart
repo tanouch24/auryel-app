@@ -135,7 +135,9 @@ class _GuideAssignmentEntryScreenState
     final target = kAdvisors.indexWhere((a) => a.guideKey == result.guideKey);
     final count = target < 0 ? 0 : target + kAdvisors.length;
     for (var i = 0; i <= count; i++) {
-      await Future<void>.delayed(Duration(milliseconds: i < count ? 85 : 360));
+      final progress = count == 0 ? 1.0 : i / count;
+      final delay = i < count ? 58 + (progress * progress * 190).round() : 420;
+      await Future<void>.delayed(Duration(milliseconds: delay));
       if (!mounted) return;
       setState(() => _previewIndex = i % kAdvisors.length);
     }
@@ -187,6 +189,7 @@ class _GuideAssignmentEntryScreenState
     final variant = advisor == null
         ? null
         : portraitVariantFor(advisor.guideKey, result?.portraitVariantId);
+    final previewVariant = portraitVariantFor(preview.guideKey, null);
     final assigning =
         _phase == _AssignmentPhase.persisting ||
         _phase == _AssignmentPhase.revealing;
@@ -202,16 +205,20 @@ class _GuideAssignmentEntryScreenState
               const Spacer(),
               AnimatedSwitcher(
                 duration: const Duration(milliseconds: 320),
-                child: !revealed || variant == null
-                    ? const SizedBox(height: 270)
-                    : SizedBox(
-                        key: ValueKey(variant.id),
-                        height: 270,
-                        child: Image.asset(
-                          variant.assetPath,
+                child: SizedBox(
+                  key: ValueKey(
+                    revealed
+                        ? variant?.id ?? preview.guideKey
+                        : preview.guideKey,
+                  ),
+                  height: 270,
+                  child: (revealed ? variant : previewVariant) == null
+                      ? const SizedBox.shrink()
+                      : Image.asset(
+                          (revealed ? variant : previewVariant)!.assetPath,
                           fit: BoxFit.contain,
                         ),
-                      ),
+                ),
               ),
               const SizedBox(height: 30),
               Text(
