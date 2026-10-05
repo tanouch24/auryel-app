@@ -9,6 +9,10 @@ import 'package:share_plus/share_plus.dart';
 import '../api/ai_report_api.dart';
 import '../api/api_client.dart';
 import '../data/consultation.dart';
+import '../data/advisor_audio.dart';
+import '../data/consultation_intro.dart';
+import '../data/portrait_variant.dart';
+import '../analytics/first_party_analytics.dart';
 import '../data/content_recommendation.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
@@ -66,6 +70,10 @@ class ChatScreen extends StatefulWidget {
     this.tirageId,
     this.initialMessage,
     this.aiReportApi,
+    this.portraitVariantId,
+    this.onboardingIntro = false,
+    this.introAudioOverride,
+    this.onIntroReady,
   });
 
   /// Conseiller du fil. Sur le chemin multi-consultations (J6-F2), il est
@@ -85,6 +93,10 @@ class ChatScreen extends StatefulWidget {
   /// Signalement d'une réponse IA. Test uniquement en injection directe ; en
   /// production on retombe sur `AuthScope.maybeOf(context)?.aiReportApi`.
   final AiReportApi? aiReportApi;
+  final String? portraitVariantId;
+  final bool onboardingIntro;
+  final AdvisorAudio? introAudioOverride;
+  final VoidCallback? onIntroReady;
 
   /// T3 — tirage à rattacher à la consultation. Envoyé avec le PREMIER message
   /// tant qu'il n'a pas obtenu un 200 ; ni le passage ici ni le clic du CTA
@@ -142,6 +154,9 @@ class _ChatScreenState extends State<ChatScreen> {
   QuotaDto? _noCreditQuota;
 
   bool _seeded = false;
+  bool _introPrepared = false;
+  AdvisorAudio? _introAudio;
+  bool _firstRealUserMessageTracked = false;
   final Set<String> _recommendationBusy = <String>{};
 
   /// Chargement de l'historique backend : tenté au plus une fois par ouverture
@@ -187,6 +202,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (widget.consultationId != null && widget.consultationId!.isNotEmpty) {
       _firstMessageConfirmed = true; // fil existant -> pas de confirmation
       _loadHistory();
+      _prepareOnboardingIntro();
       return;
     }
 
@@ -202,6 +218,64 @@ class _ChatScreenState extends State<ChatScreen> {
           true; // consultation existante -> pas de confirmation
       _loadHistory();
     }
+  }
+
+  Future<void> _prepareOnboardingIntro() async {
+    if (!widget.onboardingIntro || _introPrepared) return;
+    final auth = _auth;
+    final threadId = widget.consultationId;
+    final accountId = auth?.account?.userId;
+    if (threadId == null || accountId == null || accountId.isEmpty) return;
+    _introPrepared = true;
+    final store = ConsultationIntroStore();
+    final installed = await store.isInstalled(
+      userId: accountId,
+      consultationId: threadId,
+    );
+    if (!installed) {
+      await store.markInstalled(userId: accountId, consultationId: threadId);
+    }
+    if (!mounted) return;
+    setState(() {
+      _messages.insertAll(0, [
+        _ChatMessage(
+          fromUser: false,
+          text: ConsultationIntroStore.openingLine(widget.advisor),
+        ),
+        const _ChatMessage(
+          fromUser: false,
+          text: ConsultationIntroStore.explorerLine,
+        ),
+        const _ChatMessage(
+          fromUser: false,
+          text: ConsultationIntroStore.questionLine,
+        ),
+      ]);
+    });
+    widget.onIntroReady?.call();
+    if (installed) return;
+    unawaited(
+      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+        'advisor_intro_started',
+        properties: {'advisor_id': widget.advisor.guideKey},
+        idempotencyKey: 'advisor_intro_started:$threadId',
+      ),
+    );
+    _introAudio = widget.introAudioOverride ?? AudioPlayersAdvisorAudio();
+    try {
+      await _introAudio!.play(widget.advisor.voicePath);
+    } finally {
+      if (mounted) {
+        unawaited(
+          FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+            'advisor_intro_completed',
+            properties: {'advisor_id': widget.advisor.guideKey},
+            idempotencyKey: 'advisor_intro_completed:$threadId',
+          ),
+        );
+      }
+    }
+    _scrollToEnd();
   }
 
   /// Identifiant du fil courant : le fil ciblé (J6-F2) prime, sinon la
@@ -302,6 +376,8 @@ class _ChatScreenState extends State<ChatScreen> {
     _replyDelayCompleter?.complete();
     _input.dispose();
     _scroll.dispose();
+    unawaited(_introAudio?.stop());
+    _introAudio?.dispose();
     super.dispose();
   }
 
@@ -392,6 +468,17 @@ class _ChatScreenState extends State<ChatScreen> {
         // T3 — le tirage a été rattaché : plus jamais renvoyé sur cette session.
         _pendingTirageId = null;
       });
+      if (!_firstRealUserMessageTracked) {
+        _firstRealUserMessageTracked = true;
+        unawaited(
+          FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+            'first_real_user_message_sent',
+            properties: {'advisor_id': _headerAdvisor.guideKey},
+            idempotencyKey:
+                'first_real_user_message_sent:${_threadId ?? 'new'}',
+          ),
+        );
+      }
       _scrollToEnd();
     } on ApiUnauthorizedException {
       await _goToLogin(auth);
@@ -693,7 +780,11 @@ class _ChatScreenState extends State<ChatScreen> {
         child: SafeArea(
           child: Column(
             children: [
-              _Header(advisor: _headerAdvisor, statusLine: _statusLine()),
+              _Header(
+                advisor: _headerAdvisor,
+                portraitVariantId: widget.portraitVariantId,
+                statusLine: _statusLine(),
+              ),
               // Transparence IA — toujours visible, jamais masquée (exigence
               // Google Play : contenu généré par IA).
               const AiTransparencyNote(
@@ -903,10 +994,15 @@ class _ChatScreenState extends State<ChatScreen> {
 // ---------------------------------------------------------------------------
 
 class _Header extends StatelessWidget {
-  const _Header({required this.advisor, required this.statusLine});
+  const _Header({
+    required this.advisor,
+    required this.statusLine,
+    this.portraitVariantId,
+  });
 
   final AdvisorInfo advisor;
   final String statusLine;
+  final String? portraitVariantId;
 
   @override
   Widget build(BuildContext context) {
@@ -936,7 +1032,14 @@ class _Header extends StatelessWidget {
               gradient: AuryelColors.goldGradient,
             ),
             child: ClipOval(
-              child: Image.asset(advisor.assetPath, fit: BoxFit.cover),
+              child: Image.asset(
+                portraitVariantFor(
+                      advisor.guideKey,
+                      portraitVariantId,
+                    )?.assetPath ??
+                    advisor.assetPath,
+                fit: BoxFit.cover,
+              ),
             ),
           ),
           const SizedBox(width: 12),

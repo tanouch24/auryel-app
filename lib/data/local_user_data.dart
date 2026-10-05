@@ -56,6 +56,7 @@ class LocalUserData {
     'auryel.daily_like.',
     'auryel.memory.best_ms.',
     'auryel.memory.played.',
+    'auryel.consultation.intro.v1.',
   ];
 
   /// Clés/prefixes explicitement CONSERVÉS (préférences appareil).

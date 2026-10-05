@@ -6,6 +6,9 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../api/api_client.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation.dart';
+import '../data/portrait_variant.dart';
+import '../analytics/first_party_analytics.dart';
+import '../state/auryel_state.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/unread_controller.dart';
@@ -39,12 +42,18 @@ class ConsultationScreen extends StatefulWidget {
     this.audioOverride,
     this.pendingContext,
     this.notificationAdvisorId,
+    this.initialAdvisorId,
+    this.initialPortraitVariantId,
+    this.onboardingEntry = false,
   });
 
   /// Transmis au sélecteur de conseillers (aucun canal plateforme en test).
   final AdvisorAudio? audioOverride;
   final String? pendingContext;
   final ValueNotifier<String?>? notificationAdvisorId;
+  final String? initialAdvisorId;
+  final String? initialPortraitVariantId;
+  final bool onboardingEntry;
 
   @override
   State<ConsultationScreen> createState() => _ConsultationScreenState();
@@ -55,6 +64,8 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   int? _lastTabIndex;
   bool _busy = false;
   bool _openingNotification = false;
+  bool _initialOpening = false;
+  bool _initialOpened = false;
 
   @override
   void initState() {
@@ -64,6 +75,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _openNotificationAdvisor(),
     );
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openInitialGuide());
   }
 
   @override
@@ -92,6 +104,68 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     if (!mounted) return;
     _refreshedOnce = true;
     await ConsultationScope.maybeReadOf(context)?.refreshConsultations();
+  }
+
+  Future<void> _openInitialGuide() async {
+    if (!mounted || _initialOpening || _initialOpened) return;
+    final advisorId = widget.initialAdvisorId;
+    if (!widget.onboardingEntry || advisorId == null || advisorId.isEmpty) {
+      return;
+    }
+    final advisor = advisorByGuideKey(advisorId);
+    final controller = _controller;
+    if (advisor == null || controller == null) return;
+    _initialOpening = true;
+    setState(() => _busy = true);
+    try {
+      // POST /open ne consomme aucun temps ; le premier POST /message reste
+      // l'unique autorité serveur pour démarrer first_free.
+      final dto = await controller.openAdvisor(advisorId);
+      if (!mounted) return;
+      _initialOpened = true;
+      setState(() => _busy = false);
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+          'first_consultation_opened',
+          properties: {'advisor_id': advisorId},
+          idempotencyKey: 'first_consultation_opened:${dto.id}',
+        ),
+      );
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            consultationId: dto.id,
+            advisor: advisor,
+            portraitVariantId: widget.initialPortraitVariantId,
+            onboardingIntro: true,
+            onIntroReady: _completeOnboarding,
+          ),
+        ),
+      );
+      await _refresh();
+    } on ApiUnauthorizedException {
+      if (!mounted) return;
+      setState(() => _busy = false);
+      await AuthScope.of(context).invalidateSession();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const EmailAuthScreen()),
+        (route) => false,
+      );
+    } catch (_) {
+      if (mounted) {
+        setState(() => _busy = false);
+        _snack('Connexion impossible — réessaie.');
+      }
+    } finally {
+      _initialOpening = false;
+    }
+  }
+
+  void _completeOnboarding() {
+    final state = AuryelStateScope.of(context);
+    final auth = AuthScope.maybeOf(context);
+    unawaited(state.completeOnboarding(userId: auth?.account?.userId));
   }
 
   Future<void> _openNotificationAdvisor() async {
@@ -142,6 +216,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
         builder: (_) => ChatScreen(
           consultationId: summary.id,
           advisor: advisor,
+          portraitVariantId: portraitVariantFor(advisor.guideKey, null)?.id,
           initialMessage: initialMessage,
         ),
       ),

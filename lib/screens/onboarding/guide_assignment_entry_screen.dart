@@ -165,8 +165,16 @@ class _GuideAssignmentEntryScreenState
       );
       return;
     }
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const ConsultationScreen()));
+    final result = _result!;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ConsultationScreen(
+          initialAdvisorId: result.guideKey,
+          initialPortraitVariantId: result.portraitVariantId,
+          onboardingEntry: true,
+        ),
+      ),
+    );
   }
 
   @override
