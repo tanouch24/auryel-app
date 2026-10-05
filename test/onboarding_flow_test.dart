@@ -4,7 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
-import 'package:auryel/screens/onboarding/account_creation_screen.dart';
+import 'package:auryel/screens/onboarding/auryel_profile_screen.dart';
+import 'package:auryel/screens/onboarding/auryel_world_intro_screen.dart';
 import 'package:auryel/screens/onboarding/birth_date_screen.dart';
 import 'package:auryel/screens/onboarding/first_name_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
@@ -50,11 +51,13 @@ Future<void> _tapContinue(WidgetTester tester) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('nouvel ordre : prénom(1) -> date(2) -> compte(3) -> réveil(4)', (tester) async {
+  testWidgets('nouvel ordre : identité(1-2) -> profil(3) -> monde(4)', (
+    tester,
+  ) async {
     final state = _state();
     await _pump(tester, state);
 
-    // 1/6 — prénom, premier écran, sans retour.
+    // 1/4 — prénom, premier écran, sans retour.
     expect(find.byType(FirstNameScreen), findsOneWidget);
     expect(find.text('Comment veux-tu qu’on t’appelle ?'), findsOneWidget);
     expect(_step(tester), 1);
@@ -64,7 +67,7 @@ void main() {
     await tester.pump();
     await _tapContinue(tester);
 
-    // 2/6 — date de naissance, saisie libre.
+    // 2/4 — date de naissance, saisie libre.
     expect(find.byType(BirthDateScreen), findsOneWidget);
     expect(find.text('Quelle est ta date de naissance ?'), findsOneWidget);
     expect(_step(tester), 2);
@@ -74,17 +77,25 @@ void main() {
     expect(find.text('17 mai 2000 ✓'), findsOneWidget); // confirmation lisible
     await _tapContinue(tester);
 
-    // 3/6 — création du compte, sans portrait ni conseiller obligatoire.
-    expect(find.byType(AccountCreationScreen), findsOneWidget);
+    // 3/4 — profil court, sans portrait ni catalogue de guides.
+    expect(find.byType(AuryelProfileScreen), findsOneWidget);
     expect(_step(tester), 3);
     expect(state.selectedAdvisor, isNull);
     expect(state.firstName, 'Alice');
     expect(state.birthDate, DateTime(2000, 5, 17));
+
+    await tester.ensureVisible(find.text('Comprendre'));
+    await tester.tap(find.text('Comprendre'));
+    await tester.ensureVisible(find.text('Douceur'));
+    await tester.tap(find.text('Douceur'));
+    await tester.pump();
+    await tester.tap(find.text('Continuer').last);
+    await tester.pumpAndSettle();
+    expect(find.byType(AuryelWorldIntroScreen), findsOneWidget);
+    expect(_step(tester), 4);
   });
 
-  testWidgets('retour arrière : compte -> date -> prénom', (
-    tester,
-  ) async {
+  testWidgets('retour arrière : profil -> date -> prénom', (tester) async {
     await _pump(tester, _state());
     await tester.enterText(find.byType(TextField), 'Alice');
     await tester.pump();
@@ -92,7 +103,7 @@ void main() {
     await tester.enterText(find.byType(TextField), '17 mai 2000');
     await tester.pump();
     await _tapContinue(tester);
-    expect(find.byType(AccountCreationScreen), findsOneWidget);
+    expect(find.byType(AuryelProfileScreen), findsOneWidget);
     // Bouton retour de l'OnboardingScaffold.
     await tester.tap(find.byType(IconButton).first);
     await tester.pumpAndSettle();
@@ -121,7 +132,7 @@ void main() {
     expect(find.text('17 mai 2000 ✓'), findsOneWidget);
     await _tapContinue(tester);
 
-    expect(find.byType(AccountCreationScreen), findsOneWidget);
+    expect(find.byType(AuryelProfileScreen), findsOneWidget);
     expect(state.selectedAdvisor, 'Luna'); // profil existant conservé
     expect(state.firstName, 'Bob');
     expect(state.birthDate, DateTime(2000, 5, 17));
@@ -167,7 +178,7 @@ void main() {
     await tester.pumpAndSettle();
     // Bloqué : l'onboarding ne peut pas se terminer.
     expect(find.byType(BirthDateScreen), findsOneWidget);
-    expect(find.byType(AccountCreationScreen), findsNothing);
+    expect(find.byType(AuryelProfileScreen), findsNothing);
 
     // Correction avec une date adulte -> le message disparaît, on avance.
     await tester.enterText(find.byType(TextField), '17 mai 1995');
@@ -178,6 +189,6 @@ void main() {
     );
     expect(find.text('17 mai 1995 ✓'), findsOneWidget);
     await _tapContinue(tester);
-    expect(find.byType(AccountCreationScreen), findsOneWidget);
+    expect(find.byType(AuryelProfileScreen), findsOneWidget);
   });
 }

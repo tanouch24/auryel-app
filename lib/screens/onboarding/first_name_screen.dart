@@ -5,8 +5,7 @@ import '../../theme/auryel_theme.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import 'birth_date_screen.dart';
 
-/// Étape 1/6 — prénom. Le choix du conseiller reste disponible dans l'app,
-/// mais ne bloque plus la création du compte.
+/// Étape 1/4 — prénom.
 class FirstNameScreen extends StatefulWidget {
   const FirstNameScreen({super.key});
 
@@ -49,7 +48,7 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
   Widget build(BuildContext context) {
     return OnboardingScaffold(
       step: 1,
-      totalSteps: 6,
+      totalSteps: 4,
       showBack: false,
       title: 'Comment veux-tu qu’on t’appelle ?',
       ctaLabel: 'Continuer',

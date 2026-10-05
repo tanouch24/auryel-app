@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
 
 import '../data/onboarding_record.dart';
 import '../data/onboarding_repository.dart';
+import '../data/auryel_profile_signals.dart';
 import 'auth_controller.dart' show ProfileSyncOutcome;
 
 /// Synchronise le conseiller préféré côté backend (`PATCH /api/app/profile`,
@@ -47,6 +49,7 @@ class AuryelState extends ChangeNotifier {
        birthDate = initial?.birthDate,
        portraitData = initial?.portraitData,
        portraitFeedback = initial?.portraitFeedback,
+       profileSignals = initial?.profileSignals ?? const AuryelProfileSignals(),
        onboardingCompleted = initial?.onboardingCompleted ?? false;
 
   final OnboardingRepository repository;
@@ -64,6 +67,7 @@ class AuryelState extends ChangeNotifier {
   DateTime? birthDate;
   String? portraitData;
   String? portraitFeedback;
+  AuryelProfileSignals profileSignals;
   bool onboardingCompleted;
 
   /// Onboarding uniquement — sélection en cours de parcours. La persistance a
@@ -117,6 +121,7 @@ class AuryelState extends ChangeNotifier {
   void setFirstName(String name) {
     firstName = name;
     notifyListeners();
+    unawaited(repository.save(_toRecord()));
   }
 
   /// B10.1 — applique une édition de prénom / date de naissance faite depuis
@@ -136,6 +141,13 @@ class AuryelState extends ChangeNotifier {
   void setBirthDate(DateTime date) {
     birthDate = date;
     notifyListeners();
+    unawaited(repository.save(_toRecord()));
+  }
+
+  void setProfileSignals(AuryelProfileSignals signals) {
+    profileSignals = signals;
+    notifyListeners();
+    unawaited(repository.save(_toRecord()));
   }
 
   /// PROFIL SERVEUR (multi-appareil) — applique le profil réel récupéré via
@@ -208,6 +220,7 @@ class AuryelState extends ChangeNotifier {
     birthDate: birthDate,
     portraitData: portraitData,
     portraitFeedback: portraitFeedback,
+    profileSignals: profileSignals,
     onboardingCompleted: onboardingCompleted,
   );
 
@@ -238,6 +251,7 @@ class AuryelState extends ChangeNotifier {
     birthDate = null;
     portraitData = null;
     portraitFeedback = null;
+    profileSignals = const AuryelProfileSignals();
     onboardingCompleted = false;
     notifyListeners();
   }

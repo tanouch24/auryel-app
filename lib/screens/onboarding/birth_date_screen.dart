@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/birth_date_parser.dart';
+import '../../analytics/first_party_analytics.dart';
 import '../../state/auryel_state.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/onboarding_scaffold.dart';
-import 'account_creation_screen.dart';
+import 'auryel_profile_screen.dart';
 
-/// Étape 2/6 — date de naissance en SAISIE LIBRE. Aucune prédiction : la valeur
+/// Étape 2/4 — date de naissance en SAISIE LIBRE. Aucune prédiction : la valeur
 /// nourrit plus tard le portrait, la numérologie et le contexte du conseiller.
 ///
 /// Le champ texte est le mode principal ; le calendrier reste accessible en
@@ -95,10 +96,9 @@ class _BirthDateScreenState extends State<BirthDateScreen> {
     if (date == null || !meetsMinimumAge(date)) return;
     final state = AuryelStateScope.of(context);
     state.setBirthDate(date);
-    // Les étapes portrait et conseiller restent accessibles plus tard, mais
-    // ne font plus partie du chemin obligatoire de création de compte.
+    FirstPartyAnalyticsScope.maybeReadOf(context)?.log('identity_completed');
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const AccountCreationScreen()));
+        .push(MaterialPageRoute(builder: (_) => const AuryelProfileScreen()));
   }
 
   @override
@@ -108,7 +108,7 @@ class _BirthDateScreenState extends State<BirthDateScreen> {
 
     return OnboardingScaffold(
       step: 2,
-      totalSteps: 6,
+      totalSteps: 4,
       title: 'Quelle est ta date de naissance ?',
       subtitle: 'Écris-la comme tu veux, par exemple 17 mai 2000.',
       ctaLabel: 'Continuer',

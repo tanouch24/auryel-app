@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../data/intro_video_store.dart';
+import '../analytics/first_party_analytics.dart';
 import '../data/wake_video.dart';
 import '../services/wake_alarm_channel.dart';
 import '../state/auryel_state.dart';
@@ -179,13 +180,16 @@ class _SplashScreenState extends State<SplashScreen> {
     switch (step) {
       case IntroStep.video:
         next = IntroVideoScreen(
-          onDone: () =>
-              navigator.pushReplacement(_fadeRoute(const FirstNameScreen())),
+          onDone: () {
+            FirstPartyAnalyticsScope.maybeReadOf(context)
+                ?.log('onboarding_started');
+            navigator.pushReplacement(_fadeRoute(const FirstNameScreen()));
+          },
         );
       case IntroStep.onboarding:
-        // Parcours d'onboarding depuis le début : prénom (1/5), date de
-        // naissance (2/5), « parle-moi de toi » (3/5), conseiller (4/5),
-        // création du compte (5/5, email + mot de passe — AUCUN code OTP).
+        // Nouveau parcours : identité -> profil court -> monde Auryel.
+        FirstPartyAnalyticsScope.maybeReadOf(context)
+            ?.log('onboarding_started');
         next = const FirstNameScreen();
       case IntroStep.authRouting:
         // Onboarding terminé : SEUL un vrai jeton donne accès à l'app.

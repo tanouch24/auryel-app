@@ -1,3 +1,5 @@
+import 'auryel_profile_signals.dart';
+
 /// Instantané persistable de l'onboarding — l'identité + les données
 /// collectées pendant le parcours. Sérialisable en JSON pour la persistance
 /// locale mock ; la même forme pourra être renvoyée par l'API réelle au Temps 2.
@@ -9,6 +11,7 @@ class OnboardingRecord {
     required this.birthDate,
     required this.portraitData,
     required this.portraitFeedback,
+    this.profileSignals = const AuryelProfileSignals(),
     required this.onboardingCompleted,
   });
 
@@ -18,6 +21,7 @@ class OnboardingRecord {
   final DateTime? birthDate;
   final String? portraitData;
   final String? portraitFeedback;
+  final AuryelProfileSignals profileSignals;
   final bool onboardingCompleted;
 
   static const empty = OnboardingRecord(
@@ -27,6 +31,7 @@ class OnboardingRecord {
     birthDate: null,
     portraitData: null,
     portraitFeedback: null,
+    profileSignals: AuryelProfileSignals(),
     onboardingCompleted: false,
   );
 
@@ -37,6 +42,7 @@ class OnboardingRecord {
     'birthDate': birthDate?.toIso8601String(),
     'portraitData': portraitData,
     'portraitFeedback': portraitFeedback,
+    'profileSignals': profileSignals.toJson(),
     'onboardingCompleted': onboardingCompleted,
   };
 
@@ -49,6 +55,11 @@ class OnboardingRecord {
       birthDate: rawBirthDate == null ? null : DateTime.tryParse(rawBirthDate),
       portraitData: json['portraitData'] as String?,
       portraitFeedback: json['portraitFeedback'] as String?,
+      profileSignals: json['profileSignals'] is Map
+          ? AuryelProfileSignals.fromJson(
+              Map<String, dynamic>.from(json['profileSignals'] as Map),
+            )
+          : const AuryelProfileSignals(),
       onboardingCompleted: json['onboardingCompleted'] as bool? ?? false,
     );
   }
