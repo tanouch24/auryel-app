@@ -182,6 +182,7 @@ class _MeditationScreenState extends State<MeditationScreen>
   Duration _total = Duration.zero;
   bool _onThisTab = true;
   bool _momentMarked = false;
+  bool _completionLogged = false;
 
   /// État « actif » de la VIDÉO — distinct de [_status] (état du MP3). Suit
   /// normalement le MP3 (démarre/pause avec lui), MAIS un changement de
