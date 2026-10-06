@@ -17,6 +17,7 @@ import 'api/support_api.dart';
 import 'api/rewards_api.dart';
 import 'api/tirage_api.dart';
 import 'api/crystal_ball_api.dart';
+import 'api/structured_explorer_api.dart';
 import 'api/wellbeing_api.dart';
 import 'api/wellbeing_program_api.dart';
 import 'api/wellbeing_ebooks_api.dart';
@@ -84,6 +85,7 @@ void main() async {
   final billingApi = BillingApi(apiClient);
   final tirageApi = TirageApi(apiClient);
   final crystalBallApi = CrystalBallApi(apiClient);
+  final structuredExplorerApi = StructuredExplorerApi(apiClient);
   final contentApi = ContentApi(apiClient);
   final wellbeingApi = WellbeingApi(apiClient);
   final wellbeingProgramApi = WellbeingProgramApi(apiClient);
@@ -97,6 +99,7 @@ void main() async {
     consultationApi: consultationApi,
     tirageApi: tirageApi,
     crystalBallApi: crystalBallApi,
+    structuredExplorerApi: structuredExplorerApi,
     aiReportApi: AiReportApi(apiClient),
     accountApi: AccountApi(apiClient),
     rewardsApi: RewardsApi(apiClient),

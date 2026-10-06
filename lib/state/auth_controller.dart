@@ -13,6 +13,7 @@ import '../api/profile_api.dart';
 import '../api/rewards_api.dart';
 import '../api/tirage_api.dart';
 import '../api/crystal_ball_api.dart';
+import '../api/structured_explorer_api.dart';
 import '../api/wellbeing_api.dart';
 import '../data/account.dart';
 import '../data/app_profile.dart';
@@ -102,6 +103,7 @@ class AuthController extends ChangeNotifier {
     required ConsultationApi consultationApi,
     required TirageApi tirageApi,
     CrystalBallApi? crystalBallApi,
+    StructuredExplorerApi? structuredExplorerApi,
     AiReportApi? aiReportApi,
     AccountApi? accountApi,
     RewardsApi? rewardsApi,
@@ -118,6 +120,7 @@ class AuthController extends ChangeNotifier {
        _consultationApi = consultationApi,
        _tirageApi = tirageApi,
        _crystalBallApi = crystalBallApi,
+       _structuredExplorerApi = structuredExplorerApi,
        _aiReportApi = aiReportApi,
        _accountApi = accountApi,
        _rewardsApi = rewardsApi,
@@ -133,6 +136,7 @@ class AuthController extends ChangeNotifier {
   final ConsultationApi _consultationApi;
   final TirageApi _tirageApi;
   final CrystalBallApi? _crystalBallApi;
+  final StructuredExplorerApi? _structuredExplorerApi;
   final AiReportApi? _aiReportApi;
   final AccountApi? _accountApi;
   final RewardsApi? _rewardsApi;
@@ -175,6 +179,7 @@ class AuthController extends ChangeNotifier {
   /// Boule de cristal Explorer. Null dans les fixtures qui ne câblent pas
   /// encore cette expérience.
   CrystalBallApi? get crystalBallApi => _crystalBallApi;
+  StructuredExplorerApi? get structuredExplorerApi => _structuredExplorerApi;
 
   /// Signalement d'une réponse IA (ChatScreen). `null` tant qu'aucune instance
   /// n'est câblée (tests hérités) — l'appelant affiche alors l'état d'erreur,

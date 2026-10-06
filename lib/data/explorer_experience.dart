@@ -50,14 +50,14 @@ const List<ExplorerExperience> kExplorerExperiences = [
   ExplorerExperience(
     sourceType: 'dreams',
     title: 'Rêves',
-    subtitle: 'Bientôt disponible',
-    availability: ExplorerExperienceAvailability.comingSoon,
+    subtitle: 'Les images de ta nuit',
+    availability: ExplorerExperienceAvailability.available,
   ),
   ExplorerExperience(
     sourceType: 'compatibility',
     title: 'Compatibilité',
-    subtitle: 'Bientôt disponible',
-    availability: ExplorerExperienceAvailability.comingSoon,
+    subtitle: 'Lire une dynamique relationnelle',
+    availability: ExplorerExperienceAvailability.available,
   ),
   ExplorerExperience(
     sourceType: 'soulmate',

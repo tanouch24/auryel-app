@@ -195,8 +195,7 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _pendingTirageId =
         widget.tirageId ?? widget.explorerContext?.payload['tirage_id'];
-    _pendingExplorerContextId =
-        widget.explorerContext?.payload['crystal_reading_id'];
+    _pendingExplorerContextId = widget.explorerContext?.sourceId;
     _input.text = widget.initialMessage?.trim() ?? '';
   }
 

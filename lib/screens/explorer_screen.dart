@@ -5,6 +5,8 @@ import '../analytics/first_party_analytics.dart';
 import '../data/explorer_experience.dart';
 import '../theme/auryel_theme.dart';
 import 'crystal_ball_screen.dart';
+import 'compatibility_screen.dart';
+import 'dreams_screen.dart';
 import 'tirage_screen.dart';
 
 /// Hub structurel des expériences. Seul le Tarot est branché dans ce lot ;
@@ -64,10 +66,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         );
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                experience.sourceType == 'crystal_ball'
-                                ? const CrystalBallScreen()
-                                : const TirageScreen(explorerGeneration: true),
+                            builder: (_) => switch (experience.sourceType) {
+                              'crystal_ball' => const CrystalBallScreen(),
+                              'dreams' => const DreamsScreen(),
+                              'compatibility' => const CompatibilityScreen(),
+                              _ => const TirageScreen(explorerGeneration: true),
+                            },
                           ),
                         );
                       }

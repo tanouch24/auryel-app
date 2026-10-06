@@ -98,6 +98,25 @@ class ExplorerContext {
     payload: {'crystal_reading_id': readingId, 'theme': theme},
   );
 
+  factory ExplorerContext.fromStructuredReading({
+    required String sourceType,
+    required String readingId,
+    required String userId,
+    required String advisorId,
+    required DateTime createdAt,
+    required String title,
+    required String summary,
+  }) => ExplorerContext(
+    sourceType: sourceType,
+    sourceId: readingId,
+    userId: userId,
+    advisorId: advisorId,
+    createdAt: createdAt,
+    title: title,
+    summary: summary,
+    payload: {'explorer_reading_id': readingId, 'experience_type': sourceType},
+  );
+
   bool get isValid =>
       sourceType.isNotEmpty &&
       sourceId.isNotEmpty &&

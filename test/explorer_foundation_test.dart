@@ -26,13 +26,13 @@ void main() {
       kExplorerExperiences
           .where((experience) => experience.isAvailable)
           .map((experience) => experience.sourceType),
-      ['tarot'],
+      ['tarot', 'crystal_ball', 'dreams', 'compatibility'],
     );
     expect(
       kExplorerExperiences
           .where((experience) => !experience.isAvailable)
           .length,
-      6,
+      3,
     );
   });
 

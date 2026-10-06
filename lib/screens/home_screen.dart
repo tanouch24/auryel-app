@@ -13,7 +13,7 @@ import '../data/content_repository.dart';
 import '../data/daily_like_store.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
-import '../data/tirage.dart';
+import '../api/structured_explorer_api.dart';
 import '../data/portrait_variant.dart';
 import '../screens/splash_screen.dart';
 import '../screens/consultation_screen.dart';
@@ -36,6 +36,9 @@ import 'rewards_wallet_screen.dart';
 import 'meditation_library_screen.dart';
 import 'tirage_jeu_screen.dart';
 import 'tirage_screen.dart';
+import 'crystal_ball_screen.dart';
+import 'dreams_screen.dart';
+import 'compatibility_screen.dart';
 
 /// Reset DEBUG uniquement (geste caché — appui long sur l'icône profil,
 /// visible seulement en `kDebugMode`).
@@ -373,7 +376,7 @@ class _DailyTirageCard extends StatefulWidget {
 
 class _DailyTirageCardState extends State<_DailyTirageCard>
     with WidgetsBindingObserver {
-  TirageResult? _today;
+  DailyExplorerFeature? _feature;
   bool _loading = true;
 
   @override
@@ -396,31 +399,51 @@ class _DailyTirageCardState extends State<_DailyTirageCard>
     if (state == AppLifecycleState.resumed) _load();
   }
 
-  bool _isToday(DateTime value) {
-    final date = value.toLocal();
-    final now = DateTime.now();
-    return date.year == now.year &&
-        date.month == now.month &&
-        date.day == now.day;
-  }
-
   Future<void> _load() async {
     final auth = AuthScope.maybeOf(context);
     if (auth == null) {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _feature = DailyExplorerFeature(
+            experienceType: 'tarot',
+            serverDay: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+          );
+          _loading = false;
+        });
+      }
       return;
     }
     try {
       final token = await auth.currentToken();
       if (token == null || token.isEmpty) {
-        if (mounted) setState(() => _loading = false);
+        if (mounted) {
+          setState(() {
+            _feature = DailyExplorerFeature(
+              experienceType: 'tarot',
+              serverDay: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+            );
+            _loading = false;
+          });
+        }
         return;
       }
-      final response = await auth.tirageApi.list(bearer: token, limit: 20);
+      final api = auth.structuredExplorerApi;
+      if (api == null) {
+        if (mounted) {
+          setState(() {
+            _feature = DailyExplorerFeature(
+              experienceType: 'tarot',
+              serverDay: DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+            );
+            _loading = false;
+          });
+        }
+        return;
+      }
+      final response = await api.dailyFeature(bearer: token);
       if (!mounted) return;
       setState(() {
-        final today = response.tirages.where((t) => _isToday(t.createdAt));
-        _today = today.isEmpty ? null : today.first;
+        _feature = response;
         _loading = false;
       });
     } catch (_) {
@@ -428,22 +451,30 @@ class _DailyTirageCardState extends State<_DailyTirageCard>
     }
   }
 
-  Future<void> _openTirage() async {
+  Future<void> _openDailyExperience() async {
+    final type = _feature?.experienceType;
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => TirageScreen(initialResult: _today)),
+      MaterialPageRoute(
+        builder: (_) => switch (type) {
+          'crystal_ball' => const CrystalBallScreen(),
+          'dreams' => const DreamsScreen(),
+          'compatibility' => const CompatibilityScreen(),
+          _ => const TirageScreen(explorerGeneration: true),
+        },
+      ),
     );
-    _load();
+    if (mounted) _load();
   }
 
   @override
   Widget build(BuildContext context) {
-    final result = _today;
-    final cardName = result?.cards.isNotEmpty == true
-        ? result!.cards.first.name
-        : (result == null || result.cardKeys.isEmpty
-              ? null
-              : result.cardKeys.first);
-    final summary = result?.combinedInterpretation.trim();
+    final feature = _feature;
+    final title = switch (feature?.experienceType) {
+      'crystal_ball' => 'Boule de cristal',
+      'dreams' => 'Rêves',
+      'compatibility' => 'Compatibilité',
+      _ => 'Tarot',
+    };
     return Container(
       key: const Key('home-daily-tirage-card'),
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
@@ -459,40 +490,18 @@ class _DailyTirageCardState extends State<_DailyTirageCard>
           const SizedBox(height: 4),
           if (_loading)
             const LinearProgressIndicator(minHeight: 2)
-          else if (result == null) ...[
+          else ...[
+            Text(title, style: AuryelText.display(fontSize: 22)),
+            const SizedBox(height: 4),
             Text(
-              'Une carte pour commencer la journée autrement.',
+              'Une expérience choisie pour aujourd’hui, à ouvrir quand tu le souhaites.',
               style: AuryelText.body(color: AuryelColors.textSecondary),
             ),
             const SizedBox(height: 8),
             _CompactCta(
               key: const Key('home-daily-tirage-cta'),
-              label: 'Tirer ma carte',
-              onTap: _openTirage,
-            ),
-          ] else ...[
-            Text(
-              cardName ?? 'Votre carte du jour',
-              style: AuryelText.display(fontSize: 16),
-            ),
-            if (summary != null && summary.isNotEmpty) ...[
-              const SizedBox(height: 4),
-              Text(
-                summary,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AuryelText.body(
-                  fontSize: 12.5,
-                  color: AuryelColors.textSecondary,
-                  height: 1.25,
-                ),
-              ),
-            ],
-            const SizedBox(height: 8),
-            _CompactCta(
-              key: const Key('home-daily-tirage-talk'),
-              label: 'En parler à mon conseiller',
-              onTap: _openTirage,
+              label: title == 'Tarot' ? 'Tirer ma carte' : 'Ouvrir $title',
+              onTap: feature == null ? null : _openDailyExperience,
             ),
           ],
         ],
