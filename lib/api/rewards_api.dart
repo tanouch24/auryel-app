@@ -476,6 +476,7 @@ class ExplorerGenerationStatus {
     required this.entitlementsAvailable,
     required this.canGenerate,
     required this.rewardRequired,
+    this.dailyQuotaExhausted = false,
   });
 
   final String experienceType;
@@ -485,6 +486,7 @@ class ExplorerGenerationStatus {
   final int entitlementsAvailable;
   final bool canGenerate;
   final bool rewardRequired;
+  final bool dailyQuotaExhausted;
 
   factory ExplorerGenerationStatus.fromJson(Map<String, dynamic> json) =>
       ExplorerGenerationStatus(
@@ -496,5 +498,6 @@ class ExplorerGenerationStatus {
             (json['entitlements_available'] as num?)?.toInt() ?? 0,
         canGenerate: json['can_generate'] == true,
         rewardRequired: json['reward_required'] == true,
+        dailyQuotaExhausted: json['daily_quota_exhausted'] == true,
       );
 }

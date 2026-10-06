@@ -184,6 +184,7 @@ class _ChatScreenState extends State<ChatScreen> {
   /// messages suivants n'envoient plus `tirage_id`) ; CONSERVÉ sur réseau /
   /// timeout / 5xx / 402 pour que le retry garde le contexte.
   String? _pendingTirageId;
+  String? _pendingExplorerContextId;
 
   /// Exposé pour les tests.
   @visibleForTesting
@@ -194,6 +195,8 @@ class _ChatScreenState extends State<ChatScreen> {
     super.initState();
     _pendingTirageId =
         widget.tirageId ?? widget.explorerContext?.payload['tirage_id'];
+    _pendingExplorerContextId =
+        widget.explorerContext?.payload['crystal_reading_id'];
     _input.text = widget.initialMessage?.trim() ?? '';
   }
 
@@ -444,6 +447,7 @@ class _ChatScreenState extends State<ChatScreen> {
         // Chemin hérité (consultationId null) : body inchangé.
         consultationId: widget.consultationId,
         tirageId: _pendingTirageId,
+        explorerContextId: _pendingExplorerContextId,
         idempotencyKey: _pendingIdempotencyKey,
         rewardedMicro: _pendingRewardedMicro,
       );
@@ -475,6 +479,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _noCreditQuota = showCreditChoices ? res.quota : null;
         // T3 — le tirage a été rattaché : plus jamais renvoyé sur cette session.
         _pendingTirageId = null;
+        _pendingExplorerContextId = null;
       });
       if (!_firstRealUserMessageTracked) {
         _firstRealUserMessageTracked = true;

@@ -4,6 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/explorer_experience.dart';
 import '../theme/auryel_theme.dart';
+import 'crystal_ball_screen.dart';
 import 'tirage_screen.dart';
 
 /// Hub structurel des expériences. Seul le Tarot est branché dans ce lot ;
@@ -55,7 +56,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                 icon: experience.isAvailable
                     ? PhosphorIconsRegular.cardsThree
                     : PhosphorIconsRegular.sparkle,
-                onTap: experience.isAvailable && experience.sourceType == 'tarot'
+                onTap: experience.isAvailable
                     ? () {
                         FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
                           'explorer_experience_opened',
@@ -63,9 +64,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         );
                         Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) => const TirageScreen(
-                              explorerGeneration: true,
-                            ),
+                            builder: (_) =>
+                                experience.sourceType == 'crystal_ball'
+                                ? const CrystalBallScreen()
+                                : const TirageScreen(explorerGeneration: true),
                           ),
                         );
                       }

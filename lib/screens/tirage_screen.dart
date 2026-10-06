@@ -77,6 +77,7 @@ class _TirageScreenState extends State<TirageScreen> {
   String? _generationError;
   String? _generationRequestKey;
   bool _generationAccessRequested = false;
+  bool _dailyQuotaExhausted = false;
 
   /// Tirage canonique renvoyé par le serveur (source de vérité de l'affichage).
   TirageResult? _result;
@@ -141,7 +142,13 @@ class _TirageScreenState extends State<TirageScreen> {
           ),
         );
       }
-      setState(() => _generationReady = status.canGenerate);
+      setState(() {
+        _generationReady = status.canGenerate;
+        _dailyQuotaExhausted = status.dailyQuotaExhausted;
+        if (_dailyQuotaExhausted) {
+          _generationError = 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.';
+        }
+      });
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -363,6 +370,15 @@ class _TirageScreenState extends State<TirageScreen> {
         });
         return;
       }
+      if (e.code == 'explorer_daily_quota_exhausted') {
+        setState(() {
+          _save = _SaveState.idle;
+          _generationReady = false;
+          _dailyQuotaExhausted = true;
+          _generationError = 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.';
+        });
+        return;
+      }
       setState(() => _save = _SaveState.saveRetryable);
     }
   }
@@ -519,7 +535,7 @@ class _TirageScreenState extends State<TirageScreen> {
               const SizedBox(height: 22),
               if (loading || _rewardBusy)
                 const CircularProgressIndicator()
-              else
+              else if (!_dailyQuotaExhausted)
                 AuryelGoldButton(
                   label: 'Regarder la vidéo',
                   onTap: _unlockExplorerGeneration,

@@ -34,6 +34,7 @@ class ConsultationApi {
     required String message,
     String? consultationId,
     String? tirageId,
+    String? explorerContextId,
     String? idempotencyKey,
     bool rewardedMicro = false,
   }) async {
@@ -42,6 +43,8 @@ class ConsultationApi {
       if (consultationId != null && consultationId.isNotEmpty)
         'consultation_id': consultationId,
       if (tirageId != null && tirageId.isNotEmpty) 'tirage_id': tirageId,
+      if (explorerContextId != null && explorerContextId.isNotEmpty)
+        'explorer_context_id': explorerContextId,
       if (idempotencyKey != null && idempotencyKey.isNotEmpty)
         'idempotency_key': idempotencyKey,
       if (rewardedMicro) 'response_mode': 'rewarded_micro',

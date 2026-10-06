@@ -80,6 +80,24 @@ class ExplorerContext {
     payload: {'tirage_id': result.tirageId},
   );
 
+  factory ExplorerContext.fromCrystalBall({
+    required String readingId,
+    required String userId,
+    required String advisorId,
+    required DateTime createdAt,
+    required String theme,
+  }) => ExplorerContext(
+    sourceType: 'crystal_ball',
+    sourceId: readingId,
+    userId: userId,
+    advisorId: advisorId,
+    createdAt: createdAt,
+    title: 'Lecture Boule de cristal',
+    summary:
+        'Une lecture Boule de cristal est disponible pour cette conversation.',
+    payload: {'crystal_reading_id': readingId, 'theme': theme},
+  );
+
   bool get isValid =>
       sourceType.isNotEmpty &&
       sourceId.isNotEmpty &&

@@ -32,8 +32,8 @@ const List<ExplorerExperience> kExplorerExperiences = [
   ExplorerExperience(
     sourceType: 'crystal_ball',
     title: 'Boule de cristal',
-    subtitle: 'Bientôt disponible',
-    availability: ExplorerExperienceAvailability.comingSoon,
+    subtitle: 'Une vision à éclairer',
+    availability: ExplorerExperienceAvailability.available,
   ),
   ExplorerExperience(
     sourceType: 'coffee',
