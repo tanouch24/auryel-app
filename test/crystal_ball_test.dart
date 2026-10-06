@@ -72,6 +72,39 @@ void main() {
     },
   );
 
+  test('CrystalBallApi restores a persisted reading by id', () async {
+    http.Request? captured;
+    final client = ApiClient(
+      baseUrl: 'http://test.local',
+      httpClient: MockClient((request) async {
+        captured = request;
+        return http.Response(
+          jsonEncode({
+            'reading_id': 'crystal-1',
+            'question': 'Question persistée',
+            'theme': 'clarté',
+            'vision_title': 'Une ouverture',
+            'vision': 'Vision persistée',
+            'interpretation': 'Lecture persistée',
+            'guidance': 'Piste persistée',
+            'advisor_id': 'luna',
+            'created_at': '2026-10-05T10:00:00Z',
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final result = await CrystalBallApi(client)
+        .get(bearer: 'token', readingId: 'crystal-1');
+
+    expect(result.readingId, 'crystal-1');
+    expect(result.vision, 'Vision persistée');
+    expect(captured!.method, 'GET');
+    expect(captured!.url.path, '/api/explorer/crystal-ball/crystal-1');
+  });
+
   test('Crystal context carries source and guide without a fake message', () {
     final context = ExplorerContext.fromCrystalBall(
       readingId: 'crystal-1',

@@ -36,6 +36,53 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
   String? _error;
   String? _requestKey;
   String? _submittedQuestion;
+  bool _restoreAttempted = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_restoreAttempted) return;
+    _restoreAttempted = true;
+    unawaited(_restorePersistedReading());
+  }
+
+  Future<void> _restorePersistedReading() async {
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.crystalBallApi;
+    final state = AuryelStateScope.of(context);
+    final userId = auth?.account?.userId ?? state.userId ?? '';
+    final selectedAdvisor = advisorByName(state.selectedAdvisor ?? '');
+    if (api == null || userId.isEmpty || selectedAdvisor.guideKey.isEmpty) {
+      return;
+    }
+
+    final storedContext = await ExplorerContextStore().load(
+      userId: userId,
+      advisorId: selectedAdvisor.guideKey,
+    );
+    if (!mounted || storedContext?.sourceType != 'crystal_ball') return;
+    final readingId = storedContext!.payload['crystal_reading_id'];
+    if (readingId == null || readingId.isEmpty) return;
+
+    final token = await auth?.currentToken();
+    if (!mounted || token == null || token.isEmpty) return;
+    try {
+      final reading = await api.get(bearer: token, readingId: readingId);
+      if (!mounted) return;
+      setState(() {
+        _reading = reading;
+        _phase = _CrystalPhase.result;
+      });
+    } on ApiUnauthorizedException {
+      // The normal auth flow owns session expiry; reopening a result must not
+      // turn a transient restore failure into a destructive navigation.
+    } on ApiException {
+      // Keep the entry state available. A failed read must never trigger a
+      // new generation or consume the daily quota.
+    } on ApiNetworkException {
+      // The persisted context remains intact for a later retry/open.
+    }
+  }
 
   @override
   void dispose() {
