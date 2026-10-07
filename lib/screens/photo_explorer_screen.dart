@@ -179,6 +179,17 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     }
   }
 
+  void _startNewReading() {
+    // Keep the persisted latest reading untouched. A successful request will
+    // replace it server-side; cancel/failure can restore it on the next open.
+    setState(() {
+      _photo = null;
+      _error = null;
+      _requestKey = null;
+      _phase = _PhotoPhase.entry;
+    });
+  }
+
   Future<void> _log(String event, StructuredExplorerReading reading) async {
     await FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
       event,
@@ -373,6 +384,12 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
           key: const Key('photo-explorer-talk-to-guide'),
           onPressed: () => openStructuredExplorerGuide(context, reading),
           child: const Text('En parler avec mon guide'),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          key: const Key('photo-explorer-new-reading'),
+          onPressed: _startNewReading,
+          child: const Text('Faire une nouvelle lecture'),
         ),
       ],
     );
