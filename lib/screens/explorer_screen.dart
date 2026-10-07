@@ -68,6 +68,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => switch (experience.sourceType) {
+                              'tarot' => const TirageScreen(
+                                explorerGeneration: true,
+                              ),
                               'crystal_ball' => const CrystalBallScreen(),
                               'dreams' => const DreamsScreen(),
                               'compatibility' => const CompatibilityScreen(),

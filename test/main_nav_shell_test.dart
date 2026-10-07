@@ -144,6 +144,12 @@ void main() {
       await tester.tap(find.byKey(const Key('explorer-tarot')));
       await tester.pumpAndSettle();
       expect(find.byType(TirageScreen), findsOneWidget);
+      expect(
+        tester
+            .widget<TirageScreen>(find.byType(TirageScreen))
+            .explorerGeneration,
+        isTrue,
+      );
       Navigator.of(tester.element(find.byType(TirageScreen))).pop();
       await tester.pumpAndSettle();
 

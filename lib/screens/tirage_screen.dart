@@ -329,7 +329,9 @@ class _TirageScreenState extends State<TirageScreen> {
             : null,
       );
       if (widget.explorerGeneration) {
-        setState(() => _explorerGeneration = generation);
+        setState(() {
+          _explorerGeneration = generation;
+        });
         return;
       }
       final result = await generation;

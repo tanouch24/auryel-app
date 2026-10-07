@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -15,12 +16,14 @@ import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/tarot_deck.dart';
+import 'package:auryel/data/tirage.dart';
 import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/chat_screen.dart';
 import 'package:auryel/screens/tirage_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/widgets/explorer_generation_transition.dart';
 
 /// Interprétation SERVEUR volontairement différente du texte local
 /// (`tarot_deck.dart`) — sert à prouver que l'UI affiche le texte du backend.
@@ -104,7 +107,12 @@ _Env _env(
   return (auth: auth, posts: posts, keysSent: keysSent);
 }
 
-Widget _wrap(AuthController auth, {String? selectedAdvisor = 'Maïa'}) {
+Widget _wrap(
+  AuthController auth, {
+  String? selectedAdvisor = 'Maïa',
+  bool explorerGeneration = false,
+  TirageResult? initialResult,
+}) {
   final state = AuryelState(
     repository: LocalOnboardingRepository(),
     initial: OnboardingRecord(
@@ -121,7 +129,12 @@ Widget _wrap(AuthController auth, {String? selectedAdvisor = 'Maïa'}) {
     controller: auth,
     child: AuryelStateScope(
       state: state,
-      child: const MaterialApp(home: TirageScreen()),
+      child: MaterialApp(
+        home: TirageScreen(
+          explorerGeneration: explorerGeneration,
+          initialResult: initialResult,
+        ),
+      ),
     ),
   );
 }
@@ -130,8 +143,17 @@ Future<void> _pump(
   WidgetTester tester,
   AuthController auth, {
   String? selectedAdvisor = 'Maïa',
+  bool explorerGeneration = false,
+  TirageResult? initialResult,
 }) async {
-  await tester.pumpWidget(_wrap(auth, selectedAdvisor: selectedAdvisor));
+  await tester.pumpWidget(
+    _wrap(
+      auth,
+      selectedAdvisor: selectedAdvisor,
+      explorerGeneration: explorerGeneration,
+      initialResult: initialResult,
+    ),
+  );
   await tester.pumpAndSettle();
 }
 
@@ -169,6 +191,56 @@ final _cardFaceImages = find.byWidgetPredicate(
 );
 
 void main() {
+  testWidgets('reopening an existing Tarot result skips the video', (
+    tester,
+  ) async {
+    final e = _env((_, _) async => _json({}));
+    await _pump(
+      tester,
+      e.auth,
+      explorerGeneration: true,
+      initialResult: TirageResult.fromJson(_tirageBody(const ['a', 'b', 'c'])),
+    );
+
+    expect(find.byType(TirageScreen), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('explorer-generation-transition')),
+      findsNothing,
+    );
+    expect(e.posts, isEmpty);
+  });
+
+  testWidgets(
+    'Explorer Tarot starts one generation under the Tarot video transition',
+    (tester) async {
+      final response = Completer<http.Response>();
+      final e = _env((_, _) => response.future);
+      await _pump(tester, e.auth, explorerGeneration: true);
+      await _selectThree(tester);
+
+      await tester.tap(find.text('Révéler mon tirage'));
+      await tester.pump();
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        e.posts.where((path) => path == 'POST /api/tirages'),
+        hasLength(1),
+      );
+      expect(
+        find.byKey(const ValueKey('explorer-generation-transition')),
+        findsOneWidget,
+      );
+      expect(
+        explorerVideoAssetFor('tarot'),
+        'assets/videos/explorer/tarot.mp4',
+      );
+
+      response.complete(_json(_tirageBody(e.keysSent.single), 201));
+      await tester.pump();
+    },
+  );
+
   // -------------------------------------------------------------------------
   // A. choix des 3 cartes — comportement T2 inchangé
   // -------------------------------------------------------------------------
