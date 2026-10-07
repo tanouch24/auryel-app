@@ -18,11 +18,29 @@ Future<void> openStructuredExplorerGuide(
 ) async {
   final state = AuryelStateScope.of(context);
   final auth = AuthScope.maybeOf(context);
-  final advisor = advisorByName(state.selectedAdvisor ?? '');
+  final persistedAdvisor =
+      (reading.experienceType == 'palm' || reading.experienceType == 'coffee')
+      ? advisorByGuideKey(reading.advisorId)
+      : null;
+  final advisor =
+      persistedAdvisor ?? advisorByName(state.selectedAdvisor ?? '');
   final userId = auth?.account?.userId ?? state.userId ?? '';
-  final title = reading.experienceType == 'dreams'
-      ? 'Lecture de rêve'
-      : 'Compatibilité';
+  final title = switch (reading.experienceType) {
+    'dreams' => 'Lecture de rêve',
+    'compatibility' => 'Compatibilité',
+    'palm' => 'Lecture de la main',
+    'coffee' => 'Marc de café',
+    _ => 'Explorer',
+  };
+  final persistedSummary = (reading.result['guide_summary'] ?? '')
+      .toString()
+      .trim();
+  final fallbackSummary = switch (reading.experienceType) {
+    'dreams' => 'Une lecture de rêve est disponible pour cette conversation.',
+    'compatibility' =>
+      'Une lecture de compatibilité est disponible pour cette conversation.',
+    _ => 'Une lecture Explorer est disponible pour cette conversation.',
+  };
   final contextValue = ExplorerContext.fromStructuredReading(
     sourceType: reading.experienceType,
     readingId: reading.readingId,
@@ -30,8 +48,7 @@ Future<void> openStructuredExplorerGuide(
     advisorId: advisor.guideKey,
     createdAt: reading.createdAt,
     title: title,
-    summary:
-        'Une lecture ${reading.experienceType == 'dreams' ? 'de rêve' : 'de compatibilité'} est disponible pour cette conversation.',
+    summary: persistedSummary.isNotEmpty ? persistedSummary : fallbackSummary,
   );
   await ExplorerContextStore().save(contextValue);
   unawaited(

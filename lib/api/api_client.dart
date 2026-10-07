@@ -100,6 +100,26 @@ class ApiClient {
     );
   }
 
+  Future<Map<String, dynamic>> postMultipartBytes(
+    String path, {
+    required String field,
+    required String filename,
+    required List<int> bytes,
+    required Map<String, String> fields,
+    String? bearer,
+  }) {
+    return _send(() async {
+      final request = http.MultipartRequest('POST', _uri(path))
+        ..headers.addAll(_headers(bearer: bearer))
+        ..fields.addAll(fields)
+        ..files.add(
+          http.MultipartFile.fromBytes(field, bytes, filename: filename),
+        );
+      final streamed = await _http.send(request).timeout(timeout);
+      return http.Response.fromStream(streamed);
+    });
+  }
+
   Future<Map<String, dynamic>> patchJson(
     String path,
     Map<String, dynamic> body, {

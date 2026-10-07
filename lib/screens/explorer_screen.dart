@@ -7,11 +7,12 @@ import '../theme/auryel_theme.dart';
 import 'crystal_ball_screen.dart';
 import 'compatibility_screen.dart';
 import 'dreams_screen.dart';
+import 'photo_explorer_screen.dart';
 import 'tirage_screen.dart';
 
-/// Hub structurel des expériences. Seul le Tarot est branché dans ce lot ;
-/// les autres entrées signalent explicitement leur état sans simuler un
-/// backend ou un parcours incomplet.
+/// Catalogue Explorer : seules les expériences réellement disponibles sont
+/// routées vers leurs parcours dédiés; les autres restent annoncées comme
+/// bientôt disponibles.
 class ExplorerScreen extends StatefulWidget {
   const ExplorerScreen({super.key});
 
@@ -70,6 +71,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                               'crystal_ball' => const CrystalBallScreen(),
                               'dreams' => const DreamsScreen(),
                               'compatibility' => const CompatibilityScreen(),
+                              'palm' => const PhotoExplorerScreen(
+                                experienceType: 'palm',
+                              ),
+                              'coffee' => const PhotoExplorerScreen(
+                                experienceType: 'coffee',
+                              ),
                               _ => const TirageScreen(explorerGeneration: true),
                             },
                           ),

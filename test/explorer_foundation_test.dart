@@ -16,7 +16,7 @@ void main() {
         'tarot',
         'crystal_ball',
         'coffee',
-        'palmistry',
+        'palm',
         'dreams',
         'compatibility',
         'soulmate',
@@ -26,13 +26,13 @@ void main() {
       kExplorerExperiences
           .where((experience) => experience.isAvailable)
           .map((experience) => experience.sourceType),
-      ['tarot', 'crystal_ball', 'dreams', 'compatibility'],
+      ['tarot', 'crystal_ball', 'coffee', 'palm', 'dreams', 'compatibility'],
     );
     expect(
       kExplorerExperiences
           .where((experience) => !experience.isAvailable)
           .length,
-      3,
+      1,
     );
   });
 

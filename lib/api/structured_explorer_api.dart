@@ -1,6 +1,8 @@
 import '../data/structured_explorer.dart';
 import 'api_client.dart';
 
+import 'dart:typed_data';
+
 class DailyExplorerFeature {
   const DailyExplorerFeature({
     required this.experienceType,
@@ -53,6 +55,26 @@ class StructuredExplorerApi {
       'relation': relation,
       'idempotency_key': idempotencyKey,
     }, bearer: bearer);
+    return StructuredExplorerReading.fromJson(json);
+  }
+
+  Future<StructuredExplorerReading> createPhotoReading({
+    required String bearer,
+    required String experienceType,
+    required Uint8List jpegBytes,
+    required String idempotencyKey,
+  }) async {
+    if (experienceType != 'palm' && experienceType != 'coffee') {
+      throw ArgumentError.value(experienceType, 'experienceType');
+    }
+    final json = await _client.postMultipartBytes(
+      '/api/explorer/$experienceType',
+      field: 'photo',
+      filename: '$experienceType.jpg',
+      bytes: jpegBytes,
+      fields: {'idempotency_key': idempotencyKey},
+      bearer: bearer,
+    );
     return StructuredExplorerReading.fromJson(json);
   }
 

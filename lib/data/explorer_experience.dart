@@ -38,14 +38,14 @@ const List<ExplorerExperience> kExplorerExperiences = [
   ExplorerExperience(
     sourceType: 'coffee',
     title: 'Marc de café',
-    subtitle: 'Bientôt disponible',
-    availability: ExplorerExperienceAvailability.comingSoon,
+    subtitle: 'Les formes au fond de la tasse',
+    availability: ExplorerExperienceAvailability.available,
   ),
   ExplorerExperience(
-    sourceType: 'palmistry',
+    sourceType: 'palm',
     title: 'Lecture de la main',
-    subtitle: 'Bientôt disponible',
-    availability: ExplorerExperienceAvailability.comingSoon,
+    subtitle: 'Les lignes de ta paume',
+    availability: ExplorerExperienceAvailability.available,
   ),
   ExplorerExperience(
     sourceType: 'dreams',

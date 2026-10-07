@@ -21,13 +21,19 @@ void main() {
     expect(status.rewardRequired, isFalse);
   });
 
-  test('the four delivered experiences are available while future ones remain gated', () {
+  test('the six delivered experiences are available while future ones remain gated', () {
     final crystal = kExplorerExperiences.firstWhere(
       (item) => item.sourceType == 'crystal_ball',
     );
     final future = kExplorerExperiences.where(
-      (item) => !const {'tarot', 'crystal_ball', 'dreams', 'compatibility'}
-          .contains(item.sourceType),
+      (item) => !const {
+        'tarot',
+        'crystal_ball',
+        'dreams',
+        'compatibility',
+        'palm',
+        'coffee',
+      }.contains(item.sourceType),
     );
 
     expect(crystal.isAvailable, isTrue);

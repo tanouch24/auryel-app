@@ -39,6 +39,7 @@ import 'tirage_screen.dart';
 import 'crystal_ball_screen.dart';
 import 'dreams_screen.dart';
 import 'compatibility_screen.dart';
+import 'photo_explorer_screen.dart';
 
 /// Reset DEBUG uniquement (geste caché — appui long sur l'icône profil,
 /// visible seulement en `kDebugMode`).
@@ -459,6 +460,8 @@ class _DailyTirageCardState extends State<_DailyTirageCard>
           'crystal_ball' => const CrystalBallScreen(),
           'dreams' => const DreamsScreen(),
           'compatibility' => const CompatibilityScreen(),
+          'palm' => const PhotoExplorerScreen(experienceType: 'palm'),
+          'coffee' => const PhotoExplorerScreen(experienceType: 'coffee'),
           _ => const TirageScreen(explorerGeneration: true),
         },
       ),
@@ -473,6 +476,8 @@ class _DailyTirageCardState extends State<_DailyTirageCard>
       'crystal_ball' => 'Boule de cristal',
       'dreams' => 'Rêves',
       'compatibility' => 'Compatibilité',
+      'palm' => 'Lecture de la main',
+      'coffee' => 'Marc de café',
       _ => 'Tarot',
     };
     return Container(
