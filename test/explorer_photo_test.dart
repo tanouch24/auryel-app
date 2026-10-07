@@ -168,6 +168,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.byKey(Key('explorer-hero-$type')), findsOneWidget);
         await tester.scrollUntilVisible(
           find.byKey(const Key('photo-explorer-gallery')),
           100,
@@ -194,7 +195,7 @@ void main() {
 
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.runAsync(() => Future<void>.delayed(Duration.zero));
-        expect(photoVideoPlatform.disposeCalls, [0]);
+        expect(photoVideoPlatform.disposeCalls, [0, 1]);
       },
     );
 
@@ -242,6 +243,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('photo-explorer-result')), findsOneWidget);
+        expect(find.byKey(Key('explorer-hero-$type')), findsNothing);
         expect(
           find.byKey(const Key('photo-explorer-talk-to-guide')),
           findsOneWidget,

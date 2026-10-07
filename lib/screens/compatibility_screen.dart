@@ -10,6 +10,7 @@ import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
+import '../widgets/explorer_hero_video.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -31,13 +32,22 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   Future<StructuredExplorerReading>? _generation;
   bool _generationStarting = false;
   bool _restored = false;
+  bool _restoreResolved = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (!_restored) {
       _restored = true;
-      unawaited(_restore());
+      unawaited(_restoreBeforeShowingHero());
+    }
+  }
+
+  Future<void> _restoreBeforeShowingHero() async {
+    try {
+      await _restore();
+    } finally {
+      if (mounted) setState(() => _restoreResolved = true);
     }
   }
 
@@ -182,14 +192,11 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
 
   Widget _entry() => ListView(
     key: const ValueKey('compatibility-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 36, 24, 36),
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
     children: [
-      const Icon(
-        PhosphorIconsRegular.heartStraight,
-        size: 62,
-        color: AuryelColors.goldLight,
-      ),
-      const SizedBox(height: 26),
+      if (_restoreResolved)
+        const ExplorerHeroVideo(experienceType: 'compatibility', height: 340),
+      const SizedBox(height: 14),
       Text('Lire une dynamique', style: AuryelText.display(fontSize: 28)),
       const SizedBox(height: 10),
       Text(
@@ -235,12 +242,6 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
       key: const ValueKey('compatibility-result'),
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
       children: [
-        const Icon(
-          PhosphorIconsRegular.heartStraight,
-          size: 54,
-          color: AuryelColors.goldLight,
-        ),
-        const SizedBox(height: 20),
         Text(value('title'), style: AuryelText.display(fontSize: 27)),
         const SizedBox(height: 22),
         _section('Dynamique', value('dynamic')),

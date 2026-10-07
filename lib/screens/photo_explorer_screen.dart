@@ -13,6 +13,7 @@ import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
+import '../widgets/explorer_hero_video.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -35,6 +36,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
   String? _requestKey;
   Future<StructuredExplorerReading>? _generation;
   bool _restored = false;
+  bool _restoreResolved = false;
 
   bool get _isPalm => widget.experienceType == 'palm';
   String get _title => _isPalm ? 'Lecture de la main' : 'Marc de café';
@@ -46,7 +48,15 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     super.didChangeDependencies();
     if (_restored) return;
     _restored = true;
-    unawaited(_restore());
+    unawaited(_restoreBeforeShowingHero());
+  }
+
+  Future<void> _restoreBeforeShowingHero() async {
+    try {
+      await _restore();
+    } finally {
+      if (mounted) setState(() => _restoreResolved = true);
+    }
   }
 
   Future<void> _restore() async {
@@ -243,46 +253,11 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
 
   Widget _entry() => ListView(
     key: const ValueKey('photo-explorer-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 26, 24, 36),
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
     children: [
-      Container(
-        height: 220,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(26),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: _isPalm
-                ? const [Color(0xFF51443A), Color(0xFF191720)]
-                : const [Color(0xFF584638), Color(0xFF191720)],
-          ),
-          border: Border.all(color: AuryelColors.warmBorder),
-        ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Icon(
-              _icon,
-              size: 94,
-              color: AuryelColors.goldLight.withValues(alpha: .85),
-            ),
-            Positioned(
-              bottom: 18,
-              child: Text(
-                _isPalm
-                    ? 'PAUME OUVERTE · LIGNES VISIBLES'
-                    : 'TASSE · FORMES DU MARC',
-                style: AuryelText.body(
-                  fontSize: 10,
-                  letterSpacing: 1.2,
-                  color: AuryelColors.textCream,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 24),
+      if (_restoreResolved)
+        ExplorerHeroVideo(experienceType: widget.experienceType, height: 340),
+      const SizedBox(height: 14),
       Text(
         _isPalm ? 'Les lignes de ta paume' : 'Les formes au fond de la tasse',
         style: AuryelText.display(fontSize: 27),
@@ -359,8 +334,6 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       key: const ValueKey('photo-explorer-result'),
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
       children: [
-        Icon(_icon, size: 52, color: AuryelColors.goldLight),
-        const SizedBox(height: 18),
         Text(
           _isPalm ? 'LECTURE DE TA MAIN' : _title,
           style: AuryelText.display(fontSize: 27),

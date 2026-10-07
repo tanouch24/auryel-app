@@ -10,6 +10,7 @@ import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
+import '../widgets/explorer_hero_video.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -30,13 +31,22 @@ class _DreamsScreenState extends State<DreamsScreen> {
   Future<StructuredExplorerReading>? _generation;
   bool _generationStarting = false;
   bool _restored = false;
+  bool _restoreResolved = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_restored) return;
     _restored = true;
-    unawaited(_restore());
+    unawaited(_restoreBeforeShowingHero());
+  }
+
+  Future<void> _restoreBeforeShowingHero() async {
+    try {
+      await _restore();
+    } finally {
+      if (mounted) setState(() => _restoreResolved = true);
+    }
   }
 
   Future<void> _restore() async {
@@ -182,14 +192,11 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
   Widget _entry() => ListView(
     key: const ValueKey('dreams-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 36, 24, 36),
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
     children: [
-      const Icon(
-        PhosphorIconsRegular.moonStars,
-        size: 64,
-        color: AuryelColors.goldLight,
-      ),
-      const SizedBox(height: 26),
+      if (_restoreResolved)
+        const ExplorerHeroVideo(experienceType: 'dreams', height: 340),
+      const SizedBox(height: 14),
       Text(
         'Ce qui a traversé ta nuit',
         style: AuryelText.display(fontSize: 28),
@@ -232,12 +239,6 @@ class _DreamsScreenState extends State<DreamsScreen> {
       key: const ValueKey('dreams-result'),
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
       children: [
-        const Icon(
-          PhosphorIconsRegular.moonStars,
-          size: 54,
-          color: AuryelColors.goldLight,
-        ),
-        const SizedBox(height: 20),
         Text(value('title'), style: AuryelText.display(fontSize: 27)),
         const SizedBox(height: 22),
         _section('Symboles', value('symbols')),

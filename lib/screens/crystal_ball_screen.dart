@@ -16,6 +16,7 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/explorer_generation_transition.dart';
+import '../widgets/explorer_hero_video.dart';
 import 'onboarding/email_auth_screen.dart';
 
 enum _CrystalPhase { entry, activating, result }
@@ -40,13 +41,22 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
   Future<CrystalBallReading>? _generation;
   bool _generationStarting = false;
   bool _restoreAttempted = false;
+  bool _restoreResolved = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_restoreAttempted) return;
     _restoreAttempted = true;
-    unawaited(_restorePersistedReading());
+    unawaited(_restoreBeforeShowingHero());
+  }
+
+  Future<void> _restoreBeforeShowingHero() async {
+    try {
+      await _restorePersistedReading();
+    } finally {
+      if (mounted) setState(() => _restoreResolved = true);
+    }
   }
 
   Future<void> _restorePersistedReading() async {
@@ -336,10 +346,11 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
 
   Widget _buildEntry() => ListView(
     key: const ValueKey('crystal-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 34, 24, 36),
+    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
     children: [
-      const _CrystalOrb(size: 172),
-      const SizedBox(height: 30),
+      if (_restoreResolved)
+        const ExplorerHeroVideo(experienceType: 'crystal_ball', height: 340),
+      const SizedBox(height: 14),
       Text(
         'Une question, un peu d’espace.',
         style: AuryelText.display(fontSize: 27),
@@ -382,8 +393,6 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       key: const ValueKey('crystal-result'),
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 36),
       children: [
-        const _CrystalOrb(size: 116),
-        const SizedBox(height: 20),
         Text(reading.visionTitle, style: AuryelText.display(fontSize: 25)),
         const SizedBox(height: 12),
         Text(reading.vision, style: AuryelText.body(fontSize: 17)),
@@ -433,38 +442,5 @@ class _ReadingSection extends StatelessWidget {
       const SizedBox(height: 6),
       Text(text, style: AuryelText.body(color: AuryelColors.textMuted)),
     ],
-  );
-}
-
-class _CrystalOrb extends StatelessWidget {
-  const _CrystalOrb({required this.size});
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const RadialGradient(
-          colors: [Color(0xFF8C789A), Color(0xFF352A47), Color(0xFF15121D)],
-          stops: [0.0, 0.48, 1.0],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AuryelColors.gold.withValues(alpha: 0.22),
-            blurRadius: 30,
-            spreadRadius: 3,
-          ),
-        ],
-        border: Border.all(color: AuryelColors.gold.withValues(alpha: 0.45)),
-      ),
-      child: const Icon(
-        PhosphorIconsRegular.eye,
-        size: 38,
-        color: Color(0xFFE9D9B4),
-      ),
-    ),
   );
 }

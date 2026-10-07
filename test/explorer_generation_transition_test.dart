@@ -1,17 +1,21 @@
 import 'dart:async';
 
 import 'package:auryel/widgets/explorer_generation_transition.dart';
+import 'package:auryel/widgets/explorer_hero_video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:video_player/video_player.dart';
 // ignore: depend_on_referenced_packages
 import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 class _FakeVideoPlatform extends VideoPlayerPlatform {
   final Map<int, StreamController<VideoEvent>> _events = {};
   final List<int> playCalls = [];
+  final List<int> pauseCalls = [];
   final List<int> disposeCalls = [];
   final List<double> volumes = [];
+  final List<bool> loopingValues = [];
   int _nextId = 0;
 
   @override
@@ -39,7 +43,9 @@ class _FakeVideoPlatform extends VideoPlayerPlatform {
   Stream<VideoEvent> videoEventsFor(int playerId) => _events[playerId]!.stream;
 
   @override
-  Future<void> setLooping(int playerId, bool looping) async {}
+  Future<void> setLooping(int playerId, bool looping) async {
+    loopingValues.add(looping);
+  }
 
   @override
   Future<void> play(int playerId) async {
@@ -54,6 +60,7 @@ class _FakeVideoPlatform extends VideoPlayerPlatform {
 
   @override
   Future<void> pause(int playerId) async {
+    pauseCalls.add(playerId);
     _events[playerId]!.add(
       VideoEvent(
         eventType: VideoEventType.isPlayingStateUpdate,
@@ -126,6 +133,82 @@ void main() {
     for (final asset in explorerVideoAssets.values) {
       expect((await rootBundle.load(asset)).lengthInBytes, greaterThan(0));
     }
+  });
+
+  testWidgets('entry heroes autoplay muted, loop, and dispose per experience', (
+    tester,
+  ) async {
+    final heroExperiences = [
+      'crystal_ball',
+      'dreams',
+      'compatibility',
+      'palm',
+      'coffee',
+      'soulmate',
+    ];
+
+    for (var index = 0; index < heroExperiences.length; index++) {
+      final experience = heroExperiences[index];
+      await tester.pumpWidget(
+        MaterialApp(home: ExplorerHeroVideo(experienceType: experience)),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      expect(find.byKey(Key('explorer-hero-$experience')), findsOneWidget);
+      expect(videoPlatform.playCalls, hasLength(index + 1));
+      expect(videoPlatform.volumes.last, 0);
+      expect(videoPlatform.loopingValues.last, isTrue);
+      expect(find.byType(CircularProgressIndicator), findsNothing);
+      expect(find.byType(VideoProgressIndicator), findsNothing);
+
+      await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+      expect(videoPlatform.disposeCalls, hasLength(index + 1));
+    }
+  });
+
+  testWidgets('entry hero pauses in background and resumes in foreground', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: ExplorerHeroVideo(experienceType: 'dreams')),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(videoPlatform.playCalls, [0]);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(videoPlatform.pauseCalls, contains(0));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(videoPlatform.playCalls, [0, 0]);
+
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    expect(videoPlatform.disposeCalls, [0]);
+  });
+
+  testWidgets('entry hero created in background waits until foreground', (
+    tester,
+  ) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pumpWidget(
+      const MaterialApp(home: ExplorerHeroVideo(experienceType: 'coffee')),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(videoPlatform.playCalls, isEmpty);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(videoPlatform.playCalls, [0]);
+
+    await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    expect(videoPlatform.disposeCalls, [0]);
   });
 
   testWidgets('fast API result waits until the transition duration completes', (
