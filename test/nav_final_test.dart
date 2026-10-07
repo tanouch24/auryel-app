@@ -210,8 +210,11 @@ void main() {
       expect(find.text('Carte du jour'), findsNothing);
       expect(find.text('Prends ton temps'), findsNothing);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
-      expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
-      expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-guide-consultation-cta')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
       expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
     });
 

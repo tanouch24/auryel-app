@@ -597,8 +597,8 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    await t.ensureVisible(find.text('Voir mes consultations'));
-    await t.tap(find.text('Voir mes consultations'));
+    await t.ensureVisible(find.text('Parler avec Maïa'));
+    await t.tap(find.text('Parler avec Maïa'));
     await t.pumpAndSettle();
 
     expect(tabs, contains(kTabConsultation));

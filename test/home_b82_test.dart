@@ -180,7 +180,7 @@ void main() {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
     expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
-    expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+    expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
   });
 
   testWidgets('CTA partage : bénéfice, puis VRAI bouton (ordre vertical) ; '
@@ -193,7 +193,10 @@ void main() {
     expect(find.text(_shareBtn), findsNothing);
     expect(find.textContaining('/ 30 jours'), findsNothing); // ex-compteur
 
-    expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
+    expect(
+      find.byKey(const Key('home-guide-consultation-cta')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tap « Partager maintenant » -> aperçu de la publication', (
@@ -274,8 +277,7 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('DATE — aucune date affichée sur l\'Accueil ; « ESPACE PRIVÉ » '
-      'conservé', (t) async {
+  testWidgets('DATE — aucune date ni ancien bandeau Home affichés', (t) async {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
 
@@ -291,7 +293,7 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.text('ESPACE PRIVÉ'), findsOneWidget);
+    expect(find.text('ESPACE PRIVÉ'), findsNothing);
   });
 
   testWidgets('DATE — l\'aperçu de la publication n\'affiche aucune date', (

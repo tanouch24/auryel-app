@@ -16,7 +16,6 @@ import '../data/daily_thought.dart';
 import '../api/structured_explorer_api.dart';
 import '../data/portrait_variant.dart';
 import '../screens/splash_screen.dart';
-import '../screens/consultation_screen.dart';
 import '../state/auryel_state.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
@@ -29,7 +28,6 @@ import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/main_nav_scope.dart';
-import '../widgets/auryel_wordmark.dart';
 import 'dashboard_screen.dart';
 import 'premium_screen.dart';
 import 'rewards_wallet_screen.dart';
@@ -52,9 +50,8 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
   );
 }
 
-/// Accueil guide-first : une présence personnelle d'abord, puis les deux
-/// portes d'entrée secondaires du monde Auryel. Les fonctions historiques
-/// restent disponibles plus bas ou dans leurs destinations dédiées.
+/// Accueil centré sur le guide : portrait, temps réel de consultation,
+/// consultation, puis une entrée unique vers Explorer.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.thoughtRepository});
 
@@ -87,19 +84,6 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const AuryelWordmark(fontSize: 22),
-                const SizedBox(height: 4),
-                Text(
-                  'ESPACE PRIVÉ',
-                  textAlign: TextAlign.center,
-                  style: AuryelText.body(
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                    color: AuryelColors.textMuted,
-                    letterSpacing: 2.2,
-                  ),
-                ),
-                const SizedBox(height: 18),
                 _GuideHero(
                   advisor: advisor,
                   portraitAsset: variant?.assetPath ?? advisor.assetPath,
@@ -107,30 +91,16 @@ class HomeScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 22),
                 if (consultation == null)
-                  _TimeAvailableBlock(
-                    consultation: null,
-                    preferredAdvisor: advisor,
-                  )
+                  _TimeAvailableBlock(consultation: null)
                 else
                   ListenableBuilder(
                     listenable: consultation,
-                    builder: (context, _) => _TimeAvailableBlock(
-                      consultation: consultation,
-                      preferredAdvisor: advisor,
-                    ),
+                    builder: (context, _) =>
+                        _TimeAvailableBlock(consultation: consultation),
                   ),
                 const SizedBox(height: 14),
-                _HomeConsultationCta(
-                  advisor: advisor,
-                  hasConversation:
-                      consultation?.consultations.any(
-                        (item) => item.advisorId == advisor.guideKey,
-                      ) ==
-                      true,
-                ),
-                const SizedBox(height: 22),
-                const _DailyTirageCard(),
-                const SizedBox(height: 18),
+                _HomeConsultationCta(advisor: advisor),
+                const SizedBox(height: 28),
                 const _ExplorerPreview(),
               ],
             ),
@@ -162,7 +132,7 @@ class _GuideHero extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 252,
+            height: 306,
             child: Stack(
               alignment: Alignment.bottomCenter,
               children: [
@@ -172,7 +142,7 @@ class _GuideHero extends StatelessWidget {
                   right: 0,
                   child: IgnorePointer(
                     child: Container(
-                      height: 208,
+                      height: 258,
                       decoration: BoxDecoration(
                         color: AuryelColors.surfaceLight.withValues(
                           alpha: 0.72,
@@ -187,10 +157,10 @@ class _GuideHero extends StatelessWidget {
                   ),
                 ),
                 Positioned(
-                  top: -8,
+                  top: -6,
                   bottom: 24,
-                  left: 12,
-                  right: 12,
+                  left: 4,
+                  right: 4,
                   child: Image.asset(
                     portraitAsset,
                     fit: BoxFit.contain,
@@ -284,13 +254,9 @@ class _GuideHero extends StatelessWidget {
 }
 
 class _HomeConsultationCta extends StatelessWidget {
-  const _HomeConsultationCta({
-    required this.advisor,
-    required this.hasConversation,
-  });
+  const _HomeConsultationCta({required this.advisor});
 
   final AdvisorInfo advisor;
-  final bool hasConversation;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -298,11 +264,7 @@ class _HomeConsultationCta extends StatelessWidget {
     child: ElevatedButton(
       key: const Key('home-guide-consultation-cta'),
       onPressed: () => MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
-      child: Text(
-        hasConversation
-            ? 'Reprendre ma consultation'
-            : 'Parler avec ${advisor.name}',
-      ),
+      child: Text('Parler avec ${advisor.name}'),
     ),
   );
 }
@@ -1522,131 +1484,87 @@ class _MissionRow extends StatelessWidget {
 // ===========================================================================
 
 class _TimeAvailableBlock extends StatelessWidget {
-  const _TimeAvailableBlock({
-    required this.consultation,
-    this.preferredAdvisor,
-  });
+  const _TimeAvailableBlock({required this.consultation});
 
   final ConsultationController? consultation;
-  final AdvisorInfo? preferredAdvisor;
 
   String _serverTimeLabel(ConsultationController? c) {
-    if (c == null) return 'Temps offert disponible';
+    if (c == null) return 'Chargement du temps disponible';
     final t = c.time;
-    if (t != null && t.totalRemainingSeconds > 0) {
-      final total = t.totalRemainingSeconds;
-      final minutes = total ~/ 60;
-      final seconds = total % 60;
-      if (!c.hasActiveSession && total == t.firstFreeRemainingSeconds) {
-        return '$minutes minutes offertes';
-      }
-      if (c.hasActiveSession && total < 3600) {
-        return '$minutes min ${seconds.toString().padLeft(2, '0')} s restantes';
-      }
-      final formatted = ConsultationController.formatTotalTime(total);
-      return '$formatted restantes';
+    final quota = c.quota;
+    if (t == null) {
+      if (quota?.firstFreeAvailable == true) return 'Temps offert disponible';
+      if (quota == null) return 'Chargement du temps disponible';
+      return '0 min disponibles';
     }
-    if (t == null && c.quota?.firstFreeAvailable == true) {
-      return '20 minutes offertes';
+
+    final premium = t.premiumRemainingSeconds;
+    if (quota?.isPremium == true && premium > 0) {
+      return '${ConsultationController.formatTotalTime(premium)} Premium restantes';
     }
-    return 'Temps de consultation épuisé';
+    final firstFree = t.firstFreeRemainingSeconds;
+    if (firstFree > 0 && quota?.isPremium != true) {
+      return '${ConsultationController.formatTotalTime(firstFree)} offertes restantes';
+    }
+    if (t.totalRemainingSeconds > 0) {
+      return '${ConsultationController.formatTotalTime(t.totalRemainingSeconds)} disponibles';
+    }
+    if (quota?.firstFreeAvailable == true) return 'Temps offert disponible';
+    return '0 min disponibles';
   }
 
   @override
   Widget build(BuildContext context) {
     final c = consultation;
-    final hasTime =
-        c == null ||
-        (c.time?.totalRemainingSeconds ?? 0) > 0 ||
-        (c.time == null && c.quota?.firstFreeAvailable == true);
     final value = _serverTimeLabel(c);
-    final active = c?.hasActiveSession == true;
-    final ctaLabel = active
-        ? 'Consultation en cours'
-        : 'Voir mes consultations';
+    final hasServerState = c?.time != null || c?.quota != null;
 
-    return Semantics(
-      button: true,
-      label: 'Ouvrir les consultations, $value',
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          key: const Key('home-time-card'),
-          borderRadius: BorderRadius.circular(16),
-          onTap: () {
-            final nav = MainNavScope.maybeOf(context);
-            if (nav != null) {
-              nav.goToTab(kTabConsultation);
-            } else {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ConsultationScreen()),
-              );
-            }
-          },
-          child: Ink(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              color: AuryelColors.surface.withValues(alpha: 0.5),
-              border: Border.all(color: AuryelColors.warmBorder, width: 1),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+    return Container(
+      key: const Key('home-time-card'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: Row(
+        children: [
+          const PhosphorIcon(
+            PhosphorIconsRegular.hourglass,
+            size: 20,
+            color: AuryelColors.goldLight,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'TON TEMPS DE CONSULTATION',
-                        style: AuryelText.body(
-                          fontSize: 9.5,
-                          fontWeight: FontWeight.w600,
-                          color: AuryelColors.gold,
-                          letterSpacing: 1.8,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        value,
-                        style: AuryelText.display(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: AuryelColors.textCream,
-                        ),
-                      ),
-                      if (active)
-                        Text(
-                          'Temps réel communiqué par le serveur',
-                          style: AuryelText.body(
-                            fontSize: 10.5,
-                            color: AuryelColors.textSecondary,
-                          ),
-                        ),
-                      if (!hasTime)
-                        Text(
-                          'Découvre les solutions ci-dessous pour continuer.',
-                          style: AuryelText.body(
-                            fontSize: 11.5,
-                            color: AuryelColors.textMuted,
-                          ),
-                        ),
-                    ],
+                Text(
+                  'TEMPS DE CONSULTATION DISPONIBLE',
+                  style: AuryelText.body(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w600,
+                    color: AuryelColors.gold,
+                    letterSpacing: 1.5,
                   ),
                 ),
-                if (hasTime) ...[
-                  const SizedBox(width: 10),
-                  SizedBox(
-                    width: 132,
-                    child: _CompactCta(label: ctaLabel, onTap: null),
+                const SizedBox(height: 3),
+                Text(
+                  value,
+                  key: const Key('home-consultation-time-value'),
+                  style: AuryelText.display(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: AuryelColors.textCream,
                   ),
-                ],
+                ),
+                if (hasServerState)
+                  Text(
+                    'Temps confirmé par ton compte',
+                    style: AuryelText.body(
+                      fontSize: 10.5,
+                      color: AuryelColors.textSecondary,
+                    ),
+                  ),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }

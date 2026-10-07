@@ -124,7 +124,7 @@ void main() {
 
       // Onglet initial : Accueil.
       expect(find.byType(HomeScreen), findsOneWidget);
-      expect(find.text('ESPACE PRIVÉ'), findsOneWidget);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
 
       // « Mon compte » : bouton d'en-tête Accueil -> le Dashboard existant
       // (une seule implémentation), plus un onglet dédié.
@@ -166,7 +166,7 @@ void main() {
       // Retour Accueil.
       await tester.tap(_tab('Accueil'));
       await tester.pumpAndSettle();
-      expect(find.text('ESPACE PRIVÉ'), findsOneWidget);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     },
   );
 }

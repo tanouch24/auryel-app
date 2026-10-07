@@ -76,8 +76,11 @@ void main() {
         find.text('Gagne des minutes de consultation gratuitement'),
         findsNothing,
       );
-      expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
-      expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-guide-consultation-cta')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
       expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
       expect(find.text('TES MISSIONS DU JOUR'), findsNothing);
       expect(find.text('Suis ton parcours pendant 30 jours'), findsNothing);

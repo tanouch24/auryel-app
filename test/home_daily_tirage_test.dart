@@ -7,8 +7,9 @@ import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/screens/home_screen.dart';
 import 'package:auryel/screens/tirage_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
+import 'package:auryel/widgets/main_nav_scope.dart';
 
-Widget _home() {
+Widget _home(void Function(int)? onTab) {
   final state = AuryelState(
     repository: LocalOnboardingRepository(),
     initial: OnboardingRecord(
@@ -23,18 +24,22 @@ Widget _home() {
   );
   return AuryelStateScope(
     state: state,
-    child: MaterialApp(
-      home: HomeScreen(
-        thoughtRepository: DailyThoughtRepository(
-          seed: [
-            DailyThought(
-              id: 1,
-              publishDate: DateTime(2026, 9, 16),
-              phrase: 'Phrase',
-              interpretation: 'Interprétation',
-              imageAsset: 'assets/images/daily_thought_default.png',
-            ),
-          ],
+    child: MainNavScope(
+      currentIndex: kTabHome,
+      goToTab: onTab ?? (_) {},
+      child: MaterialApp(
+        home: HomeScreen(
+          thoughtRepository: DailyThoughtRepository(
+            seed: [
+              DailyThought(
+                id: 1,
+                publishDate: DateTime(2026, 9, 16),
+                phrase: 'Phrase',
+                interpretation: 'Interprétation',
+                imageAsset: 'assets/images/daily_thought_default.png',
+              ),
+            ],
+          ),
         ),
       ),
     ),
@@ -42,29 +47,29 @@ Widget _home() {
 }
 
 void main() {
-  testWidgets('Accueil affiche le Tirage du jour et son CTA Tarot', (t) async {
-    await t.pumpWidget(_home());
+  testWidgets('Accueil ne présente plus le Tirage du jour', (t) async {
+    await t.pumpWidget(_home(null));
     await t.pumpAndSettle();
 
-    expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
-    expect(find.text('Tirage du jour'), findsOneWidget);
-    expect(find.text('Tirer ma carte'), findsOneWidget);
+    expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
+    expect(find.text('Tirage du jour'), findsNothing);
+    expect(find.text('Tirer ma carte'), findsNothing);
     expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+    expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
     expect(find.text('Mon programme Bien-être'), findsNothing);
     expect(find.text('Mes Étoiles'), findsNothing);
     expect(find.text('6 Étoiles'), findsNothing);
   });
 
-  testWidgets('Le CTA du Tirage du jour ouvre le vrai parcours Tarot', (
+  testWidgets('Le bloc Explorer ouvre l’onglet Explorer, pas le Tarot', (
     t,
   ) async {
-    await t.pumpWidget(_home());
+    var selectedTab = -1;
+    await t.pumpWidget(_home((tab) => selectedTab = tab));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('home-daily-tirage-cta')));
-    await t.tap(find.byKey(const Key('home-daily-tirage-cta')));
-    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('home-explorer-preview')));
 
-    expect(find.byType(TirageScreen), findsOneWidget);
-    expect(find.text('Ton tirage'), findsOneWidget);
+    expect(selectedTab, kTabExplorer);
+    expect(find.byType(TirageScreen), findsNothing);
   });
 }

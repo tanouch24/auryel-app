@@ -177,7 +177,7 @@ Future<void> _enterCodeAndValidate(WidgetTester tester) async {
 }
 
 const _emailScreenMarker = 'Bon retour';
-const _homeMarker = 'ESPACE PRIVÉ';
+final _homeMarker = find.byKey(const Key('home-guide-hero'));
 const _syncRetryMarker = 'Réessayer';
 const _syncBlockedMarker = 'Revenir en arrière';
 
@@ -207,7 +207,7 @@ void main() {
     );
     await _bootSplash(tester);
     expect(find.text(_emailScreenMarker), findsOneWidget);
-    expect(find.text(_homeMarker), findsNothing);
+    expect(_homeMarker, findsNothing);
   });
 
   testWidgets('Splash : token valide (GET /account 200) -> MainNavShell', (
@@ -223,7 +223,7 @@ void main() {
       ),
     );
     await _bootSplash(tester);
-    expect(find.text(_homeMarker), findsOneWidget);
+    expect(_homeMarker, findsOneWidget);
   });
 
   testWidgets(
@@ -234,7 +234,7 @@ void main() {
         _app(state: _completedOnboardingState(), auth: auth),
       );
       await _bootSplash(tester);
-      expect(find.text(_homeMarker), findsOneWidget);
+      expect(_homeMarker, findsOneWidget);
       expect(auth.status, AuthStatus.networkError);
     },
   );
@@ -281,7 +281,7 @@ void main() {
       expect(patched!.containsKey('user_id'), isFalse);
       expect(state.onboardingCompleted, isTrue);
       expect(state.userId, 'uuid-real');
-      expect(find.text(_homeMarker), findsOneWidget);
+      expect(_homeMarker, findsOneWidget);
     },
   );
 
@@ -299,7 +299,7 @@ void main() {
       await _pumpOtp(tester, auth: b.auth, state: state);
       await _enterCodeAndValidate(tester);
 
-      expect(find.text(_homeMarker), findsNothing);
+      expect(_homeMarker, findsNothing);
       expect(state.onboardingCompleted, isFalse);
       expect(await b.tokens.read(), 'sess-tok'); // jeton conservé
       expect(find.text(_syncRetryMarker), findsOneWidget);
@@ -342,7 +342,7 @@ void main() {
       await tester.tap(find.text(_syncRetryMarker));
       await tester.pumpAndSettle();
 
-      expect(find.text(_homeMarker), findsOneWidget);
+      expect(_homeMarker, findsOneWidget);
       expect(state.onboardingCompleted, isTrue);
       expect(verifyCalls, 1); // aucun nouvel OTP
       expect(patchCalls, 2);
@@ -363,7 +363,7 @@ void main() {
     await _enterCodeAndValidate(tester);
 
     expect(find.text(_emailScreenMarker), findsOneWidget);
-    expect(find.text(_homeMarker), findsNothing);
+    expect(_homeMarker, findsNothing);
     expect(await b.tokens.read(), isNull);
     expect(b.auth.status, AuthStatus.sessionExpired);
     expect(state.onboardingCompleted, isFalse);
@@ -391,7 +391,7 @@ void main() {
 
     expect(patchCalled, isFalse);
     expect(state.onboardingCompleted, isFalse);
-    expect(find.text(_homeMarker), findsNothing);
+    expect(_homeMarker, findsNothing);
     expect(find.text(_syncBlockedMarker), findsOneWidget);
   });
 
@@ -410,7 +410,7 @@ void main() {
 
     expect(patchCalled, isFalse);
     expect(find.textContaining('Code incorrect'), findsOneWidget);
-    expect(find.text(_homeMarker), findsNothing);
+    expect(_homeMarker, findsNothing);
   });
 
   // =========================================================================

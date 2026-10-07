@@ -112,28 +112,30 @@ void main() {
 
   // -------------------------------------------------------------------------
   group('Accueil — bloc consultation', () {
-    testWidgets(
-      'A. bienvenue disponible (20 min, Migration v48) -> "20 minutes offertes"',
-      (t) async {
-        final rig = _rig(
-          (_) async => _json({
-            'consultation': null,
-            'time': _time(firstFree: 1200),
-            'quota': _quota(isPremium: false, firstFree: true),
-          }),
-        );
-        await rig.controller.refresh();
-        await _pumpHome(t, rig);
-        await t.pumpAndSettle();
-        expect(find.textContaining('2 h'), findsNothing);
-        expect(find.textContaining('consultations restantes'), findsNothing);
-        expect(find.text('TON TEMPS DE CONSULTATION'), findsOneWidget);
-        expect(find.text('20 minutes offertes'), findsOneWidget);
-        expect(find.text('Voir mes consultations'), findsOneWidget);
-      },
-    );
+    testWidgets('Free avec temps offert affiche uniquement le solde serveur', (
+      t,
+    ) async {
+      final rig = _rig(
+        (_) async => _json({
+          'consultation': null,
+          'time': _time(firstFree: 1200),
+          'quota': _quota(isPremium: false, firstFree: true),
+        }),
+      );
+      await rig.controller.refresh();
+      await _pumpHome(t, rig);
+      await t.pumpAndSettle();
+      expect(find.textContaining('2 h'), findsNothing);
+      expect(find.textContaining('consultations restantes'), findsNothing);
+      expect(find.text('TEMPS DE CONSULTATION DISPONIBLE'), findsOneWidget);
+      expect(find.text('20 min offertes restantes'), findsOneWidget);
+      expect(find.text('Voir mes consultations'), findsNothing);
+      expect(find.text('Parler avec Séléna'), findsOneWidget);
+    });
 
-    testWidgets('B/E. Premium avec temps -> "7 h 42 min restantes"', (t) async {
+    testWidgets('Premium affiche le temps Premium restant du serveur', (
+      t,
+    ) async {
       final rig = _rig(
         (_) async => _json({
           'consultation': null,
@@ -144,14 +146,14 @@ void main() {
       await rig.controller.refresh();
       await _pumpHome(t, rig);
       await t.pumpAndSettle();
-      expect(find.text('Voir mes consultations'), findsOneWidget);
+      expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.textContaining('/8'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.text('TON TEMPS DE CONSULTATION'), findsOneWidget);
-      expect(find.text('7 h 42 min restantes'), findsOneWidget);
+      expect(find.text('TEMPS DE CONSULTATION DISPONIBLE'), findsOneWidget);
+      expect(find.text('7 h 42 min Premium restantes'), findsOneWidget);
     });
 
-    testWidgets('J. 0 temps -> solutions Premium affichées sous le compteur', (
+    testWidgets('Free sans temps offert affiche zéro sans inventer une offre', (
       t,
     ) async {
       final rig = _rig(
@@ -164,16 +166,18 @@ void main() {
       await rig.controller.refresh();
       await _pumpHome(t, rig);
       await t.pumpAndSettle();
-      expect(find.text('Temps de consultation épuisé'), findsOneWidget);
+      expect(find.text('0 min disponibles'), findsOneWidget);
+      expect(find.text('20 minutes offertes'), findsNothing);
       expect(
         find.text('Découvre les solutions ci-dessous pour continuer.'),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Auryel Premium'), findsNothing);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
 
-    testWidgets('reprise -> "Consultation en cours" + "X disponibles"', (
+    testWidgets('consultation existante ne change pas le CTA unique du guide', (
       t,
     ) async {
       final rig = _rig(
@@ -196,12 +200,10 @@ void main() {
       await t.pump();
       rig.controller.dispose();
       await t.pumpAndSettle();
-      // J6-F2 §9 — au moins une consultation existe -> « Consultation en cours »
-      // (l'ancien « Reprendre » qui ouvrait un ChatScreen est supprimé).
-      expect(find.text('Consultation en cours'), findsOneWidget);
-      expect(find.text('Reprendre'), findsNothing);
-      expect(find.text('Temps réel communiqué par le serveur'), findsOneWidget);
-      expect(find.text('3 h 20 min restantes'), findsOneWidget);
+      expect(find.text('Parler avec Séléna'), findsOneWidget);
+      expect(find.text('Voir mes consultations'), findsNothing);
+      expect(find.text('Consultation en cours'), findsNothing);
+      expect(find.text('3 h 20 min Premium restantes'), findsOneWidget);
     });
   });
 

@@ -11,19 +11,20 @@ import 'package:auryel/widgets/main_nav_scope.dart';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  AuryelState state({String? variant}) => AuryelState(
-    repository: LocalOnboardingRepository(),
-    initial: OnboardingRecord(
-      userId: 'home-lot6',
-      selectedAdvisor: 'Séléna',
-      firstName: 'N',
-      birthDate: DateTime(1994, 1, 1),
-      portraitData: 'x',
-      portraitFeedback: 'y',
-      portraitVariantId: variant,
-      onboardingCompleted: true,
-    ),
-  );
+  AuryelState state({String? variant, String advisor = 'Séléna'}) =>
+      AuryelState(
+        repository: LocalOnboardingRepository(),
+        initial: OnboardingRecord(
+          userId: 'home-lot6',
+          selectedAdvisor: advisor,
+          firstName: 'N',
+          birthDate: DateTime(1994, 1, 1),
+          portraitData: 'x',
+          portraitFeedback: 'y',
+          portraitVariantId: variant,
+          onboardingCompleted: true,
+        ),
+      );
 
   testWidgets(
     'Accueil guide-first affiche identité, portrait et CTA principal',
@@ -55,7 +56,7 @@ void main() {
   );
 
   testWidgets(
-    'Accueil conserve le tirage existant et une entrée Explorer compacte',
+    'Accueil retire le tirage quotidien et conserve une entrée Explorer unique',
     (t) async {
       await t.pumpWidget(
         AuryelStateScope(
@@ -69,7 +70,9 @@ void main() {
       );
       await t.pump(const Duration(seconds: 1));
 
-      expect(find.byKey(const Key('home-daily-tirage-card')), findsOneWidget);
+      expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
+      expect(find.text('Tirage du jour'), findsNothing);
+      expect(find.text('Tirer ma carte'), findsNothing);
       expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
       expect(
         find.text('Découvre ce qu’Auryel peut révéler autrement.'),
@@ -80,4 +83,27 @@ void main() {
       expect(find.text('Partager maintenant'), findsNothing);
     },
   );
+
+  testWidgets('guide dynamique et bloc Explorer ouvrent les bons onglets', (
+    t,
+  ) async {
+    var selectedTab = -1;
+    await t.pumpWidget(
+      AuryelStateScope(
+        state: state(advisor: 'Luna'),
+        child: MainNavScope(
+          currentIndex: kTabHome,
+          goToTab: (index) => selectedTab = index,
+          child: const MaterialApp(home: HomeScreen()),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+
+    expect(find.text('Luna'), findsOneWidget);
+    expect(find.text('Parler avec Luna'), findsOneWidget);
+    expect(find.text('Parler avec Séléna'), findsNothing);
+    await t.tap(find.byKey(const Key('home-explorer-preview')));
+    expect(selectedTab, kTabExplorer);
+  });
 }
