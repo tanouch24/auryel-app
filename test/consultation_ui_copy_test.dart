@@ -127,7 +127,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('2 h'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.text('TEMPS DE CONSULTATION DISPONIBLE'), findsOneWidget);
+      expect(find.text('TEMPS DISPONIBLE'), findsOneWidget);
       expect(find.text('20 min offertes restantes'), findsOneWidget);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Parler avec Séléna'), findsOneWidget);
@@ -149,7 +149,7 @@ void main() {
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.textContaining('/8'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.text('TEMPS DE CONSULTATION DISPONIBLE'), findsOneWidget);
+      expect(find.text('TEMPS DISPONIBLE'), findsOneWidget);
       expect(find.text('7 h 42 min Premium restantes'), findsOneWidget);
     });
 

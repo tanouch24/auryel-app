@@ -277,23 +277,15 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('DATE — aucune date ni ancien bandeau Home affichés', (t) async {
+  testWidgets('signature Auryel privée visible sans date', (t) async {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
 
     expect(find.textContaining('25 AOÛT'), findsNothing);
     expect(find.textContaining('AOÛT'), findsNothing);
     expect(find.textContaining('2026'), findsNothing);
-    expect(
-      find.byWidgetPredicate(
-        (w) =>
-            w is Text &&
-            (w.data ?? '').contains('·') &&
-            (w.data ?? '').contains('ESPACE PRIVÉ'),
-      ),
-      findsNothing,
-    );
-    expect(find.text('ESPACE PRIVÉ'), findsNothing);
+    expect(find.text('AURYEL'), findsOneWidget);
+    expect(find.text('ESPACE PRIVÉ'), findsOneWidget);
   });
 
   testWidgets('DATE — l\'aperçu de la publication n\'affiche aucune date', (

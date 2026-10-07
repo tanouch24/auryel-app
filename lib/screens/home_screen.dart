@@ -84,12 +84,13 @@ class HomeScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const _PrivateSpaceHeader(),
+                const SizedBox(height: 10),
                 _GuideHero(
                   advisor: advisor,
                   portraitAsset: variant?.assetPath ?? advisor.assetPath,
-                  firstName: state.firstName,
                 ),
-                const SizedBox(height: 22),
+                const SizedBox(height: 12),
                 if (consultation == null)
                   _TimeAvailableBlock(consultation: null)
                 else
@@ -111,16 +112,48 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+class _PrivateSpaceHeader extends StatelessWidget {
+  const _PrivateSpaceHeader();
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 2),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Text(
+          'AURYEL',
+          style: AuryelText.body(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 3.2,
+            color: AuryelColors.textCream,
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Container(
+            height: 1,
+            color: AuryelColors.gold.withValues(alpha: 0.32),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Text(
+          'ESPACE PRIVÉ',
+          style: AuryelText.overline(
+            color: AuryelColors.goldLight.withValues(alpha: 0.82),
+          ).copyWith(fontSize: 9.5, letterSpacing: 1.25),
+        ),
+      ],
+    ),
+  );
+}
+
 class _GuideHero extends StatelessWidget {
-  const _GuideHero({
-    required this.advisor,
-    required this.portraitAsset,
-    required this.firstName,
-  });
+  const _GuideHero({required this.advisor, required this.portraitAsset});
 
   final AdvisorInfo advisor;
   final String portraitAsset;
-  final String? firstName;
 
   @override
   Widget build(BuildContext context) {
@@ -131,95 +164,111 @@ class _GuideHero extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 306,
-            child: Stack(
-              alignment: Alignment.bottomCenter,
-              children: [
-                Positioned(
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  child: IgnorePointer(
-                    child: Container(
-                      height: 258,
-                      decoration: BoxDecoration(
-                        color: AuryelColors.surfaceLight.withValues(
-                          alpha: 0.72,
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final heroHeight = (constraints.maxWidth * 0.94).clamp(
+                290.0,
+                370.0,
+              );
+              return SizedBox(
+                height: heroHeight,
+                child: ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(96),
+                    topRight: Radius.circular(18),
+                    bottomLeft: Radius.circular(18),
+                    bottomRight: Radius.circular(96),
+                  ),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: AuryelColors.surface,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AuryelColors.surfaceLight.withValues(alpha: 0.7),
+                              AuryelColors.backgroundDeep,
+                            ],
+                          ),
                         ),
-                        borderRadius: const BorderRadius.only(
-                          topLeft: Radius.circular(90),
-                          topRight: Radius.circular(18),
-                          bottomRight: Radius.circular(110),
+                      ),
+                      Positioned.fill(
+                        child: Image.asset(
+                          portraitAsset,
+                          fit: BoxFit.cover,
+                          alignment: const Alignment(0, -0.12),
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: -6,
-                  bottom: 24,
-                  left: 4,
-                  right: 4,
-                  child: Image.asset(
-                    portraitAsset,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  bottom: 0,
-                  child: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          Colors.transparent,
-                          AuryelColors.backgroundDeep,
-                        ],
+                      const Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              stops: [0, 0.42, 0.72, 1],
+                              colors: [
+                                Color(0x220B0810),
+                                Colors.transparent,
+                                Color(0x990F0B14),
+                                AuryelColors.backgroundDeep,
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(8, 42, 8, 0),
-                      child: Text(
-                        advisor.name,
-                        style: AuryelText.screenTitle(
-                          color: AuryelColors.textCream,
-                        ).copyWith(fontSize: 30),
+                      Positioned(
+                        left: 20,
+                        right: 20,
+                        bottom: 20,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              'TON GUIDE PERSONNEL',
+                              style: AuryelText.overline(
+                                color: AuryelColors.goldLight,
+                              ).copyWith(fontSize: 9.5, letterSpacing: 1.7),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              advisor.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.screenTitle().copyWith(
+                                fontSize: 32,
+                                shadows: const [
+                                  Shadow(
+                                    color: Color(0x99000000),
+                                    blurRadius: 16,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            Text(
+                              _personaLine(advisor.guideKey),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.body(
+                                fontSize: 13,
+                                height: 1.35,
+                                color: AuryelColors.textCream,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text(
-              _personaLine(advisor.guideKey),
-              style: AuryelText.body(
-                fontSize: 14,
-                height: 1.4,
-                color: AuryelColors.textSecondary,
-              ),
-            ),
-          ),
-          if ((firstName ?? '').trim().isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Text(
-                'Je suis là pour reprendre le fil avec toi, ${(firstName ?? '').trim()}.',
-                style: AuryelText.body(
-                  fontSize: 12,
-                  color: AuryelColors.textMuted,
-                ),
-              ),
-            ),
-          ],
         ],
       ),
     );
@@ -260,11 +309,40 @@ class _HomeConsultationCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 54,
-    child: ElevatedButton(
-      key: const Key('home-guide-consultation-cta'),
-      onPressed: () => MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
-      child: Text('Parler avec ${advisor.name}'),
+    height: 58,
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        key: const Key('home-guide-consultation-cta'),
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: AuryelColors.goldGradient,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: [
+              BoxShadow(
+                color: AuryelColors.gold.withValues(alpha: 0.18),
+                blurRadius: 22,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text('Parler avec ${advisor.name}', style: AuryelText.button()),
+              const SizedBox(width: 8),
+              const PhosphorIcon(
+                PhosphorIconsRegular.arrowRight,
+                size: 19,
+                color: AuryelColors.backgroundDeep,
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -281,46 +359,98 @@ class _ExplorerPreview extends StatelessWidget {
       child: InkWell(
         key: const Key('home-explorer-preview'),
         onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabExplorer),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 2, 4, 4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(
+              color: AuryelColors.gold.withValues(alpha: 0.28),
+            ),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF211929), Color(0xFF15101B)],
+            ),
+          ),
+          child: Stack(
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'EXPLORER',
-                      style: AuryelText.body(
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 2,
-                        color: AuryelColors.goldLight,
+              Positioned(
+                right: -34,
+                top: -52,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 180,
+                    height: 180,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          AuryelColors.gold.withValues(alpha: 0.14),
+                          AuryelColors.gold.withValues(alpha: 0.025),
+                          Colors.transparent,
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 7),
-                    Text(
-                      'Découvre ce qu’Auryel peut révéler autrement.',
-                      style: AuryelText.sectionTitle().copyWith(fontSize: 19),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 18, 20),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'EXPLORER',
+                            style: AuryelText.body(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 2,
+                              color: AuryelColors.goldLight,
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            'Découvre ce qu’Auryel peut révéler autrement.',
+                            style: AuryelText.sectionTitle().copyWith(
+                              fontSize: 19,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Tarot · Rêves · autres chemins',
+                            style: AuryelText.body(
+                              fontSize: 12.5,
+                              color: AuryelColors.textMuted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Tarot · Rêves · autres chemins',
-                      style: AuryelText.body(
-                        fontSize: 12.5,
-                        color: AuryelColors.textMuted,
+                    const SizedBox(width: 16),
+                    Container(
+                      width: 54,
+                      height: 54,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AuryelColors.gold.withValues(alpha: 0.52),
+                        ),
+                        color: AuryelColors.backgroundDeep.withValues(
+                          alpha: 0.35,
+                        ),
+                      ),
+                      child: const PhosphorIcon(
+                        PhosphorIconsRegular.arrowUpRight,
+                        size: 23,
+                        color: AuryelColors.goldLight,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              const PhosphorIcon(
-                PhosphorIconsRegular.arrowUpRight,
-                size: 24,
-                color: AuryelColors.goldLight,
               ),
             ],
           ),
@@ -1517,7 +1647,6 @@ class _TimeAvailableBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = consultation;
     final value = _serverTimeLabel(c);
-    final hasServerState = c?.time != null || c?.quota != null;
 
     return Container(
       key: const Key('home-time-card'),
@@ -1535,7 +1664,7 @@ class _TimeAvailableBlock extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'TEMPS DE CONSULTATION DISPONIBLE',
+                  'TEMPS DISPONIBLE',
                   style: AuryelText.body(
                     fontSize: 9.5,
                     fontWeight: FontWeight.w600,
@@ -1553,14 +1682,6 @@ class _TimeAvailableBlock extends StatelessWidget {
                     color: AuryelColors.textCream,
                   ),
                 ),
-                if (hasServerState)
-                  Text(
-                    'Temps confirmé par ton compte',
-                    style: AuryelText.body(
-                      fontSize: 10.5,
-                      color: AuryelColors.textSecondary,
-                    ),
-                  ),
               ],
             ),
           ),

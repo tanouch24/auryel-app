@@ -43,12 +43,18 @@ void main() {
       await t.pump(const Duration(seconds: 1));
 
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+      expect(find.text('AURYEL'), findsOneWidget);
+      expect(find.text('ESPACE PRIVÉ'), findsOneWidget);
       expect(find.text('Séléna'), findsOneWidget);
       expect(find.text('Parler avec Séléna'), findsOneWidget);
       expect(find.byType(Image), findsWidgets); // portrait fallback chargé
       expect(find.text('Mon compte'), findsNothing);
       expect(find.text('Partager maintenant'), findsNothing);
       expect(find.byKey(const Key('home-time-card')), findsOneWidget);
+      expect(find.text('Temps confirmé par ton compte'), findsNothing);
+      expect(find.text('Voir mes consultations'), findsNothing);
+      expect(find.text('Tirage du jour'), findsNothing);
+      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
 
       await t.tap(find.byKey(const Key('home-guide-consultation-cta')));
       expect(selectedTab, kTabConsultation);
@@ -103,7 +109,31 @@ void main() {
     expect(find.text('Luna'), findsOneWidget);
     expect(find.text('Parler avec Luna'), findsOneWidget);
     expect(find.text('Parler avec Séléna'), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('home-explorer-preview')));
     await t.tap(find.byKey(const Key('home-explorer-preview')));
     expect(selectedTab, kTabExplorer);
+  });
+
+  testWidgets('Home reste sans overflow sur petit et grand écran', (t) async {
+    addTearDown(t.view.reset);
+    for (final size in [const Size(320, 640), const Size(430, 932)]) {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      await t.pumpWidget(
+        AuryelStateScope(
+          state: state(advisor: 'Luna'),
+          child: MainNavScope(
+            currentIndex: kTabHome,
+            goToTab: (_) {},
+            child: const MaterialApp(home: HomeScreen()),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      final layoutException = t.takeException();
+      expect(layoutException, isNull, reason: 'viewport $size');
+      expect(find.text('Parler avec Luna'), findsOneWidget);
+      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+    }
   });
 }

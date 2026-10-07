@@ -67,6 +67,7 @@ void main() {
     var selectedTab = -1;
     await t.pumpWidget(_home((tab) => selectedTab = tab));
     await t.pumpAndSettle();
+    await t.ensureVisible(find.byKey(const Key('home-explorer-preview')));
     await t.tap(find.byKey(const Key('home-explorer-preview')));
 
     expect(selectedTab, kTabExplorer);
