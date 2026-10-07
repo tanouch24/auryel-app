@@ -105,6 +105,7 @@ flutter:
     - assets/conseillers/
     - assets/vocaux/
     - assets/videos/
+    - assets/videos/explorer/
     - assets/images/tarot/
     - assets/images/tarot_card_back.png
     - assets/images/tarot_table_blank.png

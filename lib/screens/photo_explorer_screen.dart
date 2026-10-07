@@ -12,6 +12,7 @@ import '../data/structured_explorer.dart';
 import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/explorer_generation_transition.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -32,6 +33,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
   StructuredExplorerReading? _reading;
   String? _error;
   String? _requestKey;
+  Future<StructuredExplorerReading>? _generation;
   bool _restored = false;
 
   bool get _isPalm => widget.experienceType == 'palm';
@@ -57,7 +59,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
         bearer: token,
         experienceType: widget.experienceType,
       );
-      if (!mounted) return;
+      if (!mounted || _phase != _PhotoPhase.entry) return;
       setState(() {
         _reading = reading;
         _phase = _PhotoPhase.result;
@@ -114,8 +116,9 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       setState(() {
         _photo = jpeg;
         _requestKey = null;
-        _phase = _PhotoPhase.entry;
+        _phase = _PhotoPhase.preparing;
       });
+      await _analyze();
     } catch (_) {
       if (mounted) {
         setState(() {
@@ -138,45 +141,58 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       return;
     }
     _requestKey ??= generateIdempotencyKey(widget.experienceType);
+    final generation = api.createPhotoReading(
+      bearer: token,
+      experienceType: widget.experienceType,
+      jpegBytes: _photo!,
+      idempotencyKey: _requestKey!,
+    );
     setState(() {
       _phase = _PhotoPhase.loading;
       _error = null;
+      _generation = generation;
     });
-    try {
-      final reading = await api.createPhotoReading(
-        bearer: token,
-        experienceType: widget.experienceType,
-        jpegBytes: _photo!,
-        idempotencyKey: _requestKey!,
-      );
-      if (!mounted) return;
-      setState(() {
-        _reading = reading;
-        _photo = null;
-        _phase = _PhotoPhase.result;
-      });
-      unawaited(_log('explorer_experience_completed', reading));
-      unawaited(_log('explorer_result_viewed', reading));
-    } on ApiUnauthorizedException {
+  }
+
+  void _generationSucceeded(StructuredExplorerReading reading) {
+    if (!mounted) return;
+    setState(() {
+      _reading = reading;
+      _photo = null;
+      _generation = null;
+      _phase = _PhotoPhase.result;
+    });
+    unawaited(_log('explorer_experience_completed', reading));
+    unawaited(_log('explorer_result_viewed', reading));
+  }
+
+  Future<void> _generationFailed(Object error) async {
+    final auth = AuthScope.of(context);
+    if (error is ApiUnauthorizedException) {
       await auth.invalidateSession();
-    } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
+        _generation = null;
+        _photo = null;
         _phase = _PhotoPhase.entry;
-        _error = switch (e.code) {
-          'explorer_daily_quota_exhausted' => 'Ton exploration du jour est terminée. Tu pourras en faire une autre demain.',
-          'photo_quality_insufficient' => 'La photo ne permet pas une lecture fiable. Reprends-la avec plus de lumière et un cadrage net.',
-          _ => 'Cette lecture ne peut pas être préparée pour le moment.',
-        };
       });
-    } on ApiNetworkException {
-      if (mounted) {
-        setState(() {
-          _phase = _PhotoPhase.entry;
-          _error = 'Connexion impossible. Réessaie dans un instant.';
-        });
-      }
+      return;
     }
+    if (!mounted) return;
+    setState(() {
+      _generation = null;
+      _photo = null;
+      _phase = _PhotoPhase.entry;
+      _error = error is ApiException
+          ? switch (error.code) {
+              'explorer_daily_quota_exhausted' => 'Ton exploration du jour est terminée. Tu pourras en faire une autre demain.',
+              'photo_quality_insufficient' => 'La photo ne permet pas une lecture fiable. Reprends-la avec plus de lumière et un cadrage net.',
+              _ => 'Cette lecture ne peut pas être préparée pour le moment.',
+            }
+          : error is ApiNetworkException
+          ? 'Connexion impossible. Réessaie dans un instant.'
+          : 'Cette lecture ne peut pas être préparée pour le moment.';
+    });
   }
 
   void _startNewReading() {
@@ -202,17 +218,27 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
   Widget build(BuildContext context) => Scaffold(
     key: Key('${widget.experienceType}-screen'),
     backgroundColor: AuryelColors.backgroundDeep,
-    appBar: AppBar(title: Text(_title), backgroundColor: Colors.transparent),
-    body: SafeArea(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 220),
-        child: switch (_phase) {
-          _PhotoPhase.entry => _entry(),
-          _PhotoPhase.preparing || _PhotoPhase.loading => _loading(),
-          _PhotoPhase.result => _result(_reading!),
-        },
-      ),
-    ),
+    appBar: _phase == _PhotoPhase.loading
+        ? null
+        : AppBar(title: Text(_title), backgroundColor: Colors.transparent),
+    body: _phase == _PhotoPhase.loading && _generation != null
+        ? ExplorerGenerationTransition<StructuredExplorerReading>(
+            assetPath: explorerVideoAssetFor(widget.experienceType)!,
+            result: _generation!,
+            onSuccess: _generationSucceeded,
+            onError: _generationFailed,
+          )
+        : SafeArea(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              child: switch (_phase) {
+                _PhotoPhase.entry => _entry(),
+                _PhotoPhase.preparing => _loading(),
+                _PhotoPhase.loading => const SizedBox.shrink(),
+                _PhotoPhase.result => _result(_reading!),
+              },
+            ),
+          ),
   );
 
   Widget _entry() => ListView(
@@ -275,20 +301,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
             : 'Montre l’intérieur de la tasse et le marc de près. Évite les reflets et privilégie une lumière claire.',
         style: AuryelText.body(fontSize: 14, color: AuryelColors.textSecondary),
       ),
-      if (_photo case final photo?) ...[
-        const SizedBox(height: 20),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: Image.memory(photo, height: 210, fit: BoxFit.cover),
-        ),
-        const SizedBox(height: 14),
-        ElevatedButton.icon(
-          key: const Key('photo-explorer-analyze'),
-          onPressed: _analyze,
-          icon: const Icon(PhosphorIconsRegular.sparkle),
-          label: const Text('Découvrir ma lecture'),
-        ),
-      ] else ...[
+      if (_photo == null) ...[
         const SizedBox(height: 22),
         OutlinedButton.icon(
           key: const Key('photo-explorer-camera'),

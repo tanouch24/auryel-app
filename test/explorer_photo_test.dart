@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:auryel/api/api_client.dart';
@@ -14,10 +15,34 @@ import 'package:auryel/screens/photo_explorer_screen.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
+// ignore: depend_on_referenced_packages
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+// ignore: depend_on_referenced_packages
+import 'package:video_player_platform_interface/video_player_platform_interface.dart';
 
 void main() {
+  late ImagePickerPlatform previousPicker;
+  late VideoPlayerPlatform previousVideoPlatform;
+  late _PhotoPickerPlatform photoPicker;
+  late _PhotoVideoPlatform photoVideoPlatform;
+
+  setUp(() {
+    previousPicker = ImagePickerPlatform.instance;
+    previousVideoPlatform = VideoPlayerPlatform.instance;
+    photoPicker = _PhotoPickerPlatform(_validJpeg());
+    photoVideoPlatform = _PhotoVideoPlatform();
+    ImagePickerPlatform.instance = photoPicker;
+    VideoPlayerPlatform.instance = photoVideoPlatform;
+  });
+
+  tearDown(() {
+    ImagePickerPlatform.instance = previousPicker;
+    VideoPlayerPlatform.instance = previousVideoPlatform;
+  });
+
   test('palm and coffee are available while soulmate remains unavailable', () {
     final byType = {
       for (final item in kExplorerExperiences) item.sourceType: item,
@@ -94,6 +119,86 @@ void main() {
 
   for (final type in ['palm', 'coffee']) {
     testWidgets(
+      '$type selection automatically sends one analysis without confirmation',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1000);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        var analysisRequests = 0;
+        final client = ApiClient(
+          baseUrl: 'https://api.example.test',
+          httpClient: MockClient((request) async {
+            if (request.method == 'GET') {
+              return http.Response('{}', 404);
+            }
+            analysisRequests++;
+            expect(request.method, 'POST');
+            expect(request.url.path, '/api/explorer/$type');
+            expect(request.headers['authorization'], 'Bearer test-token');
+            expect(
+              String.fromCharCodes(request.bodyBytes),
+              contains('content-type: image/jpeg'),
+            );
+            return http.Response(
+              jsonEncode(_photoReading(type, 'new-reading')),
+              201,
+              headers: {'content-type': 'application/json'},
+            );
+          }),
+        );
+        final auth = AuthController(
+          repository: AuthRepository(
+            api: AuthApi(client),
+            tokenStore: InMemoryTokenStore('test-token'),
+          ),
+          profileApi: ProfileApi(client),
+          consultationApi: ConsultationApi(client),
+          tirageApi: TirageApi(client),
+          structuredExplorerApi: StructuredExplorerApi(client),
+        );
+        addTearDown(() {
+          auth.dispose();
+          client.close();
+        });
+
+        await tester.pumpWidget(
+          AuthScope(
+            controller: auth,
+            child: MaterialApp(home: PhotoExplorerScreen(experienceType: type)),
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.scrollUntilVisible(
+          find.byKey(const Key('photo-explorer-gallery')),
+          100,
+          scrollable: find
+              .descendant(
+                of: find.byKey(const Key('photo-explorer-entry')),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        );
+        await tester.tap(find.byKey(const Key('photo-explorer-gallery')));
+        await tester.pumpAndSettle();
+        expect(photoPicker.calls, 1);
+        expect(analysisRequests, 1);
+        expect(find.byKey(const Key('photo-explorer-analyze')), findsNothing);
+        expect(
+          find.byKey(const Key('explorer-generation-transition')),
+          findsOneWidget,
+        );
+
+        await tester.pump(const Duration(seconds: 8));
+        expect(find.byKey(const Key('photo-explorer-result')), findsOneWidget);
+        expect(analysisRequests, 1);
+
+        await tester.pumpWidget(const SizedBox.shrink());
+        await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+        expect(photoVideoPlatform.disposeCalls, [0]);
+      },
+    );
+
+    testWidgets(
       '$type keeps the persisted result when starting a new reading',
       (tester) async {
         var latestRequests = 0;
@@ -168,6 +273,105 @@ void main() {
         expect(mutations, 0);
       },
     );
+  }
+}
+
+Uint8List _validJpeg() {
+  final image = img.Image(width: 640, height: 640);
+  img.fill(image, color: img.ColorRgb8(168, 130, 105));
+  return Uint8List.fromList(img.encodeJpg(image));
+}
+
+class _PhotoPickerPlatform extends ImagePickerPlatform {
+  _PhotoPickerPlatform(this.bytes);
+  final Uint8List bytes;
+  int calls = 0;
+
+  @override
+  Future<XFile?> getImageFromSource({
+    required ImageSource source,
+    ImagePickerOptions options = const ImagePickerOptions(),
+  }) async {
+    calls++;
+    return XFile.fromData(
+      bytes,
+      name: 'test-photo.jpg',
+      mimeType: 'image/jpeg',
+    );
+  }
+}
+
+class _PhotoVideoPlatform extends VideoPlayerPlatform {
+  final Map<int, StreamController<VideoEvent>> _events = {};
+  final List<int> disposeCalls = [];
+  int _nextId = 0;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  Future<int?> createWithOptions(VideoCreationOptions options) async {
+    final id = _nextId++;
+    final events = StreamController<VideoEvent>();
+    _events[id] = events;
+    scheduleMicrotask(() {
+      events.add(
+        VideoEvent(
+          eventType: VideoEventType.initialized,
+          duration: const Duration(seconds: 6),
+          size: const Size(720, 1280),
+          rotationCorrection: 0,
+        ),
+      );
+    });
+    return id;
+  }
+
+  @override
+  Stream<VideoEvent> videoEventsFor(int playerId) => _events[playerId]!.stream;
+
+  @override
+  Future<void> setLooping(int playerId, bool looping) async {}
+
+  @override
+  Future<void> play(int playerId) async {
+    _events[playerId]!.add(
+      VideoEvent(
+        eventType: VideoEventType.isPlayingStateUpdate,
+        isPlaying: true,
+      ),
+    );
+  }
+
+  @override
+  Future<void> pause(int playerId) async {
+    _events[playerId]!.add(
+      VideoEvent(
+        eventType: VideoEventType.isPlayingStateUpdate,
+        isPlaying: false,
+      ),
+    );
+  }
+
+  @override
+  Future<void> seekTo(int playerId, Duration position) async {}
+
+  @override
+  Future<Duration> getPosition(int playerId) async => Duration.zero;
+
+  @override
+  Future<void> setVolume(int playerId, double volume) async {}
+
+  @override
+  Future<void> setPlaybackSpeed(int playerId, double speed) async {}
+
+  @override
+  Widget buildViewWithOptions(VideoViewOptions options) => const SizedBox();
+
+  @override
+  Future<void> dispose(int playerId) async {
+    disposeCalls.add(playerId);
+    await _events.remove(playerId)?.close();
   }
 }
 

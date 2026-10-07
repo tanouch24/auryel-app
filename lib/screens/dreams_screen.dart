@@ -9,6 +9,7 @@ import '../data/structured_explorer.dart';
 import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/explorer_generation_transition.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -26,6 +27,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
   StructuredExplorerReading? _reading;
   String? _error;
   String? _requestKey;
+  Future<StructuredExplorerReading>? _generation;
+  bool _generationStarting = false;
   bool _restored = false;
 
   @override
@@ -43,11 +46,12 @@ class _DreamsScreenState extends State<DreamsScreen> {
     if (!mounted || api == null || token == null || token.isEmpty) return;
     try {
       final reading = await api.latest(bearer: token, experienceType: 'dreams');
-      if (mounted)
+      if (mounted && _phase == _DreamPhase.entry) {
         setState(() {
           _reading = reading;
           _phase = _DreamPhase.result;
         });
+      }
     } on ApiException catch (e) {
       if (e.statusCode != 404) return;
     } on ApiNetworkException {
@@ -56,6 +60,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
   }
 
   Future<void> _create() async {
+    if (_generationStarting || _phase == _DreamPhase.loading) return;
     final text = _dream.text.trim();
     if (text.isEmpty) {
       setState(() => _error = 'Raconte ce dont tu te souviens.');
@@ -65,50 +70,68 @@ class _DreamsScreenState extends State<DreamsScreen> {
       setState(() => _error = 'Garde seulement les images essentielles.');
       return;
     }
+    _generationStarting = true;
     final auth = AuthScope.of(context);
     final api = auth.structuredExplorerApi;
     final token = await auth.currentToken();
     if (!mounted) return;
     if (token == null || token.isEmpty) {
+      _generationStarting = false;
       await Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const EmailAuthScreen()));
       return;
     }
     _requestKey ??= generateIdempotencyKey('dreams');
+    final generation = api!.createDream(
+      bearer: token,
+      dream: text,
+      idempotencyKey: _requestKey!,
+    );
     setState(() {
       _error = null;
       _phase = _DreamPhase.loading;
+      _generation = generation;
     });
-    try {
-      final reading = await api!.createDream(
-        bearer: token,
-        dream: text,
-        idempotencyKey: _requestKey!,
-      );
-      if (!mounted) return;
-      setState(() {
-        _reading = reading;
-        _phase = _DreamPhase.result;
-      });
-      unawaited(_analytics('explorer_experience_completed', reading));
-      unawaited(_analytics('explorer_result_viewed', reading));
-    } on ApiUnauthorizedException {
+    _generationStarting = false;
+  }
+
+  void _generationSucceeded(StructuredExplorerReading reading) {
+    if (!mounted) return;
+    setState(() {
+      _reading = reading;
+      _generation = null;
+      _generationStarting = false;
+      _phase = _DreamPhase.result;
+    });
+    unawaited(_analytics('explorer_experience_completed', reading));
+    unawaited(_analytics('explorer_result_viewed', reading));
+  }
+
+  Future<void> _generationFailed(Object error) async {
+    if (error is ApiUnauthorizedException) {
+      final auth = AuthScope.of(context);
       await auth.invalidateSession();
-    } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
+        _generation = null;
+        _generationStarting = false;
         _phase = _DreamPhase.entry;
-        _error = e.code == 'explorer_daily_quota_exhausted'
-            ? 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.'
-            : 'Cette lecture ne peut pas être préparée pour le moment.';
       });
-    } on ApiNetworkException {
-      if (mounted)
-        setState(() {
-          _phase = _DreamPhase.entry;
-          _error = 'Connexion impossible. Réessaie dans un instant.';
-        });
+      return;
     }
+    if (!mounted) return;
+    setState(() {
+      _generation = null;
+      _generationStarting = false;
+      _phase = _DreamPhase.entry;
+      _error =
+          error is ApiException &&
+              error.code == 'explorer_daily_quota_exhausted'
+          ? 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.'
+          : error is ApiNetworkException
+          ? 'Connexion impossible. Réessaie dans un instant.'
+          : 'Cette lecture ne peut pas être préparée pour le moment.';
+    });
   }
 
   Future<void> _analytics(
@@ -132,22 +155,29 @@ class _DreamsScreenState extends State<DreamsScreen> {
   Widget build(BuildContext context) => Scaffold(
     key: const Key('dreams-screen'),
     backgroundColor: AuryelColors.backgroundDeep,
-    appBar: AppBar(
-      title: const Text('Rêves'),
-      backgroundColor: Colors.transparent,
-    ),
-    body: SafeArea(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        child: switch (_phase) {
-          _DreamPhase.entry => _entry(),
-          _DreamPhase.loading => const Center(
-            child: CircularProgressIndicator(),
+    appBar: _phase == _DreamPhase.loading
+        ? null
+        : AppBar(
+            title: const Text('Rêves'),
+            backgroundColor: Colors.transparent,
           ),
-          _DreamPhase.result => _result(_reading!),
-        },
-      ),
-    ),
+    body: _phase == _DreamPhase.loading && _generation != null
+        ? ExplorerGenerationTransition<StructuredExplorerReading>(
+            assetPath: explorerVideoAssetFor('dreams')!,
+            result: _generation!,
+            onSuccess: _generationSucceeded,
+            onError: _generationFailed,
+          )
+        : SafeArea(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: switch (_phase) {
+                _DreamPhase.entry => _entry(),
+                _DreamPhase.loading => const SizedBox.shrink(),
+                _DreamPhase.result => _result(_reading!),
+              },
+            ),
+          ),
   );
 
   Widget _entry() => ListView(

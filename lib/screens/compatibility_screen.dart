@@ -9,6 +9,7 @@ import '../data/structured_explorer.dart';
 import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/explorer_generation_transition.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -27,6 +28,8 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   StructuredExplorerReading? _reading;
   String? _error;
   String? _requestKey;
+  Future<StructuredExplorerReading>? _generation;
+  bool _generationStarting = false;
   bool _restored = false;
 
   @override
@@ -48,68 +51,90 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
         bearer: token,
         experienceType: 'compatibility',
       );
-      if (mounted)
+      if (mounted && _phase == _CompatibilityPhase.entry) {
         setState(() {
           _reading = reading;
           _phase = _CompatibilityPhase.result;
         });
+      }
     } on ApiException catch (e) {
       if (e.statusCode != 404) return;
-    } on ApiNetworkException {}
+    } on ApiNetworkException {
+      // Keep the entry available; a later visit can retry the read.
+    }
   }
 
   Future<void> _create() async {
+    if (_generationStarting || _phase == _CompatibilityPhase.loading) return;
     final name = _name.text.trim();
     final relation = _relation.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Indique le prénom de la personne.');
       return;
     }
+    _generationStarting = true;
     final auth = AuthScope.of(context);
     final api = auth.structuredExplorerApi;
     final token = await auth.currentToken();
     if (!mounted) return;
     if (token == null || token.isEmpty) {
+      _generationStarting = false;
       await Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const EmailAuthScreen()));
       return;
     }
     _requestKey ??= generateIdempotencyKey('compatibility');
+    final generation = api!.createCompatibility(
+      bearer: token,
+      otherName: name,
+      relation: relation,
+      idempotencyKey: _requestKey!,
+    );
     setState(() {
       _error = null;
       _phase = _CompatibilityPhase.loading;
+      _generation = generation;
     });
-    try {
-      final reading = await api!.createCompatibility(
-        bearer: token,
-        otherName: name,
-        relation: relation,
-        idempotencyKey: _requestKey!,
-      );
+    _generationStarting = false;
+  }
+
+  void _generationSucceeded(StructuredExplorerReading reading) {
+    if (!mounted) return;
+    setState(() {
+      _reading = reading;
+      _generation = null;
+      _generationStarting = false;
+      _phase = _CompatibilityPhase.result;
+    });
+    unawaited(_log('explorer_experience_completed', reading));
+    unawaited(_log('explorer_result_viewed', reading));
+  }
+
+  Future<void> _generationFailed(Object error) async {
+    if (error is ApiUnauthorizedException) {
+      final auth = AuthScope.of(context);
+      await auth.invalidateSession();
       if (!mounted) return;
       setState(() {
-        _reading = reading;
-        _phase = _CompatibilityPhase.result;
+        _generation = null;
+        _generationStarting = false;
+        _phase = _CompatibilityPhase.entry;
       });
-      unawaited(_log('explorer_experience_completed', reading));
-      unawaited(_log('explorer_result_viewed', reading));
-    } on ApiUnauthorizedException {
-      await auth.invalidateSession();
-    } on ApiException catch (e) {
-      if (mounted)
-        setState(() {
-          _phase = _CompatibilityPhase.entry;
-          _error = e.code == 'explorer_daily_quota_exhausted'
-              ? 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.'
-              : 'Cette lecture ne peut pas être préparée pour le moment.';
-        });
-    } on ApiNetworkException {
-      if (mounted)
-        setState(() {
-          _phase = _CompatibilityPhase.entry;
-          _error = 'Connexion impossible. Réessaie dans un instant.';
-        });
+      return;
     }
+    if (!mounted) return;
+    setState(() {
+      _generation = null;
+      _generationStarting = false;
+      _phase = _CompatibilityPhase.entry;
+      _error =
+          error is ApiException &&
+              error.code == 'explorer_daily_quota_exhausted'
+          ? 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.'
+          : error is ApiNetworkException
+          ? 'Connexion impossible. Réessaie dans un instant.'
+          : 'Cette lecture ne peut pas être préparée pour le moment.';
+    });
   }
 
   Future<void> _log(String event, StructuredExplorerReading reading) async =>
@@ -130,22 +155,29 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   Widget build(BuildContext context) => Scaffold(
     key: const Key('compatibility-screen'),
     backgroundColor: AuryelColors.backgroundDeep,
-    appBar: AppBar(
-      title: const Text('Compatibilité'),
-      backgroundColor: Colors.transparent,
-    ),
-    body: SafeArea(
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 240),
-        child: switch (_phase) {
-          _CompatibilityPhase.entry => _entry(),
-          _CompatibilityPhase.loading => const Center(
-            child: CircularProgressIndicator(),
+    appBar: _phase == _CompatibilityPhase.loading
+        ? null
+        : AppBar(
+            title: const Text('Compatibilité'),
+            backgroundColor: Colors.transparent,
           ),
-          _CompatibilityPhase.result => _result(_reading!),
-        },
-      ),
-    ),
+    body: _phase == _CompatibilityPhase.loading && _generation != null
+        ? ExplorerGenerationTransition<StructuredExplorerReading>(
+            assetPath: explorerVideoAssetFor('compatibility')!,
+            result: _generation!,
+            onSuccess: _generationSucceeded,
+            onError: _generationFailed,
+          )
+        : SafeArea(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              child: switch (_phase) {
+                _CompatibilityPhase.entry => _entry(),
+                _CompatibilityPhase.loading => const SizedBox.shrink(),
+                _CompatibilityPhase.result => _result(_reading!),
+              },
+            ),
+          ),
   );
 
   Widget _entry() => ListView(

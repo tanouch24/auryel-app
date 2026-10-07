@@ -26,6 +26,7 @@ import '../widgets/advisors_carousel.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/tarot_card_back.dart';
 import '../widgets/tarot_fan.dart';
+import '../widgets/explorer_generation_transition.dart';
 
 /// Onglet « Tirage » — l'utilisateur choisit LUI-MÊME 3 cartes parmi les 22
 /// arcanes majeurs, mélangés une fois à l'ouverture. Aucune carte n'est servie
@@ -81,6 +82,7 @@ class _TirageScreenState extends State<TirageScreen> {
 
   /// Tirage canonique renvoyé par le serveur (source de vérité de l'affichage).
   TirageResult? _result;
+  Future<TirageResult>? _explorerGeneration;
 
   /// Panneau de lecture (phase révélée) — indice de scroll « Voir la suite ».
   final ScrollController _revealScroll = ScrollController();
@@ -318,7 +320,7 @@ class _TirageScreenState extends State<TirageScreen> {
     }
 
     try {
-      final result = await auth.tirageApi.create(
+      final generation = auth.tirageApi.create(
         bearer: token,
         cardKeys: _selectedKeys,
         experienceType: widget.explorerGeneration ? 'tarot' : null,
@@ -326,23 +328,13 @@ class _TirageScreenState extends State<TirageScreen> {
             ? (_generationRequestKey ??= generateIdempotencyKey('tarot'))
             : null,
       );
+      if (widget.explorerGeneration) {
+        setState(() => _explorerGeneration = generation);
+        return;
+      }
+      final result = await generation;
       if (!mounted) return;
-      setState(() {
-        _result = result;
-        _revealed = true;
-        _save = _SaveState.saved;
-      });
-      // Mission du jour « Fais ton tirage » : cochée sur une SAUVEGARDE réelle
-      // (pas la simple ouverture de l'onglet). Aucune récompense.
-      DailyMissionTracker().markDone(DailyMissionTracker.tirage);
-      // Une fois le panneau de lecture posé : savoir s'il déborde (indice
-      // « Voir la suite »).
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _onRevealScrollMetrics(),
-      );
-      // La persistance du contexte Explorer est indépendante de la mise en
-      // page du résultat : elle ne doit pas retarder ce callback visuel.
-      await _storeExplorerContext(result);
+      await _acceptTirage(result);
     } on ApiUnauthorizedException {
       await auth.invalidateSession();
       if (!mounted) return;
@@ -381,6 +373,73 @@ class _TirageScreenState extends State<TirageScreen> {
       }
       setState(() => _save = _SaveState.saveRetryable);
     }
+  }
+
+  Future<void> _acceptTirage(TirageResult result) async {
+    if (!mounted) return;
+    setState(() {
+      _explorerGeneration = null;
+      _result = result;
+      _revealed = true;
+      _save = _SaveState.saved;
+    });
+    DailyMissionTracker().markDone(DailyMissionTracker.tirage);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _onRevealScrollMetrics(),
+    );
+    await _storeExplorerContext(result);
+  }
+
+  Future<void> _failExplorerGeneration(Object error) async {
+    if (error is ApiUnauthorizedException) {
+      final auth = AuthScope.of(context);
+      await auth.invalidateSession();
+      if (!mounted) return;
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const EmailAuthScreen()),
+        (route) => false,
+      );
+      return;
+    }
+    if (!mounted) return;
+    if (error is ApiNetworkException) {
+      setState(() {
+        _explorerGeneration = null;
+        _save = _SaveState.saveRetryable;
+      });
+      return;
+    }
+    if (error is ApiException && error.code == 'explorer_reward_required') {
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+          'explorer_reward_required',
+          properties: const {'experience_type': 'tarot'},
+        ),
+      );
+      setState(() {
+        _explorerGeneration = null;
+        _save = _SaveState.idle;
+        _generationReady = false;
+        _generationError =
+            'Regarde une courte vidéo pour débloquer un nouveau tirage.';
+      });
+      return;
+    }
+    if (error is ApiException &&
+        error.code == 'explorer_daily_quota_exhausted') {
+      setState(() {
+        _explorerGeneration = null;
+        _save = _SaveState.idle;
+        _generationReady = false;
+        _dailyQuotaExhausted = true;
+        _generationError = 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.';
+      });
+      return;
+    }
+    setState(() {
+      _explorerGeneration = null;
+      _save = _SaveState.saveRetryable;
+    });
   }
 
   void _restart() {
@@ -505,6 +564,15 @@ class _TirageScreenState extends State<TirageScreen> {
             ),
             if (widget.explorerGeneration && !_revealed && !_generationReady)
               Positioned.fill(child: _buildGenerationGate()),
+            if (_explorerGeneration case final generation?)
+              Positioned.fill(
+                child: ExplorerGenerationTransition<TirageResult>(
+                  assetPath: explorerVideoAssetFor('tarot')!,
+                  result: generation,
+                  onSuccess: _acceptTirage,
+                  onError: _failExplorerGeneration,
+                ),
+              ),
           ],
         ),
       ),

@@ -15,6 +15,7 @@ import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
+import '../widgets/explorer_generation_transition.dart';
 import 'onboarding/email_auth_screen.dart';
 
 enum _CrystalPhase { entry, activating, result }
@@ -36,6 +37,8 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
   String? _error;
   String? _requestKey;
   String? _submittedQuestion;
+  Future<CrystalBallReading>? _generation;
+  bool _generationStarting = false;
   bool _restoreAttempted = false;
 
   @override
@@ -68,7 +71,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
     if (!mounted || token == null || token.isEmpty) return;
     try {
       final reading = await api.get(bearer: token, readingId: readingId);
-      if (!mounted) return;
+      if (!mounted || _phase != _CrystalPhase.entry) return;
       setState(() {
         _reading = reading;
         _phase = _CrystalPhase.result;
@@ -91,6 +94,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
   }
 
   Future<void> _createReading() async {
+    if (_generationStarting || _phase == _CrystalPhase.activating) return;
     final question = _question.text.trim();
     if (question.isEmpty) {
       setState(() => _error = 'Écris une question ou une intention.');
@@ -100,9 +104,11 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       setState(() => _error = 'Ta question doit rester courte.');
       return;
     }
+    _generationStarting = true;
     final auth = AuthScope.of(context);
     final api = auth.crystalBallApi;
     if (api == null) {
+      _generationStarting = false;
       setState(
         () => _error = 'Cette expérience est indisponible pour le moment.',
       );
@@ -111,6 +117,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
     final token = await auth.currentToken();
     if (!mounted) return;
     if (token == null || token.isEmpty) {
+      _generationStarting = false;
       Navigator.of(context)
           .push(MaterialPageRoute(builder: (_) => const EmailAuthScreen()));
       return;
@@ -119,63 +126,77 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       _requestKey = generateIdempotencyKey('crystal_ball');
       _submittedQuestion = question;
     }
+    final generation = api.create(
+      bearer: token,
+      question: question,
+      idempotencyKey: _requestKey!,
+    );
     setState(() {
       _error = null;
       _phase = _CrystalPhase.activating;
+      _generation = generation;
     });
-    try {
-      final reading = await api.create(
-        bearer: token,
-        question: question,
-        idempotencyKey: _requestKey!,
-      );
-      if (!mounted) return;
-      setState(() {
-        _reading = reading;
-        _phase = _CrystalPhase.result;
-      });
-      await _saveContext(reading);
-      if (!mounted) return;
-      final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
-      unawaited(
-        analytics?.log(
-          'explorer_experience_completed',
-          properties: const {'source_type': 'crystal_ball'},
-          idempotencyKey: 'explorer_completed:${reading.readingId}',
-        ),
-      );
-      unawaited(
-        analytics?.log(
-          'explorer_result_viewed',
-          properties: const {'source_type': 'crystal_ball'},
-          idempotencyKey: 'explorer_result:${reading.readingId}',
-        ),
-      );
-    } on ApiUnauthorizedException {
+    _generationStarting = false;
+  }
+
+  void _generationSucceeded(CrystalBallReading reading) {
+    if (!mounted) return;
+    setState(() {
+      _reading = reading;
+      _generation = null;
+      _generationStarting = false;
+      _phase = _CrystalPhase.result;
+    });
+    unawaited(_saveContext(reading));
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+    unawaited(
+      analytics?.log(
+        'explorer_experience_completed',
+        properties: const {'source_type': 'crystal_ball'},
+        idempotencyKey: 'explorer_completed:${reading.readingId}',
+      ),
+    );
+    unawaited(
+      analytics?.log(
+        'explorer_result_viewed',
+        properties: const {'source_type': 'crystal_ball'},
+        idempotencyKey: 'explorer_result:${reading.readingId}',
+      ),
+    );
+  }
+
+  Future<void> _generationFailed(Object error) async {
+    final auth = AuthScope.of(context);
+    if (error is ApiUnauthorizedException) {
       await auth.invalidateSession();
       if (!mounted) return;
+      setState(() {
+        _generation = null;
+        _generationStarting = false;
+        _phase = _CrystalPhase.entry;
+      });
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const EmailAuthScreen()),
         (_) => false,
       );
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _phase = _CrystalPhase.entry;
-        _error = switch (e.code) {
-          'question_required' => 'Écris une question ou une intention.',
-          'question_too_long' => 'Ta question doit rester courte.',
-          'explorer_daily_quota_exhausted' => 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.',
-          _ => 'La boule ne peut pas répondre pour le moment. Réessaie.',
-        };
-      });
-    } on ApiNetworkException {
-      if (!mounted) return;
-      setState(() {
-        _phase = _CrystalPhase.entry;
-        _error = 'Connexion impossible. Ta question est conservée.';
-      });
+      return;
     }
+    if (!mounted) return;
+    setState(() {
+      _generation = null;
+      _generationStarting = false;
+      _phase = _CrystalPhase.entry;
+      _error = error is ApiException
+          ? switch (error.code) {
+              'question_required' => 'Écris une question ou une intention.',
+              'question_too_long' => 'Ta question doit rester courte.',
+              'explorer_daily_quota_exhausted' => 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.',
+              _ => 'La boule ne peut pas répondre pour le moment. Réessaie.',
+            }
+          : error is ApiNetworkException
+          ? 'Connexion impossible. Ta question est conservée.'
+          : 'La boule ne peut pas répondre pour le moment. Réessaie.';
+    });
   }
 
   Future<void> _saveContext(CrystalBallReading reading) async {
@@ -287,20 +308,29 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
     return Scaffold(
       key: const Key('crystal-ball-screen'),
       backgroundColor: AuryelColors.backgroundDeep,
-      appBar: AppBar(
-        title: const Text('Boule de cristal'),
-        backgroundColor: Colors.transparent,
-      ),
-      body: SafeArea(
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          child: switch (_phase) {
-            _CrystalPhase.entry => _buildEntry(),
-            _CrystalPhase.activating => _buildActivation(),
-            _CrystalPhase.result => _buildResult(),
-          },
-        ),
-      ),
+      appBar: _phase == _CrystalPhase.activating
+          ? null
+          : AppBar(
+              title: const Text('Boule de cristal'),
+              backgroundColor: Colors.transparent,
+            ),
+      body: _phase == _CrystalPhase.activating && _generation != null
+          ? ExplorerGenerationTransition<CrystalBallReading>(
+              assetPath: explorerVideoAssetFor('crystal_ball')!,
+              result: _generation!,
+              onSuccess: _generationSucceeded,
+              onError: _generationFailed,
+            )
+          : SafeArea(
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 260),
+                child: switch (_phase) {
+                  _CrystalPhase.entry => _buildEntry(),
+                  _CrystalPhase.activating => const SizedBox.shrink(),
+                  _CrystalPhase.result => _buildResult(),
+                },
+              ),
+            ),
     );
   }
 
@@ -344,23 +374,6 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
         label: const Text('Entrer dans la vision'),
       ),
     ],
-  );
-
-  Widget _buildActivation() => Center(
-    key: const ValueKey('crystal-activation'),
-    child: Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const _CrystalOrb(size: 208),
-        const SizedBox(height: 28),
-        Text('La lecture se précise…', style: AuryelText.body(fontSize: 16)),
-        const SizedBox(height: 8),
-        Text(
-          'Un instant pour regarder autrement.',
-          style: AuryelText.body(color: AuryelColors.textMuted),
-        ),
-      ],
-    ),
   );
 
   Widget _buildResult() {
