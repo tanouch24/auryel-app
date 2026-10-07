@@ -35,6 +35,7 @@ void main() {
           final body = request.bodyBytes;
           final encoded = String.fromCharCodes(body);
           expect(encoded, contains('name="photo"; filename="palm.jpg"'));
+          expect(encoded, contains('content-type: image/jpeg'));
           expect(encoded, contains('name="idempotency_key"'));
           return http.Response(
             jsonEncode({

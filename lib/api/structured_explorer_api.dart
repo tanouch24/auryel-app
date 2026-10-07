@@ -3,6 +3,8 @@ import 'api_client.dart';
 
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
+
 class DailyExplorerFeature {
   const DailyExplorerFeature({
     required this.experienceType,
@@ -71,6 +73,7 @@ class StructuredExplorerApi {
       '/api/explorer/$experienceType',
       field: 'photo',
       filename: '$experienceType.jpg',
+      contentType: http.MediaType('image', 'jpeg'),
       bytes: jpegBytes,
       fields: {'idempotency_key': idempotencyKey},
       bearer: bearer,

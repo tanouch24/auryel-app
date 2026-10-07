@@ -104,6 +104,7 @@ class ApiClient {
     String path, {
     required String field,
     required String filename,
+    required http.MediaType contentType,
     required List<int> bytes,
     required Map<String, String> fields,
     String? bearer,
@@ -113,7 +114,12 @@ class ApiClient {
         ..headers.addAll(_headers(bearer: bearer))
         ..fields.addAll(fields)
         ..files.add(
-          http.MultipartFile.fromBytes(field, bytes, filename: filename),
+          http.MultipartFile.fromBytes(
+            field,
+            bytes,
+            filename: filename,
+            contentType: contentType,
+          ),
         );
       final streamed = await _http.send(request).timeout(timeout);
       return http.Response.fromStream(streamed);
