@@ -43,7 +43,23 @@ void main() {
               'experience_type': 'palm',
               'advisor_id': 'luna',
               'input': {},
-              'result': {'quality_ok': true, 'guide_summary': 'Résumé'},
+              'result': {
+                'quality_ok': true,
+                'hook': 'Sur ta photo, les courbes des lignes sont distinctes.',
+                'observations': {
+                  'heart_line': {
+                    'visible': true,
+                    'description': 'Une courbe régulière',
+                    'features': ['courbe régulière'],
+                    'confidence': 0.8,
+                  },
+                },
+                'reading': {
+                  'heart_line': 'Une lecture symbolique personnalisée.',
+                  'guide_question': 'Quelle place pour ton ressenti ?',
+                },
+                'guide_summary': 'Résumé compact',
+              },
               'created_at': '2026-10-07T10:00:00Z',
             }),
             201,
@@ -60,7 +76,9 @@ void main() {
       );
       expect(requests, 1);
       expect(reading.experienceType, 'palm');
-      expect(reading.value('guide_summary'), 'Résumé');
+      expect(reading.value('guide_summary'), 'Résumé compact');
+      expect(reading.result['observations'], isA<Map>());
+      expect(reading.result['reading'], isA<Map>());
       client.close();
     },
   );

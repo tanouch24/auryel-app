@@ -321,22 +321,13 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
   Widget _result(StructuredExplorerReading reading) {
     final result = reading.result;
     String value(String key) => (result[key] ?? '').toString().trim();
-    final listKey = _isPalm ? 'visible_elements' : 'visible_shapes';
-    final visible = result[listKey] is List
-        ? (result[listKey] as List).whereType<String>().join(' · ')
-        : '';
     final interpretation = result['interpretation'];
     final sections = <(String, String)>[];
-    if (_isPalm && interpretation is Map) {
-      for (final entry in const [
-        ('Ligne du cœur', 'heart_line'),
-        ('Ligne de tête', 'head_line'),
-        ('Ligne de vie', 'life_line'),
-        ('Ensemble', 'overall'),
-      ]) {
-        final text = (interpretation[entry.$2] ?? '').toString().trim();
-        if (text.isNotEmpty) sections.add((entry.$1, text));
-      }
+    final palmPresentation = _isPalm
+        ? PalmReadingPresentation.fromResult(result)
+        : null;
+    if (palmPresentation != null) {
+      sections.addAll(palmPresentation.sections);
     } else if (interpretation is String && interpretation.trim().isNotEmpty) {
       sections.add(('Lecture', interpretation.trim()));
     }
@@ -346,11 +337,22 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       children: [
         Icon(_icon, size: 52, color: AuryelColors.goldLight),
         const SizedBox(height: 18),
-        Text(_title, style: AuryelText.display(fontSize: 27)),
-        if (visible.isNotEmpty) ...[
-          const SizedBox(height: 20),
-          _section(_isPalm ? 'Ce qui est visible' : 'Formes visibles', visible),
+        Text(
+          _isPalm ? 'LECTURE DE TA MAIN' : _title,
+          style: AuryelText.display(fontSize: 27),
+        ),
+        if (_isPalm && palmPresentation!.hook.isNotEmpty) ...[
+          const SizedBox(height: 18),
+          Text(
+            palmPresentation.hook,
+            style: AuryelText.body(fontSize: 17, color: AuryelColors.textCream),
+          ),
         ],
+        if (!_isPalm && result['visible_shapes'] is List)
+          _section(
+            'Formes visibles',
+            (result['visible_shapes'] as List).whereType<String>().join(' · '),
+          ),
         if (!_isPalm && value('dominant_zone').isNotEmpty)
           _section('Zone dominante', value('dominant_zone')),
         if (!_isPalm && result['symbols'] is List)
@@ -359,8 +361,13 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
             (result['symbols'] as List).whereType<String>().join(' · '),
           ),
         for (final section in sections) _section(section.$1, section.$2),
-        if (value('reflection').isNotEmpty)
+        if (!_isPalm && value('reflection').isNotEmpty)
           _section('Piste de réflexion', value('reflection')),
+        if (_isPalm && palmPresentation!.guideQuestion.isNotEmpty)
+          _section(
+            'UNE QUESTION POUR TON GUIDE',
+            palmPresentation.guideQuestion,
+          ),
         const SizedBox(height: 14),
         ElevatedButton(
           key: const Key('photo-explorer-talk-to-guide'),
