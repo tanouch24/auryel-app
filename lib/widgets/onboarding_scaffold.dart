@@ -3,6 +3,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
+import 'premium_decor.dart';
 
 /// Coquille commune aux écrans d'onboarding : retour optionnel, puces de
 /// progression, titre/sous-titre, contenu défilant, CTA or fixé en bas
@@ -43,79 +44,85 @@ class OnboardingScaffold extends StatelessWidget {
         decoration: const BoxDecoration(
           gradient: AuryelColors.backgroundGradient,
         ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 44,
-                      child: showBack
-                          ? IconButton(
-                              onPressed:
-                                  onBack ?? () => Navigator.of(context).pop(),
-                              icon: PhosphorIcon(
-                                PhosphorIconsThin.arrowLeft,
-                                size: 20,
-                                color: AuryelColors.textMuted,
-                              ),
-                              splashRadius: 18,
-                            )
-                          : null,
-                    ),
-                    Expanded(
-                      child: Center(
-                        child: showProgress
-                            ? _StepDots(step: step, totalSteps: totalSteps)
-                            : const SizedBox.shrink(),
-                      ),
-                    ),
-                    const SizedBox(width: 44),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(28, 16, 28, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: AuryelText.display(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w600,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: NightSkyBackground()),
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 44,
+                          child: showBack
+                              ? IconButton(
+                                  onPressed:
+                                      onBack ??
+                                      () => Navigator.of(context).pop(),
+                                  icon: PhosphorIcon(
+                                    PhosphorIconsThin.arrowLeft,
+                                    size: 20,
+                                    color: AuryelColors.textMuted,
+                                  ),
+                                  splashRadius: 18,
+                                )
+                              : null,
                         ),
-                      ),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 8),
-                        Text(
-                          subtitle!,
-                          style: AuryelText.body(
-                            fontSize: 13.5,
-                            color: AuryelColors.textMuted,
+                        Expanded(
+                          child: Center(
+                            child: showProgress
+                                ? _StepDots(step: step, totalSteps: totalSteps)
+                                : const SizedBox.shrink(),
                           ),
                         ),
+                        const SizedBox(width: 44),
                       ],
-                      const SizedBox(height: 28),
-                      child,
-                    ],
+                    ),
                   ),
-                ),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(28, 16, 28, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: AuryelText.displaySerif(
+                              fontSize: 34,
+                              height: 1.1,
+                            ),
+                          ),
+                          if (subtitle != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              subtitle!,
+                              style: AuryelText.quote(
+                                fontSize: 18,
+                                color: AuryelColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 28),
+                          child,
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (ctaLabel != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+                      child: AuryelGoldButton(
+                        label: ctaLabel!,
+                        onTap: onCta ?? () {},
+                        enabled: ctaEnabled,
+                      ),
+                    ),
+                ],
               ),
-              if (ctaLabel != null)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
-                  child: AuryelGoldButton(
-                    label: ctaLabel!,
-                    onTap: onCta ?? () {},
-                    enabled: ctaEnabled,
-                  ),
-                ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -136,13 +143,11 @@ class _StepDots extends StatelessWidget {
         final active = i < step;
         return Container(
           margin: const EdgeInsets.symmetric(horizontal: 3),
-          width: active ? 16 : 6,
-          height: 6,
+          width: active ? 18 : 6,
+          height: 4,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(3),
-            color: active
-                ? AuryelColors.gold
-                : AuryelColors.textMuted.withValues(alpha: 0.35),
+            color: active ? AuryelColors.goldLight : AuryelColors.glassBorder,
           ),
         );
       }),

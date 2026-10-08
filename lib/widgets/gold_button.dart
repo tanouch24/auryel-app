@@ -20,34 +20,52 @@ class AuryelGoldButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Style « métal » de la direction premium (08/10/2026) : pilule,
+    // dégradé vertical clair -> or, reflet fin, ombre douce.
+    final radius = BorderRadius.circular(28);
     return SizedBox(
       width: double.infinity,
+      height: 56,
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: radius,
         child: Ink(
           decoration: BoxDecoration(
-            gradient: enabled ? AuryelColors.goldGradient : null,
+            gradient: enabled ? AuryelColors.goldMetalGradient : null,
             color: enabled ? null : AuryelColors.surfaceLight,
-            borderRadius: BorderRadius.circular(16),
-            border: enabled ? null : Border.all(color: AuryelColors.warmBorder),
+            borderRadius: radius,
+            border: Border.all(
+              color: enabled
+                  ? const Color(0x66FFF3D6)
+                  : AuryelColors.warmBorder,
+            ),
+            boxShadow: enabled
+                ? [
+                    BoxShadow(
+                      color: AuryelColors.gold.withValues(alpha: 0.22),
+                      blurRadius: 24,
+                      offset: const Offset(0, 9),
+                    ),
+                  ]
+                : null,
           ),
           child: InkWell(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: radius,
             onTap: enabled ? onTap : null,
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 15),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Center(
                 child: Text(
                   label,
                   textAlign: TextAlign.center,
+                  maxLines: 2,
                   style: AuryelText.body(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w700,
                     color: enabled
                         ? AuryelColors.backgroundDeep
                         : AuryelColors.textMuted,
-                    letterSpacing: 0.4,
+                    letterSpacing: 0.3,
                   ),
                 ),
               ),
