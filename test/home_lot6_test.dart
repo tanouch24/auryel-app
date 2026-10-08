@@ -80,8 +80,10 @@ void main() {
       expect(find.text('Tirage du jour'), findsNothing);
       expect(find.text('Tirer ma carte'), findsNothing);
       expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+      // Accueil « tout en un écran » : en-tête Explorer + vignettes.
+      expect(find.text('EXPLORER'), findsOneWidget);
       expect(
-        find.text('Découvre ce qu’Auryel peut révéler autrement.'),
+        find.byKey(const ValueKey('home-explorer-card-palm')),
         findsOneWidget,
       );
       expect(find.text('Bien-être'), findsNothing);

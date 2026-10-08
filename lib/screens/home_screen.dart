@@ -28,7 +28,6 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
-import '../widgets/home_featured_experience.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/main_nav_scope.dart';
 import 'dashboard_screen.dart';
@@ -53,13 +52,14 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
   );
 }
 
-/// Accueil centré sur le guide : portrait en arche, temps réel de consultation,
-/// consultation, puis les expériences Explorer.
+/// Accueil « tout en un écran » (08/10/2026) : guide en grande photo à
+/// droite, « Parler avec … » et le temps disponible à gauche, la phrase du
+/// jour, puis les six expériences — sans défilement sur un téléphone
+/// standard (défilement de secours sur les très petits écrans).
 ///
-/// Direction « premium » (08/10/2026) : seule la couche visuelle a changé. Les
-/// sources de données (guide choisi, variante de portrait, temps serveur) et
-/// les actions (onglet Consultation, onglet Explorer) sont strictement les
-/// mêmes qu'avant.
+/// Seule la couche visuelle a changé : guide choisi, variante de portrait,
+/// temps serveur, onglets Consultation / Explorer et aperçu partageable de la
+/// phrase du jour sont exactement les mêmes sources qu'avant.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.thoughtRepository});
 
@@ -90,35 +90,28 @@ class HomeScreen extends StatelessWidget {
           const Positioned.fill(child: NightSkyBackground()),
           SafeArea(
             child: SingleChildScrollView(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(0, 14, 0, 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _PrivateSpaceHeader(),
-                    const SizedBox(height: 16),
-                    _GuideHero(
-                      advisor: advisor,
-                      portraitAsset: variant?.assetPath ?? advisor.assetPath,
-                    ),
-                    const SizedBox(height: 16),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: _HomeConsultationCta(advisor: advisor),
-                    ),
-                    const SizedBox(height: 12),
-                    if (consultation == null)
-                      _TimeAvailableBlock(consultation: null)
-                    else
-                      ListenableBuilder(
-                        listenable: consultation,
-                        builder: (context, _) =>
-                            _TimeAvailableBlock(consultation: consultation),
-                      ),
-                    const SizedBox(height: 30),
-                    const _ExplorerPreview(),
-                  ],
-                ),
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _PrivateSpaceHeader(),
+                  const SizedBox(height: 14),
+                  _GuideHero(
+                    advisor: advisor,
+                    portraitAsset: variant?.assetPath ?? advisor.assetPath,
+                    timeBlock: consultation == null
+                        ? _TimeAvailableBlock(consultation: null)
+                        : ListenableBuilder(
+                            listenable: consultation,
+                            builder: (context, _) =>
+                                _TimeAvailableBlock(consultation: consultation),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+                  _DailyPhraseCard(repository: thoughtRepository),
+                  const SizedBox(height: 18),
+                  const _ExplorerPreview(),
+                ],
               ),
             ),
           ),
@@ -132,18 +125,18 @@ class _PrivateSpaceHeader extends StatelessWidget {
   const _PrivateSpaceHeader();
 
   @override
-  Widget build(BuildContext context) => Column(
+  Widget build(BuildContext context) => Row(
     children: [
       Text(
         'AURYEL',
         style: AuryelText.displaySerif(
-          fontSize: 17,
+          fontSize: 16,
           weight: 600,
-          letterSpacing: 6.5,
+          letterSpacing: 6,
           color: AuryelColors.goldLight,
         ),
       ),
-      const SizedBox(height: 3),
+      const Spacer(),
       Text(
         'ESPACE PRIVÉ',
         style: AuryelText.overline(color: AuryelColors.textMuted)
@@ -153,11 +146,18 @@ class _PrivateSpaceHeader extends StatelessWidget {
   );
 }
 
+/// Bloc principal : à gauche l'identité du guide, l'action et le temps ; à
+/// droite le portrait en arche.
 class _GuideHero extends StatelessWidget {
-  const _GuideHero({required this.advisor, required this.portraitAsset});
+  const _GuideHero({
+    required this.advisor,
+    required this.portraitAsset,
+    required this.timeBlock,
+  });
 
   final AdvisorInfo advisor;
   final String portraitAsset;
+  final Widget timeBlock;
 
   @override
   Widget build(BuildContext context) {
@@ -165,37 +165,53 @@ class _GuideHero extends StatelessWidget {
       key: const Key('home-guide-hero'),
       container: true,
       label: 'Guide personnel ${advisor.name}',
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
-        child: Column(
-          children: [
-            GuideArch(portraitAsset: portraitAsset),
-            const SizedBox(height: 18),
-            Text(
-              'TON GUIDE PERSONNEL',
-              style: AuryelText.overline(color: AuryelColors.textMuted)
-                  .copyWith(fontSize: 9.5, letterSpacing: 3.2),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'TON GUIDE',
+                  style: AuryelText.overline(color: AuryelColors.textMuted)
+                      .copyWith(fontSize: 9.5, letterSpacing: 2.8),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    advisor.name,
+                    maxLines: 1,
+                    style: AuryelText.guideName(fontSize: 44),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _personaLine(advisor.guideKey),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuryelText.quote(fontSize: 15.5),
+                ),
+                const SizedBox(height: 14),
+                _HomeConsultationCta(advisor: advisor),
+                const SizedBox(height: 10),
+                timeBlock,
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              advisor.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AuryelText.guideName(),
+          ),
+          const SizedBox(width: 14),
+          // Photo réduite sur les écrans étroits pour garder la colonne
+          // gauche (CTA + temps) lisible.
+          GuideArch(
+            portraitAsset: portraitAsset,
+            maxWidth: (MediaQuery.sizeOf(context).width * 0.35).clamp(
+              100.0,
+              136.0,
             ),
-            const SizedBox(height: 8),
-            Text(
-              _personaLine(advisor.guideKey),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AuryelText.quote(fontSize: 19),
-            ),
-            const SizedBox(height: 14),
-            const StarOrnament(),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -235,9 +251,10 @@ class _HomeConsultationCta extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(28);
+    final radius = BorderRadius.circular(26);
     return SizedBox(
-      height: 56,
+      height: 50,
+      width: double.infinity,
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,
@@ -249,24 +266,28 @@ class _HomeConsultationCta extends StatelessWidget {
             decoration: BoxDecoration(
               gradient: AuryelColors.goldMetalGradient,
               borderRadius: radius,
-              border: Border.all(
-                color: const Color(0x66FFF3D6), // reflet clair du « métal »
-              ),
+              border: Border.all(color: const Color(0x66FFF3D6)),
               boxShadow: [
                 BoxShadow(
-                  color: AuryelColors.gold.withValues(alpha: 0.28),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
+                  color: AuryelColors.gold.withValues(alpha: 0.26),
+                  blurRadius: 22,
+                  offset: const Offset(0, 8),
                 ),
               ],
             ),
-            child: Center(
-              child: Text(
-                'Parler avec ${advisor.name}',
-                style: AuryelText.button().copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.3,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    'Parler avec ${advisor.name}',
+                    maxLines: 1,
+                    style: AuryelText.button().copyWith(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -277,22 +298,166 @@ class _HomeConsultationCta extends StatelessWidget {
   }
 }
 
-/// Explorer : en-tête (ouvre l'onglet Explorer, comme avant) + cartes
-/// défilantes des expériences disponibles. Chaque carte mène aussi à l'onglet
-/// Explorer : aucune nouvelle route, aucune logique de quota/pub contournée.
+/// Phrase du jour, compacte. Toucher -> l'aperçu partageable existant
+/// (partage, récompenses : mécanique inchangée).
+class _DailyPhraseCard extends StatefulWidget {
+  const _DailyPhraseCard({this.repository});
+
+  final DailyThoughtRepository? repository;
+
+  @override
+  State<_DailyPhraseCard> createState() => _DailyPhraseCardState();
+}
+
+class _DailyPhraseCardState extends State<_DailyPhraseCard>
+    with WidgetsBindingObserver {
+  late final DailyThoughtRepository _repo =
+      widget.repository ?? DailyThoughtRepository();
+  final DailyShareTracker _tracker = DailyShareTracker();
+  ContentRepository? _content;
+  bool _bootstrapped = false;
+  DailyThought? _thought;
+  DateTime? _loadedDay;
+
+  DateTime get _today {
+    final n = DateTime.now();
+    return DateTime(n.year, n.month, n.day);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _content ??= ContentScope.maybeOf(context);
+    if (!_bootstrapped) {
+      _bootstrapped = true;
+      _refresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    if (_thought != null && _loadedDay == _today) return;
+    try {
+      final t = await (_content != null
+          ? _content!.thoughtFor(DateTime.now())
+          : _repo.thoughtFor(DateTime.now()));
+      if (!mounted) return;
+      setState(() {
+        _thought = t;
+        _loadedDay = _today;
+      });
+    } catch (_) {
+      // Garde la phrase précédente : jamais d'erreur affichée pour un décor.
+    }
+  }
+
+  void _open() {
+    final t = _thought;
+    if (t == null) return;
+    showDailyThoughtSheet(context, thought: t, tracker: _tracker);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_loadedDay != null && _loadedDay != _today) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    }
+    final split = _thought?.splitAccent();
+    final radius = BorderRadius.circular(20);
+    final quoteStyle = AuryelText.quote(
+      fontSize: 18,
+      color: AuryelColors.textCream,
+    );
+    return Semantics(
+      button: true,
+      label: 'Phrase du jour',
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          key: const Key('home-daily-phrase'),
+          borderRadius: radius,
+          onTap: _thought == null ? null : _open,
+          child: Ink(
+            padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+            decoration: BoxDecoration(
+              color: AuryelColors.glassSurface,
+              borderRadius: radius,
+              border: Border.all(color: AuryelColors.hairlineGold),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'PHRASE DU JOUR',
+                        style: AuryelText.overline(
+                          color: AuryelColors.goldLight,
+                        ).copyWith(fontSize: 9.5, letterSpacing: 2.4),
+                      ),
+                      const SizedBox(height: 6),
+                      RichText(
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        text: TextSpan(
+                          style: quoteStyle,
+                          children: [
+                            if (split != null && split.lead.isNotEmpty)
+                              TextSpan(text: '${split.lead} '),
+                            TextSpan(
+                              text: split?.accent ?? '…',
+                              style: quoteStyle.copyWith(
+                                color: AuryelColors.goldLight,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const PhosphorIcon(
+                  PhosphorIconsLight.caretRight,
+                  size: 18,
+                  color: AuryelColors.goldLight,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Explorer : en-tête (ouvre l'onglet Explorer) + grille 3 × 2 de vignettes
+/// tirées des vidéos. Chaque vignette mène à l'onglet Explorer : aucune
+/// nouvelle route, aucune logique de quota/pub contournée.
 class _ExplorerPreview extends StatelessWidget {
   const _ExplorerPreview();
 
   void _openExplorer(BuildContext context) =>
       MainNavScope.maybeOf(context)?.goToTab(kTabExplorer);
 
-  /// Vignette = une image extraite de la vidéo d'ambiance de l'expérience
-  /// (`assets/videos/explorer/`) : mêmes visuels que l'écran Explorer.
-  static String _thumbFor(String sourceType) =>
-      'assets/images/explorer/$sourceType.jpg';
-
-  /// Ordre d'affichage sur l'accueil : les expériences photo d'abord (cœur du
-  /// marketing), puis la compatibilité. Une expérience inconnue passe en fin.
   static const _homeOrder = <String>[
     'palm',
     'coffee',
@@ -309,21 +474,9 @@ class _ExplorerPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final available = kExplorerExperiences.where((e) => e.isAvailable).toList()
-      ..sort((a, b) => _rank(a.sourceType) - _rank(b.sourceType));
-    if (available.isEmpty) return const SizedBox.shrink();
-    // « À la une » tourne chaque jour parmi les expériences disponibles
-    // (même choix pour toutes ce jour-là) ; les autres restent en vignettes.
-    final now = DateTime.now();
-    final dayIndex = DateTime.utc(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime.utc(2026)).inDays;
-    final featured = available[dayIndex % available.length];
-    final experiences = available
-        .where((e) => e.sourceType != featured.sourceType)
-        .toList(growable: false);
+    final experiences =
+        kExplorerExperiences.where((e) => e.isAvailable).toList()
+          ..sort((a, b) => _rank(a.sourceType) - _rank(b.sourceType));
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -336,42 +489,28 @@ class _ExplorerPreview extends StatelessWidget {
               key: const Key('home-explorer-preview'),
               onTap: () => _openExplorer(context),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(24, 6, 18, 6),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'EXPLORER',
-                            style: AuryelText.overline(
-                              color: AuryelColors.textMuted,
-                            ).copyWith(fontSize: 9.5, letterSpacing: 3.2),
-                          ),
-                          const SizedBox(height: 5),
-                          Text(
-                            'Découvre ce qu’Auryel peut révéler autrement.',
-                            style: AuryelText.quote(
-                              fontSize: 17,
-                              color: AuryelColors.textCream,
-                            ),
-                          ),
-                        ],
+                    Text(
+                      'EXPLORER',
+                      style: AuryelText.overline(color: AuryelColors.textMuted)
+                          .copyWith(fontSize: 9.5, letterSpacing: 3),
+                    ),
+                    const Spacer(),
+                    Text(
+                      'Tout voir',
+                      style: AuryelText.body(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AuryelColors.goldLight,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    const SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Center(
-                        child: PhosphorIcon(
-                          PhosphorIconsRegular.arrowRight,
-                          size: 19,
-                          color: AuryelColors.goldLight,
-                        ),
-                      ),
+                    const SizedBox(width: 4),
+                    const PhosphorIcon(
+                      PhosphorIconsRegular.arrowRight,
+                      size: 15,
+                      color: AuryelColors.goldLight,
                     ),
                   ],
                 ),
@@ -379,35 +518,24 @@ class _ExplorerPreview extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: HomeFeaturedExperience(
-            key: ValueKey('home-featured-${featured.sourceType}'),
-            experienceType: featured.sourceType,
-            title: featured.title,
-            subtitle: featured.subtitle,
-            onTap: () => _openExplorer(context),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 150,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 24),
-            itemCount: experiences.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, i) {
-              final e = experiences[i];
-              return _ExplorerCard(
+        const SizedBox(height: 8),
+        GridView.count(
+          crossAxisCount: 3,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 1.08,
+          children: [
+            for (final e in experiences)
+              _ExplorerCard(
                 key: ValueKey('home-explorer-card-${e.sourceType}'),
                 title: e.title,
-                imageAsset: _thumbFor(e.sourceType),
+                imageAsset: 'assets/images/explorer/${e.sourceType}.jpg',
                 onTap: () => _openExplorer(context),
-              );
-            },
-          ),
+              ),
+          ],
         ),
       ],
     );
@@ -434,7 +562,6 @@ class _ExplorerCard extends StatelessWidget {
       label: title,
       excludeSemantics: true,
       child: SizedBox(
-        width: 112,
         child: ClipRRect(
           borderRadius: radius,
           child: Stack(
@@ -1678,41 +1805,45 @@ class _TimeAvailableBlock extends StatelessWidget {
     final c = consultation;
     final value = _serverTimeLabel(c);
 
-    // Discret, sous le CTA : même libellé serveur qu'avant, une seule ligne.
-    return Padding(
+    // Sous le CTA, aligné à gauche : même libellé serveur qu'avant.
+    return Column(
       key: const Key('home-time-card'),
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 7,
-        runSpacing: 2,
-        children: [
-          const PhosphorIcon(
-            PhosphorIconsLight.hourglass,
-            size: 14,
-            color: AuryelColors.goldLight,
-          ),
-          Text(
-            'TEMPS DISPONIBLE',
-            style: AuryelText.body(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w600,
-              color: AuryelColors.gold,
-              letterSpacing: 1.5,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const PhosphorIcon(
+              PhosphorIconsLight.hourglass,
+              size: 13,
+              color: AuryelColors.goldLight,
             ),
-          ),
-          Text(
-            value,
-            key: const Key('home-consultation-time-value'),
-            style: AuryelText.body(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: AuryelColors.textCream,
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'TEMPS DISPONIBLE',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AuryelText.body(
+                  fontSize: 9.5,
+                  fontWeight: FontWeight.w600,
+                  color: AuryelColors.gold,
+                  letterSpacing: 1.2,
+                ),
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          key: const Key('home-consultation-time-value'),
+          style: AuryelText.body(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: AuryelColors.textCream,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

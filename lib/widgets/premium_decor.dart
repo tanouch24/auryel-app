@@ -91,11 +91,10 @@ class GuideArch extends StatelessWidget {
     return Builder(
       builder: (context) {
         final screen = MediaQuery.sizeOf(context);
-        final width = [
-          (screen.width - 48) * 0.6,
-          screen.height * 0.26,
-          maxWidth,
-        ].reduce((a, b) => a < b ? a : b).clamp(120.0, maxWidth);
+        final width =
+            [(screen.width - 48) * 0.6, screen.height * 0.26, maxWidth]
+                .reduce((a, b) => a < b ? a : b)
+                .clamp(maxWidth < 120.0 ? maxWidth : 120.0, maxWidth);
         final height = width * 1.2;
         const gap = 9.0;
         final outer = BorderRadius.only(
