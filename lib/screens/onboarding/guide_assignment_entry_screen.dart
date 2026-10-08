@@ -12,6 +12,7 @@ import '../../theme/auryel_theme.dart';
 import '../../widgets/advisors_carousel.dart';
 import '../../widgets/main_nav_shell.dart';
 import 'account_creation_screen.dart';
+import 'guide_welcome_screen.dart';
 import '../ai_consent_screen.dart';
 import '../../widgets/premium_decor.dart';
 
@@ -147,7 +148,7 @@ class _GuideAssignmentEntryScreenState
     );
     if (!mounted) return;
     if (result == AccountCreationResult.created) {
-      _openConsultation();
+      _openGuideWelcome();
       return;
     }
     if (result == AccountCreationResult.existingAccount) {
@@ -192,6 +193,34 @@ class _GuideAssignmentEntryScreenState
         tones[state.profileSignals.tonePreference] ?? 'd’un échange juste';
     return 'Tu as indiqué vouloir $need, avec $tone. '
         '$guideName correspond à cette manière d’aborder les choses.';
+  }
+
+  /// Compte créé : le guide se présente sur sa fiche (vocal + choix).
+  void _openGuideWelcome() {
+    final result = _result;
+    final advisor = result == null ? null : advisorByGuideKey(result.guideKey);
+    if (result == null || advisor == null) {
+      _openConsultation();
+      return;
+    }
+    unawaited(
+      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+        'advisor_assigned',
+        properties: {
+          'advisor_id': result.guideKey,
+          'portrait_variant_id': result.portraitVariantId,
+        },
+      ),
+    );
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => GuideWelcomeScreen(
+          advisor: advisor,
+          portraitVariantId: result.portraitVariantId,
+        ),
+      ),
+      (route) => false,
+    );
   }
 
   void _openConsultation() {

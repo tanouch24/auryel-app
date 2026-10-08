@@ -43,6 +43,7 @@ class MainNavShell extends StatefulWidget {
     this.initialConsultationAdvisorId,
     this.initialConsultationPortraitVariantId,
     this.initialConsultationOnboardingEntry = false,
+    this.initialConsultationPlayIntroAudio = true,
   });
 
   /// Test uniquement : service de notifications injecté (sinon lu depuis
@@ -56,6 +57,9 @@ class MainNavShell extends StatefulWidget {
   final String? initialConsultationAdvisorId;
   final String? initialConsultationPortraitVariantId;
   final bool initialConsultationOnboardingEntry;
+
+  /// Faux quand la fiche du guide a déjà joué son vocal de présentation.
+  final bool initialConsultationPlayIntroAudio;
 
   @override
   State<MainNavShell> createState() => _MainNavShellState();
@@ -100,6 +104,7 @@ class _MainNavShellState extends State<MainNavShell> {
         initialAdvisorId: widget.initialConsultationAdvisorId,
         initialPortraitVariantId: widget.initialConsultationPortraitVariantId,
         onboardingEntry: widget.initialConsultationOnboardingEntry,
+        playIntroAudio: widget.initialConsultationPlayIntroAudio,
         onFirstConsultationExitToHome: () => _goToTab(kTabHome),
       ),
       const WakeSettingsScreen(),

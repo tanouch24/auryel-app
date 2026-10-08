@@ -120,7 +120,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(AccountCreationScreen), findsOneWidget);
-      expect(find.text('Créer mon compte et continuer'), findsOneWidget);
+      expect(find.text('Créer mon espace'), findsOneWidget);
     },
   );
 

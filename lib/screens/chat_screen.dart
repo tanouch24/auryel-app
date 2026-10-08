@@ -79,6 +79,7 @@ class ChatScreen extends StatefulWidget {
     this.onFirstConsultationExitToHome,
     this.introAudioOverride,
     this.onIntroReady,
+    this.playIntroAudio = true,
   });
 
   /// Conseiller du fil. Sur le chemin multi-consultations (J6-F2), il est
@@ -103,6 +104,9 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onFirstConsultationExitToHome;
   final AdvisorAudio? introAudioOverride;
   final VoidCallback? onIntroReady;
+
+  /// Faux quand le vocal de présentation a déjà été joué (fiche du guide).
+  final bool playIntroAudio;
 
   /// T3 — tirage à rattacher à la consultation. Envoyé avec le PREMIER message
   /// tant qu'il n'a pas obtenu un 200 ; ni le passage ici ni le clic du CTA
@@ -166,6 +170,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool _seeded = false;
   bool _introPrepared = false;
+
+  /// Bulles d'accueil déjà en tête de liste : l'historique s'insère après.
+  int _introLineCount = 0;
   AdvisorAudio? _introAudio;
   bool _firstRealUserMessageTracked = false;
   final Set<String> _recommendationBusy = <String>{};
@@ -231,13 +238,17 @@ class _ChatScreenState extends State<ChatScreen> {
       _firstMessageConfirmed =
           true; // consultation existante -> pas de confirmation
       _loadHistory();
+      _prepareOnboardingIntro();
     }
   }
 
+  /// Accueil du guide (3 bulles locales). Installé au 1er passage depuis
+  /// l'onboarding, puis RÉAFFICHÉ en tête du même fil à chaque réouverture
+  /// (avant : le fil rouvert depuis l'accueil paraissait vide).
   Future<void> _prepareOnboardingIntro() async {
-    if (!widget.onboardingIntro || _introPrepared) return;
+    if (_introPrepared) return;
     final auth = _auth;
-    final threadId = widget.consultationId;
+    final threadId = _threadId;
     final accountId = auth?.account?.userId;
     if (threadId == null || accountId == null || accountId.isEmpty) return;
     _introPrepared = true;
@@ -246,11 +257,13 @@ class _ChatScreenState extends State<ChatScreen> {
       userId: accountId,
       consultationId: threadId,
     );
+    if (!widget.onboardingIntro && !installed) return;
     if (!installed) {
       await store.markInstalled(userId: accountId, consultationId: threadId);
     }
     if (!mounted) return;
     setState(() {
+      _introLineCount = 3;
       _messages.insertAll(0, [
         _ChatMessage(
           fromUser: false,
@@ -266,8 +279,9 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       ]);
     });
-    widget.onIntroReady?.call();
-    if (installed) return;
+    if (widget.onboardingIntro) widget.onIntroReady?.call();
+    // Le vocal a déjà été joué sur la fiche du guide : pas de double voix.
+    if (installed || !widget.playIntroAudio) return;
     unawaited(
       FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
         'advisor_intro_started',
@@ -355,7 +369,12 @@ class _ChatScreenState extends State<ChatScreen> {
         _historyLoading = false;
         // Inséré en tête : d'éventuels messages tapés pendant le chargement
         // restent après l'historique, dans l'ordre.
-        if (restored.isNotEmpty) _messages.insertAll(0, restored);
+        if (restored.isNotEmpty) {
+          _messages.insertAll(
+            _introLineCount.clamp(0, _messages.length),
+            restored,
+          );
+        }
       });
       _scrollToEnd();
     } on ApiUnauthorizedException {

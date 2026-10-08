@@ -255,7 +255,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
         return _busy
             ? 'Création…'
             : widget.returnToAssignment
-            ? 'Créer mon compte et continuer'
+            ? 'Créer mon espace'
             : 'Créer mon compte';
       case _Phase.syncing:
         return 'Synchronisation…';
@@ -304,10 +304,10 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
             }
           : null,
       title: widget.returnToAssignment
-          ? 'Retrouve ${AuryelStateScope.of(context).selectedAdvisor ?? 'ton guide'} à chaque visite.'
+          ? 'Crée ton espace pour garder ${AuryelStateScope.of(context).selectedAdvisor ?? 'ton guide'}.'
           : 'Ton compte',
       subtitle: widget.returnToAssignment
-          ? 'Crée ton compte pour garder ton guide et le fil de ton histoire.'
+          ? 'Ton guide se souviendra de toi et du fil de ton histoire, à chaque retour.'
           : 'Pour retrouver ton conseiller et tes échanges.',
       ctaLabel: _ctaLabel,
       ctaEnabled: _ctaEnabled,
