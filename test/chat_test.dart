@@ -425,7 +425,7 @@ void main() {
     await t.pumpAndSettle();
 
     // TIMER-D.2 — Premium : achat prioritaire et missions en alternative.
-    expect(find.text('Continuez votre consultation'), findsOneWidget);
+    expect(find.textContaining('Continue avec '), findsOneWidget);
     expect(find.text('Ajouter 1 heure'), findsOneWidget);
     expect(find.text('Regarder une publicité'), findsOneWidget);
     expect(find.textContaining('Connexion impossible'), findsNothing);
@@ -459,7 +459,7 @@ void main() {
       await t.tap(find.text('Commencer'));
       await t.pumpAndSettle();
 
-      expect(find.text('Continuez votre consultation'), findsOneWidget);
+      expect(find.textContaining('Continue avec '), findsOneWidget);
       expect(find.text('Ajouter 1 heure'), findsOneWidget);
       expect(find.text('Regarder une publicité'), findsOneWidget);
       expect(find.textContaining('4 consultations'), findsNothing);
@@ -489,7 +489,7 @@ void main() {
       await t.pumpAndSettle();
 
       // fallback : variante non-Premium du texte V1.
-      expect(find.text('Continuez votre consultation'), findsOneWidget);
+      expect(find.textContaining('Continue avec '), findsOneWidget);
       expect(find.text('coucou'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
     },

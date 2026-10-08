@@ -197,8 +197,7 @@ void main() {
       find.text('20 minutes de consultation offertes à ton arrivée'),
       findsOneWidget,
     );
-    expect(find.text('Auryel Gratuit'), findsOneWidget);
-    expect(find.text('0 €'), findsOneWidget);
+    expect(find.text('Continuer gratuitement'), findsOneWidget);
     expect(find.text('4 h de consultation par mois'), findsOneWidget);
     expect(find.text('Sans publicité'), findsOneWidget);
     expect(find.text('5,49 €/mois'), findsOneWidget);

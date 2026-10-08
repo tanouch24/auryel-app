@@ -757,6 +757,51 @@ void main() {
   // E. ChatScreen
   // =========================================================================
   group('E. ChatScreen', () {
+    testWidgets('5 dernières minutes, compte gratuit -> bandeau discret', (
+      t,
+    ) async {
+      final rig = _rig((req) async {
+        if (req.url.path == '/api/consultation/state') {
+          return _json({
+            ..._activeState(remaining: const Duration(minutes: 4)),
+            'quota': _quota(monthlyLimit: 0, monthlyUsed: 0, isPremium: false),
+          });
+        }
+        return _json({}, 404);
+      });
+      await rig.controller.refresh();
+      await _pumpWithin(
+        t,
+        rig,
+        ChatScreen(advisor: advisorByNameOrNull('Maïa')!),
+      );
+      await t.pump();
+      expect(find.byKey(const Key('chat-low-time')), findsOneWidget);
+      expect(find.text('Il te reste 4 min avec Maïa'), findsOneWidget);
+      rig.controller.dispose();
+    });
+
+    testWidgets('temps confortable -> aucun bandeau', (t) async {
+      final rig = _rig((req) async {
+        if (req.url.path == '/api/consultation/state') {
+          return _json({
+            ..._activeState(remaining: const Duration(minutes: 40)),
+            'quota': _quota(monthlyLimit: 0, monthlyUsed: 0, isPremium: false),
+          });
+        }
+        return _json({}, 404);
+      });
+      await rig.controller.refresh();
+      await _pumpWithin(
+        t,
+        rig,
+        ChatScreen(advisor: advisorByNameOrNull('Maïa')!),
+      );
+      await t.pump();
+      expect(find.byKey(const Key('chat-low-time')), findsNothing);
+      rig.controller.dispose();
+    });
+
     testWidgets('session active injectée -> pas de confirmation d\'ouverture', (
       t,
     ) async {
@@ -937,7 +982,7 @@ void main() {
         await t.pumpAndSettle();
 
         // _noCreditBody() est Premium -> achat prioritaire et missions.
-        expect(find.text('Continuez votre consultation'), findsOneWidget);
+        expect(find.textContaining('Continue avec '), findsOneWidget);
         expect(find.text('Premium — 4,99 €/mois'), findsNothing);
         expect(find.text('Ajouter 1 heure'), findsOneWidget);
         expect(find.text('Regarder une publicité'), findsOneWidget);

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../config/legal_texts.dart';
 import '../data/subscription_manager.dart';
 import '../data/purchase.dart';
+import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
 import '../state/meta_consent_controller.dart';
 import '../state/purchase_controller.dart';
@@ -135,6 +136,11 @@ class _Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Le guide attribué personnalise l'offre ; écran utilisable sans lui.
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<AuryelStateScope>();
+    final rawGuide = scope?.notifier?.selectedAdvisor?.trim();
+    final guideName = (rawGuide == null || rawGuide.isEmpty) ? null : rawGuide;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       child: Column(
@@ -152,7 +158,9 @@ class _Body extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            'Choisis ton expérience Auryel',
+            isPremium || guideName == null
+                ? 'Choisis ton expérience Auryel'
+                : 'Continue avec $guideName',
             style: AuryelText.display(
               fontSize: 30,
               fontWeight: FontWeight.w600,
@@ -170,8 +178,12 @@ class _Body extends StatelessWidget {
           else ...[
             const _WelcomeBlock(),
             const SizedBox(height: 10),
-            _OfferBlock(priceLabel: _priceLabel, controller: controller),
-            const SizedBox(height: 10),
+            _OfferBlock(
+              priceLabel: _priceLabel,
+              controller: controller,
+              guideName: guideName,
+            ),
+            const SizedBox(height: 6),
             const _FreeOfferBlock(),
           ],
           const SizedBox(height: 24),
@@ -234,17 +246,27 @@ class _FreeOfferBlock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _PlanCard(
+    // Option gratuite volontairement discrète : un lien, pas une offre.
+    return Center(
       key: const Key('premium-free-plan'),
-      title: 'Auryel Gratuit',
-      price: '0 €',
-      lines: const [
-        'Avec publicité',
-        'Regardez une publicité pour poser une question',
-      ],
-      child: OutlinedButton(
-        onPressed: () => Navigator.of(context).maybePop(),
-        child: const Text('Continuer gratuitement'),
+      child: Column(
+        children: [
+          TextButton(
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: Text(
+              'Continuer gratuitement',
+              style: AuryelText.body(
+                fontSize: 14,
+                color: AuryelColors.textCream,
+              ),
+            ),
+          ),
+          Text(
+            'Avec publicité : une publicité pour poser une question',
+            textAlign: TextAlign.center,
+            style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
+          ),
+        ],
       ),
     );
   }
@@ -483,10 +505,15 @@ class _ActiveBlock extends StatelessWidget {
 
 /// Utilisateur NON Premium : présentation de l'offre + tunnel d'achat.
 class _OfferBlock extends StatelessWidget {
-  const _OfferBlock({required this.priceLabel, required this.controller});
+  const _OfferBlock({
+    required this.priceLabel,
+    required this.controller,
+    this.guideName,
+  });
 
   final String priceLabel;
   final PurchaseController controller;
+  final String? guideName;
 
   @override
   Widget build(BuildContext context) {
@@ -495,7 +522,13 @@ class _OfferBlock extends StatelessWidget {
       key: const Key('premium-plan'),
       title: 'Auryel Premium',
       price: priceLabel,
-      lines: const ['4 h de consultation par mois', 'Sans publicité'],
+      lines: [
+        guideName == null
+            ? '4 h de consultation par mois'
+            : '4 h par mois avec $guideName',
+        'Ton guide garde le fil de ton histoire',
+        'Sans publicité',
+      ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

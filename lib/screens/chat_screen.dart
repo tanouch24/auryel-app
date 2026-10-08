@@ -19,6 +19,7 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/gold_button.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
@@ -863,6 +864,7 @@ class _ChatScreenState extends State<ChatScreen> {
               Expanded(child: _messageList()),
               if (_noCredit)
                 _NoCreditPanel(
+                  advisorName: _headerAdvisor.name,
                   quota: _noCreditQuota,
                   onClose: () => setState(() => _noCredit = false),
                   onPremium: () => _openCreditPath(const PremiumScreen()),
@@ -874,7 +876,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     rewarded: true,
                   ),
                 )
-              else
+              else ...[
+                if (_lowTimeSeconds() case final seconds?)
+                  _LowTimeBanner(
+                    advisorName: _headerAdvisor.name,
+                    seconds: seconds,
+                    onPremium: () => _openCreditPath(const PremiumScreen()),
+                  ),
                 _InputBar(
                   controller: _input,
                   enabled: _pending == null && !_sending,
@@ -884,11 +892,25 @@ class _ChatScreenState extends State<ChatScreen> {
                   onSend: _onSendPressed,
                   onChanged: () => setState(() {}),
                 ),
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+
+  /// Secondes restantes à annoncer (5 dernières minutes, compte NON
+  /// Premium) ; null sinon. Lecture seule : aucun calcul de temps local.
+  int? _lowTimeSeconds() {
+    if (_consultation == null) return null;
+    final controller = ConsultationScope.maybeReadOf(context);
+    if (controller?.quota?.isPremium ?? true) return null;
+    final total =
+        controller?.time?.totalRemainingSeconds ??
+        _consultation!.secondsRemaining;
+    if (total <= 0 || total > 5 * 60) return null;
+    return total;
   }
 
   void _recordRecommendationEvent(
@@ -1600,8 +1622,60 @@ class _InputBar extends StatelessWidget {
   }
 }
 
+/// Rappel discret des dernières minutes offertes, au-dessus de la saisie.
+class _LowTimeBanner extends StatelessWidget {
+  const _LowTimeBanner({
+    required this.advisorName,
+    required this.seconds,
+    required this.onPremium,
+  });
+
+  final String advisorName;
+  final int seconds;
+  final VoidCallback onPremium;
+
+  @override
+  Widget build(BuildContext context) {
+    final minutes = (seconds / 60).ceil();
+    return Container(
+      key: const Key('chat-low-time'),
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 4, 8, 4),
+      decoration: BoxDecoration(
+        color: AuryelColors.gold.withValues(alpha: 0.10),
+        border: Border(top: BorderSide(color: AuryelColors.warmBorder)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              'Il te reste $minutes min avec $advisorName',
+              style: AuryelText.body(
+                fontSize: 13,
+                color: AuryelColors.textCream,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onPremium,
+            child: Text(
+              'Voir Premium',
+              style: AuryelText.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _NoCreditPanel extends StatelessWidget {
   const _NoCreditPanel({
+    required this.advisorName,
     required this.quota,
     required this.onClose,
     required this.onPremium,
@@ -1610,6 +1684,7 @@ class _NoCreditPanel extends StatelessWidget {
     required this.onRewarded,
   });
 
+  final String advisorName;
   final QuotaDto? quota;
   final VoidCallback onClose;
   final VoidCallback onPremium;
@@ -1633,7 +1708,7 @@ class _NoCreditPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Continuez votre consultation',
+              'Continue avec $advisorName',
               style: AuryelText.display(
                 fontSize: 17,
                 fontWeight: FontWeight.w600,
@@ -1641,23 +1716,22 @@ class _NoCreditPanel extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Votre temps de consultation est épuisé. Choisissez comment continuer avec votre conseiller.',
+              'Ton temps de consultation est épuisé. $advisorName garde le fil '
+              'de ton histoire : choisis comment continuer.',
               style: AuryelText.body(
                 fontSize: 13,
                 color: AuryelColors.textMuted,
               ),
             ),
             const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: onPremium,
-                child: const Text('Passer Premium'),
-              ),
+            AuryelGoldButton(
+              key: const Key('no-credit-premium'),
+              label: 'Passer Premium',
+              onTap: onPremium,
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
-              '4 h de consultation par mois • Sans publicité',
+              '4 h par mois avec $advisorName • Sans publicité',
               style: AuryelText.body(
                 fontSize: 12,
                 color: AuryelColors.textMuted,
@@ -1682,7 +1756,7 @@ class _NoCreditPanel extends StatelessWidget {
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton(
+              child: TextButton(
                 onPressed: (quota?.questionsAvailable ?? 0) > 0
                     ? onUseQuestion
                     : onRewarded,
@@ -1697,7 +1771,7 @@ class _NoCreditPanel extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 4),
                 child: Text(
-                  'Regardez une courte publicité pour poser 1 question à votre conseiller.',
+                  'Une courte publicité pour poser 1 question à $advisorName.',
                   style: AuryelText.body(
                     fontSize: 12,
                     color: AuryelColors.textMuted,
