@@ -182,7 +182,11 @@ const _syncRetryMarker = 'Réessayer';
 const _syncBlockedMarker = 'Revenir en arrière';
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'ai_consent.accepted_version': 1,
+    }),
+  );
 
   // =========================================================================
   // SPLASH — routage (inchangé F1)
@@ -427,6 +431,7 @@ void main() {
       onboardingCompleted: true,
     );
     SharedPreferences.setMockInitialValues({
+      'ai_consent.accepted_version': 1,
       'auryel_onboarding_v1': jsonEncode(legacy.toJson()),
     });
 

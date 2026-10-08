@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/data/auryel_profile_signals.dart';
 import 'package:auryel/data/onboarding_record.dart';
@@ -37,6 +38,12 @@ Widget _app(AuryelState state) => AuryelStateScope(
 );
 
 void main() {
+  // Accord IA déjà donné : ces tests vérifient le parcours, pas l'accord.
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'ai_consent.accepted_version': 1,
+    }),
+  );
   test('profile signals are short, serializable and deterministic', () {
     const signals = AuryelProfileSignals(
       primaryNeed: 'comprendre',
@@ -167,32 +174,35 @@ void main() {
     }
   });
 
-  test('editing onboarding inputs invalidates a stale local assignment', () async {
-    final state = AuryelState(
-      repository: _MemoryOnboardingRepository(),
-      initial: const OnboardingRecord(
-        userId: null,
-        selectedAdvisor: 'Théa',
-        firstName: 'Nina',
-        birthDate: null,
-        portraitData: null,
-        portraitFeedback: null,
-        portraitVariantId: 'thea_01',
-        onboardingCompleted: false,
-        onboardingStep: 'profile',
-        guideRevealed: true,
-      ),
-    );
-    await state.setProfileSignals(
-      const AuryelProfileSignals(
-        primaryNeed: 'avancer',
-        tonePreference: 'franchise',
-      ),
-    );
-    expect(state.selectedAdvisor, isNull);
-    expect(state.portraitVariantId, isNull);
-    expect(state.guideRevealed, isFalse);
-  });
+  test(
+    'editing onboarding inputs invalidates a stale local assignment',
+    () async {
+      final state = AuryelState(
+        repository: _MemoryOnboardingRepository(),
+        initial: const OnboardingRecord(
+          userId: null,
+          selectedAdvisor: 'Théa',
+          firstName: 'Nina',
+          birthDate: null,
+          portraitData: null,
+          portraitFeedback: null,
+          portraitVariantId: 'thea_01',
+          onboardingCompleted: false,
+          onboardingStep: 'profile',
+          guideRevealed: true,
+        ),
+      );
+      await state.setProfileSignals(
+        const AuryelProfileSignals(
+          primaryNeed: 'avancer',
+          tonePreference: 'franchise',
+        ),
+      );
+      expect(state.selectedAdvisor, isNull);
+      expect(state.portraitVariantId, isNull);
+      expect(state.guideRevealed, isFalse);
+    },
+  );
 
   test(
     'existing account server guide and portrait override local reveal',

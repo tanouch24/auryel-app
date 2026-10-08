@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -151,6 +152,12 @@ Future<void> _pump(
 }
 
 void main() {
+  // Accord IA déjà donné : ces tests vérifient le parcours, pas l'accord.
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'ai_consent.accepted_version': 1,
+    }),
+  );
   testWidgets(
     'le retour du test depuis onboarding revient sur l\'étape Réveil',
     (tester) async {

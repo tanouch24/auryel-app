@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../analytics/first_party_analytics.dart';
+import '../../data/ai_consent_store.dart';
 import '../../state/auryel_state.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/onboarding_scaffold.dart';
+import '../ai_consent_screen.dart';
 import 'guide_assignment_entry_screen.dart';
 
 class AuryelWorldIntroScreen extends StatefulWidget {
@@ -42,8 +44,29 @@ class _AuryelWorldIntroScreenState extends State<AuryelWorldIntroScreen> {
         final state = AuryelStateScope.of(context);
         await state.setOnboardingStep('assignment');
         if (!context.mounted) return;
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const GuideAssignmentEntryScreen()),
+        // Accord IA (Apple 5.1.2(i)) AVANT la révélation du guide et toute
+        // première consultation : rien n'a encore été envoyé à l'IA ici.
+        final consented = await AiConsentStore.hasConsented();
+        if (!context.mounted) return;
+        final navigator = Navigator.of(context);
+        if (consented) {
+          navigator.push(
+            MaterialPageRoute(
+              builder: (_) => const GuideAssignmentEntryScreen(),
+            ),
+          );
+          return;
+        }
+        navigator.push(
+          MaterialPageRoute(
+            builder: (_) => AiConsentScreen(
+              onAccepted: () => navigator.pushReplacement(
+                MaterialPageRoute(
+                  builder: (_) => const GuideAssignmentEntryScreen(),
+                ),
+              ),
+            ),
+          ),
         );
       },
       child: Padding(

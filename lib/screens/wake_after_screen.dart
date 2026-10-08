@@ -12,6 +12,7 @@ import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo;
 import '../widgets/main_nav_shell.dart';
+import 'ai_consent_screen.dart';
 
 /// Écran calme affiché après extinction du Réveil Auryel — « Belle journée ».
 /// Deux CTA seulement : parler au conseiller (mécanisme EXISTANT, identique
@@ -64,7 +65,9 @@ class _WakeAfterScreenState extends State<WakeAfterScreen> {
       return;
     }
     Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute(builder: (_) => const MainNavShell()),
+      MaterialPageRoute(
+        builder: (_) => const AiConsentGate(child: MainNavShell()),
+      ),
       (route) => false,
     );
   }

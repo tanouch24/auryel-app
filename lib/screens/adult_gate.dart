@@ -11,6 +11,7 @@ import '../startup_trace.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/main_nav_shell.dart';
 import 'onboarding/email_auth_screen.dart';
+import 'ai_consent_screen.dart';
 
 /// VERROU 18+ — porte OBLIGATOIRE entre une session authentifiée/restaurée et
 /// le contenu principal ([MainNavShell]).
@@ -177,7 +178,8 @@ class _AdultGateState extends State<AdultGate> {
   Widget build(BuildContext context) {
     switch (_phase) {
       case _Phase.allowed:
-        return const MainNavShell();
+        // Comptes existants : accord IA demandé une fois avant l'app.
+        return const AiConsentGate(child: MainNavShell());
       case _Phase.checking:
         return const _GateScaffold(child: _Checking());
       case _Phase.needsDob:

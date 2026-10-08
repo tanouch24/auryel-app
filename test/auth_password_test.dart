@@ -104,7 +104,11 @@ Widget _wrap(Widget child, {required _Bundle b, AuryelState? state}) =>
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'ai_consent.accepted_version': 1,
+    }),
+  );
 
   // -----------------------------------------------------------------------
   // Couche API / repo / controller
@@ -538,7 +542,7 @@ void main() {
   });
 
   testWidgets('S — aucun mot de passe écrit en SharedPreferences', (t) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'ai_consent.accepted_version': 1});
     final b = _build((req) async {
       if (req.url.path == '/api/app/auth/login') return _json({'token': 'tk'});
       if (req.url.path == '/api/account') {

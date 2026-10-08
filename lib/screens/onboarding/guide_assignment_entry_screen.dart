@@ -11,6 +11,7 @@ import '../../theme/auryel_theme.dart';
 import '../../widgets/advisors_carousel.dart';
 import '../../widgets/main_nav_shell.dart';
 import 'account_creation_screen.dart';
+import '../ai_consent_screen.dart';
 
 /// Attribution déterministe, révélation du guide, puis sauvegarde par compte.
 /// Aucun guide n'est montré comme attribué avant la fin de l'animation.
@@ -218,11 +219,15 @@ class _GuideAssignmentEntryScreenState
     );
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
-        builder: (_) => MainNavShell(
-          initialTabIndex: kTabConsultation,
-          initialConsultationAdvisorId: result.guideKey,
-          initialConsultationPortraitVariantId: result.portraitVariantId,
-          initialConsultationOnboardingEntry: true,
+        // Garde-fou : parcours repris directement à cette étape (app fermée
+        // avant l'accord IA) -> l'accord est demandé avant la 1re consultation.
+        builder: (_) => AiConsentGate(
+          child: MainNavShell(
+            initialTabIndex: kTabConsultation,
+            initialConsultationAdvisorId: result.guideKey,
+            initialConsultationPortraitVariantId: result.portraitVariantId,
+            initialConsultationOnboardingEntry: true,
+          ),
         ),
       ),
       (route) => false,

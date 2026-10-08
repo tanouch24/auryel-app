@@ -158,7 +158,11 @@ Future<void> _login(
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(
+    () => SharedPreferences.setMockInitialValues({
+      'ai_consent.accepted_version': 1,
+    }),
+  );
 
   // =======================================================================
   // 1. AuthController.fetchServerProfile
@@ -530,8 +534,9 @@ void main() {
     });
 
     testWidgets('9 — réseau KO sur profile : session RESTE connectée, '
-        'GATE 18+ fail-closed (jamais MainNavShell), ancien compte oublié',
-        (t) async {
+        'GATE 18+ fail-closed (jamais MainNavShell), ancien compte oublié', (
+      t,
+    ) async {
       final repo = _SpyRepo(null);
       final b = bundleWith(
         accountUserId: 'U-new',
@@ -586,22 +591,21 @@ void main() {
       expect(state.selectedAdvisor, isNull);
     });
 
-    testWidgets(
-      '12 — guide inconnu + DOB absente : GATE 18+ demande la date',
-      (t) async {
-        final repo = _SpyRepo(null);
-        final b = bundleWith(
-          accountUserId: 'U',
-          profile: _profileJson(userId: 'U', guide: 'guru_x', prenom: 'Ana'),
-        );
-        final state = _state(repo: repo, userId: null);
-        await _login(t, b: b, state: state);
-        expect(find.byType(MainNavShell), findsNothing);
-        expect(find.text('Vérification de l’âge'), findsOneWidget);
-        expect(state.firstName, 'Ana');
-        expect(state.selectedAdvisor, isNull);
-      },
-    );
+    testWidgets('12 — guide inconnu + DOB absente : GATE 18+ demande la date', (
+      t,
+    ) async {
+      final repo = _SpyRepo(null);
+      final b = bundleWith(
+        accountUserId: 'U',
+        profile: _profileJson(userId: 'U', guide: 'guru_x', prenom: 'Ana'),
+      );
+      final state = _state(repo: repo, userId: null);
+      await _login(t, b: b, state: state);
+      expect(find.byType(MainNavShell), findsNothing);
+      expect(find.text('Vérification de l’âge'), findsOneWidget);
+      expect(state.firstName, 'Ana');
+      expect(state.selectedAdvisor, isNull);
+    });
 
     testWidgets('12bis — profil complet ADULTE : GATE laisse passer -> '
         'MainNavShell', (t) async {
