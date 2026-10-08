@@ -1843,8 +1843,40 @@ class _TimeAvailableBlock extends StatelessWidget {
             color: AuryelColors.textCream,
           ),
         ),
+        if (_suggestPremium(c))
+          GestureDetector(
+            key: const Key('home-time-premium-link'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const PremiumScreen())),
+            child: Padding(
+              padding: const EdgeInsets.only(top: 4, bottom: 2),
+              child: Text(
+                'Continuer avec Premium',
+                style:
+                    AuryelText.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      color: AuryelColors.goldLight,
+                    ).copyWith(
+                      decoration: TextDecoration.underline,
+                      decorationColor: AuryelColors.goldLight,
+                    ),
+              ),
+            ),
+          ),
       ],
     );
+  }
+
+  /// Compte gratuit CONNU (jamais sur un statut inconnu), temps bas ou
+  /// épuisé et plus de temps offert à ouvrir : on propose Premium.
+  static bool _suggestPremium(ConsultationController? c) {
+    final quota = c?.quota;
+    if (quota == null || quota.isPremium) return false;
+    if (quota.firstFreeAvailable) return false;
+    final total = c?.time?.totalRemainingSeconds ?? 0;
+    return total <= 5 * 60;
   }
 }
 

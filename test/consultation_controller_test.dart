@@ -687,6 +687,7 @@ void main() {
       expect(find.text('0 min disponibles'), findsOneWidget);
       expect(find.byKey(const Key('home-premium-offer')), findsNothing);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+      expect(find.byKey(const Key('home-time-premium-link')), findsOneWidget);
     });
 
     testWidgets('Premium SANS temps restant -> solutions Premium', (t) async {
@@ -701,6 +702,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('0 min disponibles'), findsOneWidget);
       expect(find.byKey(const Key('home-premium-active')), findsNothing);
+      // Abonné : jamais d'incitation à s'abonner.
+      expect(find.byKey(const Key('home-time-premium-link')), findsNothing);
     });
 
     testWidgets('J6-F2 §21 : tap CTA -> demande l\'onglet Consultation, jamais '
