@@ -33,6 +33,8 @@ import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
 import 'package:auryel/state/rewards_controller.dart';
 import 'package:auryel/widgets/main_nav_shell.dart';
+import 'package:auryel/notifications/notification_coordinator.dart';
+import 'package:auryel/notifications/notification_service.dart';
 
 // ===========================================================================
 // B10 — Dashboard « Mon espace ».
@@ -157,8 +159,56 @@ Widget _dash({
   return tree;
 }
 
+class _NudgeNotifications extends DisabledNotificationService {
+  _NudgeNotifications(this.status);
+  NotificationPermissionStatus status;
+  int requests = 0;
+  @override
+  Future<NotificationPermissionStatus> permissionStatus() async => status;
+  @override
+  Future<NotificationPermissionStatus> requestPermission() async {
+    requests++;
+    return status = NotificationPermissionStatus.authorized;
+  }
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets(
+    'profil : notifications jamais demandées -> invitation à activer',
+    (t) async {
+      final service = _NudgeNotifications(
+        NotificationPermissionStatus.notDetermined,
+      );
+      await t.pumpWidget(NotificationScope(service: service, child: _dash()));
+      await t.pumpAndSettle();
+      expect(
+        find.byKey(const Key('dashboard-notification-nudge')),
+        findsOneWidget,
+      );
+      await t.tap(find.text('Activer'));
+      await t.pumpAndSettle();
+      expect(service.requests, 1);
+      expect(
+        find.byKey(const Key('dashboard-notification-nudge')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets('profil : notifications déjà actives -> aucune invitation', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      NotificationScope(
+        service: _NudgeNotifications(NotificationPermissionStatus.authorized),
+        child: _dash(),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('dashboard-notification-nudge')), findsNothing);
+  });
 
   testWidgets('A/B — Home ne duplique pas la destination Profil/compte', (
     t,

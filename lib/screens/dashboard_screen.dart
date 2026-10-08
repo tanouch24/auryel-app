@@ -13,6 +13,9 @@ import '../data/daily_like_store.dart';
 import '../data/daily_thought.dart';
 import '../data/legal_link_launcher.dart';
 import '../data/subscription_manager.dart';
+import '../notifications/app_settings_opener.dart';
+import '../notifications/notification_coordinator.dart';
+import '../notifications/notification_service.dart';
 import '../data/purchase.dart';
 import '../state/auth_controller.dart';
 import '../state/auryel_state.dart';
@@ -27,6 +30,7 @@ import '../widgets/meta_consent_tile.dart';
 import '../widgets/ump_privacy_options_tile.dart';
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/premium_decor.dart';
 import 'advisor_chooser_screen.dart';
 import 'bibliotheque_screen.dart';
 import 'wellbeing_program_screen.dart';
@@ -401,127 +405,139 @@ class _DashboardScreenState extends State<DashboardScreen> {
         decoration: const BoxDecoration(
           gradient: AuryelColors.backgroundGradient,
         ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _Header(
-                  firstName: firstName,
-                  email: email,
-                  showBackButton: widget.showBackButton,
-                ),
-                const SizedBox(height: 22),
-                if (advisor != null) ...[
-                  _AdvisorSection(advisor: advisor),
-                  const SizedBox(height: 16),
-                ],
-                _TimeSection(consultation: consultation),
-                const SizedBox(height: 16),
-                // Reconstruction CIBLÉE de la seule section abonnement quand
-                // `ConsultationController.notifyListeners()` se déclenche
-                // (ex. `refresh()`/`refreshAll()` en arrière-plan) — corrige
-                // le bug audité : `consultation` est lu ici via
-                // `maybeReadOf` (sans dépendance), donc sans ce
-                // `ListenableBuilder` explicite la section restait figée sur
-                // le premier statut lu, même après un resync réussi. Le
-                // reste de l'écran (Dashboard entier) n'est jamais
-                // reconstruit pour ça.
-                consultation == null
-                    ? _SubscriptionSection(
-                        consultation: consultation,
-                        purchase: purchase,
-                        subscriptionManager:
-                            widget.subscriptionManager ??
-                            defaultSubscriptionManager,
-                      )
-                    : ListenableBuilder(
-                        listenable: consultation,
-                        builder: (context, _) => _SubscriptionSection(
-                          consultation: consultation,
-                          purchase: purchase,
-                          subscriptionManager:
-                              widget.subscriptionManager ??
-                              defaultSubscriptionManager,
-                        ),
-                      ),
-                const SizedBox(height: 16),
-                _DashboardStarsSection(
-                  controller: RewardsScope.maybeReadOf(context),
-                ),
-                const SizedBox(height: 16),
-                _Section(
-                  title: 'Programme Bien-être',
-                  icon: PhosphorIconsRegular.path,
-                  child: _LinkRow(
-                    label: 'Ouvrir mon programme Bien-être',
-                    icon: PhosphorIconsRegular.mountains,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const WellbeingProgramScreen(),
-                      ),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: NightSkyBackground()),
+            SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _Header(
+                      firstName: firstName,
+                      email: email,
+                      showBackButton: widget.showBackButton,
                     ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _AccountSection(
-                  firstName: firstName,
-                  email: email,
-                  birthDate: state.birthDate,
-                  onEditName: _editName,
-                  onEditBirthDate: _savingBirthDate ? null : _editBirthDate,
-                ),
-                const SizedBox(height: 16),
-                _Section(
-                  title: 'Notifications',
-                  icon: PhosphorIconsRegular.bell,
-                  child: _LinkRow(
-                    label: 'Notifications',
-                    icon: PhosphorIconsRegular.bell,
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const NotificationSettingsScreen(),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _Section(
-                  title: 'Confidentialité',
-                  icon: PhosphorIconsRegular.shieldCheck,
-                  child: const Column(
-                    children: [MetaConsentTile(), UmpPrivacyOptionsTile()],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                _Section(
-                  title: 'Aide',
-                  icon: PhosphorIconsRegular.lifebuoy,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _LinkRow(
-                        label: 'Signaler un problème',
-                        icon: PhosphorIconsRegular.chatCircleText,
-                        onTap: _openSupport,
-                      ),
-                      const SizedBox(height: 4),
-                      _LinkRow(
-                        label: 'Noter l’appli',
-                        icon: PhosphorIconsRegular.star,
-                        onTap: _rating ? () {} : _rateApp,
-                      ),
+                    const SizedBox(height: 22),
+                    _NotificationNudge(guideName: advisor?.name),
+                    if (advisor != null) ...[
+                      _AdvisorSection(advisor: advisor),
+                      const SizedBox(height: 16),
                     ],
-                  ),
+                    _TimeSection(consultation: consultation),
+                    const SizedBox(height: 16),
+                    // Reconstruction CIBLÉE de la seule section abonnement quand
+                    // `ConsultationController.notifyListeners()` se déclenche
+                    // (ex. `refresh()`/`refreshAll()` en arrière-plan) — corrige
+                    // le bug audité : `consultation` est lu ici via
+                    // `maybeReadOf` (sans dépendance), donc sans ce
+                    // `ListenableBuilder` explicite la section restait figée sur
+                    // le premier statut lu, même après un resync réussi. Le
+                    // reste de l'écran (Dashboard entier) n'est jamais
+                    // reconstruit pour ça.
+                    consultation == null
+                        ? _SubscriptionSection(
+                            consultation: consultation,
+                            purchase: purchase,
+                            subscriptionManager:
+                                widget.subscriptionManager ??
+                                defaultSubscriptionManager,
+                          )
+                        : ListenableBuilder(
+                            listenable: consultation,
+                            builder: (context, _) => _SubscriptionSection(
+                              consultation: consultation,
+                              purchase: purchase,
+                              subscriptionManager:
+                                  widget.subscriptionManager ??
+                                  defaultSubscriptionManager,
+                            ),
+                          ),
+                    const SizedBox(height: 16),
+                    _DashboardStarsSection(
+                      controller: RewardsScope.maybeReadOf(context),
+                    ),
+                    const SizedBox(height: 16),
+                    // Épuré : les raccourcis du quotidien regroupés en une carte.
+                    _Section(
+                      title: 'Mon quotidien',
+                      icon: PhosphorIconsRegular.sunHorizon,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _LinkRow(
+                            label: 'Ouvrir mon programme Bien-être',
+                            icon: PhosphorIconsRegular.mountains,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const WellbeingProgramScreen(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _LinkRow(
+                            label: 'Notifications',
+                            icon: PhosphorIconsRegular.bell,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const NotificationSettingsScreen(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _AccountSection(
+                      firstName: firstName,
+                      email: email,
+                      birthDate: state.birthDate,
+                      onEditName: _editName,
+                      onEditBirthDate: _savingBirthDate ? null : _editBirthDate,
+                    ),
+                    const SizedBox(height: 16),
+                    _Section(
+                      title: 'Confidentialité',
+                      icon: PhosphorIconsRegular.shieldCheck,
+                      child: const Column(
+                        children: [MetaConsentTile(), UmpPrivacyOptionsTile()],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _Section(
+                      title: 'Aide',
+                      icon: PhosphorIconsRegular.lifebuoy,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _LinkRow(
+                            label: 'Signaler un problème',
+                            icon: PhosphorIconsRegular.chatCircleText,
+                            onTap: _openSupport,
+                          ),
+                          const SizedBox(height: 4),
+                          _LinkRow(
+                            label: 'Noter l’appli',
+                            icon: PhosphorIconsRegular.star,
+                            onTap: _rating ? () {} : _rateApp,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    _PrivacySection(
+                      onDelete: _confirmDelete,
+                      deleting: _deleting,
+                    ),
+                    const SizedBox(height: 22),
+                    _LogoutButton(onTap: _logout),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                _PrivacySection(onDelete: _confirmDelete, deleting: _deleting),
-                const SizedBox(height: 22),
-                _LogoutButton(onTap: _logout),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -580,10 +596,9 @@ class _Header extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             firstName,
-            style: AuryelText.body(
-              fontSize: 15,
-              fontWeight: FontWeight.w500,
-              color: AuryelColors.goldLight,
+            style: AuryelText.displaySerif(
+              fontSize: 28,
+              color: AuryelColors.textCream,
             ),
           ),
         ],
@@ -595,6 +610,117 @@ class _Header extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Notifications coupées : invitation à les activer (masquée sinon)
+// ---------------------------------------------------------------------------
+
+class _NotificationNudge extends StatefulWidget {
+  const _NotificationNudge({this.guideName});
+
+  final String? guideName;
+
+  @override
+  State<_NotificationNudge> createState() => _NotificationNudgeState();
+}
+
+class _NotificationNudgeState extends State<_NotificationNudge> {
+  NotificationPermissionStatus? _status;
+  bool _requested = false;
+
+  AuryelNotificationService? get _service =>
+      NotificationScope.maybeOf(context)?.service;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_requested) return;
+    _requested = true;
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final service = _service;
+    if (service == null) return;
+    try {
+      final status = await service.permissionStatus();
+      if (mounted) setState(() => _status = status);
+    } catch (_) {
+      /* jamais bloquant */
+    }
+  }
+
+  Future<void> _enable() async {
+    final service = _service;
+    if (service == null) return;
+    try {
+      if (_status == NotificationPermissionStatus.denied) {
+        await const SystemAppSettingsOpener().open();
+      } else {
+        await service.requestPermission();
+      }
+    } catch (_) {
+      /* jamais bloquant */
+    }
+    await _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status;
+    if (status != NotificationPermissionStatus.notDetermined &&
+        status != NotificationPermissionStatus.denied) {
+      return const SizedBox.shrink();
+    }
+    final name = widget.guideName;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        key: const Key('dashboard-notification-nudge'),
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        decoration: BoxDecoration(
+          color: AuryelColors.gold.withValues(alpha: 0.10),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AuryelColors.goldLight.withValues(alpha: 0.55),
+          ),
+        ),
+        child: Row(
+          children: [
+            const PhosphorIcon(
+              PhosphorIconsRegular.bellRinging,
+              size: 20,
+              color: AuryelColors.goldLight,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                name == null
+                    ? 'Active les notifications pour recevoir ta pensée du matin.'
+                    : 'Active les notifications : $name t’écrira chaque matin.',
+                style: AuryelText.body(
+                  fontSize: 13.5,
+                  color: AuryelColors.textCream,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: _enable,
+              child: Text(
+                'Activer',
+                style: AuryelText.body(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -615,8 +741,8 @@ class _Section extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
       decoration: BoxDecoration(
-        color: AuryelColors.surface,
-        borderRadius: BorderRadius.circular(18),
+        color: AuryelColors.surface.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AuryelColors.warmBorder),
       ),
       child: Column(
