@@ -87,14 +87,19 @@ void main() {
     await t.pumpWidget(_host(channel: _FakeChannel()));
     await t.pumpAndSettle();
 
-    expect(find.text('Commence ta journée\navec Auryel'), findsOneWidget);
+    expect(find.textContaining('Réveille-toi avec'), findsOneWidget);
     expect(
-      find.textContaining('Chaque matin, découvre un réveil différent'),
+      find.textContaining('Chaque matin, une expérience différente'),
       findsOneWidget,
     );
     expect(find.text('Sonnerie'), findsNothing);
     expect(find.text('Écouter la sonnerie'), findsNothing);
     expect(find.text('Tester mon réveil'), findsNothing);
+    // Réglages techniques repliés par défaut (« Réglages avancés »).
+    expect(find.text('Tester l’alarme en plein écran'), findsNothing);
+    await t.ensureVisible(find.text('Réglages avancés'));
+    await t.tap(find.text('Réglages avancés'));
+    await t.pumpAndSettle();
     expect(find.text('Tester l’alarme en plein écran'), findsOneWidget);
     expect(find.byKey(const Key('wake-settings-preview')), findsOneWidget);
     expect(find.text('Réveil de demain'), findsOneWidget);

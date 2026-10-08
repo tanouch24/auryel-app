@@ -183,7 +183,7 @@ void main() {
       await tester.tap(_tab('Réveil'));
       await tester.pumpAndSettle();
       expect(find.byType(WakeSettingsScreen), findsOneWidget);
-      expect(find.text('Commence ta journée\navec Auryel'), findsOneWidget);
+      expect(find.textContaining('Réveille-toi avec'), findsOneWidget);
 
       // Retour Accueil.
       await tester.tap(_tab('Accueil'));

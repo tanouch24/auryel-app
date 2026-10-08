@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../data/wake_sound_catalog.dart';
 import '../data/wake_video.dart';
@@ -13,8 +14,11 @@ import 'package:permission_handler/permission_handler.dart';
 import '../data/wake_alarm_prefs.dart';
 import '../analytics/first_party_analytics.dart';
 import '../services/wake_alarm_channel.dart';
+import '../state/auryel_state.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/advisors_carousel.dart' show advisorByNameOrNull;
 import '../widgets/main_nav_scope.dart';
+import '../widgets/premium_decor.dart';
 import '../widgets/wake_video_stage.dart';
 import 'wake_ringing_screen.dart';
 
@@ -75,6 +79,15 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
   bool _previewReady = false;
   bool _previewPlaying = false;
 
+  /// Son de l'aperçu : activé par défaut (décision du 08/10/2026), coupable.
+  bool _previewMuted = false;
+
+  Future<void> _toggleMute() async {
+    final next = !_previewMuted;
+    setState(() => _previewMuted = next);
+    await _previewStageKey.currentState?.setMuted(next);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -98,6 +111,36 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
       _awaitingPermission = false;
       _tryEnable();
     }
+    // Vidéo avec le son : jamais en arrière-plan ; reprise au retour si
+    // l'onglet Réveil est affiché.
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_autoplayPreview());
+    } else if (state != AppLifecycleState.detached) {
+      unawaited(_pausePreview());
+    }
+  }
+
+  /// `true` si l'écran Réveil est celui affiché (hors onglets : toujours).
+  bool get _wakeVisible {
+    final nav = MainNavScope.maybeOf(context);
+    return nav == null || nav.currentIndex == kTabReveil;
+  }
+
+  /// Lance l'aperçu AVEC le son dès qu'on arrive sur la page (décision du
+  /// 08/10/2026), uniquement si la vidéo est prête et la page visible.
+  Future<void> _autoplayPreview() async {
+    if (!mounted || !_previewReady || !_wakeVisible) return;
+    final stage = _previewStageKey.currentState;
+    if (stage == null || stage.isPlaying) return;
+    await stage.play();
+    if (mounted) setState(() => _previewPlaying = true);
+  }
+
+  Future<void> _pausePreview() async {
+    final stage = _previewStageKey.currentState;
+    if (stage == null || !stage.isPlaying) return;
+    await stage.pause();
+    if (mounted) setState(() => _previewPlaying = false);
   }
 
   @override
@@ -107,10 +150,15 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
       unawaited(_resolveDailyVideo(_nextWakeDate));
     }
     final nav = MainNavScope.maybeOf(context);
-    if (nav != null &&
-        nav.currentIndex != _lastNavIndex &&
-        nav.currentIndex != kTabReveil) {
-      unawaited(_stopPreview());
+    if (nav != null && nav.currentIndex != _lastNavIndex) {
+      if (nav.currentIndex == kTabReveil) {
+        // Arrivée sur l'onglet : la vidéo démarre (avec le son).
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => unawaited(_autoplayPreview()),
+        );
+      } else {
+        unawaited(_stopPreview());
+      }
     }
     _lastNavIndex = nav?.currentIndex;
   }
@@ -221,10 +269,13 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
       );
       if (scheduled) widget.onConfigured?.call();
       if (scheduled) {
-        unawaited(analytics?.log(
-          'wake_scheduled',
-          properties: {'days_count': snapshot.days.length},
-        ) ?? Future<void>.value());
+        unawaited(
+          analytics?.log(
+                'wake_scheduled',
+                properties: {'days_count': snapshot.days.length},
+              ) ??
+              Future<void>.value(),
+        );
       }
     } else {
       await _channel.cancelAlarm();
@@ -425,6 +476,15 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
     }
   }
 
+  /// Prénom du guide de la personne (sans exiger le scope : écran aussi
+  /// utilisé hors du parcours principal).
+  String? get _guideName {
+    final state = context
+        .dependOnInheritedWidgetOfExactType<AuryelStateScope>()
+        ?.notifier;
+    return advisorByNameOrNull(state?.selectedAdvisor)?.name;
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -432,155 +492,187 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
         child: CircularProgressIndicator(color: AuryelColors.gold),
       );
     }
+    final guide = _guideName;
+    final hairline = Border.all(color: AuryelColors.hairlineGold);
     return Container(
       decoration: const BoxDecoration(
         gradient: AuryelColors.backgroundGradient,
       ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 128),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+      child: Stack(
+        children: [
+          const Positioned.fill(child: NightSkyBackground()),
+          SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 128),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Text(
-                      'AURYEL · RÉVEIL',
-                      style: AuryelText.overline(color: AuryelColors.gold),
-                    ),
-                  ),
-                  if (widget.onSkip != null)
-                    TextButton(
-                      onPressed: widget.onSkip,
-                      style: TextButton.styleFrom(
-                        foregroundColor: AuryelColors.textMuted,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        minimumSize: const Size(44, 44),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'AURYEL · RÉVEIL',
+                          style: AuryelText.overline(
+                            color: AuryelColors.goldLight,
+                          ).copyWith(letterSpacing: 2.6),
+                        ),
                       ),
-                      child: const Text('Plus tard'),
-                    ),
-                ],
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Commence ta journée\navec Auryel',
-                style: AuryelText.screenTitle().copyWith(fontSize: 27),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Chaque matin, découvre un réveil différent pour commencer '
-                'ta journée en douceur.',
-                style: AuryelText.bodySecondary(
-                  color: AuryelColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                key: const Key('wake-next-alarm'),
-                padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [Color(0xCC302148), Color(0xB51D162B)],
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AuryelColors.backgroundDeep.withValues(
-                        alpha: 0.32,
-                      ),
-                      blurRadius: 22,
-                      offset: const Offset(0, 9),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Prochain réveil',
-                            style: AuryelText.overline(
-                              color: AuryelColors.gold,
-                            ),
+                      if (widget.onSkip != null)
+                        TextButton(
+                          onPressed: widget.onSkip,
+                          style: TextButton.styleFrom(
+                            foregroundColor: AuryelColors.textMuted,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            minimumSize: const Size(44, 44),
                           ),
-                          const SizedBox(height: 5),
-                          InkWell(
-                            key: const Key('wake-time-button'),
-                            onTap: _pickTime,
-                            borderRadius: BorderRadius.circular(12),
-                            child: Text(
-                              _timeLabel,
-                              style: AuryelText.display(
-                                fontSize: 60,
-                                fontWeight: FontWeight.w700,
-                                color: AuryelColors.goldLight,
-                                letterSpacing: -1.5,
+                          child: const Text('Plus tard'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    guide == null
+                        ? 'Réveille-toi avec ton guide'
+                        : 'Réveille-toi avec $guide',
+                    style: AuryelText.displaySerif(fontSize: 36, height: 1.06),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Chaque matin, une expérience différente pour commencer '
+                    'ta journée en douceur.',
+                    style: AuryelText.quote(fontSize: 18),
+                  ),
+                  const SizedBox(height: 20),
+                  // Carte héros : heure, interrupteur et jours de répétition.
+                  Container(
+                    key: const Key('wake-next-alarm'),
+                    padding: const EdgeInsets.fromLTRB(20, 18, 16, 16),
+                    decoration: BoxDecoration(
+                      color: AuryelColors.glassSurface,
+                      borderRadius: BorderRadius.circular(26),
+                      border: hairline,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'PROCHAIN RÉVEIL',
+                                    style:
+                                        AuryelText.overline(
+                                          color: AuryelColors.goldLight,
+                                        ).copyWith(
+                                          fontSize: 10,
+                                          letterSpacing: 2.2,
+                                        ),
+                                  ),
+                                  InkWell(
+                                    key: const Key('wake-time-button'),
+                                    onTap: _pickTime,
+                                    borderRadius: BorderRadius.circular(12),
+                                    child: Text(
+                                      _timeLabel,
+                                      style: AuryelText.displaySerif(
+                                        fontSize: 76,
+                                        weight: 500,
+                                        height: 1.0,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    _settings.enabled
+                                        ? (_previewDateLabel ==
+                                                  "Réveil d'aujourd'hui"
+                                              ? "Aujourd'hui matin"
+                                              : 'Demain matin')
+                                        : 'Réveil en pause',
+                                    style: AuryelText.quote(
+                                      fontSize: 16,
+                                      color: AuryelColors.goldLight,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 1),
-                          Text(
-                            _settings.enabled
-                                ? (_previewDateLabel == "Réveil d'aujourd'hui"
-                                      ? "Aujourd'hui matin"
-                                      : 'Demain matin')
-                                : 'Réveil en pause',
-                            style: AuryelText.bodySecondary(),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: BoxDecoration(
-                        color: AuryelColors.backgroundDeep.withValues(
-                          alpha: 0.28,
+                            Switch(
+                              key: const Key('wake-enabled-switch'),
+                              value: _settings.enabled,
+                              activeThumbColor: AuryelColors.backgroundDeep,
+                              activeTrackColor: AuryelColors.goldLight,
+                              inactiveThumbColor: AuryelColors.textMuted,
+                              inactiveTrackColor: AuryelColors.backgroundDeep,
+                              onChanged: (v) {
+                                if (v) {
+                                  _tryEnable();
+                                } else {
+                                  _persist(_settings.copyWith(enabled: false));
+                                }
+                              },
+                            ),
+                          ],
                         ),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Switch(
-                        key: const Key('wake-enabled-switch'),
-                        value: _settings.enabled,
-                        activeThumbColor: AuryelColors.goldLight,
-                        activeTrackColor: AuryelColors.goldDark,
-                        inactiveThumbColor: AuryelColors.textMuted,
-                        inactiveTrackColor: AuryelColors.backgroundDeep,
-                        onChanged: (v) {
-                          if (v) {
-                            _tryEnable();
-                          } else {
-                            _persist(_settings.copyWith(enabled: false));
-                          }
-                        },
-                      ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            for (final d in _kWeekDays)
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                  ),
+                                  child: _DayChip(
+                                    label: switch (d.day) {
+                                      2 => 'Lun',
+                                      3 => 'Mar',
+                                      4 => 'Mer',
+                                      5 => 'Jeu',
+                                      6 => 'Ven',
+                                      7 => 'Sam',
+                                      _ => 'Dim',
+                                    },
+                                    selected: _settings.days.contains(d.day),
+                                    onTap: () => _toggleDay(d.day),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _settings.days.isEmpty
+                              ? 'Tous les jours'
+                              : 'Les jours où ton réveil sonne',
+                          style: AuryelText.bodySecondary(),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-              Container(
-                key: const Key('wake-daily-preview'),
-                padding: EdgeInsets.zero,
-                decoration: BoxDecoration(
-                  color: AuryelColors.surface.withValues(alpha: 0.22),
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
+                  ),
+                  const SizedBox(height: 22),
+                  Text(
+                    'CE QUI T’ATTEND',
+                    style: AuryelText.overline(color: AuryelColors.textMuted)
+                        .copyWith(fontSize: 10, letterSpacing: 2.6),
+                  ),
+                  const SizedBox(height: 10),
+                  Container(
+                    key: const Key('wake-daily-preview'),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      border: hairline,
+                    ),
+                    child: ClipRRect(
                       key: const Key('wake-settings-preview'),
                       borderRadius: BorderRadius.circular(26),
                       child: LayoutBuilder(
                         builder: (context, constraints) {
-                          final previewHeight = (constraints.maxWidth * 16 / 9)
-                              .clamp(280.0, 430.0);
+                          final previewHeight = (constraints.maxWidth * 1.15)
+                              .clamp(260.0, 400.0);
                           return SizedBox(
                             height: previewHeight,
                             width: double.infinity,
@@ -588,65 +680,145 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
                               fit: StackFit.expand,
                               children: [
                                 _previewPath == null
-                                    ? Container(
-                                        color: AuryelColors.backgroundDeep,
-                                        alignment: Alignment.center,
-                                        child: Icon(
-                                          _previewFailed
-                                              ? Icons.wb_sunny_outlined
-                                              : Icons.alarm_rounded,
-                                          size: 48,
-                                          color: AuryelColors.goldLight,
-                                        ),
+                                    // Image d'aube en attendant la vidéo du
+                                    // lendemain (ou si elle n'a pas pu être
+                                    // préparée) : jamais un cadre vide.
+                                    ? Image.asset(
+                                        'assets/images/wake/reveil_aube_lac_brume_01.jpg',
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) =>
+                                            const ColoredBox(
+                                              color: AuryelColors.surface,
+                                            ),
                                       )
                                     : WakeVideoStage(
                                         key: _previewStageKey,
                                         file: File(_previewPath!),
-                                        muted: false,
+                                        muted: _previewMuted,
                                         autoplay: false,
                                         onReady: () {
                                           if (mounted) {
                                             setState(
                                               () => _previewReady = true,
                                             );
+                                            unawaited(_autoplayPreview());
                                           }
                                         },
                                       ),
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    ignoring: !_previewReady,
-                                    child: Center(
-                                      child: Material(
-                                        color: Colors.transparent,
-                                        child: Semantics(
-                                          button: true,
-                                          label: _previewPlaying
-                                              ? 'Mettre en pause la preview'
-                                              : 'Lire la preview avec le son',
-                                          child: InkWell(
-                                            key: const Key('wake-preview-play'),
-                                            onTap: _togglePreview,
-                                            customBorder: const CircleBorder(),
-                                            child: Ink(
-                                              width: 68,
-                                              height: 68,
-                                              decoration: BoxDecoration(
-                                                color: AuryelColors
-                                                    .backgroundDeep
-                                                    .withValues(alpha: 0.72),
-                                                shape: BoxShape.circle,
+                                const IgnorePointer(
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        begin: Alignment.topCenter,
+                                        end: Alignment.bottomCenter,
+                                        stops: [0.45, 1],
+                                        colors: [
+                                          Colors.transparent,
+                                          Color(0xE6120E17),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_previewReady)
+                                  Positioned(
+                                    top: 12,
+                                    right: 12,
+                                    child: IconButton(
+                                      key: const Key('wake-preview-mute'),
+                                      tooltip: _previewMuted
+                                          ? 'Remettre le son'
+                                          : 'Couper le son',
+                                      onPressed: _toggleMute,
+                                      style: IconButton.styleFrom(
+                                        backgroundColor: AuryelColors
+                                            .backgroundDeep
+                                            .withValues(alpha: 0.55),
+                                        side: const BorderSide(
+                                          color: AuryelColors.hairlineGold,
+                                        ),
+                                        minimumSize: const Size(44, 44),
+                                      ),
+                                      icon: PhosphorIcon(
+                                        _previewMuted
+                                            ? PhosphorIconsFill.speakerSlash
+                                            : PhosphorIconsFill.speakerHigh,
+                                        size: 20,
+                                        color: AuryelColors.goldLight,
+                                      ),
+                                    ),
+                                  ),
+                                if (_previewReady && !_previewPlaying)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      ignoring: !_previewReady,
+                                      child: Center(
+                                        child: Material(
+                                          color: Colors.transparent,
+                                          child: Semantics(
+                                            button: true,
+                                            label: _previewPlaying
+                                                ? 'Mettre en pause la preview'
+                                                : 'Lire la preview avec le son',
+                                            child: InkWell(
+                                              key: const Key(
+                                                'wake-preview-play',
                                               ),
-                                              child: Icon(
-                                                _previewPlaying
-                                                    ? Icons.pause_rounded
-                                                    : Icons.play_arrow_rounded,
-                                                size: 34,
-                                                color: AuryelColors.textCream,
+                                              onTap: _togglePreview,
+                                              customBorder:
+                                                  const CircleBorder(),
+                                              child: Ink(
+                                                width: 68,
+                                                height: 68,
+                                                decoration: BoxDecoration(
+                                                  color: AuryelColors
+                                                      .backgroundDeep
+                                                      .withValues(alpha: 0.6),
+                                                  shape: BoxShape.circle,
+                                                  border: hairline,
+                                                ),
+                                                child: PhosphorIcon(
+                                                  _previewPlaying
+                                                      ? PhosphorIconsFill.pause
+                                                      : PhosphorIconsFill.play,
+                                                  size: 26,
+                                                  color: AuryelColors.goldLight,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
                                       ),
+                                    ),
+                                  ),
+                                Positioned(
+                                  left: 18,
+                                  right: 18,
+                                  bottom: 16,
+                                  child: IgnorePointer(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          _previewDateLabel,
+                                          style: AuryelText.displaySerif(
+                                            fontSize: 26,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          _previewFailed
+                                              ? 'La vidéo de demain se prépare.'
+                                              : 'Une nouvelle expérience chaque '
+                                                    'matin, avec le son.',
+                                          style: AuryelText.quote(
+                                            fontSize: 15,
+                                            color: AuryelColors.textSecondary,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -656,148 +828,80 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
                         },
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 16, 4, 4),
-                      child: Text(
-                        _previewDateLabel,
-                        style: AuryelText.sectionTitle().copyWith(fontSize: 22),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Text(
-                        'Une nouvelle expérience chaque matin, pensée pour '
-                        'commencer ta journée en douceur.',
-                        style: AuryelText.bodySecondary(
-                          color: AuryelColors.textSecondary,
+                  ),
+                  const SizedBox(height: 14),
+                  // Réglages techniques regroupés, repliés par défaut.
+                  Theme(
+                    data: Theme.of(context)
+                        .copyWith(dividerColor: Colors.transparent),
+                    child: ExpansionTile(
+                      key: const Key('wake-advanced'),
+                      tilePadding: const EdgeInsets.symmetric(horizontal: 4),
+                      childrenPadding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+                      iconColor: AuryelColors.goldLight,
+                      collapsedIconColor: AuryelColors.textMuted,
+                      title: Text(
+                        'Réglages avancés',
+                        style: AuryelText.body(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: AuryelColors.textCream,
                         ),
                       ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        key: const Key('wake-fullscreen-test'),
-                        onPressed: _testWake,
-                        icon: const Icon(Icons.open_in_full_rounded, size: 17),
-                        style: TextButton.styleFrom(
-                          foregroundColor: AuryelColors.goldLight,
-                          padding: const EdgeInsets.fromLTRB(0, 10, 8, 4),
-                          minimumSize: const Size(44, 44),
-                        ),
-                        label: const Text('Tester l’alarme en plein écran'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 26),
-              Container(
-                padding: const EdgeInsets.fromLTRB(4, 0, 4, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Répétition',
-                      style: AuryelText.sectionTitle().copyWith(fontSize: 20),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _settings.days.isEmpty
-                          ? 'Tous les jours'
-                          : 'Les jours où ton réveil sonne',
-                      style: AuryelText.bodySecondary(),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(3),
-                      decoration: BoxDecoration(
-                        color: AuryelColors.surfaceLight.withValues(
-                          alpha: 0.62,
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Row(
-                        children: [
-                          for (final d in _kWeekDays)
-                            Expanded(
-                              child: _DayChip(
-                                label: switch (d.day) {
-                                  2 => 'Lun',
-                                  3 => 'Mar',
-                                  4 => 'Mer',
-                                  5 => 'Jeu',
-                                  6 => 'Ven',
-                                  7 => 'Sam',
-                                  _ => 'Dim',
-                                },
-                                selected: _settings.days.contains(d.day),
-                                onTap: () => _toggleDay(d.day),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                      decoration: BoxDecoration(
-                        color: AuryelColors.surface.withValues(alpha: 0.62),
-                        borderRadius: BorderRadius.circular(18),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AuryelColors.gold.withValues(alpha: 0.14),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.schedule_rounded,
-                              size: 21,
+                      children: [
+                        Row(
+                          children: [
+                            const PhosphorIcon(
+                              PhosphorIconsLight.clockCounterClockwise,
+                              size: 20,
                               color: AuryelColors.goldLight,
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Répéter après',
-                                  style: AuryelText.body(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w600,
-                                    color: AuryelColors.textCream,
-                                  ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Répéter après',
+                                style: AuryelText.body(
+                                  fontSize: 15,
+                                  color: AuryelColors.textCream,
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Durée entre les alarmes',
-                                  style: AuryelText.bodySecondary(),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                          Text(
-                            '10 min',
-                            style: AuryelText.body(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: AuryelColors.textCream,
+                            Text(
+                              '10 min',
+                              style: AuryelText.body(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: AuryelColors.goldLight,
+                              ),
                             ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            key: const Key('wake-fullscreen-test'),
+                            onPressed: _testWake,
+                            icon: const PhosphorIcon(
+                              PhosphorIconsLight.arrowsOut,
+                              size: 18,
+                              color: AuryelColors.goldLight,
+                            ),
+                            style: TextButton.styleFrom(
+                              padding: const EdgeInsets.fromLTRB(0, 10, 8, 4),
+                              minimumSize: const Size(44, 44),
+                            ),
+                            label: const Text('Tester l’alarme en plein écran'),
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -818,33 +922,25 @@ class _DayChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(13),
+      borderRadius: BorderRadius.circular(22),
       child: Container(
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: 44),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(13),
+          borderRadius: BorderRadius.circular(22),
           color: selected
-              ? AuryelColors.goldLight
-              : AuryelColors.surface.withValues(alpha: 0.42),
-          boxShadow: selected
-              ? [
-                  BoxShadow(
-                    color: AuryelColors.gold.withValues(alpha: 0.18),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ]
-              : null,
+              ? AuryelColors.gold.withValues(alpha: 0.16)
+              : Colors.transparent,
+          border: Border.all(
+            color: selected ? AuryelColors.goldLight : AuryelColors.glassBorder,
+          ),
         ),
         child: Text(
           label,
           style: AuryelText.body(
-            fontSize: 12.5,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: selected
-                ? AuryelColors.backgroundDeep
-                : AuryelColors.textSecondary,
+            color: selected ? AuryelColors.goldLight : AuryelColors.textMuted,
           ),
         ),
       ),

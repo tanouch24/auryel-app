@@ -121,6 +121,14 @@ class WakeVideoStageState extends State<WakeVideoStage> {
 
   bool get isPlaying => _controller?.value.isPlaying == true;
 
+  /// Coupe ou remet le son sans interrompre la lecture.
+  Future<void> setMuted(bool muted) => _enqueuePlayback(() async {
+    final controller = _controller;
+    if (controller == null || !controller.value.isInitialized) return;
+    await controller.setVolume(muted ? 0.0 : 1.0);
+    if (mounted) setState(() {});
+  });
+
   @override
   void dispose() {
     _disposed = true;
