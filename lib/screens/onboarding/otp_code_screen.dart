@@ -117,6 +117,9 @@ class _OtpCodeScreenState extends State<OtpCodeScreen> {
       guide: advisor.guideKey,
       prenom: prenom,
       dateNaissance: _isoDate(birth),
+      // Même portrait que celui révélé : l'accueil (et un autre appareil)
+      // retrouve exactement le guide présenté pendant l'onboarding.
+      portraitVariantId: state.portraitVariantId,
       personInMind: state.profileSignals.personInMind,
     );
     if (!mounted) return;
