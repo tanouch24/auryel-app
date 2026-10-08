@@ -42,6 +42,8 @@ class AiReportApi {
     required AiReportReason reason,
     String? messageId,
     String? consultationId,
+    String? readingId,
+    String? experienceType,
     String? comment,
   }) async {
     final trimmedComment = comment?.trim();
@@ -50,6 +52,14 @@ class AiReportApi {
       if (messageId != null && messageId.isNotEmpty) 'message_id': messageId,
       if (consultationId != null && consultationId.isNotEmpty)
         'consultation_id': consultationId,
+      // Résultat Explorer : le serveur vérifie que la lecture appartient au
+      // compte (`reading_id` + `experience_type`).
+      if (readingId != null && readingId.isNotEmpty) 'reading_id': readingId,
+      if (readingId != null &&
+          readingId.isNotEmpty &&
+          experienceType != null &&
+          experienceType.isNotEmpty)
+        'experience_type': experienceType,
       if (trimmedComment != null && trimmedComment.isNotEmpty)
         'comment': trimmedComment,
     }, bearer: bearer);

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/structured_explorer.dart';
@@ -284,6 +285,11 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
           key: const Key('compatibility-talk-to-guide'),
           onPressed: () => openStructuredExplorerGuide(context, reading),
           child: const Text('En parler avec mon guide'),
+        ),
+        const SizedBox(height: 6),
+        ExplorerReportButton(
+          experienceType: 'compatibility',
+          readingId: reading.readingId,
         ),
       ],
     );

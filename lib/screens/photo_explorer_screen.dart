@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../widgets/explorer_report_button.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
 import '../data/structured_explorer.dart';
@@ -393,6 +394,10 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
           key: const Key('photo-explorer-new-reading'),
           onPressed: _startNewReading,
           child: const Text('Faire une nouvelle lecture'),
+        ),
+        ExplorerReportButton(
+          experienceType: widget.experienceType,
+          readingId: reading.readingId,
         ),
       ],
     );

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../ads/ad_service.dart';
 import '../analytics/first_party_analytics.dart';
@@ -970,6 +971,10 @@ class _TirageScreenState extends State<TirageScreen> {
                               ),
                             ),
                           ),
+                        ),
+                        ExplorerReportButton(
+                          experienceType: 'tarot',
+                          readingId: result.tirageId,
                         ),
                       ],
                     ),

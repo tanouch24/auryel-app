@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../widgets/explorer_report_button.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
 import '../data/crystal_ball.dart';
@@ -440,6 +441,10 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
             _reading = null;
           }),
           child: const Text('Poser une autre question'),
+        ),
+        ExplorerReportButton(
+          experienceType: 'crystal_ball',
+          readingId: reading.readingId,
         ),
       ],
     );
