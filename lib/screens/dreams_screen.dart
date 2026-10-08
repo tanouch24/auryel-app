@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../services/review_prompter.dart';
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../analytics/first_party_analytics.dart';
@@ -117,6 +118,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
     });
     unawaited(_analytics('explorer_experience_completed', reading));
     unawaited(_analytics('explorer_result_viewed', reading));
+    unawaited(ReviewPrompter.instance.onExplorerResultViewed());
   }
 
   Future<void> _generationFailed(Object error) async {

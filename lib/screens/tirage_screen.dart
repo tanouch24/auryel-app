@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../services/review_prompter.dart';
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../ads/ad_service.dart';
@@ -778,6 +779,7 @@ class _TirageScreenState extends State<TirageScreen> {
         idempotencyKey: 'explorer_result:${explorerContext.sourceId}',
       ),
     );
+    unawaited(ReviewPrompter.instance.onExplorerResultViewed());
     return explorerContext;
   }
 

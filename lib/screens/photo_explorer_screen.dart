@@ -6,6 +6,7 @@ import 'package:image/image.dart' as img;
 import 'package:image_picker/image_picker.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../services/review_prompter.dart';
 import '../widgets/explorer_report_button.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
@@ -176,6 +177,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     });
     unawaited(_log('explorer_experience_completed', reading));
     unawaited(_log('explorer_result_viewed', reading));
+    unawaited(ReviewPrompter.instance.onExplorerResultViewed());
   }
 
   Future<void> _generationFailed(Object error) async {
