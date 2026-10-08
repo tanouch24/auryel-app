@@ -912,10 +912,7 @@ class _TirageScreenState extends State<TirageScreen> {
     return Column(
       children: [
         const SizedBox(height: 10),
-        Text(
-          'Ton tirage est prêt.',
-          style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
-        ),
+        Text('Ton tirage est prêt.', style: AuryelText.quote(fontSize: 18)),
         // TIRAGE-UX §6 — les 3 cartes (overlay `_TapisCards`, `_cy` remonté)
         // deviennent le centre visuel : moins d'espace mort au-dessus, plus de
         // place pour la lecture en dessous.
@@ -948,12 +945,10 @@ class _TirageScreenState extends State<TirageScreen> {
                           _CardDetail(index: i, card: cards[i]),
                           if (i < cards.length - 1) ...[
                             const SizedBox(height: 16),
-                            Divider(
-                              color: AuryelColors.warmBorder.withValues(
-                                alpha: 0.5,
-                              ),
+                            const Divider(
+                              color: AuryelColors.hairlineGold,
                               height: 1,
-                              thickness: 0.5,
+                              thickness: 1,
                             ),
                             const SizedBox(height: 16),
                           ] else
@@ -1310,40 +1305,29 @@ class _TirageSynthesis extends StatelessWidget {
     // surface, liseré doré, coin arrondi. La logique du texte est inchangée.
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
       decoration: BoxDecoration(
-        color: AuryelColors.surface.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AuryelColors.gold.withValues(alpha: 0.35)),
+        color: AuryelColors.glassSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AuryelColors.hairlineGold),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'LA LECTURE D’ENSEMBLE',
-            style: AuryelText.body(
-              fontSize: 9.5,
-              fontWeight: FontWeight.w700,
-              color: AuryelColors.goldLight,
-              letterSpacing: 1.8,
-            ),
+            style: AuryelText.overline(color: AuryelColors.goldLight)
+                .copyWith(fontSize: 10, letterSpacing: 2.2),
           ),
           const SizedBox(height: 6),
           Text(
             'Ce que dit l’ensemble',
-            style: AuryelText.display(
-              fontSize: 19,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AuryelText.displaySerif(fontSize: 24),
           ),
           const SizedBox(height: 10),
           Text(
             _body,
-            style: AuryelText.body(
-              fontSize: 13.5,
-              height: 1.6,
-              color: AuryelColors.textSecondary,
-            ),
+            style: AuryelText.bodyText(color: AuryelColors.textSecondary),
           ),
         ],
       ),
@@ -1358,33 +1342,29 @@ class _CardDetail extends StatelessWidget {
   final int index;
   final TirageCardDto card;
 
+  /// Rôle de la position, cohérent avec la lecture d'ensemble.
+  static const _roles = ['LE DÉCOR', 'CE QUI SE JOUE', 'LA DIRECTION'];
+
   @override
   Widget build(BuildContext context) {
+    final label = AuryelText.overline(color: AuryelColors.goldLight)
+        .copyWith(fontSize: 10, letterSpacing: 2.2);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Carte ${index + 1}',
-          style: AuryelText.body(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: AuryelColors.textMuted,
-            letterSpacing: 1.2,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          card.name,
-          style: AuryelText.display(fontSize: 18, fontWeight: FontWeight.w600),
+        Wrap(
+          children: [
+            Text('Carte ${index + 1}', style: label),
+            if (index < _roles.length)
+              Text('  ·  ${_roles[index]}', style: label),
+          ],
         ),
         const SizedBox(height: 6),
+        Text(card.name, style: AuryelText.displaySerif(fontSize: 26)),
+        const SizedBox(height: 8),
         Text(
           card.interpretation,
-          style: AuryelText.body(
-            fontSize: 13,
-            height: 1.55,
-            color: AuryelColors.textSecondary,
-          ),
+          style: AuryelText.bodyText(color: AuryelColors.textSecondary),
         ),
       ],
     );

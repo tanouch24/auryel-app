@@ -36,6 +36,10 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
   _PhotoPhase _phase = _PhotoPhase.entry;
   Uint8List? _photo;
   StructuredExplorerReading? _reading;
+
+  /// Dernière lecture enregistrée : proposée par un lien, jamais imposée à
+  /// l'ouverture (l'expérience s'ouvre toujours sur son entrée).
+  StructuredExplorerReading? _lastReading;
   String? _error;
   String? _requestKey;
   Future<StructuredExplorerReading>? _generation;
@@ -73,12 +77,8 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
         bearer: token,
         experienceType: widget.experienceType,
       );
-      if (!mounted || _phase != _PhotoPhase.entry) return;
-      setState(() {
-        _reading = reading;
-        _phase = _PhotoPhase.result;
-      });
-      unawaited(_log('explorer_result_viewed', reading));
+      if (!mounted) return;
+      setState(() => _lastReading = reading);
     } on ApiException catch (e) {
       if (e.statusCode != 404) return;
     } on ApiNetworkException {
@@ -168,10 +168,21 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     });
   }
 
+  void _showLastReading() {
+    final reading = _lastReading;
+    if (reading == null) return;
+    setState(() {
+      _reading = reading;
+      _phase = _PhotoPhase.result;
+    });
+    unawaited(_log('explorer_result_viewed', reading));
+  }
+
   void _generationSucceeded(StructuredExplorerReading reading) {
     if (!mounted) return;
     setState(() {
       _reading = reading;
+      _lastReading = reading;
       _photo = null;
       _generation = null;
       _phase = _PhotoPhase.result;
@@ -340,6 +351,13 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
                 icon: const Icon(PhosphorIconsRegular.image),
                 label: const Text('Choisir dans mes photos'),
               ),
+              if (_lastReading != null) ...[
+                const SizedBox(height: 6),
+                ExplorerLastReadingLink(
+                  key: const Key('photo-explorer-last-reading'),
+                  onTap: _showLastReading,
+                ),
+              ],
             ],
             if (_error != null) ...[
               const SizedBox(height: 12),

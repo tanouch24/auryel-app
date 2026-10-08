@@ -328,3 +328,24 @@ class ExplorerResultHeader extends StatelessWidget {
     );
   }
 }
+
+/// Lien discret vers la dernière lecture enregistrée : l'expérience s'ouvre
+/// toujours sur son entrée, l'ancien résultat reste à un geste.
+class ExplorerLastReadingLink extends StatelessWidget {
+  const ExplorerLastReadingLink({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: TextButton.icon(
+      onPressed: onTap,
+      icon: const PhosphorIcon(
+        PhosphorIconsLight.clockCounterClockwise,
+        size: 17,
+        color: AuryelColors.goldLight,
+      ),
+      label: const Text('Revoir ma dernière lecture'),
+    ),
+  );
+}

@@ -243,6 +243,15 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        // Décision produit (08/10/2026) : l'expérience s'ouvre toujours sur
+        // son entrée ; la dernière lecture est proposée par un lien.
+        expect(find.byKey(const Key('photo-explorer-entry')), findsOneWidget);
+        expect(find.byKey(const Key('photo-explorer-result')), findsNothing);
+        await tester.ensureVisible(
+          find.byKey(const Key('photo-explorer-last-reading')),
+        );
+        await tester.tap(find.byKey(const Key('photo-explorer-last-reading')));
+        await tester.pumpAndSettle();
         expect(find.byKey(const Key('photo-explorer-result')), findsOneWidget);
         expect(find.byKey(Key('explorer-hero-$type')), findsNothing);
         expect(
@@ -260,8 +269,8 @@ void main() {
         expect(find.byKey(const Key('photo-explorer-result')), findsNothing);
         expect(mutations, 0);
 
-        // Reopening performs a read-only latest lookup and restores the same
-        // persisted result; no delete or generation request was issued.
+        // Reopening performs a read-only latest lookup: entry first, the same
+        // persisted result one tap away; no delete or generation request.
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(
           AuthScope(
@@ -269,6 +278,12 @@ void main() {
             child: MaterialApp(home: PhotoExplorerScreen(experienceType: type)),
           ),
         );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const Key('photo-explorer-entry')), findsOneWidget);
+        await tester.ensureVisible(
+          find.byKey(const Key('photo-explorer-last-reading')),
+        );
+        await tester.tap(find.byKey(const Key('photo-explorer-last-reading')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('photo-explorer-result')), findsOneWidget);
         expect(find.text('En parler avec mon guide'), findsOneWidget);

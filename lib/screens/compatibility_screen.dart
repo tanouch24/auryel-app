@@ -33,6 +33,10 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   final _relationFocus = FocusNode();
   _CompatibilityPhase _phase = _CompatibilityPhase.entry;
   StructuredExplorerReading? _reading;
+
+  /// Dernière lecture enregistrée : proposée par un lien, jamais imposée à
+  /// l'ouverture (l'expérience s'ouvre toujours sur son entrée).
+  StructuredExplorerReading? _lastReading;
   String? _error;
   String? _requestKey;
   Future<StructuredExplorerReading>? _generation;
@@ -67,12 +71,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
         bearer: token,
         experienceType: 'compatibility',
       );
-      if (mounted && _phase == _CompatibilityPhase.entry) {
-        setState(() {
-          _reading = reading;
-          _phase = _CompatibilityPhase.result;
-        });
-      }
+      if (mounted) setState(() => _lastReading = reading);
     } on ApiException catch (e) {
       if (e.statusCode != 404) return;
     } on ApiNetworkException {
@@ -114,10 +113,21 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
     _generationStarting = false;
   }
 
+  void _showLastReading() {
+    final reading = _lastReading;
+    if (reading == null) return;
+    setState(() {
+      _reading = reading;
+      _phase = _CompatibilityPhase.result;
+    });
+    unawaited(_log('explorer_result_viewed', reading));
+  }
+
   void _generationSucceeded(StructuredExplorerReading reading) {
     if (!mounted) return;
     setState(() {
       _reading = reading;
+      _lastReading = reading;
       _generation = null;
       _generationStarting = false;
       _phase = _CompatibilityPhase.result;
@@ -267,6 +277,13 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
               icon: const Icon(PhosphorIconsRegular.sparkle),
               label: const Text('Éclairer la dynamique'),
             ),
+            if (_lastReading != null) ...[
+              const SizedBox(height: 6),
+              ExplorerLastReadingLink(
+                key: const Key('compatibility-last-reading'),
+                onTap: _showLastReading,
+              ),
+            ],
           ],
         ),
       ),

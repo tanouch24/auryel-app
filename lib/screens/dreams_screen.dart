@@ -30,6 +30,10 @@ class _DreamsScreenState extends State<DreamsScreen> {
   final _dream = TextEditingController();
   _DreamPhase _phase = _DreamPhase.entry;
   StructuredExplorerReading? _reading;
+
+  /// Dernière lecture enregistrée : proposée par un lien, jamais imposée à
+  /// l'ouverture (l'expérience s'ouvre toujours sur son entrée).
+  StructuredExplorerReading? _lastReading;
   String? _error;
   String? _requestKey;
   Future<StructuredExplorerReading>? _generation;
@@ -60,12 +64,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
     if (!mounted || api == null || token == null || token.isEmpty) return;
     try {
       final reading = await api.latest(bearer: token, experienceType: 'dreams');
-      if (mounted && _phase == _DreamPhase.entry) {
-        setState(() {
-          _reading = reading;
-          _phase = _DreamPhase.result;
-        });
-      }
+      if (mounted) setState(() => _lastReading = reading);
     } on ApiException catch (e) {
       if (e.statusCode != 404) return;
     } on ApiNetworkException {
@@ -109,10 +108,21 @@ class _DreamsScreenState extends State<DreamsScreen> {
     _generationStarting = false;
   }
 
+  void _showLastReading() {
+    final reading = _lastReading;
+    if (reading == null) return;
+    setState(() {
+      _reading = reading;
+      _phase = _DreamPhase.result;
+    });
+    unawaited(_analytics('explorer_result_viewed', reading));
+  }
+
   void _generationSucceeded(StructuredExplorerReading reading) {
     if (!mounted) return;
     setState(() {
       _reading = reading;
+      _lastReading = reading;
       _generation = null;
       _generationStarting = false;
       _phase = _DreamPhase.result;
@@ -249,6 +259,13 @@ class _DreamsScreenState extends State<DreamsScreen> {
               icon: const Icon(PhosphorIconsRegular.sparkle),
               label: const Text('Éclairer ce rêve'),
             ),
+            if (_lastReading != null) ...[
+              const SizedBox(height: 6),
+              ExplorerLastReadingLink(
+                key: const Key('dreams-last-reading'),
+                onTap: _showLastReading,
+              ),
+            ],
           ],
         ),
       ),
