@@ -16,6 +16,9 @@ import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
+import '../state/auryel_state.dart';
+import '../widgets/advisors_carousel.dart' show advisorByName;
+import '../widgets/explorer_share.dart';
 
 enum _CompatibilityPhase { entry, loading, result }
 
@@ -287,6 +290,13 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
           key: const Key('compatibility-talk-to-guide'),
           onPressed: () => openStructuredExplorerGuide(context, reading),
           child: const Text('En parler avec mon guide'),
+        ),
+        const SizedBox(height: 10),
+        ExplorerShareButton(
+          reading: reading,
+          guideName: advisorByName(
+            AuryelStateScope.of(context).selectedAdvisor ?? '',
+          ).name,
         ),
         const SizedBox(height: 6),
         ExplorerReportButton(
