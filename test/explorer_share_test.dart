@@ -67,7 +67,6 @@ void main() {
         home: Scaffold(
           body: ExplorerShareButton(
             reading: reading('palm', {'hook': 'Un nouveau cycle commence.'}),
-            guideName: 'Luna',
             onShare: ({required image, required text}) async {
               sharedImage = image;
               sharedText = text;
@@ -78,7 +77,10 @@ void main() {
     );
     await t.tap(find.text('Partager mon résultat'));
     await t.pumpAndSettle();
-    expect(find.text('«\u00A0Un nouveau cycle commence.\u00A0»'), findsOneWidget);
+    expect(
+      find.text('«\u00A0Un nouveau cycle commence.\u00A0»'),
+      findsOneWidget,
+    );
     expect(find.text('Luna, ton guide Auryel'), findsOneWidget);
     await t.runAsync(() async {
       await t.tap(find.byKey(const Key('explorer-share-confirm')));

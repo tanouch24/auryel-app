@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../data/structured_explorer.dart';
 import '../theme/auryel_theme.dart';
+import 'advisors_carousel.dart' show kAdvisors;
 
 /// Lien Play Store avec suivi de la source (Google Play Install Referrer).
 /// Le jour du parrainage, le code personnel s'ajoute ici sans rien casser.
@@ -263,16 +264,19 @@ Future<void> _defaultShare({required Uint8List image, required String text}) =>
 /// « Partager mon résultat » : aperçu de l'image puis menu de partage.
 /// Masqué si le résultat n'a pas de phrase partageable.
 class ExplorerShareButton extends StatelessWidget {
-  const ExplorerShareButton({
-    super.key,
-    required this.reading,
-    required this.guideName,
-    this.onShare,
-  });
+  const ExplorerShareButton({super.key, required this.reading, this.onShare});
 
   final StructuredExplorerReading reading;
-  final String guideName;
   final ExplorerShareCallback? onShare;
+
+  /// Le guide qui a fait CETTE lecture (`advisor_id` serveur), pas un état
+  /// local : l'image signe toujours avec le bon prénom.
+  static String guideNameFor(String advisorId) {
+    for (final a in kAdvisors) {
+      if (a.guideKey == advisorId) return a.name;
+    }
+    return 'Ton guide';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -289,7 +293,7 @@ class ExplorerShareButton extends StatelessWidget {
         ),
         builder: (_) => _ShareSheet(
           content: content,
-          guideName: guideName,
+          guideName: guideNameFor(reading.advisorId),
           onShare: onShare ?? _defaultShare,
         ),
       ),
