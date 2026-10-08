@@ -84,11 +84,7 @@ void main() {
     expect(state.firstName, 'Alice');
     expect(state.birthDate, DateTime(2000, 5, 17));
 
-    await tester.ensureVisible(find.text('Comprendre'));
-    await tester.tap(find.text('Comprendre'));
-    await tester.ensureVisible(find.text('Douceur'));
-    await tester.tap(find.text('Douceur'));
-    await tester.pump();
+    // Plus de choix « besoin / ton » : continuer directement.
     await tester.tap(find.text('Continuer').last);
     await tester.pumpAndSettle();
     expect(find.byType(AuryelWorldIntroScreen), findsOneWidget);

@@ -1,4 +1,3 @@
-import 'auryel_profile_signals.dart';
 import 'portrait_variant.dart';
 import '../widgets/advisors_carousel.dart';
 
@@ -19,29 +18,24 @@ class GuideAssignmentResult {
 class GuideAssignmentEngine {
   const GuideAssignmentEngine();
 
+  /// Attribution DÉTERMINISTE à partir du prénom et de la date de naissance
+  /// (08/10/2026 : plus de questionnaire « besoin / ton »).
   GuideAssignmentResult assign({
-    required AuryelProfileSignals signals,
     required DateTime birthDate,
+    String? firstName,
   }) {
-    const needs = <String, int>{
-      'comprendre': 0,
-      'decider': 1,
-      'avancer': 2,
-      'etre_ecoute': 3,
-    };
-    const tones = <String, int>{'douceur': 0, 'franchise': 1, 'equilibre': 2};
-    final needIndex = needs[signals.primaryNeed] ?? 0;
-    final toneIndex = tones[signals.tonePreference] ?? 0;
+    final name = (firstName ?? '').trim().toLowerCase();
+    final nameSeed = name.codeUnits.fold<int>(0, (sum, c) => sum + c);
     final slot =
-        (needIndex * 3 + toneIndex * 2 + birthDate.day) % kAdvisors.length;
+        (birthDate.day + birthDate.month * 3 + nameSeed) % kAdvisors.length;
     final advisor = kAdvisors[slot];
     final variant = portraitVariantFor(advisor.guideKey, null)!;
     return GuideAssignmentResult(
       guideKey: advisor.guideKey,
       portraitVariantId: variant.id,
       reason:
-          'need=${signals.primaryNeed};tone=${signals.tonePreference};'
-          'birth_day=${birthDate.day};slot=$slot',
+          'birth=${birthDate.month}-${birthDate.day};'
+          'name_seed=$nameSeed;slot=$slot',
     );
   }
 }

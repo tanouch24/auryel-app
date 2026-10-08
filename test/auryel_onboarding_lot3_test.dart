@@ -75,18 +75,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AuryelProfileScreen), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Comprendre'));
-      await tester.tap(find.text('Comprendre'));
-      await tester.ensureVisible(find.text('Douceur'));
-      await tester.tap(find.text('Douceur'));
-      await tester.pump();
+      // Plus de questionnaire « besoin / ton » : seule la question
+      // facultative sur la personne en tête reste, on peut continuer direct.
+      expect(find.text('Comprendre'), findsNothing);
+      expect(find.text('Douceur'), findsNothing);
       await tester.tap(find.text('Continuer').last);
       await tester.pumpAndSettle();
       expect(find.byType(AuryelWorldIntroScreen), findsOneWidget);
       expect(find.text('Entrer dans Auryel'), findsOneWidget);
 
       await tester.tap(find.text('Entrer dans Auryel'));
-      await tester.pumpAndSettle();
+      // Juste la transition de page : la révélation (délai + animation)
+      // ne doit pas encore avoir eu lieu, quel que soit le guide tiré.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(GuideAssignmentEntryScreen), findsOneWidget);
       expect(
         find.text('Voici ton guide.'),
@@ -96,8 +98,8 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
       final expected = const GuideAssignmentEngine().assign(
-        signals: state.profileSignals,
         birthDate: state.birthDate!,
+        firstName: state.firstName,
       );
       expect(find.text('Voici ton guide.'), findsOneWidget);
       expect(

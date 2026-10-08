@@ -76,15 +76,14 @@ class _GuideAssignmentEntryScreenState
       );
     } else {
       final birthDate = state.birthDate;
-      final signals = state.profileSignals;
-      if (birthDate == null || !signals.isComplete) {
+      if (birthDate == null) {
         setState(() {
           _phase = _AssignmentPhase.failed;
           _error = 'Ton profil n’est pas encore complet.';
         });
         return;
       }
-      result = _engine.assign(signals: signals, birthDate: birthDate);
+      result = _engine.assign(birthDate: birthDate, firstName: state.firstName);
       final advisor = advisorByGuideKey(result.guideKey);
       if (advisor == null) {
         setState(() {
@@ -176,23 +175,11 @@ class _GuideAssignmentEntryScreenState
   }
 
   String _reason(AuryelState state, String guideName) {
-    const needs = {
-      'comprendre': 'comprendre ce que tu traverses',
-      'decider': 'faire le tri avant de décider',
-      'avancer': 'retrouver un mouvement pour avancer',
-      'etre_ecoute': 'être écouté·e avec attention',
-    };
-    const tones = {
-      'douceur': 'de la douceur',
-      'franchise': 'de la franchise',
-      'equilibre': 'un équilibre entre douceur et franchise',
-    };
-    final need =
-        needs[state.profileSignals.primaryNeed] ?? 'avancer à ton rythme';
-    final tone =
-        tones[state.profileSignals.tonePreference] ?? 'd’un échange juste';
-    return 'Tu as indiqué vouloir $need, avec $tone. '
-        '$guideName correspond à cette manière d’aborder les choses.';
+    final firstName = (state.firstName ?? '').trim();
+    final who = firstName.isEmpty ? 'Ton prénom' : 'Ton prénom, $firstName,';
+    return '$who et ta date de naissance ont guidé ce choix. '
+        'Dès votre premier échange, $guideName te partagera ses premières '
+        'intuitions sur toi.';
   }
 
   /// Compte créé : le guide se présente sur sa fiche (vocal + choix).

@@ -12,6 +12,7 @@ import 'package:auryel/api/consultation_api.dart';
 import 'package:auryel/api/profile_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
+import 'package:auryel/data/consultation_intro.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/token_store.dart';
@@ -131,7 +132,7 @@ void main() {
 
       expect(find.byType(ChatScreen), findsOneWidget);
       expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
-      expect(find.text('Qu’est-ce qui t’amène aujourd’hui ?'), findsOneWidget);
+      expect(find.text(ConsultationIntroStore.questionLine), findsOneWidget);
       expect(
         userMessageRequests,
         0,

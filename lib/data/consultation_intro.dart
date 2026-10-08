@@ -70,5 +70,7 @@ class ConsultationIntroStore {
 
   static const explorerLine =
       'Tu pourras aussi explorer le Tarot, les rêves et d’autres expériences, puis revenir m’en parler.';
-  static const questionLine = 'Qu’est-ce qui t’amène aujourd’hui ?';
+  static const questionLine =
+      'J’ai déjà quelques intuitions sur toi, avec ta date de naissance. '
+      'Dis-moi ce qui t’amène aujourd’hui, et je te les partage.';
 }
