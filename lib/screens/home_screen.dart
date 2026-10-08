@@ -28,6 +28,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/home_featured_experience.dart';
 import '../widgets/main_nav_scope.dart';
 import 'dashboard_screen.dart';
 import 'premium_screen.dart';
@@ -455,20 +456,43 @@ class _ExplorerPreview extends StatelessWidget {
   void _openExplorer(BuildContext context) =>
       MainNavScope.maybeOf(context)?.goToTab(kTabExplorer);
 
-  static IconData _iconFor(String sourceType) => switch (sourceType) {
-    'tarot' => PhosphorIconsLight.cardsThree,
-    'crystal_ball' => PhosphorIconsLight.sparkle,
-    'coffee' => PhosphorIconsLight.coffee,
-    'palm' => PhosphorIconsLight.handPalm,
-    'dreams' => PhosphorIconsLight.moonStars,
-    'compatibility' => PhosphorIconsLight.intersect,
-    _ => PhosphorIconsLight.sparkle,
-  };
+  /// Vignette = une image extraite de la vidéo d'ambiance de l'expérience
+  /// (`assets/videos/explorer/`) : mêmes visuels que l'écran Explorer.
+  static String _thumbFor(String sourceType) =>
+      'assets/images/explorer/$sourceType.jpg';
+
+  /// Ordre d'affichage sur l'accueil : les expériences photo d'abord (cœur du
+  /// marketing), puis la compatibilité. Une expérience inconnue passe en fin.
+  static const _homeOrder = <String>[
+    'palm',
+    'coffee',
+    'compatibility',
+    'tarot',
+    'crystal_ball',
+    'dreams',
+  ];
+
+  static int _rank(String sourceType) {
+    final i = _homeOrder.indexOf(sourceType);
+    return i < 0 ? _homeOrder.length : i;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final experiences = kExplorerExperiences
-        .where((e) => e.isAvailable)
+    final available = kExplorerExperiences.where((e) => e.isAvailable).toList()
+      ..sort((a, b) => _rank(a.sourceType) - _rank(b.sourceType));
+    if (available.isEmpty) return const SizedBox.shrink();
+    // « À la une » tourne chaque jour parmi les expériences disponibles
+    // (même choix pour toutes ce jour-là) ; les autres restent en vignettes.
+    final now = DateTime.now();
+    final dayIndex = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(2026)).inDays;
+    final featured = available[dayIndex % available.length];
+    final experiences = available
+        .where((e) => e.sourceType != featured.sourceType)
         .toList(growable: false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -526,8 +550,19 @@ class _ExplorerPreview extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 12),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: HomeFeaturedExperience(
+            key: ValueKey('home-featured-${featured.sourceType}'),
+            experienceType: featured.sourceType,
+            title: featured.title,
+            subtitle: featured.subtitle,
+            onTap: () => _openExplorer(context),
+          ),
+        ),
+        const SizedBox(height: 12),
         SizedBox(
-          height: 128,
+          height: 150,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -538,7 +573,7 @@ class _ExplorerPreview extends StatelessWidget {
               return _ExplorerCard(
                 key: ValueKey('home-explorer-card-${e.sourceType}'),
                 title: e.title,
-                icon: _iconFor(e.sourceType),
+                imageAsset: _thumbFor(e.sourceType),
                 onTap: () => _openExplorer(context),
               );
             },
@@ -553,68 +588,71 @@ class _ExplorerCard extends StatelessWidget {
   const _ExplorerCard({
     super.key,
     required this.title,
-    required this.icon,
+    required this.imageAsset,
     required this.onTap,
   });
 
   final String title;
-  final IconData icon;
+  final String imageAsset;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(20);
+    final radius = BorderRadius.circular(18);
     return Semantics(
       button: true,
       label: title,
       excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(
-          onTap: onTap,
+      child: SizedBox(
+        width: 112,
+        child: ClipRRect(
           borderRadius: radius,
-          child: Ink(
-            width: 106,
-            decoration: BoxDecoration(
-              color: AuryelColors.glassSurface,
-              borderRadius: radius,
-              border: Border.all(color: AuryelColors.glassBorder),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 46,
-                    height: 46,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AuryelColors.hairlineGold),
-                    ),
-                    child: PhosphorIcon(
-                      icon,
-                      size: 22,
-                      color: AuryelColors.goldLight,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    textAlign: TextAlign.center,
-                    overflow: TextOverflow.ellipsis,
-                    style: AuryelText.body(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      height: 1.25,
-                      color: AuryelColors.textCream,
-                    ),
-                  ),
-                ],
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const ColoredBox(color: AuryelColors.surface),
+              Image.asset(
+                imageAsset,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
               ),
-            ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: [0.35, 1],
+                    colors: [Colors.transparent, Color(0xE6120E17)],
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: Text(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuryelText.body(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    color: AuryelColors.textCream,
+                  ),
+                ),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: radius,
+                  border: Border.all(color: AuryelColors.glassBorder),
+                ),
+              ),
+              Material(
+                color: Colors.transparent,
+                child: InkWell(onTap: onTap, borderRadius: radius),
+              ),
+            ],
           ),
         ),
       ),
