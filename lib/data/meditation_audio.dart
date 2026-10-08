@@ -36,6 +36,12 @@ abstract class MeditationAudio {
   Stream<Duration> get onDuration;
   Stream<void> get onComplete;
 
+  /// Signale une erreur asynchrone du lecteur natif (par exemple une erreur
+  /// MediaPlayer Android remontée après le retour de [play]). Le détail de
+  /// l'exception reste volontairement interne : l'écran affiche un état
+  /// utilisateur sobre et ne laisse jamais fuiter PlatformException.
+  Stream<void> get onError;
+
   bool get isPlaying;
 
   void dispose();
@@ -48,13 +54,23 @@ class AudioPlayersMeditationAudio implements MeditationAudio {
   AudioPlayersMeditationAudio() {
     try {
       _player = AudioPlayer();
-      _subs.add(_player!.onPositionChanged.listen(_position.add));
-      _subs.add(_player!.onDurationChanged.listen(_duration.add));
+      _subs.add(
+        _player!.onPositionChanged.listen(
+          _position.add,
+          onError: _handlePlatformError,
+        ),
+      );
+      _subs.add(
+        _player!.onDurationChanged.listen(
+          _duration.add,
+          onError: _handlePlatformError,
+        ),
+      );
       _subs.add(
         _player!.onPlayerComplete.listen((_) {
           _playing = false;
           _complete.add(null);
-        }),
+        }, onError: _handlePlatformError),
       );
     } catch (_) {
       _player = null;
@@ -66,6 +82,7 @@ class AudioPlayersMeditationAudio implements MeditationAudio {
   final StreamController<Duration> _position = StreamController.broadcast();
   final StreamController<Duration> _duration = StreamController.broadcast();
   final StreamController<void> _complete = StreamController.broadcast();
+  final StreamController<void> _error = StreamController.broadcast();
   bool _playing = false;
   bool _disposed = false;
 
@@ -84,7 +101,16 @@ class AudioPlayersMeditationAudio implements MeditationAudio {
   Stream<void> get onComplete => _complete.stream;
 
   @override
+  Stream<void> get onError => _error.stream;
+
+  @override
   bool get isPlaying => _playing;
+
+  void _handlePlatformError(Object error, [StackTrace? stackTrace]) {
+    _playing = false;
+    _preparedSource = null;
+    if (!_error.isClosed) _error.add(null);
+  }
 
   @override
   Future<void> prepare(String source) async {
@@ -178,6 +204,7 @@ class AudioPlayersMeditationAudio implements MeditationAudio {
     _position.close();
     _duration.close();
     _complete.close();
+    _error.close();
     final p = _player;
     _player = null;
     if (p == null) return;

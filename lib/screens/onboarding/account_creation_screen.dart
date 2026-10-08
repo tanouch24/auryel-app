@@ -16,9 +16,9 @@ import '../wake_after_screen.dart';
 /// Étape 5/5 — création de compte AUTH V2 : email + mot de passe, AUCUN code OTP.
 ///
 /// Succès `POST /api/app/auth/register` -> jeton stocké (comme avant) ->
-/// `PATCH /api/app/profile` (guide + prénom + date issus de l'onboarding local)
-/// -> `completeOnboarding` + entrée dans l'app. On ne clôt l'onboarding QUE si
-/// le PATCH réussit (sinon 1re consultation avec `guide=selena` par défaut).
+/// `PATCH /api/app/profile` (guide révélé + prénom + date issus de l'onboarding)
+/// -> clôture locale puis première consultation. Aucun guide de repli n'est
+/// choisi si l'attribution révélée manque.
 ///
 /// Apple / Google : traités dans un lot séparé (non affichés ici).
 class AccountCreationScreen extends StatefulWidget {
@@ -32,6 +32,8 @@ class AccountCreationScreen extends StatefulWidget {
   @override
   State<AccountCreationScreen> createState() => _AccountCreationScreenState();
 }
+
+enum AccountCreationResult { created, existingAccount }
 
 enum _Phase { form, syncing, syncRetry, syncBlocked }
 
@@ -134,11 +136,9 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
     final auth = AuthScope.of(context);
     final state = AuryelStateScope.of(context);
 
-    // Le conseiller reste personnalisable dans l'application, mais ne bloque
-    // plus l'inscription. Selena est uniquement le repli serveur explicite.
-    final advisor =
-        advisorByNameOrNull(state.selectedAdvisor) ??
-        advisorByNameOrNull('Séléna');
+    // Le guide est déjà révélé dans le flux actuel : ne jamais le remplacer
+    // silencieusement par un conseiller de repli.
+    final advisor = advisorByNameOrNull(state.selectedAdvisor);
     final prenom = (state.firstName ?? '').trim();
     final birth = state.birthDate;
     if (advisor == null || prenom.isEmpty || birth == null) {
@@ -165,8 +165,9 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
     switch (outcome) {
       case ProfileSyncOutcome.ok:
         if (widget.returnToAssignment) {
+          await state.completeOnboarding(userId: auth.account?.userId);
           if (!mounted) return;
-          Navigator.of(context).pop(true);
+          Navigator.of(context).pop(AccountCreationResult.created);
           return;
         }
         // Le parcours d'inscription rejoint directement l'expérience et
@@ -189,10 +190,25 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
           (route) => false,
         );
       case ProfileSyncOutcome.unauthorized:
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const EmailAuthScreen()),
-          (route) => false,
-        );
+        if (widget.returnToAssignment) {
+          _failSync(
+            _Phase.syncRetry,
+            'Reconnecte-toi pour continuer avec le guide que tu viens de découvrir.',
+          );
+          final loggedIn = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (_) => const EmailAuthScreen(returnToOnboarding: true),
+            ),
+          );
+          if (mounted && loggedIn == true) {
+            Navigator.of(context).pop(AccountCreationResult.existingAccount);
+          }
+        } else {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const EmailAuthScreen()),
+            (route) => false,
+          );
+        }
       case ProfileSyncOutcome.retryable:
         _failSync(
           _Phase.syncRetry,
@@ -221,16 +237,25 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
     });
   }
 
-  void _goLogin() {
-    Navigator.of(context)
-        .push(MaterialPageRoute(builder: (_) => const EmailAuthScreen()));
+  Future<void> _goLogin() async {
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const EmailAuthScreen(returnToOnboarding: true),
+      ),
+    );
+    if (!mounted || result != true || !widget.returnToAssignment) return;
+    Navigator.of(context).pop(AccountCreationResult.existingAccount);
   }
 
   // --- CTA selon la phase ------------------------------------------------
   String get _ctaLabel {
     switch (_phase) {
       case _Phase.form:
-        return _busy ? 'Création…' : 'Créer mon compte';
+        return _busy
+            ? 'Création…'
+            : widget.returnToAssignment
+            ? 'Créer mon compte et continuer'
+            : 'Créer mon compte';
       case _Phase.syncing:
         return 'Synchronisation…';
       case _Phase.syncRetry:
@@ -270,8 +295,19 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
     return OnboardingScaffold(
       step: 3,
       totalSteps: 6,
-      title: 'Ton compte',
-      subtitle: 'Pour retrouver ton conseiller et tes échanges.',
+      showProgress: !widget.returnToAssignment,
+      onBack: widget.returnToAssignment
+          ? () async {
+              await AuryelStateScope.of(context).setOnboardingStep('revealed');
+              if (context.mounted) Navigator.of(context).pop();
+            }
+          : null,
+      title: widget.returnToAssignment
+          ? 'Retrouve ${AuryelStateScope.of(context).selectedAdvisor ?? 'ton guide'} à chaque visite.'
+          : 'Ton compte',
+      subtitle: widget.returnToAssignment
+          ? 'Crée ton compte pour garder ton guide et le fil de ton histoire.'
+          : 'Pour retrouver ton conseiller et tes échanges.',
       ctaLabel: _ctaLabel,
       ctaEnabled: _ctaEnabled,
       onCta: _onCta,
@@ -315,16 +351,9 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
             ),
           ),
         ],
-        if (_emailTaken) ...[
-          const SizedBox(height: 8),
-          AuthSecondaryLink(
-            label: 'Se connecter',
-            onTap: _busy ? null : _goLogin,
-          ),
-        ],
         const SizedBox(height: 14),
         AuthSecondaryLink(
-          label: 'J’ai déjà un compte',
+          label: _emailTaken ? 'Se connecter' : 'J’ai déjà un compte',
           onTap: _busy ? null : _goLogin,
         ),
       ],

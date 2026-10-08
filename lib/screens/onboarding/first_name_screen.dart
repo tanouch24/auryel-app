@@ -36,10 +36,13 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
     super.dispose();
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     final name = _controller.text.trim();
     if (name.isEmpty) return;
-    AuryelStateScope.of(context).setFirstName(name);
+    final state = AuryelStateScope.of(context);
+    await state.setFirstName(name);
+    await state.setOnboardingStep('birth_date');
+    if (!mounted) return;
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const BirthDateScreen()));
   }

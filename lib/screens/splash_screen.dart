@@ -21,6 +21,10 @@ import 'adult_gate.dart';
 import 'intro_video_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'onboarding/first_name_screen.dart';
+import 'onboarding/birth_date_screen.dart';
+import 'onboarding/auryel_profile_screen.dart';
+import 'onboarding/auryel_world_intro_screen.dart';
+import 'onboarding/guide_assignment_entry_screen.dart';
 import 'wake_ringing_screen.dart';
 
 /// Pont de démarrage Flutter entre le splash natif et le premier écran utile.
@@ -166,6 +170,7 @@ class _SplashScreenState extends State<SplashScreen> {
     if (!mounted) return;
     final onboardingCompleted = AuryelStateScope.of(context)
         .onboardingCompleted;
+    final onboardingStep = AuryelStateScope.of(context).onboardingStep;
     final navigator = Navigator.of(context);
 
     // Priorité : onboarding terminé -> jamais de vidéo ; sinon vidéo déjà vue
@@ -183,14 +188,16 @@ class _SplashScreenState extends State<SplashScreen> {
           onDone: () {
             FirstPartyAnalyticsScope.maybeReadOf(context)
                 ?.log('onboarding_started');
-            navigator.pushReplacement(_fadeRoute(const FirstNameScreen()));
+            navigator.pushReplacement(
+              _fadeRoute(onboardingResumeScreen(onboardingStep)),
+            );
           },
         );
       case IntroStep.onboarding:
         // Nouveau parcours : identité -> profil court -> monde Auryel.
         FirstPartyAnalyticsScope.maybeReadOf(context)
             ?.log('onboarding_started');
-        next = const FirstNameScreen();
+        next = onboardingResumeScreen(onboardingStep);
       case IntroStep.authRouting:
         // Onboarding terminé : SEUL un vrai jeton donne accès à l'app.
         // Un onboarding local terminé et/ou un ancien `temp_xxx` ne comptent
@@ -253,5 +260,25 @@ class _SplashScreenState extends State<SplashScreen> {
       decoration: BoxDecoration(gradient: AuryelColors.backgroundGradient),
       child: SizedBox.expand(),
     );
+  }
+}
+
+/// Destination locale de reprise. Le mot de passe n'est jamais inclus dans
+/// l'état persisté : l'étape `account` rouvre simplement le formulaire.
+Widget onboardingResumeScreen(String step) {
+  switch (step) {
+    case 'birth_date':
+      return const BirthDateScreen();
+    case 'profile':
+      return const AuryelProfileScreen();
+    case 'world_intro':
+      return const AuryelWorldIntroScreen();
+    case 'assignment':
+    case 'revealed':
+    case 'account':
+      return const GuideAssignmentEntryScreen();
+    case 'first_name':
+    default:
+      return const FirstNameScreen();
   }
 }

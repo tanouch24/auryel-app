@@ -27,7 +27,9 @@ import 'first_name_screen.dart';
 /// correspondant n'existe pas encore côté backend (cf. rapport). On ne relance
 /// JAMAIS l'OTP en douce.
 class EmailAuthScreen extends StatefulWidget {
-  const EmailAuthScreen({super.key});
+  const EmailAuthScreen({super.key, this.returnToOnboarding = false});
+
+  final bool returnToOnboarding;
 
   @override
   State<EmailAuthScreen> createState() => _EmailAuthScreenState();
@@ -112,13 +114,23 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
         return;
       }
       final profile = restore.profile;
-      if (profile != null) {
+      if (widget.returnToOnboarding) {
+        if (profile == null ||
+            !await applyExistingAccountForOnboarding(state, profile)) {
+          _fail('Le guide de ton compte n’a pas pu être confirmé. Réessaie.');
+          return;
+        }
+      } else if (profile != null) {
         await applyServerProfileToState(state, profile);
         if (!mounted) return;
       }
 
       await state.completeOnboarding(userId: newUserId);
       if (!mounted) return;
+      if (widget.returnToOnboarding) {
+        Navigator.of(context).pop(true);
+        return;
+      }
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const AdultGate()),
         (route) => false,
@@ -162,6 +174,10 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
   }
 
   void _goCreateAccount() {
+    if (widget.returnToOnboarding) {
+      Navigator.of(context).pop(false);
+      return;
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const FirstNameScreen()),
       (route) => false,
@@ -173,9 +189,16 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     return OnboardingScaffold(
       step: 5,
       totalSteps: 5,
-      title: 'Bon retour',
-      subtitle: 'Connecte-toi avec ton email et ton mot de passe.',
-      ctaLabel: _loading ? 'Connexion…' : 'Se connecter',
+      showProgress: !widget.returnToOnboarding,
+      title: widget.returnToOnboarding ? 'Retrouve ton guide.' : 'Bon retour',
+      subtitle: widget.returnToOnboarding
+          ? 'Connecte-toi pour retrouver ton guide et continuer.'
+          : 'Connecte-toi avec ton email et ton mot de passe.',
+      ctaLabel: _loading
+          ? 'Connexion…'
+          : widget.returnToOnboarding
+          ? 'Se connecter et continuer'
+          : 'Se connecter',
       ctaEnabled: _formValid && !_loading,
       onCta: _submit,
       child: Column(

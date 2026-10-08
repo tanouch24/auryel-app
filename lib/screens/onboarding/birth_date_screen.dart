@@ -89,13 +89,15 @@ class _BirthDateScreenState extends State<BirthDateScreen> {
     setState(() => _parsed = parseBirthDate(_controller.text));
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     final date = _parsed;
     // Refus propre : date absente/illisible OU âge < 18 ans. On n'écrit rien
     // dans l'état, on ne navigue pas -> l'onboarding ne peut pas se terminer.
     if (date == null || !meetsMinimumAge(date)) return;
     final state = AuryelStateScope.of(context);
-    state.setBirthDate(date);
+    await state.setBirthDate(date);
+    await state.setOnboardingStep('profile');
+    if (!mounted) return;
     FirstPartyAnalyticsScope.maybeReadOf(context)?.log('identity_completed');
     Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const AuryelProfileScreen()));
@@ -109,6 +111,10 @@ class _BirthDateScreenState extends State<BirthDateScreen> {
     return OnboardingScaffold(
       step: 2,
       totalSteps: 4,
+      onBack: () async {
+        await AuryelStateScope.of(context).setOnboardingStep('first_name');
+        if (context.mounted) Navigator.of(context).pop();
+      },
       title: 'Quelle est ta date de naissance ?',
       subtitle: 'Écris-la comme tu veux, par exemple 17 mai 2000.',
       ctaLabel: 'Continuer',

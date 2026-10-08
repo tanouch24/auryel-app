@@ -18,6 +18,7 @@ class _FakeMeditationAudio implements MeditationAudio {
   final _pos = StreamController<Duration>.broadcast();
   final _dur = StreamController<Duration>.broadcast();
   final _done = StreamController<void>.broadcast();
+  final _error = StreamController<void>.broadcast();
 
   final List<String> calls = [];
   bool available = true;
@@ -25,6 +26,7 @@ class _FakeMeditationAudio implements MeditationAudio {
 
   void emitPosition(Duration d) => _pos.add(d);
   void emitDuration(Duration d) => _dur.add(d);
+  void emitError() => _error.add(null);
   void emitComplete() => _done.add(null);
 
   @override
@@ -33,6 +35,8 @@ class _FakeMeditationAudio implements MeditationAudio {
   Stream<Duration> get onDuration => _dur.stream;
   @override
   Stream<void> get onComplete => _done.stream;
+  @override
+  Stream<void> get onError => _error.stream;
   @override
   bool get isPlaying => _playing;
 
@@ -72,6 +76,7 @@ class _FakeMeditationAudio implements MeditationAudio {
     _pos.close();
     _dur.close();
     _done.close();
+    _error.close();
   }
 }
 
@@ -332,6 +337,27 @@ void main() {
       await DailyMissionTracker().isDone(DailyMissionTracker.moment),
       isFalse,
     );
+  });
+
+  testWidgets('erreur audio asynchrone : écran vivant, message sobre et retry',
+      (t) async {
+    final a = _FakeMeditationAudio();
+    await t.pumpWidget(_host(a));
+    await t.pumpAndSettle();
+
+    await t.ensureVisible(find.bySemanticsLabel('Lancer le moment'));
+    await t.tap(find.bySemanticsLabel('Lancer le moment'));
+    await t.pump();
+    a.emitError();
+    await t.pump();
+
+    expect(t.takeException(), isNull);
+    expect(
+      find.textContaining('Impossible de lancer cet audio'),
+      findsOneWidget,
+    );
+    expect(find.byType(MeditationScreen), findsOneWidget);
+    expect(find.bySemanticsLabel('Lancer le moment'), findsOneWidget);
   });
 
   testWidgets('14 — aucun chevauchement logique avec Consultation : Méditation '

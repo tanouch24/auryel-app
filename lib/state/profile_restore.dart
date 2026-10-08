@@ -1,5 +1,6 @@
 import '../data/app_profile.dart';
 import '../widgets/advisors_carousel.dart';
+import '../data/portrait_variant.dart';
 import 'auryel_state.dart';
 
 /// Adaptateur unique `AppProfile` (serveur) -> [AuryelState].
@@ -21,4 +22,23 @@ Future<void> applyServerProfileToState(AuryelState state, AppProfile profile) {
     advisorName: advisorByGuideKey(profile.guide)?.name,
     portraitVariantId: profile.portraitVariantId,
   );
+}
+
+/// Pour le choix « J'ai déjà un compte » après une révélation locale : le
+/// profil serveur prime intégralement, y compris le guide et son portrait.
+/// Renvoie false si le serveur n'a pas de guide connu ; aucun fallback inventé.
+Future<bool> applyExistingAccountForOnboarding(
+  AuryelState state,
+  AppProfile profile,
+) async {
+  final advisor = advisorByGuideKey(profile.guide);
+  if (advisor == null) return false;
+  await applyServerProfileToState(state, profile);
+  await state.setAssignment(
+    advisorName: advisor.name,
+    variantId: profile.portraitVariantId?.isNotEmpty == true
+        ? profile.portraitVariantId!
+        : defaultPortraitVariantId(advisor.guideKey)!,
+  );
+  return true;
 }

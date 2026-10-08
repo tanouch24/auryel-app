@@ -118,6 +118,7 @@ class _FakeAudio implements MeditationAudio {
   final _pos = StreamController<Duration>.broadcast();
   final _dur = StreamController<Duration>.broadcast();
   final _done = StreamController<void>.broadcast();
+  final _error = StreamController<void>.broadcast();
   bool _playing = false;
 
   @override
@@ -126,6 +127,8 @@ class _FakeAudio implements MeditationAudio {
   Stream<Duration> get onDuration => _dur.stream;
   @override
   Stream<void> get onComplete => _done.stream;
+  @override
+  Stream<void> get onError => _error.stream;
   @override
   bool get isPlaying => _playing;
   @override
@@ -174,6 +177,7 @@ class _TrackedAudio implements MeditationAudio {
   final _pos = StreamController<Duration>.broadcast();
   final _dur = StreamController<Duration>.broadcast();
   final _done = StreamController<void>.broadcast();
+  final _error = StreamController<void>.broadcast();
   final List<String> calls = [];
   bool _playing = false;
 
@@ -183,6 +187,8 @@ class _TrackedAudio implements MeditationAudio {
   Stream<Duration> get onDuration => _dur.stream;
   @override
   Stream<void> get onComplete => _done.stream;
+  @override
+  Stream<void> get onError => _error.stream;
   @override
   bool get isPlaying => _playing;
   @override

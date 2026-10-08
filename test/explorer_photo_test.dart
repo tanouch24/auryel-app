@@ -168,6 +168,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
+        expect(find.byKey(const Key('explorer-back-button')), findsOneWidget);
         expect(find.byKey(Key('explorer-hero-$type')), findsOneWidget);
         await tester.scrollUntilVisible(
           find.byKey(const Key('photo-explorer-gallery')),

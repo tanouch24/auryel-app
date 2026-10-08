@@ -22,6 +22,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
+import '../widgets/main_nav_scope.dart';
 import 'adult_gate.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'premium_screen.dart';
@@ -74,6 +75,7 @@ class ChatScreen extends StatefulWidget {
     this.aiReportApi,
     this.portraitVariantId,
     this.onboardingIntro = false,
+    this.onFirstConsultationExitToHome,
     this.introAudioOverride,
     this.onIntroReady,
   });
@@ -97,6 +99,7 @@ class ChatScreen extends StatefulWidget {
   final AiReportApi? aiReportApi;
   final String? portraitVariantId;
   final bool onboardingIntro;
+  final VoidCallback? onFirstConsultationExitToHome;
   final AdvisorAudio? introAudioOverride;
   final VoidCallback? onIntroReady;
 
@@ -782,6 +785,24 @@ class _ChatScreenState extends State<ChatScreen> {
     return base;
   }
 
+  void _leaveChat() {
+    final navigator = Navigator.of(context);
+    if (widget.onboardingIntro) {
+      // The first consultation is presented above the navigation shell. Move
+      // that shell to Home before popping ChatScreen so the user lands in the
+      // app, rather than back on the Consultation tab that opened this chat.
+      final exitToHome = widget.onFirstConsultationExitToHome;
+      if (exitToHome != null) {
+        exitToHome();
+      } else {
+        MainNavScope.maybeOf(context)?.goToTab(kTabHome);
+      }
+    }
+    // Leaving is navigation-only: do not reopen the thread, send a message,
+    // clear its draft/history, or alter the server-owned consultation time.
+    navigator.maybePop();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -796,6 +817,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 advisor: _headerAdvisor,
                 portraitVariantId: widget.portraitVariantId,
                 statusLine: _statusLine(),
+                onBack: _leaveChat,
+                backTooltip: widget.onboardingIntro
+                    ? 'Aller à l’accueil'
+                    : 'Retour',
               ),
               // Transparence IA — toujours visible, jamais masquée (exigence
               // Google Play : contenu généré par IA).
@@ -1009,11 +1034,15 @@ class _Header extends StatelessWidget {
   const _Header({
     required this.advisor,
     required this.statusLine,
+    required this.onBack,
+    required this.backTooltip,
     this.portraitVariantId,
   });
 
   final AdvisorInfo advisor;
   final String statusLine;
+  final VoidCallback onBack;
+  final String backTooltip;
   final String? portraitVariantId;
 
   @override
@@ -1028,7 +1057,9 @@ class _Header extends StatelessWidget {
       child: Row(
         children: [
           IconButton(
-            onPressed: () => Navigator.of(context).maybePop(),
+            key: const Key('chat-back-button'),
+            tooltip: backTooltip,
+            onPressed: onBack,
             icon: const Icon(
               Icons.arrow_back_ios_new,
               size: 18,

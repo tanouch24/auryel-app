@@ -14,6 +14,8 @@ class OnboardingScaffold extends StatelessWidget {
     required this.step,
     required this.totalSteps,
     this.showBack = true,
+    this.showProgress = true,
+    this.onBack,
     required this.title,
     this.subtitle,
     required this.child,
@@ -25,6 +27,8 @@ class OnboardingScaffold extends StatelessWidget {
   final int step;
   final int totalSteps;
   final bool showBack;
+  final bool showProgress;
+  final VoidCallback? onBack;
   final String title;
   final String? subtitle;
   final Widget child;
@@ -50,7 +54,8 @@ class OnboardingScaffold extends StatelessWidget {
                       width: 44,
                       child: showBack
                           ? IconButton(
-                              onPressed: () => Navigator.of(context).pop(),
+                              onPressed:
+                                  onBack ?? () => Navigator.of(context).pop(),
                               icon: PhosphorIcon(
                                 PhosphorIconsThin.arrowLeft,
                                 size: 20,
@@ -62,7 +67,9 @@ class OnboardingScaffold extends StatelessWidget {
                     ),
                     Expanded(
                       child: Center(
-                        child: _StepDots(step: step, totalSteps: totalSteps),
+                        child: showProgress
+                            ? _StepDots(step: step, totalSteps: totalSteps)
+                            : const SizedBox.shrink(),
                       ),
                     ),
                     const SizedBox(width: 44),

@@ -29,14 +29,23 @@ class _AuryelWorldIntroScreenState extends State<AuryelWorldIntroScreen> {
     return OnboardingScaffold(
       step: 4,
       totalSteps: 4,
+      onBack: () async {
+        await AuryelStateScope.of(context).setOnboardingStep('profile');
+        if (context.mounted) Navigator.of(context).pop();
+      },
       title: firstName == null
           ? 'Bienvenue dans Auryel.'
           : 'Bienvenue, $firstName.',
       subtitle: 'Un guide personnel va apprendre à te connaître et garder le fil de ton histoire.',
-      ctaLabel: 'Découvrir mon guide',
-      onCta: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const GuideAssignmentEntryScreen()),
-      ),
+      ctaLabel: 'Entrer dans Auryel',
+      onCta: () async {
+        final state = AuryelStateScope.of(context);
+        await state.setOnboardingStep('assignment');
+        if (!context.mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const GuideAssignmentEntryScreen()),
+        );
+      },
       child: Padding(
         padding: const EdgeInsets.only(top: 30, bottom: 70),
         child: Text(

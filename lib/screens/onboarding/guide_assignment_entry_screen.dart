@@ -12,8 +12,8 @@ import '../../widgets/advisors_carousel.dart';
 import '../../widgets/main_nav_shell.dart';
 import 'account_creation_screen.dart';
 
-/// Attribution du guide puis révélation. Le résultat est calculé avant toute
-/// animation ; la séquence visuelle ne choisit jamais un guide.
+/// Attribution déterministe, révélation du guide, puis sauvegarde par compte.
+/// Aucun guide n'est montré comme attribué avant la fin de l'animation.
 class GuideAssignmentEntryScreen extends StatefulWidget {
   const GuideAssignmentEntryScreen({super.key});
 
@@ -22,120 +22,106 @@ class GuideAssignmentEntryScreen extends StatefulWidget {
       _GuideAssignmentEntryScreenState();
 }
 
-enum _AssignmentPhase { ready, persisting, revealing, revealed, failed }
+enum _AssignmentPhase { preparing, revealing, revealed, failed }
 
 class _GuideAssignmentEntryScreenState
     extends State<GuideAssignmentEntryScreen> {
   final _engine = const GuideAssignmentEngine();
-  _AssignmentPhase _phase = _AssignmentPhase.ready;
+  _AssignmentPhase _phase = _AssignmentPhase.preparing;
   GuideAssignmentResult? _result;
   int _previewIndex = 0;
   String? _error;
+  bool _existingAccountRestored = false;
 
-  Future<void> _start() async {
-    if (_phase != _AssignmentPhase.ready && _phase != _AssignmentPhase.failed) {
-      return;
-    }
-    final state = AuryelStateScope.of(context);
-    final birthDate = state.birthDate;
-    final signals = state.profileSignals;
-    if (birthDate == null || !signals.isComplete) {
-      setState(() {
-        _phase = _AssignmentPhase.failed;
-        _error = 'Ton profil n’est pas encore complet.';
-      });
-      return;
-    }
-    final result = _engine.assign(signals: signals, birthDate: birthDate);
-    final advisor = advisorByGuideKey(result.guideKey)!;
-    state.setAssignment(
-      advisorName: advisor.name,
-      variantId: result.portraitVariantId,
-    );
-    _result = result;
-    _error = null;
-    unawaited(
-      FirstPartyAnalyticsScope.maybeReadOf(context)
-          ?.log('advisor_assignment_started'),
-    );
-
-    final auth = AuthScope.maybeOf(context);
-    if (auth == null) {
-      // Montage isolé (tests / preview) : l'animation reste vérifiable, mais
-      // aucune écriture serveur n'est prétendue.
-      await _reveal();
-      return;
-    }
-    if (auth.status != AuthStatus.signedIn &&
-        auth.status != AuthStatus.networkError) {
-      final created = await Navigator.of(context).push<bool>(
-        MaterialPageRoute(
-          builder: (_) => const AccountCreationScreen(returnToAssignment: true),
-        ),
-      );
-      if (!mounted) return;
-      if (created != true) {
-        setState(() => _phase = _AssignmentPhase.ready);
-        return;
-      }
-      await _reveal();
-      return;
-    }
-    await _persistAndReveal(auth);
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _prepare());
   }
 
-  Future<void> _persistAndReveal(AuthController auth) async {
-    final state = AuryelStateScope.of(context);
-    final result = _result!;
-    setState(() => _phase = _AssignmentPhase.persisting);
-    final advisor = advisorByGuideKey(result.guideKey)!;
-    final firstName = (state.firstName ?? '').trim();
-    final birth = state.birthDate;
-    if (firstName.isEmpty || birth == null) {
-      setState(() {
-        _phase = _AssignmentPhase.failed;
-        _error = 'Ton identité n’est pas encore complète.';
-      });
-      return;
-    }
-    final outcome = await auth.syncProfile(
-      guide: advisor.guideKey,
-      prenom: firstName,
-      dateNaissance: _isoDate(birth),
-      portraitVariantId: result.portraitVariantId,
-    );
+  Future<void> _prepare() async {
     if (!mounted) return;
-    if (outcome != ProfileSyncOutcome.ok) {
-      setState(() {
-        _phase = _AssignmentPhase.failed;
-        _error =
-            'Connexion impossible. Ton guide n’a pas encore été enregistré.';
-      });
+    final state = AuryelStateScope.of(context);
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+
+    // Après interruption, une attribution déjà révélée est immuable. Une
+    // attribution calculée mais pas encore révélée est reprise à l'identique.
+    final savedAdvisor = advisorByNameOrNull(state.selectedAdvisor);
+    final savedVariant = state.portraitVariantId;
+    if (savedAdvisor != null && savedVariant != null && state.guideRevealed) {
+      _result = GuideAssignmentResult(
+        guideKey: savedAdvisor.guideKey,
+        portraitVariantId: savedVariant,
+        reason: 'resumed_revealed_assignment',
+      );
+      setState(() => _phase = _AssignmentPhase.revealed);
+      if (state.onboardingStep == 'account') {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _openAccount();
+        });
+      }
       return;
     }
-    unawaited(
-      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-        'advisor_assigned',
-        properties: {
-          'advisor_id': result.guideKey,
-          'portrait_variant_id': result.portraitVariantId,
-        },
-      ),
-    );
+
+    GuideAssignmentResult result;
+    if (savedAdvisor != null && savedVariant != null) {
+      result = GuideAssignmentResult(
+        guideKey: savedAdvisor.guideKey,
+        portraitVariantId: savedVariant,
+        reason: 'resumed_assignment',
+      );
+    } else {
+      final birthDate = state.birthDate;
+      final signals = state.profileSignals;
+      if (birthDate == null || !signals.isComplete) {
+        setState(() {
+          _phase = _AssignmentPhase.failed;
+          _error = 'Ton profil n’est pas encore complet.';
+        });
+        return;
+      }
+      result = _engine.assign(signals: signals, birthDate: birthDate);
+      final advisor = advisorByGuideKey(result.guideKey);
+      if (advisor == null) {
+        setState(() {
+          _phase = _AssignmentPhase.failed;
+          _error = 'Ton guide n’a pas pu être préparé. Réessaie.';
+        });
+        return;
+      }
+      await state.setAssignment(
+        advisorName: advisor.name,
+        variantId: result.portraitVariantId,
+      );
+    }
+
+    _result = result;
+    await state.setOnboardingStep('assignment');
+    unawaited(analytics?.log('advisor_assignment_started'));
     await _reveal();
   }
 
   Future<void> _reveal() async {
+    final result = _result;
+    if (!mounted || result == null) return;
+    final state = AuryelStateScope.of(context);
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+    // État de départ volontairement neutre : aucune personne n'apparaît avant
+    // que le mouvement ne commence, donc aucun faux aperçu de Séléna.
+    await Future<void>.delayed(const Duration(milliseconds: 420));
     if (!mounted) return;
-    setState(() {
-      _phase = _AssignmentPhase.revealing;
-      _previewIndex = 0;
-    });
-    final result = _result!;
+    setState(() => _phase = _AssignmentPhase.revealing);
     final target = kAdvisors.indexWhere((a) => a.guideKey == result.guideKey);
-    final count = target < 0 ? 0 : target + kAdvisors.length;
+    if (target < 0) {
+      setState(() {
+        _phase = _AssignmentPhase.failed;
+        _error = 'Ton guide n’a pas pu être retrouvé.';
+      });
+      return;
+    }
+    final count = target + kAdvisors.length;
     for (var i = 0; i <= count; i++) {
-      final progress = count == 0 ? 1.0 : i / count;
+      final progress = i / count;
       final delay = i < count ? 58 + (progress * progress * 190).round() : 420;
       await Future<void>.delayed(Duration(milliseconds: delay));
       if (!mounted) return;
@@ -143,16 +129,67 @@ class _GuideAssignmentEntryScreenState
     }
     if (!mounted) return;
     setState(() => _phase = _AssignmentPhase.revealed);
-    unawaited(
-      FirstPartyAnalyticsScope.maybeReadOf(context)
-          ?.log('advisor_intro_opened'),
-    );
+    await state.markGuideRevealed();
+    unawaited(analytics?.log('advisor_intro_opened'));
   }
 
-  static String _isoDate(DateTime d) =>
-      '${d.year.toString().padLeft(4, '0')}-'
-      '${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  Future<void> _openAccount() async {
+    if (_phase != _AssignmentPhase.revealed) return;
+    await AuryelStateScope.of(context).setOnboardingStep('account');
+    if (!mounted) return;
+    final result = await Navigator.of(context).push<AccountCreationResult>(
+      MaterialPageRoute(
+        builder: (_) => const AccountCreationScreen(returnToAssignment: true),
+      ),
+    );
+    if (!mounted) return;
+    if (result == AccountCreationResult.created) {
+      _openConsultation();
+      return;
+    }
+    if (result == AccountCreationResult.existingAccount) {
+      final state = AuryelStateScope.of(context);
+      final serverAdvisor = advisorByNameOrNull(state.selectedAdvisor);
+      final variant = state.portraitVariantId;
+      if (serverAdvisor != null && variant != null) {
+        setState(() {
+          _result = GuideAssignmentResult(
+            guideKey: serverAdvisor.guideKey,
+            portraitVariantId: variant,
+            reason: 'existing_account_server_profile',
+          );
+          _existingAccountRestored = true;
+          _phase = _AssignmentPhase.revealed;
+        });
+      } else {
+        setState(() {
+          _error = 'Le guide de ton compte n’a pas pu être confirmé.';
+        });
+      }
+      return;
+    }
+    await AuryelStateScope.of(context).setOnboardingStep('revealed');
+  }
+
+  String _reason(AuryelState state, String guideName) {
+    const needs = {
+      'comprendre': 'comprendre ce que tu traverses',
+      'decider': 'faire le tri avant de décider',
+      'avancer': 'retrouver un mouvement pour avancer',
+      'etre_ecoute': 'être écouté·e avec attention',
+    };
+    const tones = {
+      'douceur': 'de la douceur',
+      'franchise': 'de la franchise',
+      'equilibre': 'un équilibre entre douceur et franchise',
+    };
+    final need =
+        needs[state.profileSignals.primaryNeed] ?? 'avancer à ton rythme';
+    final tone =
+        tones[state.profileSignals.tonePreference] ?? 'd’un échange juste';
+    return 'Tu as indiqué vouloir $need, avec $tone. '
+        '$guideName correspond à cette manière d’aborder les choses.';
+  }
 
   void _openConsultation() {
     if (_phase != _AssignmentPhase.revealed) return;
@@ -168,6 +205,17 @@ class _GuideAssignmentEntryScreenState
       return;
     }
     final result = _result!;
+    final advisor = advisorByGuideKey(result.guideKey);
+    if (advisor == null) return;
+    unawaited(
+      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+        'advisor_assigned',
+        properties: {
+          'advisor_id': result.guideKey,
+          'portrait_variant_id': result.portraitVariantId,
+        },
+      ),
+    );
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (_) => MainNavShell(
@@ -183,87 +231,123 @@ class _GuideAssignmentEntryScreenState
 
   @override
   Widget build(BuildContext context) {
+    final state = AuryelStateScope.of(context);
     final result = _result;
     final advisor = result == null ? null : advisorByGuideKey(result.guideKey);
-    final preview = _phase == _AssignmentPhase.revealed && advisor != null
-        ? advisor
-        : kAdvisors[_previewIndex];
+    final revealed = _phase == _AssignmentPhase.revealed && advisor != null;
     final variant = advisor == null
         ? null
         : portraitVariantFor(advisor.guideKey, result?.portraitVariantId);
-    final previewVariant = portraitVariantFor(preview.guideKey, null);
-    final assigning =
-        _phase == _AssignmentPhase.persisting ||
-        _phase == _AssignmentPhase.revealing;
-    final revealed = _phase == _AssignmentPhase.revealed && advisor != null;
+    final spinning = _phase == _AssignmentPhase.revealing;
+    final compactHeight = MediaQuery.sizeOf(context).height < 650;
+    final selectedVariant = spinning
+        ? portraitVariantFor(kAdvisors[_previewIndex].guideKey, null)
+        : variant;
+
     return Scaffold(
       backgroundColor: AuryelColors.backgroundDeep,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(26, 30, 26, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 320),
-                child: SizedBox(
-                  key: ValueKey(
-                    revealed
-                        ? variant?.id ?? preview.guideKey
-                        : preview.guideKey,
-                  ),
-                  height: 270,
-                  child: (revealed ? variant : previewVariant) == null
-                      ? const SizedBox.shrink()
-                      : Image.asset(
-                          (revealed ? variant : previewVariant)!.assetPath,
-                          fit: BoxFit.contain,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(26, 30, 26, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const Spacer(),
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 320),
+                        child: SizedBox(
+                          key: ValueKey(
+                            spinning
+                                ? 'portrait-${kAdvisors[_previewIndex].guideKey}'
+                                : revealed
+                                ? 'revealed-${variant?.id}'
+                                : 'neutral',
+                          ),
+                          height: compactHeight ? 190 : 270,
+                          child: selectedVariant == null
+                              ? const Center(
+                                  child: Text(
+                                    'AURYEL',
+                                    style: TextStyle(
+                                      color: AuryelColors.goldLight,
+                                      letterSpacing: 5,
+                                      fontSize: 15,
+                                    ),
+                                  ),
+                                )
+                              : Image.asset(
+                                  selectedVariant.assetPath,
+                                  fit: BoxFit.contain,
+                                ),
                         ),
+                      ),
+                      const SizedBox(height: 28),
+                      Text(
+                        revealed
+                            ? 'Voici ton guide.'
+                            : 'Bienvenue dans Auryel.',
+                        textAlign: TextAlign.center,
+                        style: AuryelText.display(fontSize: 26, height: 1.2),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        revealed
+                            ? '${advisor.name}\n${_guideLine(advisor.guideKey)}'
+                            : spinning
+                            ? 'Les présences se dessinent…'
+                            : _phase == _AssignmentPhase.preparing
+                            ? 'Ton guide prend forme à partir des repères que tu as choisis.'
+                            : 'La rencontre n’a pas pu être préparée.',
+                        textAlign: TextAlign.center,
+                        style: AuryelText.body(fontSize: 15, height: 1.5),
+                      ),
+                      if (revealed) ...[
+                        const SizedBox(height: 16),
+                        Text(
+                          _existingAccountRestored
+                              ? 'Ton compte possède déjà ce guide. C’est lui qui t’accompagnera ici.'
+                              : _reason(state, advisor.name),
+                          textAlign: TextAlign.center,
+                          style: AuryelText.body(
+                            fontSize: 13,
+                            height: 1.5,
+                            color: AuryelColors.textMuted,
+                          ),
+                        ),
+                      ],
+                      if (_error != null) ...[
+                        const SizedBox(height: 18),
+                        Text(
+                          _error!,
+                          textAlign: TextAlign.center,
+                          style: AuryelText.body(color: AuryelColors.goldLight),
+                        ),
+                      ],
+                      const Spacer(),
+                      if (revealed)
+                        _ActionButton(
+                          label: 'Continuer avec ${advisor.name}',
+                          onPressed: _existingAccountRestored
+                              ? _openConsultation
+                              : _openAccount,
+                        )
+                      else if (_phase == _AssignmentPhase.failed)
+                        _ActionButton(
+                          label: 'Reprendre mon profil',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                        )
+                      else
+                        const SizedBox(height: 52),
+                    ],
+                  ),
                 ),
               ),
-              const SizedBox(height: 30),
-              Text(
-                revealed
-                    ? 'Voici ton guide.'
-                    : 'Auryel cherche la bonne présence.',
-                textAlign: TextAlign.center,
-                style: AuryelText.display(fontSize: 26, height: 1.2),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                revealed
-                    ? '${advisor.name}\n${_guideLine(advisor.guideKey)}'
-                    : (assigning ? 'La rencontre se dessine…' : preview.name),
-                textAlign: TextAlign.center,
-                style: AuryelText.body(fontSize: 15, height: 1.5),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 18),
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: AuryelText.body(color: AuryelColors.goldLight),
-                ),
-              ],
-              const Spacer(),
-              if (!revealed)
-                _ActionButton(
-                  label:
-                      _phase == _AssignmentPhase.ready ||
-                          _phase == _AssignmentPhase.failed
-                      ? 'Découvrir mon guide'
-                      : 'Attribution…',
-                  enabled: !assigning,
-                  onPressed: _start,
-                )
-              else
-                _ActionButton(
-                  label: 'Démarrer ma consultation',
-                  enabled: true,
-                  onPressed: _openConsultation,
-                ),
-            ],
+            ),
           ),
         ),
       ),
@@ -299,16 +383,11 @@ class _GuideAssignmentEntryScreenState
 }
 
 class _ActionButton extends StatelessWidget {
-  const _ActionButton({
-    required this.label,
-    required this.enabled,
-    required this.onPressed,
-  });
+  const _ActionButton({required this.label, required this.onPressed});
   final String label;
-  final bool enabled;
   final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) =>
-      ElevatedButton(onPressed: enabled ? onPressed : null, child: Text(label));
+      ElevatedButton(onPressed: onPressed, child: Text(label));
 }

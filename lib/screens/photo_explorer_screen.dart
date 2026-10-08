@@ -14,6 +14,7 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_hero_video.dart';
+import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -230,13 +231,29 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     backgroundColor: AuryelColors.backgroundDeep,
     appBar: _phase == _PhotoPhase.loading
         ? null
-        : AppBar(title: Text(_title), backgroundColor: Colors.transparent),
+        : AppBar(
+            leading: const ExplorerBackButton(),
+            automaticallyImplyLeading: false,
+            title: Text(_title),
+            backgroundColor: Colors.transparent,
+          ),
     body: _phase == _PhotoPhase.loading && _generation != null
-        ? ExplorerGenerationTransition<StructuredExplorerReading>(
-            assetPath: explorerVideoAssetFor(widget.experienceType)!,
-            result: _generation!,
-            onSuccess: _generationSucceeded,
-            onError: _generationFailed,
+        ? Stack(
+            children: [
+              Positioned.fill(
+                child: ExplorerGenerationTransition<StructuredExplorerReading>(
+                  assetPath: explorerVideoAssetFor(widget.experienceType)!,
+                  result: _generation!,
+                  onSuccess: _generationSucceeded,
+                  onError: _generationFailed,
+                ),
+              ),
+              const Positioned(
+                top: 4,
+                left: 6,
+                child: SafeArea(child: ExplorerBackButton()),
+              ),
+            ],
           )
         : SafeArea(
             child: AnimatedSwitcher(

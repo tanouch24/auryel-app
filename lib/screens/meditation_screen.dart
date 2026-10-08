@@ -182,6 +182,7 @@ class _MeditationScreenState extends State<MeditationScreen>
   Duration _total = Duration.zero;
   bool _onThisTab = true;
   bool _momentMarked = false;
+  bool _audioFailed = false;
   bool _completionLogged = false;
 
   /// État « actif » de la VIDÉO — distinct de [_status] (état du MP3). Suit
@@ -222,6 +223,7 @@ class _MeditationScreenState extends State<MeditationScreen>
       }),
     );
     _subs.add(_audio.onComplete.listen((_) => _onComplete()));
+    _subs.add(_audio.onError.listen((_) => _onAudioError()));
     // Contrôles visibles à l'ouverture -> le délai d'auto-hide démarre tout
     // de suite, comme sur un vrai lecteur vidéo.
     _scheduleAutoHide();
@@ -361,6 +363,18 @@ class _MeditationScreenState extends State<MeditationScreen>
         properties: {'content_type': 'meditation', 'content_id': _item.id},
       ));
     }
+  }
+
+  /// Une erreur MediaPlayer peut arriver après que `play()` a renvoyé succès.
+  /// Elle doit devenir un état réessayable, jamais une exception visible ni
+  /// un écran qui prétend continuer à jouer.
+  void _onAudioError() {
+    if (!mounted) return;
+    setState(() {
+      _status = _PlayStatus.unavailable;
+      _audioFailed = true;
+      _videoActive = false;
+    });
   }
 
   /// (Re)démarre le délai avant disparition des contrôles. Annule tout
@@ -588,6 +602,7 @@ class _MeditationScreenState extends State<MeditationScreen>
 
   Future<void> _start() async {
     _elapsed = Duration.zero;
+    _audioFailed = false;
     // `playbackSource` = URL distante si exploitable, sinon chemin d'asset.
     // Une séance sans aucune source lisible -> `play` renvoie `false` -> état
     // « bientôt disponible » (jamais de tentative de lecture d'asset manquant).
@@ -605,6 +620,7 @@ class _MeditationScreenState extends State<MeditationScreen>
     }
     setState(() {
       _status = ok ? _PlayStatus.playing : _PlayStatus.unavailable;
+      if (ok) _audioFailed = false;
       if (ok) _videoActive = true;
     });
     if (ok) {
@@ -655,7 +671,9 @@ class _MeditationScreenState extends State<MeditationScreen>
       case _PlayStatus.done:
         return 'Moment terminé. Reviens quand tu en as besoin.';
       case _PlayStatus.unavailable:
-        return 'Ce moment arrive très bientôt en audio.';
+        return _audioFailed
+            ? 'Impossible de lancer cet audio pour le moment. Réessaie dans quelques instants.'
+            : 'Ce moment arrive très bientôt en audio.';
     }
   }
 

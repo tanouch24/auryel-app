@@ -11,6 +11,7 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_hero_video.dart';
+import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -168,15 +169,28 @@ class _DreamsScreenState extends State<DreamsScreen> {
     appBar: _phase == _DreamPhase.loading
         ? null
         : AppBar(
+            leading: const ExplorerBackButton(),
+            automaticallyImplyLeading: false,
             title: const Text('Rêves'),
             backgroundColor: Colors.transparent,
           ),
     body: _phase == _DreamPhase.loading && _generation != null
-        ? ExplorerGenerationTransition<StructuredExplorerReading>(
-            assetPath: explorerVideoAssetFor('dreams')!,
-            result: _generation!,
-            onSuccess: _generationSucceeded,
-            onError: _generationFailed,
+        ? Stack(
+            children: [
+              Positioned.fill(
+                child: ExplorerGenerationTransition<StructuredExplorerReading>(
+                  assetPath: explorerVideoAssetFor('dreams')!,
+                  result: _generation!,
+                  onSuccess: _generationSucceeded,
+                  onError: _generationFailed,
+                ),
+              ),
+              const Positioned(
+                top: 4,
+                left: 6,
+                child: SafeArea(child: ExplorerBackButton()),
+              ),
+            ],
           )
         : SafeArea(
             child: AnimatedSwitcher(
@@ -193,6 +207,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
   Widget _entry() => ListView(
     key: const ValueKey('dreams-entry'),
     padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     children: [
       if (_restoreResolved)
         const ExplorerHeroVideo(experienceType: 'dreams', height: 340),
@@ -213,9 +228,13 @@ class _DreamsScreenState extends State<DreamsScreen> {
         maxLength: 4000,
         minLines: 5,
         maxLines: 9,
-        decoration: const InputDecoration(
-          labelText: 'Ton rêve',
-          hintText: 'Les lieux, les personnes, les sensations…',
+        textInputAction: TextInputAction.done,
+        scrollPadding: const EdgeInsets.only(bottom: 128),
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        decoration: explorerInputDecoration(
+          label: 'Ton rêve',
+          hint: 'Raconte ton rêve ici…',
         ),
       ),
       if (_error != null)

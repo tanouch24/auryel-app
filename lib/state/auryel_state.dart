@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/widgets.dart';
@@ -52,6 +51,8 @@ class AuryelState extends ChangeNotifier {
        portraitFeedback = initial?.portraitFeedback,
        profileSignals = initial?.profileSignals ?? const AuryelProfileSignals(),
        portraitVariantId = initial?.portraitVariantId,
+       onboardingStep = initial?.onboardingStep ?? 'first_name',
+       guideRevealed = initial?.guideRevealed ?? false,
        onboardingCompleted = initial?.onboardingCompleted ?? false;
 
   final OnboardingRepository repository;
@@ -71,7 +72,22 @@ class AuryelState extends ChangeNotifier {
   String? portraitFeedback;
   AuryelProfileSignals profileSignals;
   String? portraitVariantId;
+  String onboardingStep;
+  bool guideRevealed;
   bool onboardingCompleted;
+
+  Future<void> setOnboardingStep(String step) async {
+    onboardingStep = step;
+    notifyListeners();
+    await repository.save(_toRecord());
+  }
+
+  Future<void> markGuideRevealed() async {
+    guideRevealed = true;
+    onboardingStep = 'revealed';
+    notifyListeners();
+    await repository.save(_toRecord());
+  }
 
   /// Onboarding uniquement — sélection en cours de parcours. La persistance a
   /// lieu plus tard, à [completeOnboarding]. Pour un changement APRÈS
@@ -122,10 +138,10 @@ class AuryelState extends ChangeNotifier {
         : AdvisorChangeOutcome.synced;
   }
 
-  void setFirstName(String name) {
+  Future<void> setFirstName(String name) async {
     firstName = name;
     notifyListeners();
-    unawaited(repository.save(_toRecord()));
+    await repository.save(_toRecord());
   }
 
   /// B10.1 — applique une édition de prénom / date de naissance faite depuis
@@ -142,23 +158,41 @@ class AuryelState extends ChangeNotifier {
     await repository.save(_toRecord());
   }
 
-  void setBirthDate(DateTime date) {
+  Future<void> setBirthDate(DateTime date) async {
+    final previous = birthDate;
+    final changed = previous == null ||
+        previous.year != date.year ||
+        previous.month != date.month ||
+        previous.day != date.day;
     birthDate = date;
+    if (!onboardingCompleted && changed) _invalidateUnrevealedAssignment();
     notifyListeners();
-    unawaited(repository.save(_toRecord()));
+    await repository.save(_toRecord());
   }
 
-  void setProfileSignals(AuryelProfileSignals signals) {
+  Future<void> setProfileSignals(AuryelProfileSignals signals) async {
+    final changed = profileSignals.primaryNeed != signals.primaryNeed ||
+        profileSignals.tonePreference != signals.tonePreference;
     profileSignals = signals;
+    if (!onboardingCompleted && changed) _invalidateUnrevealedAssignment();
     notifyListeners();
-    unawaited(repository.save(_toRecord()));
+    await repository.save(_toRecord());
   }
 
-  void setAssignment({required String advisorName, required String variantId}) {
+  void _invalidateUnrevealedAssignment() {
+    selectedAdvisor = null;
+    portraitVariantId = null;
+    guideRevealed = false;
+  }
+
+  Future<void> setAssignment({
+    required String advisorName,
+    required String variantId,
+  }) async {
     selectedAdvisor = advisorName;
     portraitVariantId = variantId;
     notifyListeners();
-    unawaited(repository.save(_toRecord()));
+    await repository.save(_toRecord());
   }
 
   /// PROFIL SERVEUR (multi-appareil) — applique le profil réel récupéré via
@@ -193,6 +227,8 @@ class AuryelState extends ChangeNotifier {
       this.portraitVariantId = portraitVariantId;
     }
     onboardingCompleted = true;
+    onboardingStep = 'complete';
+    guideRevealed = true;
     notifyListeners();
     await repository.save(_toRecord());
   }
@@ -217,6 +253,8 @@ class AuryelState extends ChangeNotifier {
     final wasCompleted = onboardingCompleted;
     this.userId = userId ?? this.userId ?? _generateTempUserId();
     onboardingCompleted = true;
+    onboardingStep = 'complete';
+    guideRevealed = true;
     await repository.save(_toRecord());
     notifyListeners();
     if (!wasCompleted) {
@@ -238,6 +276,8 @@ class AuryelState extends ChangeNotifier {
     profileSignals: profileSignals,
     portraitVariantId: portraitVariantId,
     onboardingCompleted: onboardingCompleted,
+    onboardingStep: onboardingStep,
+    guideRevealed: guideRevealed,
   );
 
   /// Reset DEBUG uniquement — efface les données mock d'onboarding pour
@@ -270,6 +310,8 @@ class AuryelState extends ChangeNotifier {
     portraitVariantId = null;
     profileSignals = const AuryelProfileSignals();
     onboardingCompleted = false;
+    onboardingStep = 'first_name';
+    guideRevealed = false;
     notifyListeners();
   }
 

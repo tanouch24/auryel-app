@@ -43,6 +43,7 @@ class ConsultationScreen extends StatefulWidget {
     this.initialAdvisorId,
     this.initialPortraitVariantId,
     this.onboardingEntry = false,
+    this.onFirstConsultationExitToHome,
   });
 
   /// Transmis au sélecteur de conseillers (aucun canal plateforme en test).
@@ -52,6 +53,7 @@ class ConsultationScreen extends StatefulWidget {
   final String? initialAdvisorId;
   final String? initialPortraitVariantId;
   final bool onboardingEntry;
+  final VoidCallback? onFirstConsultationExitToHome;
 
   @override
   State<ConsultationScreen> createState() => _ConsultationScreenState();
@@ -149,6 +151,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
             advisor: advisor,
             portraitVariantId: widget.initialPortraitVariantId,
             onboardingIntro: true,
+            onFirstConsultationExitToHome: widget.onFirstConsultationExitToHome,
             onIntroReady: _completeOnboarding,
           ),
         ),

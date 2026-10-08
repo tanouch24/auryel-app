@@ -97,6 +97,7 @@ class _MainNavShellState extends State<MainNavShell> {
         initialAdvisorId: widget.initialConsultationAdvisorId,
         initialPortraitVariantId: widget.initialConsultationPortraitVariantId,
         onboardingEntry: widget.initialConsultationOnboardingEntry,
+        onFirstConsultationExitToHome: () => _goToTab(kTabHome),
       ),
       const WakeSettingsScreen(),
       const DashboardScreen(showBackButton: false),

@@ -11,6 +11,7 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_hero_video.dart';
+import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 
@@ -25,6 +26,8 @@ class CompatibilityScreen extends StatefulWidget {
 class _CompatibilityScreenState extends State<CompatibilityScreen> {
   final _name = TextEditingController();
   final _relation = TextEditingController();
+  final _nameFocus = FocusNode();
+  final _relationFocus = FocusNode();
   _CompatibilityPhase _phase = _CompatibilityPhase.entry;
   StructuredExplorerReading? _reading;
   String? _error;
@@ -158,6 +161,8 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   void dispose() {
     _name.dispose();
     _relation.dispose();
+    _nameFocus.dispose();
+    _relationFocus.dispose();
     super.dispose();
   }
 
@@ -168,15 +173,28 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
     appBar: _phase == _CompatibilityPhase.loading
         ? null
         : AppBar(
+            leading: const ExplorerBackButton(),
+            automaticallyImplyLeading: false,
             title: const Text('Compatibilité'),
             backgroundColor: Colors.transparent,
           ),
     body: _phase == _CompatibilityPhase.loading && _generation != null
-        ? ExplorerGenerationTransition<StructuredExplorerReading>(
-            assetPath: explorerVideoAssetFor('compatibility')!,
-            result: _generation!,
-            onSuccess: _generationSucceeded,
-            onError: _generationFailed,
+        ? Stack(
+            children: [
+              Positioned.fill(
+                child: ExplorerGenerationTransition<StructuredExplorerReading>(
+                  assetPath: explorerVideoAssetFor('compatibility')!,
+                  result: _generation!,
+                  onSuccess: _generationSucceeded,
+                  onError: _generationFailed,
+                ),
+              ),
+              const Positioned(
+                top: 4,
+                left: 6,
+                child: SafeArea(child: ExplorerBackButton()),
+              ),
+            ],
           )
         : SafeArea(
             child: AnimatedSwitcher(
@@ -193,6 +211,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   Widget _entry() => ListView(
     key: const ValueKey('compatibility-entry'),
     padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     children: [
       if (_restoreResolved)
         const ExplorerHeroVideo(experienceType: 'compatibility', height: 340),
@@ -207,18 +226,29 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
       TextField(
         key: const Key('compatibility-name'),
         controller: _name,
+        focusNode: _nameFocus,
         maxLength: 120,
-        decoration: const InputDecoration(
-          labelText: 'Prénom de l’autre personne',
+        textInputAction: TextInputAction.next,
+        scrollPadding: const EdgeInsets.only(bottom: 128),
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        onSubmitted: (_) => _relationFocus.requestFocus(),
+        decoration: explorerInputDecoration(
+          label: 'Prénom de l’autre personne',
+          hint: 'Ex. Camille',
         ),
       ),
       TextField(
         key: const Key('compatibility-relation'),
         controller: _relation,
+        focusNode: _relationFocus,
         maxLength: 160,
-        decoration: const InputDecoration(
-          labelText: 'Contexte (facultatif)',
-          hintText: 'Ami·e, rencontre, relation…',
+        textInputAction: TextInputAction.done,
+        scrollPadding: const EdgeInsets.only(bottom: 128),
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        decoration: explorerInputDecoration(
+          label: 'Contexte (facultatif)',
+          hint: 'Ami·e, rencontre, relation…',
         ),
       ),
       if (_error != null)

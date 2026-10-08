@@ -27,6 +27,7 @@ import '../widgets/gold_button.dart';
 import '../widgets/tarot_card_back.dart';
 import '../widgets/tarot_fan.dart';
 import '../widgets/explorer_generation_transition.dart';
+import '../widgets/explorer_screen_controls.dart';
 
 /// Onglet « Tirage » — l'utilisateur choisit LUI-MÊME 3 cartes parmi les 22
 /// arcanes majeurs, mélangés une fois à l'ouverture. Aucune carte n'est servie
@@ -538,26 +539,6 @@ class _TirageScreenState extends State<TirageScreen> {
                   ? _buildReveal(context)
                   : _buildSelection(context),
             ),
-            // Flèche retour de l'écran résultat : ferme le tirage et revient à
-            // l'écran précédent (hub « Tirage & Jeu »). Même idiome que les
-            // autres boutons retour de l'app (icône `arrowLeft`, `textMuted`,
-            // zone tactile `IconButton`).
-            if (_revealed)
-              Positioned(
-                top: 4,
-                left: 6,
-                child: SafeArea(
-                  child: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    tooltip: 'Retour',
-                    icon: const PhosphorIcon(
-                      PhosphorIconsRegular.arrowLeft,
-                      size: 20,
-                      color: AuryelColors.textMuted,
-                    ),
-                  ),
-                ),
-              ),
             // Cœur « j'aime » local du tirage (inchangé).
             const Positioned(
               top: 4,
@@ -575,6 +556,17 @@ class _TirageScreenState extends State<TirageScreen> {
                   onError: _failExplorerGeneration,
                 ),
               ),
+            // Un contrôle Explorer unique, toujours au même emplacement, y
+            // compris pendant la transition plein écran.
+            Positioned(
+              top: 4,
+              left: 6,
+              child: SafeArea(
+                child: ExplorerBackButton(
+                  tooltip: _revealed ? 'Retour' : 'Retour à Explorer',
+                ),
+              ),
+            ),
           ],
         ),
       ),

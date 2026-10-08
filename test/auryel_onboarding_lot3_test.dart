@@ -9,6 +9,13 @@ import 'package:auryel/screens/onboarding/auryel_world_intro_screen.dart';
 import 'package:auryel/screens/onboarding/birth_date_screen.dart';
 import 'package:auryel/screens/onboarding/first_name_screen.dart';
 import 'package:auryel/screens/onboarding/guide_assignment_entry_screen.dart';
+import 'package:auryel/screens/onboarding/account_creation_screen.dart';
+import 'package:auryel/data/guide_assignment.dart';
+import 'package:auryel/data/app_profile.dart';
+import 'package:auryel/state/profile_restore.dart';
+import 'package:auryel/screens/splash_screen.dart';
+import 'package:auryel/data/intro_video_store.dart';
+import 'package:auryel/widgets/advisors_carousel.dart';
 import 'package:auryel/state/auryel_state.dart';
 
 class _MemoryOnboardingRepository implements OnboardingRepository {
@@ -43,43 +50,72 @@ void main() {
     expect(signals.cautiousSummary, isNot(contains('personnalité')));
   });
 
-  testWidgets('fresh user follows identité → profil → monde → attribution', (
-    tester,
-  ) async {
-    final repository = _MemoryOnboardingRepository();
-    final state = AuryelState(repository: repository);
-    await tester.pumpWidget(_app(state));
+  testWidgets(
+    'fresh user follows identity → profile → world → reveal → account',
+    (tester) async {
+      final repository = _MemoryOnboardingRepository();
+      final state = AuryelState(repository: repository);
+      await tester.pumpWidget(_app(state));
 
-    await tester.enterText(find.byType(TextField), 'Nina');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(find.byType(BirthDateScreen), findsOneWidget);
-    expect(find.text('Quelle est ta date de naissance ?'), findsOneWidget);
+      await tester.enterText(find.byType(TextField), 'Nina');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byType(BirthDateScreen), findsOneWidget);
+      expect(find.text('Quelle est ta date de naissance ?'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), '17/05/1990');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(find.byType(AuryelProfileScreen), findsOneWidget);
+      await tester.enterText(find.byType(TextField), '17/05/1990');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.byType(AuryelProfileScreen), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Comprendre'));
-    await tester.tap(find.text('Comprendre'));
-    await tester.ensureVisible(find.text('Douceur'));
-    await tester.tap(find.text('Douceur'));
-    await tester.pump();
-    await tester.tap(find.text('Continuer').last);
-    await tester.pumpAndSettle();
-    expect(find.byType(AuryelWorldIntroScreen), findsOneWidget);
-    expect(find.text('Découvrir mon guide'), findsOneWidget);
+      await tester.ensureVisible(find.text('Comprendre'));
+      await tester.tap(find.text('Comprendre'));
+      await tester.ensureVisible(find.text('Douceur'));
+      await tester.tap(find.text('Douceur'));
+      await tester.pump();
+      await tester.tap(find.text('Continuer').last);
+      await tester.pumpAndSettle();
+      expect(find.byType(AuryelWorldIntroScreen), findsOneWidget);
+      expect(find.text('Entrer dans Auryel'), findsOneWidget);
 
-    await tester.tap(find.text('Découvrir mon guide'));
-    await tester.pumpAndSettle();
-    expect(find.byType(GuideAssignmentEntryScreen), findsOneWidget);
-    expect(find.text('Découvrir mon guide'), findsOneWidget);
-    expect(find.text('Méditations'), findsNothing);
-    expect(find.text('Bibliothèque'), findsNothing);
-    expect(state.onboardingCompleted, isFalse);
-    expect(state.selectedAdvisor, isNull);
-  });
+      await tester.tap(find.text('Entrer dans Auryel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GuideAssignmentEntryScreen), findsOneWidget);
+      expect(
+        find.text('Voici ton guide.'),
+        findsNothing,
+        reason: 'la révélation doit suivre l’animation',
+      );
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      final expected = const GuideAssignmentEngine().assign(
+        signals: state.profileSignals,
+        birthDate: state.birthDate!,
+      );
+      expect(find.text('Voici ton guide.'), findsOneWidget);
+      expect(
+        find.text(
+          'Continuer avec ${advisorByGuideKey(expected.guideKey)!.name}',
+        ),
+        findsOneWidget,
+      );
+      expect(state.guideRevealed, isTrue);
+      expect(state.onboardingStep, 'revealed');
+      expect(find.text('Méditations'), findsNothing);
+      expect(find.text('Bibliothèque'), findsNothing);
+      expect(state.onboardingCompleted, isFalse);
+      expect(state.selectedAdvisor, advisorByGuideKey(expected.guideKey)!.name);
+
+      await tester.tap(
+        find.text(
+          'Continuer avec ${advisorByGuideKey(expected.guideKey)!.name}',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(AccountCreationScreen), findsOneWidget);
+      expect(find.text('Créer mon compte et continuer'), findsOneWidget);
+    },
+  );
 
   test('identity and profile survive persistence without completion', () async {
     final repository = _MemoryOnboardingRepository();
@@ -99,5 +135,160 @@ void main() {
     expect(restored.birthDate, DateTime(1990, 5, 17));
     expect(restored.profileSignals.isComplete, isTrue);
     expect(restored.onboardingCompleted, isFalse);
+    expect(restored.onboardingStep, 'first_name');
+    expect(restored.toJson().containsKey('password'), isFalse);
+  });
+
+  test('every onboarding stage and revealed guide survive serialization', () {
+    const stages = [
+      'first_name',
+      'birth_date',
+      'profile',
+      'world_intro',
+      'assignment',
+      'revealed',
+      'account',
+    ];
+    for (final stage in stages) {
+      final record = OnboardingRecord.fromJson({
+        ...OnboardingRecord.empty.toJson(),
+        'onboardingStep': stage,
+        'guideRevealed': stage == 'revealed' || stage == 'account',
+        'selectedAdvisor': 'Théa',
+        'portraitVariantId': 'thea_01',
+      });
+      expect(record.onboardingStep, stage);
+      expect(record.guideRevealed, stage == 'revealed' || stage == 'account');
+      if (stage == 'revealed' || stage == 'account') {
+        expect(record.selectedAdvisor, 'Théa');
+        expect(record.portraitVariantId, 'thea_01');
+      }
+      expect(record.toJson().containsKey('password'), isFalse);
+    }
+  });
+
+  test('editing onboarding inputs invalidates a stale local assignment', () async {
+    final state = AuryelState(
+      repository: _MemoryOnboardingRepository(),
+      initial: const OnboardingRecord(
+        userId: null,
+        selectedAdvisor: 'Théa',
+        firstName: 'Nina',
+        birthDate: null,
+        portraitData: null,
+        portraitFeedback: null,
+        portraitVariantId: 'thea_01',
+        onboardingCompleted: false,
+        onboardingStep: 'profile',
+        guideRevealed: true,
+      ),
+    );
+    await state.setProfileSignals(
+      const AuryelProfileSignals(
+        primaryNeed: 'avancer',
+        tonePreference: 'franchise',
+      ),
+    );
+    expect(state.selectedAdvisor, isNull);
+    expect(state.portraitVariantId, isNull);
+    expect(state.guideRevealed, isFalse);
+  });
+
+  test(
+    'existing account server guide and portrait override local reveal',
+    () async {
+      final state = AuryelState(
+        repository: _MemoryOnboardingRepository(),
+        initial: const OnboardingRecord(
+          userId: null,
+          selectedAdvisor: 'Théa',
+          firstName: 'Nina',
+          birthDate: null,
+          portraitData: null,
+          portraitFeedback: null,
+          portraitVariantId: 'thea_01',
+          onboardingCompleted: false,
+          onboardingStep: 'revealed',
+          guideRevealed: true,
+        ),
+      );
+      const server = AppProfile(
+        userId: 'account-1',
+        guide: 'luna',
+        prenom: 'Nina',
+        dateNaissance: '1990-05-17',
+        cheminDeVie: '',
+        signeZodiaque: '',
+        portraitVariantId: 'luna_01',
+      );
+
+      expect(await applyExistingAccountForOnboarding(state, server), isTrue);
+      expect(state.selectedAdvisor, 'Luna');
+      expect(state.portraitVariantId, 'luna_01');
+      expect(state.birthDate, DateTime(1990, 5, 17));
+      expect(state.onboardingCompleted, isTrue);
+    },
+  );
+
+  test('restart routing resumes the exact persisted onboarding stage', () {
+    expect(onboardingResumeScreen('first_name'), isA<FirstNameScreen>());
+    expect(onboardingResumeScreen('birth_date'), isA<BirthDateScreen>());
+    expect(onboardingResumeScreen('profile'), isA<AuryelProfileScreen>());
+    expect(
+      onboardingResumeScreen('world_intro'),
+      isA<AuryelWorldIntroScreen>(),
+    );
+    expect(
+      onboardingResumeScreen('assignment'),
+      isA<GuideAssignmentEntryScreen>(),
+    );
+    expect(
+      onboardingResumeScreen('revealed'),
+      isA<GuideAssignmentEntryScreen>(),
+    );
+    expect(
+      onboardingResumeScreen('account'),
+      isA<GuideAssignmentEntryScreen>(),
+    );
+    expect(
+      IntroGate.decide(onboardingCompleted: true, introVideoSeen: false),
+      IntroStep.authRouting,
+    );
+  });
+
+  testWidgets('guide assignment stays within a small mobile viewport', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(320, 568);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final state = AuryelState(
+      repository: _MemoryOnboardingRepository(),
+      initial: OnboardingRecord(
+        userId: null,
+        selectedAdvisor: null,
+        firstName: 'Nina',
+        birthDate: DateTime(1990, 5, 17),
+        portraitData: null,
+        portraitFeedback: null,
+        profileSignals: const AuryelProfileSignals(
+          primaryNeed: 'comprendre',
+          tonePreference: 'douceur',
+        ),
+        onboardingCompleted: false,
+        onboardingStep: 'assignment',
+      ),
+    );
+    await tester.pumpWidget(
+      AuryelStateScope(
+        state: state,
+        child: const MaterialApp(home: GuideAssignmentEntryScreen()),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Voici ton guide.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

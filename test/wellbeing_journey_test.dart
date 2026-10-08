@@ -112,9 +112,12 @@ Widget _host(WellbeingController c) =>
 // --- harnais minimal pour le test « MeditationScreen -> mission moment » ---
 class _FakeAudio implements MeditationAudio {
   final _done = StreamController<void>.broadcast();
+  final _error = StreamController<void>.broadcast();
   void emitComplete() => _done.add(null);
   @override
   Stream<void> get onComplete => _done.stream;
+  @override
+  Stream<void> get onError => _error.stream;
   @override
   Stream<Duration> get onPosition => const Stream.empty();
   @override
@@ -132,7 +135,10 @@ class _FakeAudio implements MeditationAudio {
   @override
   Future<void> stop() async {}
   @override
-  void dispose() => _done.close();
+  void dispose() {
+    _done.close();
+    _error.close();
+  }
 }
 
 /// Surface vidéo factice minimale — sert uniquement à confirmer un

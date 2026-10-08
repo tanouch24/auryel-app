@@ -19,6 +19,7 @@ import 'package:auryel/screens/chat_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/widgets/advisors_carousel.dart';
 import 'package:auryel/widgets/main_nav_shell.dart';
 
 http.Response _json(Object body, [int status = 200]) => http.Response(
@@ -31,14 +32,22 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   testWidgets(
-    'onboarding handoff keeps Consultation open inside normal navigation',
+    'first consultation back exits to Home and preserves its guide and thread',
     (tester) async {
+      var openRequests = 0;
+      var userMessageRequests = 0;
       final client = ApiClient(
         httpClient: MockClient((request) async {
           switch (request.url.path) {
+            case '/api/account':
+              return _json({
+                'user_id': 'user-luna',
+                'email': 'test@example.com',
+              });
             case '/api/consultation/list':
               return _json({'consultations': <dynamic>[]});
             case '/api/consultation/open':
+              openRequests++;
               return _json({
                 'consultation': {
                   'id': 'thread-luna',
@@ -53,6 +62,11 @@ void main() {
               return _json({
                 'consultation_id': 'thread-luna',
                 'messages': <dynamic>[],
+              });
+            case '/api/consultation/message':
+              userMessageRequests++;
+              return _json({
+                'message': {'text': 'ok'},
               });
             case '/api/consultation/state':
               return _json({'consultation': null, 'quota': null});
@@ -79,6 +93,7 @@ void main() {
         controller.dispose();
         auth.dispose();
       });
+      await auth.restore();
 
       await tester.pumpWidget(
         AuthScope(
@@ -111,15 +126,74 @@ void main() {
       );
 
       await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
 
       expect(find.byType(ChatScreen), findsOneWidget);
-      Navigator.of(tester.element(find.byType(ChatScreen))).pop();
+      expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
+      expect(find.text('Qu’est-ce qui t’amène aujourd’hui ?'), findsOneWidget);
+      expect(
+        userMessageRequests,
+        0,
+        reason: 'intro et messages automatiques restent gratuits',
+      );
+      expect(openRequests, 1);
+
+      await tester.tap(find.byKey(const Key('chat-back-button')));
       await tester.pumpAndSettle();
+
+      expect(find.byType(ChatScreen), findsNothing);
+      expect(
+        tester.widget<MainNavScope>(find.byType(MainNavScope)).currentIndex,
+        kTabHome,
+      );
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+      expect(find.byKey(const Key('auryel-bottom-tab-bar')), findsOneWidget);
       expect(find.text('Accueil'), findsOneWidget);
       expect(find.text('Explorer'), findsOneWidget);
       expect(find.text('Consultation'), findsOneWidget);
       expect(find.text('Réveil'), findsOneWidget);
       expect(find.text('Profil'), findsOneWidget);
+      expect(openRequests, 1, reason: 'le retour ne doit pas rouvrir le fil');
+      expect(userMessageRequests, 0);
+      expect(
+        AuryelStateScope.of(
+          tester.element(find.byKey(const Key('home-guide-hero'))),
+        ).selectedAdvisor,
+        'Luna',
+      );
     },
   );
+
+  testWidgets('regular chat back keeps its previous route', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ChatScreen(advisor: advisorByGuideKey('luna')!),
+                  ),
+                ),
+                child: const Text('Ouvrir la conversation'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Ouvrir la conversation'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('chat-back-button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ouvrir la conversation'), findsOneWidget);
+    expect(find.byType(ChatScreen), findsNothing);
+  });
 }

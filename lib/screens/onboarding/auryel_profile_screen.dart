@@ -26,11 +26,14 @@ class _AuryelProfileScreenState extends State<AuryelProfileScreen> {
     _tone ??= saved.tonePreference;
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     if (_need == null || _tone == null) return;
-    AuryelStateScope.of(context).setProfileSignals(
+    final state = AuryelStateScope.of(context);
+    await state.setProfileSignals(
       AuryelProfileSignals(primaryNeed: _need, tonePreference: _tone),
     );
+    await state.setOnboardingStep('world_intro');
+    if (!mounted) return;
     unawaitedAnalytics(context, 'profile_completed');
     Navigator.of(
       context,
@@ -42,6 +45,10 @@ class _AuryelProfileScreenState extends State<AuryelProfileScreen> {
     return OnboardingScaffold(
       step: 3,
       totalSteps: 4,
+      onBack: () async {
+        await AuryelStateScope.of(context).setOnboardingStep('birth_date');
+        if (context.mounted) Navigator.of(context).pop();
+      },
       title: 'Qu’est-ce qui t’amène aujourd’hui ?',
       subtitle:
           'Deux repères, simplement. Tu pourras toujours les faire évoluer.',

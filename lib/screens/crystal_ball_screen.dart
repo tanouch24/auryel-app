@@ -17,6 +17,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_hero_video.dart';
+import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 
 enum _CrystalPhase { entry, activating, result }
@@ -321,15 +322,28 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       appBar: _phase == _CrystalPhase.activating
           ? null
           : AppBar(
+              leading: const ExplorerBackButton(),
+              automaticallyImplyLeading: false,
               title: const Text('Boule de cristal'),
               backgroundColor: Colors.transparent,
             ),
       body: _phase == _CrystalPhase.activating && _generation != null
-          ? ExplorerGenerationTransition<CrystalBallReading>(
-              assetPath: explorerVideoAssetFor('crystal_ball')!,
-              result: _generation!,
-              onSuccess: _generationSucceeded,
-              onError: _generationFailed,
+          ? Stack(
+              children: [
+                Positioned.fill(
+                  child: ExplorerGenerationTransition<CrystalBallReading>(
+                    assetPath: explorerVideoAssetFor('crystal_ball')!,
+                    result: _generation!,
+                    onSuccess: _generationSucceeded,
+                    onError: _generationFailed,
+                  ),
+                ),
+                const Positioned(
+                  top: 4,
+                  left: 6,
+                  child: SafeArea(child: ExplorerBackButton()),
+                ),
+              ],
             )
           : SafeArea(
               child: AnimatedSwitcher(
@@ -347,6 +361,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
   Widget _buildEntry() => ListView(
     key: const ValueKey('crystal-entry'),
     padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+    keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     children: [
       if (_restoreResolved)
         const ExplorerHeroVideo(experienceType: 'crystal_ball', height: 340),
@@ -367,9 +382,11 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
         minLines: 2,
         maxLines: 4,
         textInputAction: TextInputAction.done,
-        decoration: const InputDecoration(
-          labelText: 'Ta question ou ton intention',
-          hintText: 'Ex. Quelle direction mérite mon attention ?',
+        scrollPadding: const EdgeInsets.only(bottom: 128),
+        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+        decoration: explorerInputDecoration(
+          label: 'Ta question ou ton intention',
+          hint: 'Écris ta question ici…',
         ),
         onSubmitted: (_) => _createReading(),
       ),
