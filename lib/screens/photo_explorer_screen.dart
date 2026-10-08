@@ -19,6 +19,7 @@ import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
+import '../widgets/explorer_premium.dart';
 import '../widgets/explorer_share.dart';
 
 enum _PhotoPhase { entry, preparing, loading, result }
@@ -281,7 +282,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       const SizedBox(height: 14),
       Text(
         _isPalm ? 'Les lignes de ta paume' : 'Les formes au fond de la tasse',
-        style: AuryelText.display(fontSize: 27),
+        style: AuryelText.displaySerif(fontSize: 32),
       ),
       const SizedBox(height: 10),
       Text(
@@ -357,7 +358,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       children: [
         Text(
           _isPalm ? 'LECTURE DE TA MAIN' : _title,
-          style: AuryelText.display(fontSize: 27),
+          style: AuryelText.displaySerif(fontSize: 32),
         ),
         if (_isPalm && palmPresentation!.hook.isNotEmpty) ...[
           const SizedBox(height: 18),
@@ -408,18 +409,6 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     );
   }
 
-  Widget _section(String title, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AuryelText.body(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        Text(
-          text,
-          style: AuryelText.body(fontSize: 16, color: AuryelColors.textMuted),
-        ),
-      ],
-    ),
-  );
+  Widget _section(String title, String text) =>
+      ExplorerResultSection(title: title, text: text, emptyPlaceholder: text);
 }

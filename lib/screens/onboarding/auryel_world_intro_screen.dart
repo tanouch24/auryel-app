@@ -73,11 +73,7 @@ class _AuryelWorldIntroScreenState extends State<AuryelWorldIntroScreen> {
         padding: const EdgeInsets.only(top: 30, bottom: 70),
         child: Text(
           'Ici, chaque échange compte.',
-          style: AuryelText.display(
-            fontSize: 22,
-            fontWeight: FontWeight.w500,
-            height: 1.35,
-          ),
+          style: AuryelText.quote(fontSize: 26, color: AuryelColors.textCream),
         ),
       ),
     );

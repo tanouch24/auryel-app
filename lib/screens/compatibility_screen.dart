@@ -16,6 +16,7 @@ import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
+import '../widgets/explorer_premium.dart';
 import '../widgets/explorer_share.dart';
 
 enum _CompatibilityPhase { entry, loading, result }
@@ -220,7 +221,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
       if (_restoreResolved)
         const ExplorerHeroVideo(experienceType: 'compatibility', height: 340),
       const SizedBox(height: 14),
-      Text('Lire une dynamique', style: AuryelText.display(fontSize: 28)),
+      Text('Lire une dynamique', style: AuryelText.displaySerif(fontSize: 32)),
       const SizedBox(height: 10),
       Text(
         'Une lecture symbolique pour observer ce qui circule entre vous, sans prédire les intentions de l’autre.',
@@ -276,7 +277,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
       key: const ValueKey('compatibility-result'),
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
       children: [
-        Text(value('title'), style: AuryelText.display(fontSize: 27)),
+        Text(value('title'), style: AuryelText.displaySerif(fontSize: 32)),
         const SizedBox(height: 22),
         _section('Dynamique', value('dynamic')),
         _section('Points d’accord', value('accords')),
@@ -300,18 +301,6 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
     );
   }
 
-  Widget _section(String title, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AuryelText.body(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        Text(
-          text.isEmpty ? '—' : text,
-          style: AuryelText.body(fontSize: 16, color: AuryelColors.textMuted),
-        ),
-      ],
-    ),
-  );
+  Widget _section(String title, String text) =>
+      ExplorerResultSection(title: title, text: text, emptyPlaceholder: '—');
 }

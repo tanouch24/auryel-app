@@ -20,6 +20,7 @@ import '../widgets/advisors_carousel.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
+import '../widgets/explorer_premium.dart';
 import 'onboarding/email_auth_screen.dart';
 
 enum _CrystalPhase { entry, activating, result }
@@ -371,7 +372,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       const SizedBox(height: 14),
       Text(
         'Une question, un peu d’espace.',
-        style: AuryelText.display(fontSize: 27),
+        style: AuryelText.displaySerif(fontSize: 32),
       ),
       const SizedBox(height: 10),
       Text(
@@ -413,7 +414,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       key: const ValueKey('crystal-result'),
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 36),
       children: [
-        Text(reading.visionTitle, style: AuryelText.display(fontSize: 25)),
+        Text(reading.visionTitle, style: AuryelText.displaySerif(fontSize: 32)),
         const SizedBox(height: 12),
         Text(reading.vision, style: AuryelText.body(fontSize: 17)),
         const SizedBox(height: 24),
@@ -459,12 +460,6 @@ class _ReadingSection extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Text(title, style: AuryelText.body(fontWeight: FontWeight.w700)),
-      const SizedBox(height: 6),
-      Text(text, style: AuryelText.body(color: AuryelColors.textMuted)),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      ExplorerResultSection(title: title, text: text, emptyPlaceholder: text);
 }

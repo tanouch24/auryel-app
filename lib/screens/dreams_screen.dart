@@ -16,6 +16,7 @@ import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
+import '../widgets/explorer_premium.dart';
 import '../widgets/explorer_share.dart';
 
 enum _DreamPhase { entry, loading, result }
@@ -218,7 +219,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
       const SizedBox(height: 14),
       Text(
         'Ce qui a traversé ta nuit',
-        style: AuryelText.display(fontSize: 28),
+        style: AuryelText.displaySerif(fontSize: 32),
       ),
       const SizedBox(height: 10),
       Text(
@@ -262,7 +263,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
       key: const ValueKey('dreams-result'),
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
       children: [
-        Text(value('title'), style: AuryelText.display(fontSize: 27)),
+        Text(value('title'), style: AuryelText.displaySerif(fontSize: 32)),
         const SizedBox(height: 22),
         _section('Symboles', value('symbols')),
         _section('Ambiance', value('atmosphere')),
@@ -285,18 +286,6 @@ class _DreamsScreenState extends State<DreamsScreen> {
     );
   }
 
-  Widget _section(String title, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: AuryelText.body(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
-        Text(
-          text.isEmpty ? '—' : text,
-          style: AuryelText.body(fontSize: 16, color: AuryelColors.textMuted),
-        ),
-      ],
-    ),
-  );
+  Widget _section(String title, String text) =>
+      ExplorerResultSection(title: title, text: text, emptyPlaceholder: '—');
 }

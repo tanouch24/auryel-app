@@ -30,8 +30,8 @@ InputDecoration explorerInputDecoration({
   required String hint,
 }) {
   final border = OutlineInputBorder(
-    borderRadius: BorderRadius.circular(13),
-    borderSide: const BorderSide(color: AuryelColors.warmBorder),
+    borderRadius: BorderRadius.circular(18),
+    borderSide: const BorderSide(color: AuryelColors.glassBorder),
   );
 
   return InputDecoration(
@@ -39,15 +39,16 @@ InputDecoration explorerInputDecoration({
     hintText: hint,
     floatingLabelBehavior: FloatingLabelBehavior.always,
     filled: true,
-    fillColor: AuryelColors.surface.withValues(alpha: 0.76),
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-    labelStyle: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
+    fillColor: AuryelColors.glassSurface,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
+    labelStyle: AuryelText.overline(color: AuryelColors.goldLight)
+        .copyWith(fontSize: 10.5, letterSpacing: 1.8),
     hintStyle: AuryelText.body(fontSize: 14, color: AuryelColors.textMuted),
     counterStyle: AuryelText.body(fontSize: 11, color: AuryelColors.textMuted),
     border: border,
     enabledBorder: border,
     focusedBorder: border.copyWith(
-      borderSide: const BorderSide(color: AuryelColors.goldDark, width: 1.2),
+      borderSide: const BorderSide(color: AuryelColors.goldLight, width: 1.1),
     ),
   );
 }

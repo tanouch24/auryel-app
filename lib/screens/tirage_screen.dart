@@ -588,7 +588,7 @@ class _TirageScreenState extends State<TirageScreen> {
               Text(
                 loading ? 'Vérification…' : 'Un nouveau tirage',
                 textAlign: TextAlign.center,
-                style: AuryelText.display(fontSize: 25),
+                style: AuryelText.displaySerif(fontSize: 30),
               ),
               const SizedBox(height: 12),
               Text(
@@ -622,7 +622,7 @@ class _TirageScreenState extends State<TirageScreen> {
         const SizedBox(height: 24),
         Text(
           'Ton tirage',
-          style: AuryelText.display(fontSize: 26, fontWeight: FontWeight.w600),
+          style: AuryelText.displaySerif(fontSize: 32),
         ).animate().fadeIn(duration: 500.ms),
         const SizedBox(height: 8),
         Text(

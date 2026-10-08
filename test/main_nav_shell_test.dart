@@ -140,7 +140,23 @@ void main() {
       await tester.tap(_tab('Explorer'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('explorer-screen')), findsOneWidget);
-      expect(find.byKey(const Key('explorer-tarot')), findsOneWidget);
+      // Explorer : grille premium, la lecture de la main vient en premier.
+      expect(find.byKey(const ValueKey('explorer-palm')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('explorer-tarot')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byKey(const Key('explorer-screen')),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(find.byKey(const Key('explorer-tarot'))),
+        alignment: 0.3,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('explorer-tarot')));
       await tester.pumpAndSettle();
       expect(find.byType(TirageScreen), findsOneWidget);

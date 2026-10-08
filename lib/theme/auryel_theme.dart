@@ -320,6 +320,42 @@ class AuryelTheme {
         onSurface: AuryelColors.textCream,
       ),
       dividerColor: AuryelColors.warmBorder,
+      // Boutons Material de toute l'app alignés sur la direction premium :
+      // pilules, or plein pour l'action principale, liseré or fin sinon.
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AuryelColors.goldLight,
+          foregroundColor: AuryelColors.backgroundDeep,
+          disabledBackgroundColor: AuryelColors.surfaceLight,
+          disabledForegroundColor: AuryelColors.textMuted,
+          minimumSize: const Size(64, 54),
+          padding: const EdgeInsets.symmetric(horizontal: 22),
+          shape: const StadiumBorder(),
+          elevation: 0,
+          textStyle: AuryelText.body(
+            fontSize: 15.5,
+            fontWeight: FontWeight.w700,
+            color: AuryelColors.backgroundDeep,
+          ),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AuryelColors.goldLight,
+          minimumSize: const Size(64, 50),
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          shape: const StadiumBorder(),
+          side: const BorderSide(color: AuryelColors.hairlineGold),
+          textStyle: AuryelText.body(fontSize: 15, fontWeight: FontWeight.w600),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: AuryelColors.goldLight,
+          minimumSize: const Size(44, 44),
+          textStyle: AuryelText.body(fontSize: 14, fontWeight: FontWeight.w600),
+        ),
+      ),
       splashColor: AuryelColors.gold.withValues(alpha: 0.08),
       highlightColor: Colors.transparent,
     );
