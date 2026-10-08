@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../analytics/first_party_analytics.dart';
 import '../../data/guide_assignment.dart';
@@ -12,6 +13,7 @@ import '../../widgets/advisors_carousel.dart';
 import '../../widgets/main_nav_shell.dart';
 import 'account_creation_screen.dart';
 import '../ai_consent_screen.dart';
+import '../../widgets/premium_decor.dart';
 
 /// Attribution déterministe, révélation du guide, puis sauvegarde par compte.
 /// Aucun guide n'est montré comme attribué avant la fin de l'animation.
@@ -251,109 +253,148 @@ class _GuideAssignmentEntryScreenState
 
     return Scaffold(
       backgroundColor: AuryelColors.backgroundDeep,
-      body: SafeArea(
-        child: LayoutBuilder(
-          builder: (context, constraints) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: constraints.maxHeight),
-              child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(26, 30, 26, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Spacer(),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 320),
-                        child: SizedBox(
-                          key: ValueKey(
-                            spinning
-                                ? 'portrait-${kAdvisors[_previewIndex].guideKey}'
-                                : revealed
-                                ? 'revealed-${variant?.id}'
-                                : 'neutral',
-                          ),
-                          height: compactHeight ? 190 : 270,
-                          child: selectedVariant == null
-                              ? const Center(
-                                  child: Text(
-                                    'AURYEL',
-                                    style: TextStyle(
-                                      color: AuryelColors.goldLight,
-                                      letterSpacing: 5,
-                                      fontSize: 15,
-                                    ),
-                                  ),
-                                )
-                              : Image.asset(
-                                  selectedVariant.assetPath,
-                                  fit: BoxFit.contain,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: AuryelColors.backgroundGradient,
+        ),
+        child: Stack(
+          children: [
+            const Positioned.fill(child: NightSkyBackground()),
+            SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(
+                      minHeight: constraints.maxHeight,
+                    ),
+                    child: IntrinsicHeight(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(26, 24, 26, 22),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              'AURYEL',
+                              textAlign: TextAlign.center,
+                              style: AuryelText.displaySerif(
+                                fontSize: 16,
+                                weight: 600,
+                                letterSpacing: 6.5,
+                                color: AuryelColors.goldLight,
+                              ),
+                            ),
+                            const Spacer(),
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 320),
+                              child: SizedBox(
+                                key: ValueKey(
+                                  spinning
+                                      ? 'portrait-${kAdvisors[_previewIndex].guideKey}'
+                                      : revealed
+                                      ? 'revealed-${variant?.id}'
+                                      : 'neutral',
                                 ),
+                                child: selectedVariant == null
+                                    ? SizedBox(
+                                        height: compactHeight ? 200 : 290,
+                                        child: const Center(
+                                          child: PhosphorIcon(
+                                            PhosphorIconsFill.sparkle,
+                                            size: 22,
+                                            color: AuryelColors.goldLight,
+                                          ),
+                                        ),
+                                      )
+                                    : Center(
+                                        child: GuideArch(
+                                          portraitAsset:
+                                              selectedVariant.assetPath,
+                                          maxWidth: compactHeight ? 160 : 220,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            Text(
+                              revealed
+                                  ? 'Voici ton guide.'
+                                  : 'Bienvenue dans Auryel.',
+                              textAlign: TextAlign.center,
+                              style: revealed
+                                  ? AuryelText.quote(fontSize: 19)
+                                  : AuryelText.displaySerif(fontSize: 30),
+                            ),
+                            if (revealed) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                advisor.name,
+                                textAlign: TextAlign.center,
+                                style: AuryelText.guideName(),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                _guideLine(advisor.guideKey),
+                                textAlign: TextAlign.center,
+                                style: AuryelText.quote(fontSize: 18),
+                              ),
+                              const SizedBox(height: 16),
+                              const StarOrnament(),
+                              const SizedBox(height: 14),
+                              Text(
+                                _existingAccountRestored
+                                    ? 'Ton compte possède déjà ce guide. C’est lui qui t’accompagnera ici.'
+                                    : _reason(state, advisor.name),
+                                textAlign: TextAlign.center,
+                                style: AuryelText.bodySecondary(),
+                              ),
+                            ] else ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                spinning
+                                    ? 'Les présences se dessinent…'
+                                    : _phase == _AssignmentPhase.preparing
+                                    ? 'Ton guide prend forme à partir des repères que tu as choisis.'
+                                    : 'La rencontre n’a pas pu être préparée.',
+                                textAlign: TextAlign.center,
+                                style: AuryelText.quote(fontSize: 18),
+                              ),
+                            ],
+                            if (_error != null) ...[
+                              const SizedBox(height: 18),
+                              Text(
+                                _error!,
+                                textAlign: TextAlign.center,
+                                style: AuryelText.body(
+                                  color: AuryelColors.goldLight,
+                                ),
+                              ),
+                            ],
+                            const Spacer(),
+                            const SizedBox(height: 18),
+                            if (revealed)
+                              _ActionButton(
+                                label: 'Continuer avec ${advisor.name}',
+                                onPressed: _existingAccountRestored
+                                    ? _openConsultation
+                                    : _openAccount,
+                              )
+                            else if (_phase == _AssignmentPhase.failed)
+                              _ActionButton(
+                                label: 'Reprendre mon profil',
+                                onPressed: () =>
+                                    Navigator.of(context).maybePop(),
+                              )
+                            else
+                              const SizedBox(height: 56),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 28),
-                      Text(
-                        revealed
-                            ? 'Voici ton guide.'
-                            : 'Bienvenue dans Auryel.',
-                        textAlign: TextAlign.center,
-                        style: AuryelText.display(fontSize: 26, height: 1.2),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        revealed
-                            ? '${advisor.name}\n${_guideLine(advisor.guideKey)}'
-                            : spinning
-                            ? 'Les présences se dessinent…'
-                            : _phase == _AssignmentPhase.preparing
-                            ? 'Ton guide prend forme à partir des repères que tu as choisis.'
-                            : 'La rencontre n’a pas pu être préparée.',
-                        textAlign: TextAlign.center,
-                        style: AuryelText.body(fontSize: 15, height: 1.5),
-                      ),
-                      if (revealed) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          _existingAccountRestored
-                              ? 'Ton compte possède déjà ce guide. C’est lui qui t’accompagnera ici.'
-                              : _reason(state, advisor.name),
-                          textAlign: TextAlign.center,
-                          style: AuryelText.body(
-                            fontSize: 13,
-                            height: 1.5,
-                            color: AuryelColors.textMuted,
-                          ),
-                        ),
-                      ],
-                      if (_error != null) ...[
-                        const SizedBox(height: 18),
-                        Text(
-                          _error!,
-                          textAlign: TextAlign.center,
-                          style: AuryelText.body(color: AuryelColors.goldLight),
-                        ),
-                      ],
-                      const Spacer(),
-                      if (revealed)
-                        _ActionButton(
-                          label: 'Continuer avec ${advisor.name}',
-                          onPressed: _existingAccountRestored
-                              ? _openConsultation
-                              : _openAccount,
-                        )
-                      else if (_phase == _AssignmentPhase.failed)
-                        _ActionButton(
-                          label: 'Reprendre mon profil',
-                          onPressed: () => Navigator.of(context).maybePop(),
-                        )
-                      else
-                        const SizedBox(height: 52),
-                    ],
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -393,6 +434,46 @@ class _ActionButton extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) =>
-      ElevatedButton(onPressed: onPressed, child: Text(label));
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(28);
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: SizedBox(
+        height: 56,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onPressed,
+            child: Ink(
+              decoration: BoxDecoration(
+                gradient: AuryelColors.goldMetalGradient,
+                borderRadius: radius,
+                border: Border.all(color: const Color(0x66FFF3D6)),
+                boxShadow: [
+                  BoxShadow(
+                    color: AuryelColors.gold.withValues(alpha: 0.25),
+                    blurRadius: 26,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Center(
+                child: Text(
+                  label,
+                  style: AuryelText.button().copyWith(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
