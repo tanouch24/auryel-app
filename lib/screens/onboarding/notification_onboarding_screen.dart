@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../notifications/notification_coordinator.dart';
 import '../../notifications/notification_service.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/gold_button.dart';
 import '../auryel_experience_screen.dart';
+import '../../widgets/premium_decor.dart';
 
 /// Étape 5/6 : demande explicite de permission Push. Un refus ne bloque
 /// jamais la découverte ni l'entrée dans l'application.
@@ -53,51 +55,68 @@ class _NotificationOnboardingScreenState
       decoration: const BoxDecoration(
         gradient: AuryelColors.backgroundGradient,
       ),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Spacer(),
-              const Icon(
-                Icons.notifications_none_rounded,
-                size: 58,
-                color: AuryelColors.goldLight,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: NightSkyBackground()),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(28, 28, 28, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Spacer(),
+                  Center(
+                    child: Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AuryelColors.hairlineGold),
+                        boxShadow: [
+                          BoxShadow(
+                            color: AuryelColors.haloViolet.withValues(
+                              alpha: 0.6,
+                            ),
+                            blurRadius: 50,
+                          ),
+                        ],
+                      ),
+                      child: const PhosphorIcon(
+                        PhosphorIconsLight.bellRinging,
+                        size: 40,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 28),
+                  Text(
+                    'Reste proche de ton guide',
+                    textAlign: TextAlign.center,
+                    style: AuryelText.displaySerif(fontSize: 34, height: 1.1),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Reçois ta pensée du jour, les messages de ton guide '
+                    'et tes moments bien-être.',
+                    textAlign: TextAlign.center,
+                    style: AuryelText.quote(fontSize: 19),
+                  ),
+                  const Spacer(),
+                  AuryelGoldButton(
+                    label: _busy ? 'Activation…' : 'Activer les notifications',
+                    enabled: !_busy,
+                    onTap: _activate,
+                  ),
+                  const SizedBox(height: 10),
+                  TextButton(
+                    onPressed: _busy ? null : _continue,
+                    child: const Text('Plus tard'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-              Text(
-                'Reste connecté à Auryel',
-                textAlign: TextAlign.center,
-                style: AuryelText.display(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Reçois ta pensée du jour, les nouveautés de ton conseiller '
-                'et tes moments Bien-être.',
-                textAlign: TextAlign.center,
-                style: AuryelText.body(
-                  color: AuryelColors.textSecondary,
-                  height: 1.45,
-                ),
-              ),
-              const Spacer(),
-              AuryelGoldButton(
-                label: _busy ? 'Activation…' : 'Activer les notifications',
-                enabled: !_busy,
-                onTap: _activate,
-              ),
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: _busy ? null : _continue,
-                child: const Text('Plus tard'),
-              ),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     ),
   );

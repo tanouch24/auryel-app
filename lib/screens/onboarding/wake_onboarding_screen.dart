@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../data/wake_alarm_prefs.dart';
 import '../../data/wake_video.dart';
@@ -121,21 +122,21 @@ class _WakeOnboardingScreenState extends State<WakeOnboardingScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
-                      Icons.alarm_rounded,
-                      size: 48,
+                    const PhosphorIcon(
+                      PhosphorIconsLight.alarm,
+                      size: 44,
                       color: AuryelColors.goldLight,
                     ),
                     const SizedBox(height: 20),
                     Text(
-                      'Votre réveil est prêt',
-                      style: AuryelText.display(fontSize: 25),
+                      'Ton réveil est prêt',
+                      style: AuryelText.displaySerif(fontSize: 34),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 10),
                     Text(
                       'Il sonnera à ${_time(_savedSettings!)}.',
-                      style: AuryelText.body(color: AuryelColors.textSecondary),
+                      style: AuryelText.quote(fontSize: 19),
                     ),
                     const SizedBox(height: 28),
                     ElevatedButton(
@@ -166,38 +167,40 @@ class _WakeOnboardingScreenState extends State<WakeOnboardingScreen> {
               children: [
                 Text(
                   'RÉVEIL AURYEL',
-                  style: AuryelText.body(
-                    color: AuryelColors.gold,
-                    letterSpacing: 3.2,
-                  ),
+                  style: AuryelText.overline(color: AuryelColors.goldLight)
+                      .copyWith(letterSpacing: 3.2),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 12),
                 Text(
-                  'Réveillez-vous avec Auryel',
-                  style: AuryelText.display(fontSize: 27),
+                  'Réveille-toi avec ton guide',
+                  style: AuryelText.displaySerif(fontSize: 36, height: 1.08),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Commencez votre journée avec une expérience pensée pour vous réveiller en douceur.',
-                  style: AuryelText.body(
-                    color: AuryelColors.textSecondary,
-                    height: 1.45,
-                  ),
+                  'Commence ta journée avec une expérience pensée pour te '
+                  'réveiller en douceur.',
+                  style: AuryelText.quote(fontSize: 19),
                 ),
                 const SizedBox(height: 22),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(22),
                   child: SizedBox(
-                    height: 250,
+                    height: 280,
                     child: path == null
                         ? Container(
-                            color: AuryelColors.surface,
+                            decoration: BoxDecoration(
+                              color: AuryelColors.glassSurface,
+                              borderRadius: BorderRadius.circular(22),
+                              border: Border.all(
+                                color: AuryelColors.hairlineGold,
+                              ),
+                            ),
                             alignment: Alignment.center,
-                            child: Icon(
+                            child: PhosphorIcon(
                               _videoFailed
-                                  ? Icons.wb_sunny_outlined
-                                  : Icons.alarm_rounded,
-                              size: 58,
+                                  ? PhosphorIconsLight.sunHorizon
+                                  : PhosphorIconsLight.alarm,
+                              size: 48,
                               color: AuryelColors.goldLight,
                             ),
                           )

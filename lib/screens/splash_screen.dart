@@ -26,6 +26,7 @@ import 'onboarding/auryel_profile_screen.dart';
 import 'onboarding/auryel_world_intro_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
 import 'wake_ringing_screen.dart';
+import '../widgets/premium_decor.dart';
 
 /// Pont de démarrage Flutter entre le splash natif et le premier écran utile.
 ///
@@ -256,9 +257,29 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return const DecoratedBox(
-      decoration: BoxDecoration(gradient: AuryelColors.backgroundGradient),
-      child: SizedBox.expand(),
+    // Marque immédiate pendant le démarrage (aucune logique ici).
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: AuryelColors.backgroundGradient,
+      ),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const NightSkyBackground(),
+          Center(
+            child: Text(
+              'AURYEL',
+              textDirection: TextDirection.ltr,
+              style: AuryelText.displaySerif(
+                fontSize: 26,
+                weight: 600,
+                letterSpacing: 9,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

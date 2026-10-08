@@ -11,24 +11,31 @@ class _NoNetworkWakeCache extends WakeVideoCache {
   Future<File?> prepare(WakeVideo video) async => null;
 }
 
-Widget _host({VoidCallback? onFinished, NavigatorObserver? observer}) => MaterialApp(
-  navigatorObservers: observer == null ? const [] : [observer],
-  home: WakeOnboardingScreen(
-    cache: _NoNetworkWakeCache(),
-    onFinished: onFinished,
-  ),
-);
+Widget _host({VoidCallback? onFinished, NavigatorObserver? observer}) =>
+    MaterialApp(
+      navigatorObservers: observer == null ? const [] : [observer],
+      home: WakeOnboardingScreen(
+        cache: _NoNetworkWakeCache(),
+        onFinished: onFinished,
+      ),
+    );
 
 void main() {
-  testWidgets('nouvel utilisateur voit la découverte, fallback et CTA', (t) async {
+  testWidgets('nouvel utilisateur voit la découverte, fallback et CTA', (
+    t,
+  ) async {
     await t.pumpWidget(_host());
     await t.pump();
     await t.ensureVisible(find.byKey(const Key('wake-onboarding-configure')));
     expect(
-      t.widget<ElevatedButton>(find.byKey(const Key('wake-onboarding-configure'))).onPressed,
+      t
+          .widget<ElevatedButton>(
+            find.byKey(const Key('wake-onboarding-configure')),
+          )
+          .onPressed,
       isNotNull,
     );
-    expect(find.text('Réveillez-vous avec Auryel'), findsOneWidget);
+    expect(find.text('Réveille-toi avec ton guide'), findsOneWidget);
     expect(find.byKey(const Key('wake-onboarding-configure')), findsOneWidget);
     expect(find.byKey(const Key('wake-onboarding-later')), findsOneWidget);
     expect(find.textContaining('Étoile'), findsNothing);
