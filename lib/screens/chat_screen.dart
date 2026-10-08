@@ -23,6 +23,7 @@ import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
 import '../widgets/main_nav_scope.dart';
+import '../notifications/morning_permission_prompt.dart';
 import 'adult_gate.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'premium_screen.dart';
@@ -495,6 +496,14 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
       _scrollToEnd();
+      // Autorisation des notifications proposée APRÈS un vrai échange avec
+      // le guide (jamais à l'ouverture), une seule fois.
+      unawaited(
+        MorningPermissionPrompt.afterGuideReply(
+          context,
+          guideName: _headerAdvisor.name,
+        ),
+      );
     } on ApiUnauthorizedException {
       await _goToLogin(auth);
     } on ApiNoCreditException catch (e) {
