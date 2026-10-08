@@ -18,7 +18,6 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/explorer_generation_transition.dart';
-import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import '../widgets/explorer_premium.dart';
 import 'onboarding/email_auth_screen.dart';
@@ -323,14 +322,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
     return Scaffold(
       key: const Key('crystal-ball-screen'),
       backgroundColor: AuryelColors.backgroundDeep,
-      appBar: _phase == _CrystalPhase.activating
-          ? null
-          : AppBar(
-              leading: const ExplorerBackButton(),
-              automaticallyImplyLeading: false,
-              title: const Text('Boule de cristal'),
-              backgroundColor: Colors.transparent,
-            ),
+      // Entrée et résultat : en-têtes immersifs avec retour superposé.
       body: _phase == _CrystalPhase.activating && _generation != null
           ? Stack(
               children: [
@@ -350,6 +342,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
               ],
             )
           : SafeArea(
+              top: false,
               child: AnimatedSwitcher(
                 duration: const Duration(milliseconds: 260),
                 child: switch (_phase) {
@@ -364,46 +357,48 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
 
   Widget _buildEntry() => ListView(
     key: const ValueKey('crystal-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+    padding: EdgeInsets.zero,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     children: [
-      if (_restoreResolved)
-        const ExplorerHeroVideo(experienceType: 'crystal_ball', height: 340),
-      const SizedBox(height: 14),
-      Text(
-        'Une question, un peu d’espace.',
-        style: AuryelText.displaySerif(fontSize: 32),
+      ExplorerHero(
+        experienceType: 'crystal_ball',
+        showVideo: _restoreResolved,
+        title: 'Une question, un peu d’espace.',
+        subtitle: 'Pose une intention courte. La lecture te proposera un angle à regarder, pas une certitude.',
       ),
-      const SizedBox(height: 10),
-      Text(
-        'Pose une intention courte. La lecture te proposera un angle à regarder, pas une certitude.',
-        style: AuryelText.body(color: AuryelColors.textMuted),
-      ),
-      const SizedBox(height: 28),
-      TextField(
-        controller: _question,
-        maxLength: 280,
-        minLines: 2,
-        maxLines: 4,
-        textInputAction: TextInputAction.done,
-        scrollPadding: const EdgeInsets.only(bottom: 128),
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        decoration: explorerInputDecoration(
-          label: 'Ta question ou ton intention',
-          hint: 'Écris ta question ici…',
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: _question,
+              maxLength: 280,
+              minLines: 2,
+              maxLines: 4,
+              textInputAction: TextInputAction.done,
+              scrollPadding: const EdgeInsets.only(bottom: 128),
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              decoration: explorerInputDecoration(
+                label: 'Ta question ou ton intention',
+                hint: 'Écris ta question ici…',
+              ),
+              onSubmitted: (_) => _createReading(),
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 8),
+              Text(_error!, style: AuryelText.body(color: Colors.redAccent)),
+            ],
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              key: const Key('crystal-activate'),
+              onPressed: _createReading,
+              icon: const Icon(PhosphorIconsRegular.sparkle),
+              label: const Text('Entrer dans la vision'),
+            ),
+          ],
         ),
-        onSubmitted: (_) => _createReading(),
-      ),
-      if (_error != null) ...[
-        const SizedBox(height: 8),
-        Text(_error!, style: AuryelText.body(color: Colors.redAccent)),
-      ],
-      const SizedBox(height: 18),
-      ElevatedButton.icon(
-        key: const Key('crystal-activate'),
-        onPressed: _createReading,
-        icon: const Icon(PhosphorIconsRegular.sparkle),
-        label: const Text('Entrer dans la vision'),
       ),
     ],
   );
@@ -412,42 +407,51 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
     final reading = _reading!;
     return ListView(
       key: const ValueKey('crystal-result'),
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 36),
+      padding: EdgeInsets.zero,
       children: [
-        Text(reading.visionTitle, style: AuryelText.displaySerif(fontSize: 32)),
-        const SizedBox(height: 12),
-        Text(reading.vision, style: AuryelText.body(fontSize: 17)),
-        const SizedBox(height: 24),
-        _ReadingSection(
-          title: 'Ce que cela ouvre',
-          text: reading.interpretation,
-        ),
-        const SizedBox(height: 16),
-        _ReadingSection(
-          title: 'Une piste pour maintenant',
-          text: reading.guidance,
-        ),
-        const SizedBox(height: 28),
-        ElevatedButton(
-          key: const Key('crystal-talk-to-guide'),
-          onPressed: _talkToGuide,
-          child: Text(
-            'En parler avec ${advisorByName(AuryelStateScope.of(context).selectedAdvisor ?? '').name}',
-          ),
-        ),
-        const SizedBox(height: 12),
-        TextButton(
-          onPressed: () => setState(() {
-            _phase = _CrystalPhase.entry;
-            _requestKey = null;
-            _submittedQuestion = null;
-            _reading = null;
-          }),
-          child: const Text('Poser une autre question'),
-        ),
-        ExplorerReportButton(
+        ExplorerResultHeader(
           experienceType: 'crystal_ball',
-          readingId: reading.readingId,
+          label: 'Ta vision',
+          title: reading.visionTitle,
+          quote: reading.vision,
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _ReadingSection(
+                title: 'Ce que cela ouvre',
+                text: reading.interpretation,
+              ),
+              _ReadingSection(
+                title: 'Une piste pour maintenant',
+                text: reading.guidance,
+              ),
+              const SizedBox(height: 28),
+              ElevatedButton(
+                key: const Key('crystal-talk-to-guide'),
+                onPressed: _talkToGuide,
+                child: Text(
+                  'En parler avec ${advisorByName(AuryelStateScope.of(context).selectedAdvisor ?? '').name}',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () => setState(() {
+                  _phase = _CrystalPhase.entry;
+                  _requestKey = null;
+                  _submittedQuestion = null;
+                  _reading = null;
+                }),
+                child: const Text('Poser une autre question'),
+              ),
+              ExplorerReportButton(
+                experienceType: 'crystal_ball',
+                readingId: reading.readingId,
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -627,16 +627,25 @@ class _TirageScreenState extends State<TirageScreen> {
         const SizedBox(height: 8),
         Text(
           _subtitle,
-          style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
+          textAlign: TextAlign.center,
+          style: AuryelText.quote(fontSize: 17),
         ),
-        const SizedBox(height: 6),
-        Text(
-          '$count / $_maxCards',
-          style: AuryelText.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AuryelColors.goldLight,
-            letterSpacing: 1,
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AuryelColors.hairlineGold),
+            color: AuryelColors.glassSurface,
+          ),
+          child: Text(
+            '$count / $_maxCards',
+            style: AuryelText.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.goldLight,
+              letterSpacing: 1,
+            ),
           ),
         ),
         const SizedBox(height: 8),
