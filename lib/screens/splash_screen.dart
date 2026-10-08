@@ -173,6 +173,10 @@ class _SplashScreenState extends State<SplashScreen> {
         .onboardingCompleted;
     final onboardingStep = AuryelStateScope.of(context).onboardingStep;
     final navigator = Navigator.of(context);
+    // Lu MAINTENANT : à la fin de la vidéo, ce splash est déjà démonté et
+    // `context` lève une exception -> l'enchaînement vers l'onboarding
+    // n'avait jamais lieu (blocage sur la dernière image de la vidéo).
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
 
     // Priorité : onboarding terminé -> jamais de vidéo ; sinon vidéo déjà vue
     // -> onboarding direct ; sinon -> vidéo d'intro puis onboarding.
@@ -187,8 +191,7 @@ class _SplashScreenState extends State<SplashScreen> {
       case IntroStep.video:
         next = IntroVideoScreen(
           onDone: () {
-            FirstPartyAnalyticsScope.maybeReadOf(context)
-                ?.log('onboarding_started');
+            analytics?.log('onboarding_started');
             navigator.pushReplacement(
               _fadeRoute(onboardingResumeScreen(onboardingStep)),
             );

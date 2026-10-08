@@ -88,6 +88,9 @@ class _MainNavShellState extends State<MainNavShell> {
     AuryelAds.instance.setPrimaryDestinationProtected(
       _index == kTabHome ? false : true,
     );
+    // Entrée réelle dans l'app : moment de proposer le consentement pub
+    // reporté au premier lancement (no-op sinon).
+    unawaited(AuryelAds.instance.showDeferredConsentForm());
     _pendingAdvisorId = ValueNotifier(null);
     _screens = [
       const HomeScreen(),

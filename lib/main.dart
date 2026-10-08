@@ -78,7 +78,13 @@ void main() async {
   final metaConsent = MetaConsentController(events: metaEvents);
   unawaited(metaConsent.load());
   // AdMob/UMP : initialisation non bloquante et fail-open.
-  unawaited(AuryelAds.instance.initialize());
+  // Formulaire de consentement reporté tant que l'onboarding n'est pas
+  // terminé (il recouvrait la vidéo d'accueil) : proposé par [MainNavShell].
+  unawaited(
+    AuryelAds.instance.initialize(
+      deferConsentForm: !(record?.onboardingCompleted ?? false),
+    ),
+  );
 
   final apiClient = ApiClient();
   final consultationApi = ConsultationApi(apiClient);

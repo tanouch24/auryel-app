@@ -152,7 +152,39 @@ class AuryelAds {
     }
   }
 
-  Future<void> initialize() async {
+  /// [deferConsentForm] : au tout premier lancement (onboarding non terminé),
+  /// le formulaire UMP s'ouvrait PAR-DESSUS la vidéo d'accueil. On le reporte
+  /// à l'entrée réelle dans l'app ([showDeferredConsentForm]).
+  Future<void> initialize({bool deferConsentForm = false}) {
+    return _initFuture ??= _initialize(deferConsentForm: deferConsentForm);
+  }
+
+  Future<void>? _initFuture;
+  bool _consentFormDeferred = false;
+
+  /// Affiche le formulaire UMP reporté par [initialize]. Sans effet s'il n'a
+  /// pas été reporté ou s'il a déjà été proposé.
+  Future<void> showDeferredConsentForm() async {
+    if (!_configuredForPlatform) return;
+    await (_initFuture ?? Future<void>.value());
+    if (!_consentFormDeferred) return;
+    _consentFormDeferred = false;
+    try {
+      final info = ConsentInformation.instance;
+      if (await info.isConsentFormAvailable()) {
+        await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
+      }
+      _canRequestAds = await info.canRequestAds();
+      if (_canRequestAds) {
+        _loadRewarded();
+        _loadAppOpen();
+      }
+    } catch (_) {
+      _canRequestAds = false;
+    }
+  }
+
+  Future<void> _initialize({required bool deferConsentForm}) async {
     if (!_configuredForPlatform) {
       _canRequestAds = false;
       return;
@@ -174,7 +206,9 @@ class AuryelAds {
         ConsentRequestParameters(),
         () async {
           try {
-            if (await info.isConsentFormAvailable()) {
+            if (deferConsentForm) {
+              _consentFormDeferred = true;
+            } else if (await info.isConsentFormAvailable()) {
               await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
             }
             _canRequestAds = await info.canRequestAds();
