@@ -13,6 +13,7 @@ import '../data/content_repository.dart';
 import '../data/daily_like_store.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
+import '../data/explorer_experience.dart';
 import '../api/structured_explorer_api.dart';
 import '../data/portrait_variant.dart';
 import '../screens/splash_screen.dart';
@@ -50,8 +51,13 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
   );
 }
 
-/// Accueil centré sur le guide : portrait, temps réel de consultation,
-/// consultation, puis une entrée unique vers Explorer.
+/// Accueil centré sur le guide : portrait en arche, temps réel de consultation,
+/// consultation, puis les expériences Explorer.
+///
+/// Direction « premium » (08/10/2026) : seule la couche visuelle a changé. Les
+/// sources de données (guide choisi, variante de portrait, temps serveur) et
+/// les actions (onglet Consultation, onglet Explorer) sont strictement les
+/// mêmes qu'avant.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, this.thoughtRepository});
 
@@ -77,75 +83,134 @@ class HomeScreen extends StatelessWidget {
       decoration: const BoxDecoration(
         gradient: AuryelColors.backgroundGradient,
       ),
-      child: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const _PrivateSpaceHeader(),
-                const SizedBox(height: 10),
-                _GuideHero(
-                  advisor: advisor,
-                  portraitAsset: variant?.assetPath ?? advisor.assetPath,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: _NightSky()),
+          SafeArea(
+            child: SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(0, 14, 0, 28),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _PrivateSpaceHeader(),
+                    const SizedBox(height: 16),
+                    _GuideHero(
+                      advisor: advisor,
+                      portraitAsset: variant?.assetPath ?? advisor.assetPath,
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      child: _HomeConsultationCta(advisor: advisor),
+                    ),
+                    const SizedBox(height: 12),
+                    if (consultation == null)
+                      _TimeAvailableBlock(consultation: null)
+                    else
+                      ListenableBuilder(
+                        listenable: consultation,
+                        builder: (context, _) =>
+                            _TimeAvailableBlock(consultation: consultation),
+                      ),
+                    const SizedBox(height: 30),
+                    const _ExplorerPreview(),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                if (consultation == null)
-                  _TimeAvailableBlock(consultation: null)
-                else
-                  ListenableBuilder(
-                    listenable: consultation,
-                    builder: (context, _) =>
-                        _TimeAvailableBlock(consultation: consultation),
-                  ),
-                const SizedBox(height: 14),
-                _HomeConsultationCta(advisor: advisor),
-                const SizedBox(height: 28),
-                const _ExplorerPreview(),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
+}
+
+/// Fond : halo violet très doux en haut + quelques étoiles fixes.
+class _NightSky extends StatelessWidget {
+  const _NightSky();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Stack(
+      children: [
+        Positioned.fill(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(0, -0.62),
+                radius: 0.95,
+                colors: [
+                  AuryelColors.haloViolet.withValues(alpha: 0.42),
+                  AuryelColors.haloViolet.withValues(alpha: 0.12),
+                  Colors.transparent,
+                ],
+                stops: const [0, 0.5, 1],
+              ),
+            ),
+          ),
+        ),
+        const Positioned.fill(child: CustomPaint(painter: _StarsPainter())),
+      ],
+    ),
+  );
+}
+
+class _StarsPainter extends CustomPainter {
+  const _StarsPainter();
+
+  // Positions relatives (x, y, rayon, opacité) — fixes, pas d'aléatoire.
+  static const _stars = <List<double>>[
+    [0.10, 0.06, 0.9, 0.55],
+    [0.90, 0.05, 1.2, 0.7],
+    [0.82, 0.17, 0.8, 0.45],
+    [0.14, 0.24, 1.1, 0.5],
+    [0.94, 0.31, 0.9, 0.55],
+    [0.06, 0.40, 0.8, 0.4],
+    [0.50, 0.03, 0.7, 0.45],
+    [0.28, 0.13, 0.6, 0.35],
+    [0.73, 0.10, 0.7, 0.45],
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint();
+    for (final s in _stars) {
+      paint.color = AuryelColors.textCream.withValues(alpha: s[3]);
+      canvas.drawCircle(
+        Offset(s[0] * size.width, s[1] * size.height),
+        s[2],
+        paint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _PrivateSpaceHeader extends StatelessWidget {
   const _PrivateSpaceHeader();
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 2),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
-      children: [
-        Text(
-          'AURYEL',
-          style: AuryelText.body(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 3.2,
-            color: AuryelColors.textCream,
-          ),
+  Widget build(BuildContext context) => Column(
+    children: [
+      Text(
+        'AURYEL',
+        style: AuryelText.displaySerif(
+          fontSize: 17,
+          weight: 600,
+          letterSpacing: 6.5,
+          color: AuryelColors.goldLight,
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Container(
-            height: 1,
-            color: AuryelColors.gold.withValues(alpha: 0.32),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text(
-          'ESPACE PRIVÉ',
-          style: AuryelText.overline(
-            color: AuryelColors.goldLight.withValues(alpha: 0.82),
-          ).copyWith(fontSize: 9.5, letterSpacing: 1.25),
-        ),
-      ],
-    ),
+      ),
+      const SizedBox(height: 3),
+      Text(
+        'ESPACE PRIVÉ',
+        style: AuryelText.overline(color: AuryelColors.textMuted)
+            .copyWith(fontSize: 8.5, letterSpacing: 2.4),
+      ),
+    ],
   );
 }
 
@@ -161,115 +226,37 @@ class _GuideHero extends StatelessWidget {
       key: const Key('home-guide-hero'),
       container: true,
       label: 'Guide personnel ${advisor.name}',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final heroHeight = (constraints.maxWidth * 0.94).clamp(
-                290.0,
-                370.0,
-              );
-              return SizedBox(
-                height: heroHeight,
-                child: ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(96),
-                    topRight: Radius.circular(18),
-                    bottomLeft: Radius.circular(18),
-                    bottomRight: Radius.circular(96),
-                  ),
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: AuryelColors.surface,
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AuryelColors.surfaceLight.withValues(alpha: 0.7),
-                              AuryelColors.backgroundDeep,
-                            ],
-                          ),
-                        ),
-                      ),
-                      Positioned.fill(
-                        child: Image.asset(
-                          portraitAsset,
-                          fit: BoxFit.cover,
-                          alignment: const Alignment(0, -0.12),
-                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                        ),
-                      ),
-                      const Positioned.fill(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter,
-                              stops: [0, 0.42, 0.72, 1],
-                              colors: [
-                                Color(0x220B0810),
-                                Colors.transparent,
-                                Color(0x990F0B14),
-                                AuryelColors.backgroundDeep,
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 20,
-                        right: 20,
-                        bottom: 20,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              'TON GUIDE PERSONNEL',
-                              style: AuryelText.overline(
-                                color: AuryelColors.goldLight,
-                              ).copyWith(fontSize: 9.5, letterSpacing: 1.7),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              advisor.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AuryelText.screenTitle().copyWith(
-                                fontSize: 32,
-                                shadows: const [
-                                  Shadow(
-                                    color: Color(0x99000000),
-                                    blurRadius: 16,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 5),
-                            Text(
-                              _personaLine(advisor.guideKey),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: AuryelText.body(
-                                fontSize: 13,
-                                height: 1.35,
-                                color: AuryelColors.textCream,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Column(
+          children: [
+            _GuideArch(portraitAsset: portraitAsset),
+            const SizedBox(height: 18),
+            Text(
+              'TON GUIDE PERSONNEL',
+              style: AuryelText.overline(color: AuryelColors.textMuted)
+                  .copyWith(fontSize: 9.5, letterSpacing: 3.2),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              advisor.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AuryelText.guideName(),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _personaLine(advisor.guideKey),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: AuryelText.quote(fontSize: 19),
+            ),
+            const SizedBox(height: 14),
+            const _StarOrnament(),
+          ],
+        ),
       ),
     );
   }
@@ -302,162 +289,337 @@ class _GuideHero extends StatelessWidget {
   }
 }
 
+/// Portrait du guide dans une arche : liseré or + second liseré extérieur
+/// fin + lueur violette.
+class _GuideArch extends StatelessWidget {
+  const _GuideArch({required this.portraitAsset});
+
+  final String portraitAsset;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Bornée aussi par la hauteur d'écran : le CTA « Parler avec… » doit
+        // rester visible sans défiler, y compris sur les petits téléphones.
+        final screenH = MediaQuery.sizeOf(context).height;
+        final width = [
+          constraints.maxWidth * 0.6,
+          screenH * 0.26,
+          240.0,
+        ].reduce((a, b) => a < b ? a : b).clamp(140.0, 240.0);
+        final height = width * 1.2;
+        const gap = 9.0;
+        final outer = BorderRadius.only(
+          topLeft: Radius.circular((width + gap * 2) / 2),
+          topRight: Radius.circular((width + gap * 2) / 2),
+          bottomLeft: const Radius.circular(24),
+          bottomRight: const Radius.circular(24),
+        );
+        final inner = BorderRadius.only(
+          topLeft: Radius.circular(width / 2),
+          topRight: Radius.circular(width / 2),
+          bottomLeft: const Radius.circular(16),
+          bottomRight: const Radius.circular(16),
+        );
+        return Container(
+          width: width + gap * 2,
+          height: height + gap * 2,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: outer,
+            border: Border.all(color: AuryelColors.hairlineGold),
+          ),
+          child: Container(
+            width: width,
+            height: height,
+            decoration: BoxDecoration(
+              borderRadius: inner,
+              border: Border.all(color: AuryelColors.goldLight, width: 1.4),
+              boxShadow: [
+                BoxShadow(
+                  color: AuryelColors.haloViolet.withValues(alpha: 0.55),
+                  blurRadius: 60,
+                  spreadRadius: 4,
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: inner,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  const ColoredBox(color: AuryelColors.surface),
+                  Image.asset(
+                    portraitAsset,
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0, -0.2),
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.62, 1],
+                        colors: [Colors.transparent, Color(0x99120E17)],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Séparateur : deux filets or et une petite étoile à quatre branches.
+class _StarOrnament extends StatelessWidget {
+  const _StarOrnament();
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: Container(height: 1, color: AuryelColors.hairlineGold)),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12),
+        child: PhosphorIcon(
+          PhosphorIconsFill.sparkle,
+          size: 13,
+          color: AuryelColors.goldLight,
+        ),
+      ),
+      Expanded(child: Container(height: 1, color: AuryelColors.hairlineGold)),
+    ],
+  );
+}
+
 class _HomeConsultationCta extends StatelessWidget {
   const _HomeConsultationCta({required this.advisor});
 
   final AdvisorInfo advisor;
 
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 58,
-    child: Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        key: const Key('home-guide-consultation-cta'),
-        borderRadius: BorderRadius.circular(18),
-        onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: AuryelColors.goldGradient,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: AuryelColors.gold.withValues(alpha: 0.18),
-                blurRadius: 22,
-                offset: const Offset(0, 8),
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(28);
+    return SizedBox(
+      height: 56,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          key: const Key('home-guide-consultation-cta'),
+          borderRadius: radius,
+          onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
+          child: Ink(
+            decoration: BoxDecoration(
+              gradient: AuryelColors.goldMetalGradient,
+              borderRadius: radius,
+              border: Border.all(
+                color: const Color(0x66FFF3D6), // reflet clair du « métal »
               ),
-            ],
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text('Parler avec ${advisor.name}', style: AuryelText.button()),
-              const SizedBox(width: 8),
-              const PhosphorIcon(
-                PhosphorIconsRegular.arrowRight,
-                size: 19,
-                color: AuryelColors.backgroundDeep,
+              boxShadow: [
+                BoxShadow(
+                  color: AuryelColors.gold.withValues(alpha: 0.28),
+                  blurRadius: 28,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: Center(
+              child: Text(
+                'Parler avec ${advisor.name}',
+                style: AuryelText.button().copyWith(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.3,
+                ),
               ),
-            ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
+/// Explorer : en-tête (ouvre l'onglet Explorer, comme avant) + cartes
+/// défilantes des expériences disponibles. Chaque carte mène aussi à l'onglet
+/// Explorer : aucune nouvelle route, aucune logique de quota/pub contournée.
 class _ExplorerPreview extends StatelessWidget {
   const _ExplorerPreview();
 
+  void _openExplorer(BuildContext context) =>
+      MainNavScope.maybeOf(context)?.goToTab(kTabExplorer);
+
+  static IconData _iconFor(String sourceType) => switch (sourceType) {
+    'tarot' => PhosphorIconsLight.cardsThree,
+    'crystal_ball' => PhosphorIconsLight.sparkle,
+    'coffee' => PhosphorIconsLight.coffee,
+    'palm' => PhosphorIconsLight.handPalm,
+    'dreams' => PhosphorIconsLight.moonStars,
+    'compatibility' => PhosphorIconsLight.intersect,
+    _ => PhosphorIconsLight.sparkle,
+  };
+
   @override
-  Widget build(BuildContext context) => Semantics(
-    button: true,
-    label: 'Explorer les expériences Auryel',
-    child: Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: const Key('home-explorer-preview'),
-        onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabExplorer),
-        borderRadius: BorderRadius.circular(22),
-        child: Ink(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: AuryelColors.gold.withValues(alpha: 0.28),
-            ),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF211929), Color(0xFF15101B)],
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                right: -34,
-                top: -52,
-                child: IgnorePointer(
-                  child: Container(
-                    width: 180,
-                    height: 180,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: RadialGradient(
-                        colors: [
-                          AuryelColors.gold.withValues(alpha: 0.14),
-                          AuryelColors.gold.withValues(alpha: 0.025),
-                          Colors.transparent,
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 18, 20),
+  Widget build(BuildContext context) {
+    final experiences = kExplorerExperiences
+        .where((e) => e.isAvailable)
+        .toList(growable: false);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Semantics(
+          button: true,
+          label: 'Explorer les expériences Auryel',
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: const Key('home-explorer-preview'),
+              onTap: () => _openExplorer(context),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 6, 18, 6),
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
                             'EXPLORER',
-                            style: AuryelText.body(
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 2,
-                              color: AuryelColors.goldLight,
-                            ),
+                            style: AuryelText.overline(
+                              color: AuryelColors.textMuted,
+                            ).copyWith(fontSize: 9.5, letterSpacing: 3.2),
                           ),
-                          const SizedBox(height: 7),
+                          const SizedBox(height: 5),
                           Text(
                             'Découvre ce qu’Auryel peut révéler autrement.',
-                            style: AuryelText.sectionTitle().copyWith(
-                              fontSize: 19,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Tarot · Rêves · autres chemins',
-                            style: AuryelText.body(
-                              fontSize: 12.5,
-                              color: AuryelColors.textMuted,
+                            style: AuryelText.quote(
+                              fontSize: 17,
+                              color: AuryelColors.textCream,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 16),
-                    Container(
-                      width: 54,
-                      height: 54,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: AuryelColors.gold.withValues(alpha: 0.52),
+                    const SizedBox(width: 10),
+                    const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: PhosphorIcon(
+                          PhosphorIconsRegular.arrowRight,
+                          size: 19,
+                          color: AuryelColors.goldLight,
                         ),
-                        color: AuryelColors.backgroundDeep.withValues(
-                          alpha: 0.35,
-                        ),
-                      ),
-                      child: const PhosphorIcon(
-                        PhosphorIconsRegular.arrowUpRight,
-                        size: 23,
-                        color: AuryelColors.goldLight,
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 128,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            itemCount: experiences.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final e = experiences[i];
+              return _ExplorerCard(
+                key: ValueKey('home-explorer-card-${e.sourceType}'),
+                title: e.title,
+                icon: _iconFor(e.sourceType),
+                onTap: () => _openExplorer(context),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ExplorerCard extends StatelessWidget {
+  const _ExplorerCard({
+    super.key,
+    required this.title,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String title;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(20);
+    return Semantics(
+      button: true,
+      label: title,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Ink(
+            width: 106,
+            decoration: BoxDecoration(
+              color: AuryelColors.glassSurface,
+              borderRadius: radius,
+              border: Border.all(color: AuryelColors.glassBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                    width: 46,
+                    height: 46,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AuryelColors.hairlineGold),
+                    ),
+                    child: PhosphorIcon(
+                      icon,
+                      size: 22,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    title,
+                    maxLines: 2,
+                    textAlign: TextAlign.center,
+                    overflow: TextOverflow.ellipsis,
+                    style: AuryelText.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                      color: AuryelColors.textCream,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _DailyTirageCard extends StatefulWidget {
@@ -1648,41 +1810,37 @@ class _TimeAvailableBlock extends StatelessWidget {
     final c = consultation;
     final value = _serverTimeLabel(c);
 
-    return Container(
+    // Discret, sous le CTA : même libellé serveur qu'avant, une seule ligne.
+    return Padding(
       key: const Key('home-time-card'),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-      child: Row(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        spacing: 7,
+        runSpacing: 2,
         children: [
           const PhosphorIcon(
-            PhosphorIconsRegular.hourglass,
-            size: 20,
+            PhosphorIconsLight.hourglass,
+            size: 14,
             color: AuryelColors.goldLight,
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'TEMPS DISPONIBLE',
-                  style: AuryelText.body(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w600,
-                    color: AuryelColors.gold,
-                    letterSpacing: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  value,
-                  key: const Key('home-consultation-time-value'),
-                  style: AuryelText.display(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w600,
-                    color: AuryelColors.textCream,
-                  ),
-                ),
-              ],
+          Text(
+            'TEMPS DISPONIBLE',
+            style: AuryelText.body(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.gold,
+              letterSpacing: 1.5,
+            ),
+          ),
+          Text(
+            value,
+            key: const Key('home-consultation-time-value'),
+            style: AuryelText.body(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: AuryelColors.textCream,
             ),
           ),
         ],

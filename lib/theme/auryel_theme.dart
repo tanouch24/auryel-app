@@ -27,6 +27,27 @@ class AuryelColors {
   // Liseré
   static const Color warmBorder = Color(0xFF3A2E20);
 
+  // Direction « premium » (halo, liserés fins, surfaces translucides)
+  /// Halo violet derrière le portrait du guide (à utiliser en dégradé radial).
+  static const Color haloViolet = Color(0xFF3B2A7A);
+
+  /// Liseré or fin (arche, séparateurs, carte active).
+  static const Color hairlineGold = Color(0x59C6A24E); // gold @ 35 %
+
+  /// Surface translucide des cartes posées sur le fond.
+  static const Color glassSurface = Color(0x0AFFFFFF); // blanc @ 4 %
+
+  /// Bord des cartes inactives.
+  static const Color glassBorder = Color(0x14FFFFFF); // blanc @ 8 %
+
+  /// Bouton or « métal » : dégradé vertical clair → or.
+  static const LinearGradient goldMetalGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFFF1D998), Color(0xFFD4AE5E), Color(0xFFBF9645)],
+    stops: [0, 0.55, 1],
+  );
+
   static const LinearGradient goldGradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
@@ -40,8 +61,10 @@ class AuryelColors {
   );
 }
 
-/// Typographie Auryel — **Inter**, une seule famille pour toute l'application
-/// (titres, corps, UI, navigation, dialogues).
+/// Typographie Auryel — **Inter** pour toute l'interface (corps, UI,
+/// navigation, boutons, dialogues) + **Cormorant Garamond** pour l'AFFICHAGE
+/// uniquement (nom du guide, citations, grande heure du réveil) via
+/// [guideName], [quote] et [displaySerif]. Décision du 08/10/2026.
 ///
 /// Les fichiers de police sont EMBARQUÉS dans l'app (`fonts/Inter/*.ttf`,
 /// déclarés dans `pubspec.yaml`) sous licence SIL Open Font License 1.1 —
@@ -56,7 +79,7 @@ class AuryelText {
   static const String fontFamily = 'Inter';
 
   /// Repli système si la police embarquée venait à manquer (ne devrait jamais
-  /// arriver — elle est dans le bundle) : jamais un serif, jamais du réseau.
+  /// arriver — elle est dans le bundle) : jamais du réseau.
   static const List<String> fontFamilyFallback = <String>[
     'Roboto', // Android
     'SF Pro Text', // iOS
@@ -198,6 +221,71 @@ class AuryelText {
         color: color,
         letterSpacing: 0.2,
       );
+
+  // ---------------------------------------------------------------------------
+  // Serif d'AFFICHAGE — Cormorant Garamond (police variable, axe `wght`).
+  // Réservé aux moments « signature » ; jamais pour l'UI ou le corps de texte.
+  // ---------------------------------------------------------------------------
+
+  /// Nom de famille EXACT déclaré dans `pubspec.yaml`.
+  static const String serifFamily = 'CormorantGaramond';
+
+  static TextStyle _serif({
+    required double fontSize,
+    required int weight,
+    required Color color,
+    FontStyle fontStyle = FontStyle.normal,
+    double? letterSpacing,
+    double? height,
+  }) {
+    return TextStyle(
+      fontFamily: serifFamily,
+      fontFamilyFallback: const <String>['Georgia', 'serif'],
+      fontSize: fontSize,
+      // Police variable : la graisse passe par l'axe `wght` (fiable sur
+      // Android et iOS), `fontWeight` reste aligné pour la sémantique.
+      fontWeight: FontWeight.values[(weight ~/ 100 - 1).clamp(0, 8)],
+      fontVariations: <FontVariation>[FontVariation('wght', weight.toDouble())],
+      fontStyle: fontStyle,
+      color: color,
+      letterSpacing: letterSpacing,
+      height: height,
+      decoration: TextDecoration.none,
+    );
+  }
+
+  /// Nom du guide en grand — 52 / 500.
+  static TextStyle guideName({
+    double fontSize = 52,
+    Color color = AuryelColors.textCream,
+  }) => _serif(fontSize: fontSize, weight: 500, color: color, height: 1.0);
+
+  /// Citation / message du guide — italique 20 / 400.
+  static TextStyle quote({
+    double fontSize = 20,
+    Color color = AuryelColors.textSecondary,
+  }) => _serif(
+    fontSize: fontSize,
+    weight: 400,
+    color: color,
+    fontStyle: FontStyle.italic,
+    height: 1.28,
+  );
+
+  /// Titre / chiffre d'affichage en serif (grande heure, titre signature).
+  static TextStyle displaySerif({
+    double fontSize = 36,
+    int weight = 500,
+    Color color = AuryelColors.textCream,
+    double? letterSpacing,
+    double? height,
+  }) => _serif(
+    fontSize: fontSize,
+    weight: weight,
+    color: color,
+    letterSpacing: letterSpacing,
+    height: height ?? 1.05,
+  );
 
   /// Sur-titre / étiquette capitale (« PRÉSENTATION VOCALE ») — 11 / 600 espacé.
   static TextStyle overline({Color color = AuryelColors.textMuted}) => _inter(

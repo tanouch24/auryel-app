@@ -130,6 +130,13 @@ flutter:
           weight: 600
         - asset: fonts/Inter/Inter-Bold.ttf
           weight: 700
+    # Serif d'AFFICHAGE uniquement (nom du guide, citations, grande heure).
+    # Police variable (axe wght 300–700), licence OFL, embarquée.
+    - family: CormorantGaramond
+      fonts:
+        - asset: fonts/CormorantGaramond/CormorantGaramond-Variable.ttf
+        - asset: fonts/CormorantGaramond/CormorantGaramond-Italic-Variable.ttf
+          style: italic
 
   # To add assets to your application, add an assets section, like this:
   # assets:
