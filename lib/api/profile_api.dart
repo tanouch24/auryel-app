@@ -25,12 +25,14 @@ class ProfileApi {
     String? prenom,
     String? dateNaissance,
     String? portraitVariantId,
+    String? prenomEnTete,
   }) async {
     final body = <String, dynamic>{
       'guide': ?guide,
       'prenom': ?prenom,
       'date_naissance': ?dateNaissance,
       'portrait_variant_id': ?portraitVariantId,
+      'prenom_en_tete': ?prenomEnTete,
     };
     final json = await _client.patchJson(
       '/api/app/profile',

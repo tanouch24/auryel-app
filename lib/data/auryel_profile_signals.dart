@@ -1,10 +1,19 @@
 /// Signaux courts collectés avant l'attribution du guide.
 /// Ce modèle décrit des préférences déclarées, pas un diagnostic.
 class AuryelProfileSignals {
-  const AuryelProfileSignals({this.primaryNeed, this.tonePreference});
+  const AuryelProfileSignals({
+    this.primaryNeed,
+    this.tonePreference,
+    this.personInMind,
+  });
 
   final String? primaryNeed;
   final String? tonePreference;
+
+  /// Prénom facultatif (« une personne occupe tes pensées ? ») : transmis au
+  /// serveur à la création du compte pour personnaliser la 1re réponse du
+  /// guide. Ne participe pas à [isComplete].
+  final String? personInMind;
 
   bool get isComplete =>
       primaryNeed != null &&
@@ -15,20 +24,24 @@ class AuryelProfileSignals {
   Map<String, dynamic> toJson() => {
     'primaryNeed': primaryNeed,
     'tonePreference': tonePreference,
+    if (personInMind != null) 'personInMind': personInMind,
   };
 
   factory AuryelProfileSignals.fromJson(Map<String, dynamic> json) =>
       AuryelProfileSignals(
         primaryNeed: json['primaryNeed'] as String?,
         tonePreference: json['tonePreference'] as String?,
+        personInMind: json['personInMind'] as String?,
       );
 
   AuryelProfileSignals copyWith({
     String? primaryNeed,
     String? tonePreference,
+    String? personInMind,
   }) => AuryelProfileSignals(
     primaryNeed: primaryNeed ?? this.primaryNeed,
     tonePreference: tonePreference ?? this.tonePreference,
+    personInMind: personInMind ?? this.personInMind,
   );
 
   String get cautiousSummary {

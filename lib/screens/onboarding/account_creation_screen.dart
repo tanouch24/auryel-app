@@ -159,6 +159,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
       prenom: prenom,
       dateNaissance: _isoDate(birth),
       portraitVariantId: state.portraitVariantId,
+      personInMind: state.profileSignals.personInMind,
     );
     if (!mounted) return;
 

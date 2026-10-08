@@ -4,6 +4,7 @@ import '../../analytics/first_party_analytics.dart';
 import '../../data/auryel_profile_signals.dart';
 import '../../state/auryel_state.dart';
 import '../../theme/auryel_theme.dart';
+import '../../widgets/explorer_screen_controls.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import 'auryel_world_intro_screen.dart';
 
@@ -17,6 +18,14 @@ class AuryelProfileScreen extends StatefulWidget {
 class _AuryelProfileScreenState extends State<AuryelProfileScreen> {
   String? _need;
   String? _tone;
+  final _person = TextEditingController();
+  bool _personLoaded = false;
+
+  @override
+  void dispose() {
+    _person.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -24,13 +33,21 @@ class _AuryelProfileScreenState extends State<AuryelProfileScreen> {
     final saved = AuryelStateScope.of(context).profileSignals;
     _need ??= saved.primaryNeed;
     _tone ??= saved.tonePreference;
+    if (!_personLoaded) {
+      _personLoaded = true;
+      _person.text = saved.personInMind ?? '';
+    }
   }
 
   Future<void> _continue() async {
     if (_need == null || _tone == null) return;
     final state = AuryelStateScope.of(context);
     await state.setProfileSignals(
-      AuryelProfileSignals(primaryNeed: _need, tonePreference: _tone),
+      AuryelProfileSignals(
+        primaryNeed: _need,
+        tonePreference: _tone,
+        personInMind: _person.text.trim().isEmpty ? null : _person.text.trim(),
+      ),
     );
     await state.setOnboardingStep('world_intro');
     if (!mounted) return;
@@ -81,6 +98,29 @@ class _AuryelProfileScreenState extends State<AuryelProfileScreen> {
               'franchise': 'Franchise',
               'equilibre': 'Un équilibre des deux',
             },
+          ),
+          const SizedBox(height: 30),
+          Text(
+            'Une personne occupe tes pensées en ce moment ?',
+            style: AuryelText.cardTitle(),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Facultatif. Ton guide saura de qui tu parles.',
+            style: AuryelText.bodySecondary(),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('profile-person-in-mind'),
+            controller: _person,
+            maxLength: 40,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+            decoration: explorerInputDecoration(
+              label: 'Son prénom',
+              hint: 'Ex. Thomas',
+            ),
           ),
         ],
       ),

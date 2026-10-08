@@ -117,6 +117,7 @@ class _OtpCodeScreenState extends State<OtpCodeScreen> {
       guide: advisor.guideKey,
       prenom: prenom,
       dateNaissance: _isoDate(birth),
+      personInMind: state.profileSignals.personInMind,
     );
     if (!mounted) return;
 
