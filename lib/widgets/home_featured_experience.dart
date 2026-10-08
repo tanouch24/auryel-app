@@ -21,8 +21,10 @@ class HomeFeaturedExperience extends StatefulWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.height = 210,
   });
 
+  final double height;
   final String experienceType;
   final String title;
   final String subtitle;
@@ -118,7 +120,7 @@ class _HomeFeaturedExperienceState extends State<HomeFeaturedExperience>
       label: 'À la une aujourd’hui : ${widget.title}',
       excludeSemantics: true,
       child: SizedBox(
-        height: 210,
+        height: widget.height,
         child: ClipRRect(
           borderRadius: radius,
           child: Stack(

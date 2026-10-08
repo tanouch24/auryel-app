@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/explorer_experience.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/home_featured_experience.dart';
 import '../widgets/premium_decor.dart';
 import 'crystal_ball_screen.dart';
 import 'compatibility_screen.dart';
@@ -71,6 +72,19 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     final experiences =
         kExplorerExperiences.where((e) => e.isAvailable).toList()
           ..sort((a, b) => _rank(a.sourceType) - _rank(b.sourceType));
+    // « À la une » : une expérience mise en avant chaque jour (même choix
+    // pour toutes), en vidéo ; un toucher l'ouvre directement.
+    final now = DateTime.now();
+    final dayIndex = DateTime.utc(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime.utc(2026)).inDays;
+    final featured = experiences.isEmpty
+        ? null
+        : experiences[dayIndex % experiences.length];
+    final screenH = MediaQuery.sizeOf(context).height;
+    final heroH = (screenH * 0.24).clamp(150.0, 220.0);
     return Container(
       key: const Key('explorer-screen'),
       decoration: const BoxDecoration(
@@ -81,42 +95,44 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           const Positioned.fill(child: NightSkyBackground()),
           SafeArea(
             bottom: false,
-            child: CustomScrollView(
-              slivers: [
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(24, 22, 24, 18),
-                  sliver: SliverToBoxAdapter(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Explorer',
-                          style: AuryelText.displaySerif(fontSize: 40),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Choisis une expérience pour commencer.',
-                          style: AuryelText.quote(fontSize: 18),
-                        ),
-                      ],
-                    ),
+            // Tout tient sur un téléphone standard ; défilement de secours
+            // sur les très petits écrans.
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Explorer',
+                    style: AuryelText.displaySerif(fontSize: 34),
                   ),
-                ),
-                SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                  sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: 14,
-                          crossAxisSpacing: 14,
-                          childAspectRatio: 0.72,
-                        ),
-                    delegate: SliverChildBuilderDelegate(
-                      childCount: experiences.length,
-                      (context, i) {
-                        final e = experiences[i];
-                        return _ExperienceTile(
+                  const SizedBox(height: 2),
+                  Text(
+                    'Choisis une expérience pour commencer.',
+                    style: AuryelText.quote(fontSize: 16),
+                  ),
+                  const SizedBox(height: 14),
+                  if (featured != null)
+                    HomeFeaturedExperience(
+                      key: ValueKey('explorer-featured-${featured.sourceType}'),
+                      experienceType: featured.sourceType,
+                      title: featured.title,
+                      subtitle: featured.subtitle,
+                      height: heroH,
+                      onTap: () => _open(featured),
+                    ),
+                  const SizedBox(height: 14),
+                  GridView.count(
+                    crossAxisCount: 3,
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                    childAspectRatio: 0.72,
+                    children: [
+                      for (final e in experiences)
+                        _ExperienceTile(
                           key: e.sourceType == 'tarot'
                               ? const Key('explorer-tarot')
                               : ValueKey('explorer-${e.sourceType}'),
@@ -124,12 +140,11 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                           title: e.title,
                           subtitle: e.subtitle,
                           onTap: () => _open(e),
-                        );
-                      },
-                    ),
+                        ),
+                    ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -181,9 +196,9 @@ class _ExperienceTile extends StatelessWidget {
               ),
             ),
             Positioned(
-              left: 14,
-              right: 14,
-              bottom: 14,
+              left: 10,
+              right: 10,
+              bottom: 10,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -192,7 +207,7 @@ class _ExperienceTile extends StatelessWidget {
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AuryelText.displaySerif(fontSize: 22, height: 1.05),
+                    style: AuryelText.displaySerif(fontSize: 15.5, height: 1.05),
                   ),
                   const SizedBox(height: 4),
                   Text(
@@ -200,8 +215,8 @@ class _ExperienceTile extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AuryelText.body(
-                      fontSize: 12,
-                      height: 1.3,
+                      fontSize: 10.5,
+                      height: 1.25,
                       color: AuryelColors.textSecondary,
                     ),
                   ),
