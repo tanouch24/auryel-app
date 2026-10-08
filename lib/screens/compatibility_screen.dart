@@ -12,7 +12,6 @@ import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
-import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
@@ -175,14 +174,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   Widget build(BuildContext context) => Scaffold(
     key: const Key('compatibility-screen'),
     backgroundColor: AuryelColors.backgroundDeep,
-    appBar: _phase == _CompatibilityPhase.loading
-        ? null
-        : AppBar(
-            leading: const ExplorerBackButton(),
-            automaticallyImplyLeading: false,
-            title: const Text('Compatibilité'),
-            backgroundColor: Colors.transparent,
-          ),
+    // Entrée et résultat : en-têtes immersifs avec retour superposé.
     body: _phase == _CompatibilityPhase.loading && _generation != null
         ? Stack(
             children: [
@@ -202,6 +194,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
             ],
           )
         : SafeArea(
+            top: false,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 240),
               child: switch (_phase) {
@@ -215,58 +208,67 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
 
   Widget _entry() => ListView(
     key: const ValueKey('compatibility-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+    padding: EdgeInsets.zero,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     children: [
-      if (_restoreResolved)
-        const ExplorerHeroVideo(experienceType: 'compatibility', height: 340),
-      const SizedBox(height: 14),
-      Text('Lire une dynamique', style: AuryelText.displaySerif(fontSize: 32)),
-      const SizedBox(height: 10),
-      Text(
-        'Une lecture symbolique pour observer ce qui circule entre vous, sans prédire les intentions de l’autre.',
-        style: AuryelText.body(color: AuryelColors.textMuted),
+      ExplorerHero(
+        experienceType: 'compatibility',
+        showVideo: _restoreResolved,
+        title: 'Lire une dynamique',
+        subtitle: 'Une lecture symbolique pour observer ce qui circule entre vous, sans prédire les intentions de l’autre.',
       ),
-      const SizedBox(height: 24),
-      TextField(
-        key: const Key('compatibility-name'),
-        controller: _name,
-        focusNode: _nameFocus,
-        maxLength: 120,
-        textInputAction: TextInputAction.next,
-        scrollPadding: const EdgeInsets.only(bottom: 128),
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        onSubmitted: (_) => _relationFocus.requestFocus(),
-        decoration: explorerInputDecoration(
-          label: 'Prénom de l’autre personne',
-          hint: 'Ex. Camille',
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const Key('compatibility-name'),
+              controller: _name,
+              focusNode: _nameFocus,
+              maxLength: 120,
+              textInputAction: TextInputAction.next,
+              scrollPadding: const EdgeInsets.only(bottom: 128),
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              onSubmitted: (_) => _relationFocus.requestFocus(),
+              decoration: explorerInputDecoration(
+                label: 'Prénom de l’autre personne',
+                hint: 'Ex. Camille',
+              ),
+            ),
+            TextField(
+              key: const Key('compatibility-relation'),
+              controller: _relation,
+              focusNode: _relationFocus,
+              maxLength: 160,
+              textInputAction: TextInputAction.done,
+              scrollPadding: const EdgeInsets.only(bottom: 128),
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+              decoration: explorerInputDecoration(
+                label: 'Contexte (facultatif)',
+                hint: 'Ami·e, rencontre, relation…',
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _error!,
+                  style: AuryelText.body(color: Colors.redAccent),
+                ),
+              ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              key: const Key('compatibility-analyze'),
+              onPressed: _create,
+              icon: const Icon(PhosphorIconsRegular.sparkle),
+              label: const Text('Éclairer la dynamique'),
+            ),
+          ],
         ),
-      ),
-      TextField(
-        key: const Key('compatibility-relation'),
-        controller: _relation,
-        focusNode: _relationFocus,
-        maxLength: 160,
-        textInputAction: TextInputAction.done,
-        scrollPadding: const EdgeInsets.only(bottom: 128),
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        decoration: explorerInputDecoration(
-          label: 'Contexte (facultatif)',
-          hint: 'Ami·e, rencontre, relation…',
-        ),
-      ),
-      if (_error != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(_error!, style: AuryelText.body(color: Colors.redAccent)),
-        ),
-      const SizedBox(height: 18),
-      ElevatedButton.icon(
-        key: const Key('compatibility-analyze'),
-        onPressed: _create,
-        icon: const Icon(PhosphorIconsRegular.sparkle),
-        label: const Text('Éclairer la dynamique'),
       ),
     ],
   );
@@ -275,27 +277,38 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
     String value(String key) => reading.value(key).trim();
     return ListView(
       key: const ValueKey('compatibility-result'),
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
+      padding: EdgeInsets.zero,
       children: [
-        Text(value('title'), style: AuryelText.displaySerif(fontSize: 32)),
-        const SizedBox(height: 22),
-        _section('Dynamique', value('dynamic')),
-        _section('Points d’accord', value('accords')),
-        _section('Tensions possibles', value('tensions')),
-        _section('Piste', value('guidance')),
-        _section('Synthèse', value('summary')),
-        const SizedBox(height: 18),
-        ElevatedButton(
-          key: const Key('compatibility-talk-to-guide'),
-          onPressed: () => openStructuredExplorerGuide(context, reading),
-          child: const Text('En parler avec mon guide'),
-        ),
-        const SizedBox(height: 10),
-        ExplorerShareButton(reading: reading),
-        const SizedBox(height: 6),
-        ExplorerReportButton(
+        ExplorerResultHeader(
           experienceType: 'compatibility',
-          readingId: reading.readingId,
+          label: 'Compatibilité',
+          title: value('title'),
+          quote: value('summary'),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _section('Dynamique', value('dynamic')),
+              _section('Points d’accord', value('accords')),
+              _section('Tensions possibles', value('tensions')),
+              _section('Piste', value('guidance')),
+              const SizedBox(height: 18),
+              ElevatedButton(
+                key: const Key('compatibility-talk-to-guide'),
+                onPressed: () => openStructuredExplorerGuide(context, reading),
+                child: const Text('En parler avec mon guide'),
+              ),
+              const SizedBox(height: 10),
+              ExplorerShareButton(reading: reading),
+              const SizedBox(height: 6),
+              ExplorerReportButton(
+                experienceType: 'compatibility',
+                readingId: reading.readingId,
+              ),
+            ],
+          ),
         ),
       ],
     );

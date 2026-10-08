@@ -12,10 +12,15 @@ class ExplorerHeroVideo extends StatefulWidget {
     super.key,
     required this.experienceType,
     this.height = 320,
+    this.decorated = true,
   });
 
   final String experienceType;
   final double height;
+
+  /// `false` : ni fond ni dégradé propres (le parent pose une image fixe
+  /// dessous et son propre dégradé) -> aucun flash sombre avant la 1re image.
+  final bool decorated;
 
   @override
   State<ExplorerHeroVideo> createState() => _ExplorerHeroVideoState();
@@ -115,7 +120,9 @@ class _ExplorerHeroVideoState extends State<ExplorerHeroVideo>
       width: double.infinity,
       child: ClipRect(
         child: ColoredBox(
-          color: const Color(0xFF17151B),
+          color: widget.decorated
+              ? const Color(0xFF17151B)
+              : Colors.transparent,
           child: Stack(
             fit: StackFit.expand,
             children: [
@@ -129,20 +136,21 @@ class _ExplorerHeroVideoState extends State<ExplorerHeroVideo>
                     child: VideoPlayer(controller!),
                   ),
                 ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0, .48, 1],
-                    colors: [
-                      Color(0x0817151B),
-                      Color(0x1217151B),
-                      Color(0xFF17151B),
-                    ],
+              if (widget.decorated)
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: [0, .48, 1],
+                      colors: [
+                        Color(0x0817151B),
+                        Color(0x1217151B),
+                        Color(0xFF17151B),
+                      ],
+                    ),
                   ),
                 ),
-              ),
             ],
           ),
         ),

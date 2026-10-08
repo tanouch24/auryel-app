@@ -15,7 +15,6 @@ import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
-import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
@@ -234,7 +233,8 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
   Widget build(BuildContext context) => Scaffold(
     key: Key('${widget.experienceType}-screen'),
     backgroundColor: AuryelColors.backgroundDeep,
-    appBar: _phase == _PhotoPhase.loading
+    // Entrée et résultat : en-têtes immersifs avec retour superposé.
+    appBar: _phase != _PhotoPhase.preparing
         ? null
         : AppBar(
             leading: const ExplorerBackButton(),
@@ -261,6 +261,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
             ],
           )
         : SafeArea(
+            top: _phase == _PhotoPhase.preparing,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
               child: switch (_phase) {
@@ -275,52 +276,84 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
 
   Widget _entry() => ListView(
     key: const ValueKey('photo-explorer-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+    padding: EdgeInsets.zero,
     children: [
-      if (_restoreResolved)
-        ExplorerHeroVideo(experienceType: widget.experienceType, height: 340),
-      const SizedBox(height: 14),
-      Text(
-        _isPalm ? 'Les lignes de ta paume' : 'Les formes au fond de la tasse',
-        style: AuryelText.displaySerif(fontSize: 32),
-      ),
-      const SizedBox(height: 10),
-      Text(
-        _isPalm
+      ExplorerHero(
+        experienceType: widget.experienceType,
+        showVideo: _restoreResolved,
+        title: _isPalm
+            ? 'Les lignes de ta paume'
+            : 'Les formes au fond de la tasse',
+        subtitle: _isPalm
             ? 'Une lecture symbolique, attentive à ce que la photo montre réellement.'
             : 'Une lecture symbolique inspirée des formes réellement visibles.',
-        style: AuryelText.body(color: AuryelColors.textMuted),
       ),
-      const SizedBox(height: 18),
-      Text(
-        _isPalm
-            ? 'Main ouverte, paume face à l’objectif, doigts visibles. Choisis une lumière douce et une image nette.'
-            : 'Montre l’intérieur de la tasse et le marc de près. Évite les reflets et privilégie une lumière claire.',
-        style: AuryelText.body(fontSize: 14, color: AuryelColors.textSecondary),
-      ),
-      if (_photo == null) ...[
-        const SizedBox(height: 22),
-        OutlinedButton.icon(
-          key: const Key('photo-explorer-camera'),
-          onPressed: () => _pick(ImageSource.camera),
-          icon: const Icon(PhosphorIconsRegular.camera),
-          label: const Text('Prendre une photo'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 36),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ExplorerTipCard(
+              title: 'Pour une belle lecture',
+              tips: _isPalm
+                  ? const [
+                      (
+                        PhosphorIconsLight.handPalm,
+                        'Main ouverte, paume face à l’objectif, doigts visibles.',
+                      ),
+                      (
+                        PhosphorIconsLight.sun,
+                        'Une lumière douce, sans contre-jour.',
+                      ),
+                      (
+                        PhosphorIconsLight.aperture,
+                        'Une image nette, prise d’assez près.',
+                      ),
+                    ]
+                  : const [
+                      (
+                        PhosphorIconsLight.coffee,
+                        'Montre l’intérieur de la tasse et le marc de près.',
+                      ),
+                      (
+                        PhosphorIconsLight.sun,
+                        'Une lumière claire, sans reflets.',
+                      ),
+                      (
+                        PhosphorIconsLight.aperture,
+                        'Une image nette, vue de dessus.',
+                      ),
+                    ],
+            ),
+            if (_photo == null) ...[
+              const SizedBox(height: 22),
+              ElevatedButton.icon(
+                key: const Key('photo-explorer-camera'),
+                onPressed: () => _pick(ImageSource.camera),
+                icon: const Icon(PhosphorIconsRegular.camera),
+                label: const Text('Prendre une photo'),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const Key('photo-explorer-gallery'),
+                onPressed: () => _pick(ImageSource.gallery),
+                icon: const Icon(PhosphorIconsRegular.image),
+                label: const Text('Choisir dans mes photos'),
+              ),
+            ],
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: AuryelText.body(color: AuryelColors.goldLight),
+              ),
+            ],
+            const SizedBox(height: 18),
+            const ExplorerPrivacyNote(
+              'La photo sert uniquement à préparer cette lecture et n’est pas conservée.',
+            ),
+          ],
         ),
-        TextButton.icon(
-          key: const Key('photo-explorer-gallery'),
-          onPressed: () => _pick(ImageSource.gallery),
-          icon: const Icon(PhosphorIconsRegular.image),
-          label: const Text('Choisir dans mes photos'),
-        ),
-      ],
-      if (_error != null) ...[
-        const SizedBox(height: 12),
-        Text(_error!, style: AuryelText.body(color: AuryelColors.goldLight)),
-      ],
-      const SizedBox(height: 12),
-      Text(
-        'La photo sert uniquement à préparer cette lecture et n’est pas conservée.',
-        style: AuryelText.body(fontSize: 11, color: AuryelColors.textMuted),
       ),
     ],
   );
@@ -354,56 +387,59 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     }
     return ListView(
       key: const ValueKey('photo-explorer-result'),
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
+      padding: EdgeInsets.zero,
       children: [
-        Text(
-          _isPalm ? 'LECTURE DE TA MAIN' : _title,
-          style: AuryelText.displaySerif(fontSize: 32),
-        ),
-        if (_isPalm && palmPresentation!.hook.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Text(
-            palmPresentation.hook,
-            style: AuryelText.body(fontSize: 17, color: AuryelColors.textCream),
-          ),
-        ],
-        if (!_isPalm && result['visible_shapes'] is List)
-          _section(
-            'Formes visibles',
-            (result['visible_shapes'] as List).whereType<String>().join(' · '),
-          ),
-        if (!_isPalm && value('dominant_zone').isNotEmpty)
-          _section('Zone dominante', value('dominant_zone')),
-        if (!_isPalm && result['symbols'] is List)
-          _section(
-            'Symboles',
-            (result['symbols'] as List).whereType<String>().join(' · '),
-          ),
-        for (final section in sections) _section(section.$1, section.$2),
-        if (!_isPalm && value('reflection').isNotEmpty)
-          _section('Piste de réflexion', value('reflection')),
-        if (_isPalm && palmPresentation!.guideQuestion.isNotEmpty)
-          _section(
-            'UNE QUESTION POUR TON GUIDE',
-            palmPresentation.guideQuestion,
-          ),
-        const SizedBox(height: 14),
-        ElevatedButton(
-          key: const Key('photo-explorer-talk-to-guide'),
-          onPressed: () => openStructuredExplorerGuide(context, reading),
-          child: const Text('En parler avec mon guide'),
-        ),
-        const SizedBox(height: 10),
-        ExplorerShareButton(reading: reading),
-        const SizedBox(height: 6),
-        TextButton(
-          key: const Key('photo-explorer-new-reading'),
-          onPressed: _startNewReading,
-          child: const Text('Faire une nouvelle lecture'),
-        ),
-        ExplorerReportButton(
+        ExplorerResultHeader(
           experienceType: widget.experienceType,
-          readingId: reading.readingId,
+          label: _isPalm ? 'Lecture de ta main' : 'Marc de café',
+          title: _isPalm ? 'Ce que dit ta main' : 'Ce que dit ta tasse',
+          quote: _isPalm ? palmPresentation!.hook : value('reflection'),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (!_isPalm && result['visible_shapes'] is List)
+                _section(
+                  'Formes visibles',
+                  (result['visible_shapes'] as List).whereType<String>().join(
+                    ' · ',
+                  ),
+                ),
+              if (!_isPalm && value('dominant_zone').isNotEmpty)
+                _section('Zone dominante', value('dominant_zone')),
+              if (!_isPalm && result['symbols'] is List)
+                _section(
+                  'Symboles',
+                  (result['symbols'] as List).whereType<String>().join(' · '),
+                ),
+              for (final section in sections) _section(section.$1, section.$2),
+              if (_isPalm && palmPresentation!.guideQuestion.isNotEmpty)
+                _section(
+                  'UNE QUESTION POUR TON GUIDE',
+                  palmPresentation.guideQuestion,
+                ),
+              const SizedBox(height: 14),
+              ElevatedButton(
+                key: const Key('photo-explorer-talk-to-guide'),
+                onPressed: () => openStructuredExplorerGuide(context, reading),
+                child: const Text('En parler avec mon guide'),
+              ),
+              const SizedBox(height: 10),
+              ExplorerShareButton(reading: reading),
+              const SizedBox(height: 6),
+              TextButton(
+                key: const Key('photo-explorer-new-reading'),
+                onPressed: _startNewReading,
+                child: const Text('Faire une nouvelle lecture'),
+              ),
+              ExplorerReportButton(
+                experienceType: widget.experienceType,
+                readingId: reading.readingId,
+              ),
+            ],
+          ),
         ),
       ],
     );

@@ -12,7 +12,6 @@ import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
-import '../widgets/explorer_hero_video.dart';
 import '../widgets/explorer_screen_controls.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
@@ -171,14 +170,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
   Widget build(BuildContext context) => Scaffold(
     key: const Key('dreams-screen'),
     backgroundColor: AuryelColors.backgroundDeep,
-    appBar: _phase == _DreamPhase.loading
-        ? null
-        : AppBar(
-            leading: const ExplorerBackButton(),
-            automaticallyImplyLeading: false,
-            title: const Text('Rêves'),
-            backgroundColor: Colors.transparent,
-          ),
+    // Entrée et résultat : en-têtes immersifs avec retour superposé.
     body: _phase == _DreamPhase.loading && _generation != null
         ? Stack(
             children: [
@@ -198,6 +190,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
             ],
           )
         : SafeArea(
+            top: false,
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 240),
               child: switch (_phase) {
@@ -211,48 +204,53 @@ class _DreamsScreenState extends State<DreamsScreen> {
 
   Widget _entry() => ListView(
     key: const ValueKey('dreams-entry'),
-    padding: const EdgeInsets.fromLTRB(24, 0, 24, 36),
+    padding: EdgeInsets.zero,
     keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
     children: [
-      if (_restoreResolved)
-        const ExplorerHeroVideo(experienceType: 'dreams', height: 340),
-      const SizedBox(height: 14),
-      Text(
-        'Ce qui a traversé ta nuit',
-        style: AuryelText.displaySerif(fontSize: 32),
+      ExplorerHero(
+        experienceType: 'dreams',
+        showVideo: _restoreResolved,
+        title: 'Ce qui a traversé ta nuit',
+        subtitle: 'Dépose les images dont tu te souviens. Cette lecture propose un angle de réflexion, pas une certitude.',
       ),
-      const SizedBox(height: 10),
-      Text(
-        'Dépose les images dont tu te souviens. Cette lecture propose un angle de réflexion, pas une certitude.',
-        style: AuryelText.body(color: AuryelColors.textMuted),
-      ),
-      const SizedBox(height: 24),
-      TextField(
-        key: const Key('dreams-input'),
-        controller: _dream,
-        maxLength: 4000,
-        minLines: 5,
-        maxLines: 9,
-        textInputAction: TextInputAction.done,
-        scrollPadding: const EdgeInsets.only(bottom: 128),
-        onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
-        decoration: explorerInputDecoration(
-          label: 'Ton rêve',
-          hint: 'Raconte ton rêve ici…',
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              key: const Key('dreams-input'),
+              controller: _dream,
+              maxLength: 4000,
+              minLines: 5,
+              maxLines: 9,
+              textInputAction: TextInputAction.done,
+              scrollPadding: const EdgeInsets.only(bottom: 128),
+              onTapOutside: (_) =>
+                  FocusManager.instance.primaryFocus?.unfocus(),
+              onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
+              decoration: explorerInputDecoration(
+                label: 'Ton rêve',
+                hint: 'Raconte ton rêve ici…',
+              ),
+            ),
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _error!,
+                  style: AuryelText.body(color: Colors.redAccent),
+                ),
+              ),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              key: const Key('dreams-analyze'),
+              onPressed: _create,
+              icon: const Icon(PhosphorIconsRegular.sparkle),
+              label: const Text('Éclairer ce rêve'),
+            ),
+          ],
         ),
-      ),
-      if (_error != null)
-        Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: Text(_error!, style: AuryelText.body(color: Colors.redAccent)),
-        ),
-      const SizedBox(height: 18),
-      ElevatedButton.icon(
-        key: const Key('dreams-analyze'),
-        onPressed: _create,
-        icon: const Icon(PhosphorIconsRegular.sparkle),
-        label: const Text('Éclairer ce rêve'),
       ),
     ],
   );
@@ -261,26 +259,37 @@ class _DreamsScreenState extends State<DreamsScreen> {
     String value(String key) => reading.value(key).trim();
     return ListView(
       key: const ValueKey('dreams-result'),
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
+      padding: EdgeInsets.zero,
       children: [
-        Text(value('title'), style: AuryelText.displaySerif(fontSize: 32)),
-        const SizedBox(height: 22),
-        _section('Symboles', value('symbols')),
-        _section('Ambiance', value('atmosphere')),
-        _section('Lecture', value('interpretation')),
-        _section('Piste pour maintenant', value('reflection')),
-        const SizedBox(height: 18),
-        ElevatedButton(
-          key: const Key('dreams-talk-to-guide'),
-          onPressed: () => openStructuredExplorerGuide(context, reading),
-          child: const Text('En parler avec mon guide'),
-        ),
-        const SizedBox(height: 10),
-        ExplorerShareButton(reading: reading),
-        const SizedBox(height: 6),
-        ExplorerReportButton(
+        ExplorerResultHeader(
           experienceType: 'dreams',
-          readingId: reading.readingId,
+          label: 'Lecture de rêve',
+          title: value('title'),
+          quote: value('reflection'),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _section('Symboles', value('symbols')),
+              _section('Ambiance', value('atmosphere')),
+              _section('Lecture', value('interpretation')),
+              const SizedBox(height: 18),
+              ElevatedButton(
+                key: const Key('dreams-talk-to-guide'),
+                onPressed: () => openStructuredExplorerGuide(context, reading),
+                child: const Text('En parler avec mon guide'),
+              ),
+              const SizedBox(height: 10),
+              ExplorerShareButton(reading: reading),
+              const SizedBox(height: 6),
+              ExplorerReportButton(
+                experienceType: 'dreams',
+                readingId: reading.readingId,
+              ),
+            ],
+          ),
         ),
       ],
     );
