@@ -12,6 +12,7 @@ import '../ads/ad_service.dart';
 import '../screens/consultation_screen.dart';
 import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/premium_screen.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/wake_settings_screen.dart';
 import '../services/app_update_alert.dart';
@@ -187,6 +188,15 @@ class _MainNavShellState extends State<MainNavShell> {
           },
         ),
       );
+    }
+    if (payload.type == NotificationType.premiumOffer) {
+      // Offre exceptionnelle : directement la page Premium (offre barrée).
+      if (!mounted) return;
+      Navigator.of(context).popUntil((entry) => entry.isFirst);
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const PremiumScreen()),
+      );
+      return;
     }
     final route = _router.routeForPayload(payload);
     if (route == null || !mounted) return;

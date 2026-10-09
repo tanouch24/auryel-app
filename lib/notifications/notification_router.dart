@@ -45,6 +45,7 @@ class NotificationRoute {
 ///   personal_guidance   -> Consultation   (2, requiresAuth)
 ///   wellbeing_daily     -> Bien-être      (1)
 ///   ebook_monthly       -> Bien-être      (1)
+///   premium_offer       -> page Premium   (gérée par MainNavShell)
 ///   inconnu             -> null           (aucune navigation)
 class NotificationRouter {
   const NotificationRouter();
@@ -65,6 +66,8 @@ class NotificationRouter {
         );
       case NotificationType.ebookMonthly:
         return const NotificationRoute(tabIndex: kTabBienEtre);
+      // Offre Premium : ouverte en page dédiée par MainNavShell, pas un onglet.
+      case NotificationType.premiumOffer:
       case NotificationType.unknown:
         return null;
     }

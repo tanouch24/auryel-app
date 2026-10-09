@@ -1,0 +1,23 @@
+import 'package:flutter_test/flutter_test.dart';
+
+import 'package:auryel/config/legal_texts.dart';
+import 'package:auryel/notifications/notification_payload.dart';
+import 'package:auryel/notifications/notification_router.dart';
+
+// Relance « offre exceptionnelle » (09/10/2026) : data.type = premium_offer,
+// ouverte en page Premium par MainNavShell (jamais un onglet).
+void main() {
+  test('premium_offer est reconnu et ne change pas d’onglet', () {
+    final p = NotificationPayload.fromData({'type': 'premium_offer'});
+    expect(p.type, NotificationType.premiumOffer);
+    expect(p.isActionable, isTrue);
+    expect(const NotificationRouter().routeForPayload(p), isNull);
+  });
+
+  test('la confidentialité annonce les offres par notification', () {
+    expect(
+      kPrivacyPolicyInAppText.replaceAll('\n', ' '),
+      contains('des offres sur Auryel Premium'),
+    );
+  });
+}

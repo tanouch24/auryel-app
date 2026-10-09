@@ -139,7 +139,8 @@ NOTIFICATIONS PUSH
 Si vous les activez, un jeton d'enregistrement de notification (Firebase
 Cloud Messaging, fourni par Google) rattaché à votre appareil est transmis
 au serveur avec la plateforme et la version de l'application, afin
-d'acheminer des rappels doux et les messages de votre guide. Le contenu
+d'acheminer des rappels doux, les messages de votre guide et, si vous n'êtes
+pas abonné, des offres sur Auryel Premium. Le contenu
 affiché reste générique (rien de sensible sur l'écran verrouillé). Le jeton
 est supprimé à la déconnexion de l'appareil, à la suppression du compte ou
 dès qu'il devient invalide. Les notifications sont désactivables à tout

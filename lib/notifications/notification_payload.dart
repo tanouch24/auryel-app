@@ -9,6 +9,9 @@ enum NotificationType {
   wellbeingDaily(wire: 'wellbeing_daily'),
   wellbeingSession(wire: 'wellbeing_session'),
   ebookMonthly(wire: 'ebook_monthly'),
+
+  /// Relance « offre exceptionnelle » (09/10/2026) : ouvre la page Premium.
+  premiumOffer(wire: 'premium_offer'),
   unknown(wire: '');
 
   const NotificationType({required this.wire});
