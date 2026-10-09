@@ -13,6 +13,8 @@ import '../screens/consultation_screen.dart';
 import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/premium_screen.dart';
+import 'open_offer_sheet.dart';
+import '../state/auryel_state.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/wake_settings_screen.dart';
 import '../services/app_update_alert.dart';
@@ -155,6 +157,7 @@ class _MainNavShellState extends State<MainNavShell> {
       // maintenant que la navigation est prête (consommation unique).
       final initial = _notifications!.takeInitialPayload();
       if (initial != null) _handlePayload(initial);
+      _launchedFromNotification = initial != null;
     }
     // Une session redevenue valide -> on rejoue une éventuelle destination
     // différée (ex. personal_guidance reçue hors connexion).
@@ -169,9 +172,27 @@ class _MainNavShellState extends State<MainNavShell> {
       }
       _goToTab(route.tabIndex);
     }
+    _scheduleOpenOffer();
   }
 
   bool get _isSignedIn => AuthScope.maybeOf(context)?.isSignedIn ?? true;
+
+  bool _launchedFromNotification = false;
+  bool _openOfferScheduled = false;
+
+  /// Offre exceptionnelle à l'ouverture (1 fois/jour, serveur décideur).
+  /// Jamais quand l'app a été ouverte par une notification.
+  void _scheduleOpenOffer() {
+    if (_openOfferScheduled || widget.notificationsOverride != null) return;
+    if (AuthScope.maybeOf(context)?.rewardsApi == null) return;
+    _openOfferScheduled = true;
+    Future<void>.delayed(const Duration(seconds: 3), () {
+      if (!mounted || _launchedFromNotification || _index != kTabHome) return;
+      final scope = context.findAncestorWidgetOfExactType<AuryelStateScope>();
+      final guide = scope?.notifier?.selectedAdvisor;
+      unawaited(OpenOfferSheet.maybeShow(context, guideName: guide));
+    });
+  }
 
   /// Traduit un payload en changement d'onglet. Cible inconnue -> rien. Cible
   /// `requiresAuth` alors que l'utilisateur n'est pas connecté -> différée
@@ -193,9 +214,8 @@ class _MainNavShellState extends State<MainNavShell> {
       // Offre exceptionnelle : directement la page Premium (offre barrée).
       if (!mounted) return;
       Navigator.of(context).popUntil((entry) => entry.isFirst);
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => const PremiumScreen()),
-      );
+      Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
       return;
     }
     final route = _router.routeForPayload(payload);

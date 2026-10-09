@@ -408,6 +408,17 @@ class RewardsApi {
     return GiftWheelResult.fromJson(json);
   }
 
+  /// Offre à l'ouverture : `true` si le serveur l'autorise (compte gratuit,
+  /// sans temps, pas en détresse).
+  Future<bool> checkOpenOffer(String bearer) async {
+    final json = await _client.postJson(
+      '/api/app/rewards/offer-check',
+      const {},
+      bearer: bearer,
+    );
+    return json['eligible'] == true;
+  }
+
   /// Lance la roue : le serveur crédite +3 min une seule fois.
   Future<GiftWheelResult> spinGiftWheel(String bearer) async {
     final json = await _client.postJson(
