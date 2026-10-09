@@ -473,7 +473,7 @@ void main() {
       expect(await _pumpShell(t, fake, signedIn: true), kTabConsultation);
     });
 
-    test('personal_guidance conserve le conseiller ciblé', () {
+    test('personal_guidance conserve le guide ciblé', () {
       final route = const NotificationRouter().routeForPayload(
         NotificationPayload.fromData(const {
           'type': 'personal_guidance',

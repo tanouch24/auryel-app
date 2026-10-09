@@ -183,7 +183,7 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Regardez une publicité pour poser une question à votre conseiller.',
+                          'Regardez une publicité pour poser une question à votre guide.',
                           style: AuryelText.body(
                             color: AuryelColors.textSecondary,
                             height: 1.4,
@@ -228,7 +228,7 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Une question comprend votre message et la réponse complète de votre conseiller.',
+                            'Une question comprend votre message et la réponse complète de votre guide.',
                             textAlign: TextAlign.center,
                             style: AuryelText.body(
                               fontSize: 12,

@@ -33,7 +33,7 @@ class _FakeAudio implements AdvisorAudio {
 Widget _host({
   required AdvisorAudio audio,
   Set<String> existing = const {},
-  String title = 'Choisis un conseiller',
+  String title = 'Choisis un guide',
   void Function(AdvisorInfo?)? onPicked,
 }) {
   return MaterialApp(
@@ -69,7 +69,7 @@ Future<void> _open(WidgetTester t) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('feed vertical : 10 conseillers, 1 visible, titre affiché', (
+  testWidgets('feed vertical : 10 guides, 1 visible, titre affiché', (
     t,
   ) async {
     await t.pumpWidget(
@@ -85,7 +85,7 @@ void main() {
     expect(find.text('Parler avec Luna'), findsNothing);
   });
 
-  testWidgets('conseiller déjà consulté -> « Reprendre » ; nouveau -> '
+  testWidgets('guide déjà consulté -> « Reprendre » ; nouveau -> '
       '« Parler »', (t) async {
     await t.pumpWidget(_host(audio: _FakeAudio(), existing: {'selena'}));
     await _open(t);
@@ -97,7 +97,7 @@ void main() {
     expect(find.text('Parler avec Luna'), findsOneWidget);
   });
 
-  testWidgets('tap CTA -> renvoie le conseiller choisi (Navigator.pop)', (
+  testWidgets('tap CTA -> renvoie le guide choisi (Navigator.pop)', (
     t,
   ) async {
     AdvisorInfo? picked;

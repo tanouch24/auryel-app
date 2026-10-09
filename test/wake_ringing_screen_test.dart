@@ -137,7 +137,7 @@ void main() {
       expect(find.byType(WakeRingingScreen), findsNothing);
       expect(find.byType(WakeAfterScreen), findsNothing);
       expect(find.text('Continuer ma journée'), findsNothing);
-      expect(find.text('Parler à mon conseiller'), findsNothing);
+      expect(find.text('Parler à mon guide'), findsNothing);
     },
   );
 

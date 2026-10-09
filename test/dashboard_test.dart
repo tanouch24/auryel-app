@@ -226,14 +226,14 @@ void main() {
     expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
   });
 
-  testWidgets('C/D — conseiller affiché + CTA « Changer de conseiller »', (
+  testWidgets('C/D — guide affiché + CTA « Changer de guide »', (
     t,
   ) async {
     await t.pumpWidget(_dash());
     await t.pump();
-    expect(find.text('MON CONSEILLER'), findsOneWidget);
+    expect(find.text('MON GUIDE'), findsOneWidget);
     expect(find.text('Séléna'), findsOneWidget);
-    expect(find.text('Changer de conseiller'), findsOneWidget);
+    expect(find.text('Changer de guide'), findsOneWidget);
   });
 
   testWidgets('E — temps disponible vient de ConsultationController', (

@@ -66,7 +66,7 @@ void main() {
     expect(AuryelAds.instance.usesTestAds, isTrue);
   });
 
-  test('Rewarded annonce une question conseiller dans son contrat SSV', () {
+  test('Rewarded annonce une question guide dans son contrat SSV', () {
     expect(rewardedConsultationQuestionAmount, 1);
     expect(rewardedConsultationQuestionItem, 'consultation_question');
     expect(rewardedAdCtaLabel(), 'Regarder une publicité');

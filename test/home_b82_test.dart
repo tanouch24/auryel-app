@@ -233,11 +233,11 @@ void main() {
   });
 
   testWidgets(
-    'B8.4 §5/§P — plus de hint vertical « Découvrir les conseillers »',
+    'B8.4 §5/§P — plus de hint vertical « Découvrir les guides »',
     (t) async {
       await t.pumpWidget(_host());
       await t.pump(const Duration(seconds: 1));
-      expect(find.text('Découvrir les conseillers'), findsNothing);
+      expect(find.text('Découvrir les guides'), findsNothing);
     },
   );
 
@@ -257,13 +257,13 @@ void main() {
     expect(heartFilled, findsNothing);
   });
 
-  testWidgets('A. les conseillers ne sont plus présentés sur l\'Accueil '
-      '(carrousel + « Changer de conseiller » retirés)', (t) async {
+  testWidgets('A. les guides ne sont plus présentés sur l\'Accueil '
+      '(carrousel + « Changer de guide » retirés)', (t) async {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Découvre nos conseillers'), findsNothing);
-    expect(find.text('Changer de conseiller'), findsNothing);
-    expect(find.text('Découvrir les conseillers'), findsNothing);
+    expect(find.text('Découvre nos guides'), findsNothing);
+    expect(find.text('Changer de guide'), findsNothing);
+    expect(find.text('Découvrir les guides'), findsNothing);
   });
 
   testWidgets('H. aucun overflow accueil (384 dp, avec cœur + zone compacte)', (

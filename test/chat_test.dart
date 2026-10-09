@@ -369,7 +369,7 @@ void main() {
   testWidgets('confirmation validée -> POST + bulles user & assistant', (
     t,
   ) async {
-    final e = _env((_) async => _json(_okBody(reply: 'Réponse conseiller')));
+    final e = _env((_) async => _json(_okBody(reply: 'Réponse guide')));
     await _pumpChat(t, auth: e.auth);
     await _type(t, 'bonjour');
     await _tapSend(t);
@@ -378,7 +378,7 @@ void main() {
 
     expect(e.posts.length, 1);
     expect(find.text('bonjour'), findsOneWidget);
-    expect(find.text('Réponse conseiller'), findsOneWidget);
+    expect(find.text('Réponse guide'), findsOneWidget);
   });
 
   testWidgets('advisor_id backend "maia" -> header passe à Maïa', (t) async {

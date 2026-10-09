@@ -214,7 +214,7 @@ class _WakeAfterScreenState extends State<WakeAfterScreen> {
                                         ),
                                       )
                                     : Text(
-                                        'Parler à mon conseiller',
+                                        'Parler à mon guide',
                                         style: AuryelText.body(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,

@@ -504,7 +504,7 @@ void main() {
       expect(await b.tokens.read(), 'tok');
     });
 
-    test('conseiller Maïa -> le corps porte "maia", jamais "Séléna"/"selena"',
+    test('guide Maïa -> le corps porte "maia", jamais "Séléna"/"selena"',
         () async {
       Map<String, dynamic>? sent;
       final b = patchBundle((req) => sent = jsonDecode(req.body));

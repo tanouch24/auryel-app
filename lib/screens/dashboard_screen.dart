@@ -788,7 +788,7 @@ class _AdvisorSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Section(
-      title: 'Mon conseiller',
+      title: 'Mon guide',
       icon: PhosphorIconsRegular.sparkle,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -847,7 +847,7 @@ class _AdvisorSection extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           _LinkRow(
-            label: 'Changer de conseiller',
+            label: 'Changer de guide',
             icon: PhosphorIconsRegular.arrowsLeftRight,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const AdvisorChooserScreen()),

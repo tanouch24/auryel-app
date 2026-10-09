@@ -58,7 +58,7 @@ class _AdvisorSelectionScreenState extends State<AdvisorSelectionScreen> {
     return OnboardingScaffold(
       step: 4,
       totalSteps: 5,
-      title: 'Choisis ton conseiller',
+      title: 'Choisis ton guide',
       subtitle:
           'Il t’accompagnera dans tes consultations. Tu pourras en '
           'changer plus tard.',
@@ -221,7 +221,7 @@ class _StarsOnboardingNote extends StatelessWidget {
       border: Border.all(color: AuryelColors.gold.withValues(alpha: 0.35)),
     ),
     child: const Text(
-      'Regarde une publicité pour poser une question à ton conseiller.\n'
+      'Regarde une publicité pour poser une question à ton guide.\n'
       '1 pub = 1 question · 10 pubs = +5 min de consultation.',
     ),
   );

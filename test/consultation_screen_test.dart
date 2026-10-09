@@ -282,7 +282,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.text('Demander un autre avis'), findsNothing);
-    expect(find.text('Choisir un conseiller'), findsNothing);
+    expect(find.text('Choisir un guide'), findsNothing);
     expect(find.byType(AdvisorSelectorScreen), findsNothing);
   });
 

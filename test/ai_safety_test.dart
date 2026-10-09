@@ -212,7 +212,7 @@ void main() {
       },
     );
 
-    testWidgets('présente à l\'onboarding (choix du conseiller)', (t) async {
+    testWidgets('présente à l\'onboarding (choix du guide)', (t) async {
       await t.pumpWidget(
         AuryelStateScope(
           state: _state(onboarded: false),

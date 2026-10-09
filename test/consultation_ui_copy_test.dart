@@ -250,7 +250,7 @@ void main() {
   // UX-LOT §2 — consultation ACTIVE liée à un autre conseiller que le
   // conseiller préféré : on n'affiche PAS le mauvais nom en silence, on
   // explique (sans mentir : la session en cours garde son conseiller).
-  group('ConsultationBlock — conseiller de session vs conseiller préféré', () {
+  group('ConsultationBlock — guide de session vs guide préféré', () {
     testWidgets('session Ezra + préféré Maïa -> nomme Ezra pour la session ET '
         'précise que Maïa reprend ensuite', (t) async {
       await t.pumpWidget(
@@ -272,14 +272,14 @@ void main() {
       );
       expect(
         find.textContaining(
-          'Ton conseiller Maïa prend le relais à ta prochaine consultation.',
+          'Ton guide Maïa prend le relais à ta prochaine consultation.',
         ),
         findsOneWidget,
       );
     });
 
     testWidgets(
-      'session ET préféré = même conseiller -> aucune ligne en trop',
+      'session ET préféré = même guide -> aucune ligne en trop',
       (t) async {
         await t.pumpWidget(
           const MaterialApp(

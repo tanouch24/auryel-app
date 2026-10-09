@@ -193,7 +193,7 @@ class _NotificationSettingsScreenState
                 const SizedBox(height: 14),
                 Text(
                   'Auryel n’envoie que des rappels doux (pensée du jour, ton '
-                  'Moment) et, rarement, un message personnel de ton conseiller.',
+                  'Moment) et, rarement, un message personnel de ton guide.',
                   style: AuryelText.body(
                     fontSize: 11.5,
                     height: 1.4,

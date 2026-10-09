@@ -80,7 +80,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
           ),
           content: Text(
             'Ta consultation avec $activeName reste accessible.\n\n'
-            '${_advisor.name} deviendra ton conseiller pour ta prochaine '
+            '${_advisor.name} deviendra ton guide pour ta prochaine '
             'consultation.',
             style: AuryelText.bodySecondary(color: AuryelColors.textSecondary),
           ),
@@ -118,7 +118,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
       case AdvisorChangeOutcome.localOnly:
         messenger.showSnackBar(
           SnackBar(
-            content: Text('${_advisor.name} est maintenant ton conseiller.'),
+            content: Text('${_advisor.name} est maintenant ton guide.'),
           ),
         );
         navigator.popUntil((r) => r.isFirst);
@@ -128,7 +128,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
         messenger.showSnackBar(
           const SnackBar(
             content: Text(
-              'Connexion impossible — ton conseiller n’a pas été changé. '
+              'Connexion impossible — ton guide n’a pas été changé. '
               'Réessaie.',
             ),
           ),
@@ -217,7 +217,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
                 child: _GoldCta(
                   label: isSelected
                       ? 'Commencer ma consultation'
-                      : 'Choisir ce conseiller',
+                      : 'Choisir ce guide',
                   busy: _busy,
                   onTap: _onCta,
                 ),

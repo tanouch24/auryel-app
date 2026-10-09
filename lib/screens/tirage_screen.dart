@@ -962,7 +962,7 @@ class _TirageScreenState extends State<TirageScreen> {
                         _TirageSynthesis(cards: cards),
                         const SizedBox(height: 24),
                         AuryelGoldButton(
-                          label: 'En parler à mon conseiller',
+                          label: 'En parler à mon guide',
                           onTap: () => _talkAboutTirage(result),
                         ),
                         const SizedBox(height: 12),
@@ -1296,7 +1296,7 @@ class _TirageSynthesis extends StatelessWidget {
     return '« ${_name(0)} » pose le décor, « ${_name(1)} » montre ce qui se '
         'joue vraiment, « ${_name(2)} » indique la direction qui se dessine. '
         'Prends ce fil comme une piste à suivre, pas comme une certitude — '
-        'la lecture reliée à ta situation se fait avec ton conseiller.';
+        'la lecture reliée à ta situation se fait avec ton guide.';
   }
 
   @override

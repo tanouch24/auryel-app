@@ -30,7 +30,7 @@ http.Response _json(Map<String, dynamic> body, [int status = 200]) =>
     );
 
 /// Réponse POST /message minimale (sert aux tests « chat toujours utilisable »).
-Map<String, dynamic> _okMessage({String reply = 'Réponse conseiller'}) => {
+Map<String, dynamic> _okMessage({String reply = 'Réponse guide'}) => {
   'reply': reply,
   'consultation': {
     'id': 'c-live',
@@ -307,7 +307,7 @@ void main() {
         (_) async => _json(
           _history('c-live', [
             ('user', 'ma première question'),
-            ('assistant', 'ma réponse de conseiller'),
+            ('assistant', 'ma réponse de guide'),
             ('user', 'et ensuite ?'),
           ]),
         ),
@@ -317,12 +317,12 @@ void main() {
       await t.pump();
 
       expect(find.text('ma première question'), findsOneWidget);
-      expect(find.text('ma réponse de conseiller'), findsOneWidget);
+      expect(find.text('ma réponse de guide'), findsOneWidget);
       expect(find.text('et ensuite ?'), findsOneWidget);
 
       // Ordre chronologique conservé (haut -> bas).
       final y1 = t.getTopLeft(find.text('ma première question')).dy;
-      final y2 = t.getTopLeft(find.text('ma réponse de conseiller')).dy;
+      final y2 = t.getTopLeft(find.text('ma réponse de guide')).dy;
       final y3 = t.getTopLeft(find.text('et ensuite ?')).dy;
       expect(y1 < y2, isTrue);
       expect(y2 < y3, isTrue);
@@ -336,7 +336,7 @@ void main() {
       );
       final assistantAlign = t.widget<Align>(
         find.ancestor(
-          of: find.text('ma réponse de conseiller'),
+          of: find.text('ma réponse de guide'),
           matching: find.byType(Align),
         ),
       );
@@ -476,7 +476,7 @@ void main() {
     await t.pump(const Duration(seconds: 2));
     expect(e.postBodies.single['message'], 'je continue quand même');
     expect(e.postBodies.single['idempotency_key'], isA<String>());
-    expect(find.text('Réponse conseiller'), findsOneWidget);
+    expect(find.text('Réponse guide'), findsOneWidget);
 
     // Retry historique -> 2e GET, messages injectés, bandeau disparu.
     await t.tap(find.text('Réessayer'));

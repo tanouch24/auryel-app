@@ -188,7 +188,7 @@ void main() {
   // -------------------------------------------------------------------------
   // R19 — changement de compte : aucune identité de A pour B
   // -------------------------------------------------------------------------
-  testWidgets('19 — B se connecte sur l\'appareil de A -> prénom/conseiller '
+  testWidgets('19 — B se connecte sur l\'appareil de A -> prénom/guide '
       'de A effacés, pas affichés à B', (t) async {
     final b = _build((req) async {
       if (req.url.path == '/api/app/auth/login') {
@@ -208,7 +208,7 @@ void main() {
 
     expect(state.userId, 'B');
     expect(state.firstName, isNull, reason: 'prénom de A effacé');
-    expect(state.selectedAdvisor, isNull, reason: 'conseiller de A effacé');
+    expect(state.selectedAdvisor, isNull, reason: 'guide de A effacé');
     expect(state.birthDate, isNull);
   });
 

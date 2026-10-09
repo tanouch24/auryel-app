@@ -66,7 +66,7 @@ class _Rig {
         final p = req.url.path;
         if (p == '/api/consultation/message') {
           return _json({
-            'reply': 'Voici ma réponse de conseiller.',
+            'reply': 'Voici ma réponse de guide.',
             'message_id': ?replyMessageId,
             'llm_status': 'ok',
             'consultation': {
@@ -204,14 +204,14 @@ Future<void> _openReportSheet(WidgetTester t) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('J1/J2 — « ⋯ » présent UNE fois, sur la réponse conseiller '
+  testWidgets('J1/J2 — « ⋯ » présent UNE fois, sur la réponse guide '
       '(jamais sur le message utilisateur)', (t) async {
     final rig = _Rig();
     addTearDown(rig.auth.dispose);
     await _pump(t, rig);
     await _sendAndReceive(t);
 
-    expect(find.text('Voici ma réponse de conseiller.'), findsOneWidget);
+    expect(find.text('Voici ma réponse de guide.'), findsOneWidget);
     expect(find.text('coucou'), findsOneWidget);
     // Un seul bouton d'options -> attaché à la seule réponse conseiller.
     expect(find.byType(PopupMenuButton<String>), findsOneWidget);

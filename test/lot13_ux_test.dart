@@ -32,7 +32,7 @@ Widget _host(AdvisorAudio audio) => MaterialApp(
 );
 
 Finder _cueLabel() =>
-    find.text('Fais défiler pour découvrir les autres conseillers');
+    find.text('Fais défiler pour découvrir les autres guides');
 Finder _cueChevron() => find.byIcon(PhosphorIconsBold.arrowDown);
 
 void main() {

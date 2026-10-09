@@ -19,7 +19,7 @@ class AdvisorSelectorScreen extends StatefulWidget {
   const AdvisorSelectorScreen({
     super.key,
     this.existingAdvisorIds = const {},
-    this.title = 'Choisis un conseiller',
+    this.title = 'Choisis un guide',
     this.audioOverride,
   });
 
@@ -588,7 +588,7 @@ class _ScrollCueState extends State<_ScrollCue>
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Semantics(
-          label: 'Fais défiler pour découvrir les autres conseillers',
+          label: 'Fais défiler pour découvrir les autres guides',
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -614,7 +614,7 @@ class _ScrollCueState extends State<_ScrollCue>
                     ),
                   ),
                   child: Text(
-                    'Fais défiler pour découvrir les autres conseillers',
+                    'Fais défiler pour découvrir les autres guides',
                     maxLines: 1,
                     style: AuryelText.body(
                       fontSize: 11,

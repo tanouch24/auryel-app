@@ -550,7 +550,7 @@ class _ConsultationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = advisor?.name ?? 'Conseiller';
+    final name = advisor?.name ?? 'Guide';
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Semantics(

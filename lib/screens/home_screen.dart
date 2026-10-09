@@ -1086,7 +1086,7 @@ class _HomeAdvisorCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'TON CONSEILLER',
+                  'TON GUIDE',
                   style: AuryelText.body(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,

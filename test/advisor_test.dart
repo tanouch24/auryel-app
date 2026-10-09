@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
 
 void main() {
-  test('les 10 conseillers ont une guideKey EXACTE (clé backend)', () {
+  test('les 10 guides ont une guideKey EXACTE (clé backend)', () {
     final byName = {for (final a in kAdvisors) a.name: a.guideKey};
 
     expect(byName, {

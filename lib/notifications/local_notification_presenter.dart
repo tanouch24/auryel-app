@@ -23,7 +23,7 @@ class LocalNotificationPresenter {
   static const _channel = AndroidNotificationChannel(
     'auryel_default_v2',
     'Auryel',
-    description: 'Rappels doux et messages de ton conseiller.',
+    description: 'Rappels doux et messages de ton guide.',
     importance: Importance.defaultImportance,
   );
 

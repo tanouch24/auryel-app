@@ -210,7 +210,7 @@ class _AdvisorsCarouselState extends State<AdvisorsCarousel> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Text(
-            'Découvre nos conseillers',
+            'Découvre nos guides',
             style: AuryelText.display(
               fontSize: 20,
               fontWeight: FontWeight.w500,
@@ -364,7 +364,7 @@ class _AdvisorCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'MON CONSEILLER',
+                          'MON GUIDE',
                           style: AuryelText.body(
                             fontSize: 8,
                             fontWeight: FontWeight.w600,

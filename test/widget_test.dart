@@ -199,7 +199,7 @@ void main() {
       await _bootSplash(tester);
       // Nouvel ordre : le premier écran est le prénom, plus le conseiller.
       expect(find.text('Comment veux-tu qu’on t’appelle ?'), findsOneWidget);
-      expect(find.text('Choisis ton conseiller'), findsNothing);
+      expect(find.text('Choisis ton guide'), findsNothing);
     },
   );
 

@@ -61,7 +61,7 @@ void main() {
     expect(find.byType(FirstNameScreen), findsOneWidget);
     expect(find.text('Comment veux-tu qu’on t’appelle ?'), findsOneWidget);
     expect(_step(tester), 1);
-    expect(find.text('Choisis ton conseiller'), findsNothing);
+    expect(find.text('Choisis ton guide'), findsNothing);
 
     await tester.enterText(find.byType(TextField), 'Alice');
     await tester.pump();
@@ -107,7 +107,7 @@ void main() {
     expect(_step(tester), 2);
   });
 
-  testWidgets('données existantes préremplies (prénom, date, conseiller)', (
+  testWidgets('données existantes préremplies (prénom, date, guide)', (
     tester,
   ) async {
     final state = _state(

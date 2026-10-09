@@ -112,7 +112,7 @@ class _StandardCard extends StatelessWidget {
     ),
     ConsultationState.subscriberAvailable => (
       // TIMER-D.2 — met en avant le PORTEFEUILLE DE TEMPS quand il est connu.
-      availableTimeText ?? 'Ton conseiller est là quand tu en as besoin.',
+      availableTimeText ?? 'Ton guide est là quand tu en as besoin.',
       'Ouvrir une consultation',
     ),
     ConsultationState.locked => (
@@ -250,7 +250,7 @@ class _ActiveBanner extends StatelessWidget {
                         chosenAdvisorName != name) ...[
                       const SizedBox(height: 5),
                       Text(
-                        'Ton conseiller $chosenAdvisorName prend le relais '
+                        'Ton guide $chosenAdvisorName prend le relais '
                         'à ta prochaine consultation.',
                         style: AuryelText.body(
                           fontSize: 11.5,

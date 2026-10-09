@@ -233,7 +233,7 @@ void main() {
   ) async {
     await _pump(tester, _env());
     expect(find.text('Belle journée'), findsOneWidget);
-    expect(find.text('Parler à mon conseiller'), findsOneWidget);
+    expect(find.text('Parler à mon guide'), findsOneWidget);
     expect(find.text('Continuer ma journée'), findsOneWidget);
   });
 
@@ -266,7 +266,7 @@ void main() {
       pendingContext: 'Je viens de terminer mon réveil Auryel.',
     );
 
-    await tester.tap(find.text('Parler à mon conseiller'));
+    await tester.tap(find.text('Parler à mon guide'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Parler avec Séléna'));
     await tester.pumpAndSettle();
@@ -278,13 +278,13 @@ void main() {
   });
 
   testWidgets(
-    '« Parler à mon conseiller » ouvre le SÉLECTEUR (jamais un conseiller '
+    '« Parler à mon guide » ouvre le SÉLECTEUR (jamais un guide '
     'imposé) puis, sans fil existant, `openAdvisor` -> ChatScreen',
     (tester) async {
       final e = _env();
       await _pump(tester, e);
 
-      await tester.tap(find.text('Parler à mon conseiller'));
+      await tester.tap(find.text('Parler à mon guide'));
       await tester.pumpAndSettle();
       expect(find.byType(AdvisorSelectorScreen), findsOneWidget);
 
@@ -300,7 +300,7 @@ void main() {
     },
   );
 
-  testWidgets('un fil existant pour ce conseiller est REPRIS (jamais de 2e '
+  testWidgets('un fil existant pour ce guide est REPRIS (jamais de 2e '
       '`POST /open`)', (tester) async {
     final e = _env(
       threads: [
@@ -315,7 +315,7 @@ void main() {
     );
     await _pump(tester, e);
 
-    await tester.tap(find.text('Parler à mon conseiller'));
+    await tester.tap(find.text('Parler à mon guide'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Reprendre avec Séléna'));
     await tester.pumpAndSettle();
@@ -334,7 +334,7 @@ void main() {
       final e = _env();
       await _pump(tester, e);
 
-      await tester.tap(find.text('Parler à mon conseiller'));
+      await tester.tap(find.text('Parler à mon guide'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Retour'));
       await tester.pumpAndSettle();

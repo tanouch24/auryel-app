@@ -126,7 +126,7 @@ void main() {
 
         expect(fade(), findsOneWidget);
         expect(
-          find.text('Fais défiler pour découvrir les autres conseillers'),
+          find.text('Fais défiler pour découvrir les autres guides'),
           findsOneWidget,
         );
 
@@ -136,7 +136,7 @@ void main() {
         await t.pumpAndSettle();
         expect(fade(), findsOneWidget);
         expect(
-          find.text('Fais défiler pour découvrir les autres conseillers'),
+          find.text('Fais défiler pour découvrir les autres guides'),
           findsOneWidget,
         );
 
@@ -145,7 +145,7 @@ void main() {
         await t.pumpAndSettle();
         expect(fade(), findsNothing);
         expect(
-          find.text('Fais défiler pour découvrir les autres conseillers'),
+          find.text('Fais défiler pour découvrir les autres guides'),
           findsNothing,
         );
       },

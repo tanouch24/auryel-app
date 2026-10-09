@@ -309,7 +309,7 @@ void main() {
   // =======================================================================
   group('AuryelState.applyServerProfile', () {
     test(
-      'profil complet : prénom + date + conseiller remplacent le local',
+      'profil complet : prénom + date + guide remplacent le local',
       () async {
         final repo = _SpyRepo(null);
         final s = _state(
@@ -358,7 +358,7 @@ void main() {
         DateTime(1994, 1, 1),
         reason: 'date locale conservée',
       );
-      expect(s.selectedAdvisor, 'Maïa', reason: 'conseiller local conservé');
+      expect(s.selectedAdvisor, 'Maïa', reason: 'guide local conservé');
     });
 
     test('profil entièrement vide : rien inventé, aucun crash', () async {
@@ -373,7 +373,7 @@ void main() {
       expect(s.selectedAdvisor, isNull, reason: 'jamais Séléna fabriquée');
     });
 
-    test('guide inconnu -> conseiller inchangé, aucun crash', () async {
+    test('guide inconnu -> guide inchangé, aucun crash', () async {
       final repo = _SpyRepo(null);
       final s = _state(repo: repo, userId: 'U');
       await applyServerProfileToState(
@@ -450,7 +450,7 @@ void main() {
     }
 
     testWidgets('1+2+3+4+5 — compte existant : GET profile, prénom/date/'
-        'conseiller récupérés et persistés', (t) async {
+        'guide récupérés et persistés', (t) async {
       final repo = _SpyRepo(null);
       final b = bundleWith(
         accountUserId: 'U-existing',

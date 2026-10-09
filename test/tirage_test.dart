@@ -448,7 +448,7 @@ void main() {
     await tester.pumpAndSettle();
     await _selectThree(tester);
     await _reveal(tester);
-    await tester.ensureVisible(find.text('En parler à mon conseiller'));
+    await tester.ensureVisible(find.text('En parler à mon guide'));
     await tester.pumpAndSettle();
   }
 
@@ -457,9 +457,9 @@ void main() {
   ) async {
     final e = multiEnv();
     await pumpToTalk(tester, e);
-    expect(find.text('En parler à mon conseiller'), findsOneWidget);
+    expect(find.text('En parler à mon guide'), findsOneWidget);
 
-    await tester.tap(find.text('En parler à mon conseiller'));
+    await tester.tap(find.text('En parler à mon guide'));
     await tester.pumpAndSettle();
     expect(find.byType(ChatScreen), findsOneWidget);
     final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
@@ -467,14 +467,14 @@ void main() {
     expect(chat.tirageId, 'tir-abc-123');
   });
 
-  testWidgets('H-B/§26/§19. nouveau conseiller -> openAdvisor puis '
+  testWidgets('H-B/§26/§19. nouveau guide -> openAdvisor puis '
       'ChatScreen(bon id + tirage préservé), aucun POST message', (
     tester,
   ) async {
     final e = multiEnv(); // aucun fil
     await pumpToTalk(tester, e);
 
-    await tester.tap(find.text('En parler à mon conseiller'));
+    await tester.tap(find.text('En parler à mon guide'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
@@ -497,14 +497,14 @@ void main() {
   });
 
   testWidgets(
-    'H-B bis/§2. PREUVE bout-en-bout : « En parler à mon conseiller » '
-    '-> le tirage_id part RÉELLEMENT avec le 1er message (le conseiller '
+    'H-B bis/§2. PREUVE bout-en-bout : « En parler à mon guide » '
+    '-> le tirage_id part RÉELLEMENT avec le 1er message (le guide '
     'reçoit le contexte du tirage sans qu\'on le lui redemande)',
     (tester) async {
       final e = multiEnv();
       await pumpToTalk(tester, e);
 
-      await tester.tap(find.text('En parler à mon conseiller'));
+      await tester.tap(find.text('En parler à mon guide'));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(milliseconds: 200));
       await tester.pumpAndSettle();
@@ -534,7 +534,7 @@ void main() {
     },
   );
 
-  testWidgets('H-C/§25. conseiller avec fil existant -> rouvre CE fil, aucun '
+  testWidgets('H-C/§25. guide avec fil existant -> rouvre CE fil, aucun '
       'POST /open', (tester) async {
     final e = multiEnv(
       threads: [
@@ -549,7 +549,7 @@ void main() {
     );
     await pumpToTalk(tester, e);
 
-    await tester.tap(find.text('En parler à mon conseiller'));
+    await tester.tap(find.text('En parler à mon guide'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(milliseconds: 200));
     await tester.pumpAndSettle();
@@ -569,7 +569,7 @@ void main() {
     final e = multiEnv();
     await pumpToTalk(tester, e);
 
-    await tester.tap(find.text('En parler à mon conseiller'));
+    await tester.tap(find.text('En parler à mon guide'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ChatScreen), findsOneWidget);
@@ -670,13 +670,13 @@ void main() {
   // M. J6-F2 §13 — le CTA « En parler » ne dépend PLUS de selectedAdvisor :
   // il est toujours présent (le conseiller est choisi ensuite).
   // -------------------------------------------------------------------------
-  testWidgets('M. CTA « En parler à mon conseiller » présent même si '
+  testWidgets('M. CTA « En parler à mon guide » présent même si '
       'selectedAdvisor null', (tester) async {
     final e = _env((_, keys) async => _json(_tirageBody(keys), 201));
     await _pump(tester, e.auth, selectedAdvisor: null);
     await _selectThree(tester);
     await _reveal(tester);
-    expect(find.text('En parler à mon conseiller'), findsOneWidget);
+    expect(find.text('En parler à mon guide'), findsOneWidget);
     expect(find.text('Recommencer le tirage'), findsOneWidget);
   });
 
@@ -819,7 +819,7 @@ void main() {
     });
 
     for (final w in const [360.0, 384.0, 430.0]) {
-      testWidgets('F/G — aucun overflow + CTA conseiller atteignable à '
+      testWidgets('F/G — aucun overflow + CTA guide atteignable à '
           '${w.toInt()} dp', (tester) async {
         tester.view.devicePixelRatio = 1.0;
         tester.view.physicalSize = Size(w, 780);
@@ -834,9 +834,9 @@ void main() {
         expect(tester.takeException(), isNull, reason: '${w.toInt()} dp');
 
         // le CTA conseiller reste accessible via scroll (jamais masqué)
-        await tester.ensureVisible(find.text('En parler à mon conseiller'));
+        await tester.ensureVisible(find.text('En parler à mon guide'));
         await tester.pumpAndSettle();
-        expect(find.text('En parler à mon conseiller'), findsOneWidget);
+        expect(find.text('En parler à mon guide'), findsOneWidget);
       });
     }
   });

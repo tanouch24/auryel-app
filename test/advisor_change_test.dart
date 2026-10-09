@@ -99,7 +99,7 @@ void main() {
   // -------------------------------------------------------------------------
   // A / B / C — les 10 conseillers, avec spécialité + accroche
   // -------------------------------------------------------------------------
-  test('A/B/C. 10 conseillers, chacun avec specialty ET tagline', () {
+  test('A/B/C. 10 guides, chacun avec specialty ET tagline', () {
     expect(kAdvisors.length, 10);
     for (final a in kAdvisors) {
       expect(a.specialty.trim(), isNotEmpty, reason: a.name);
@@ -121,7 +121,7 @@ void main() {
   );
 
   test(
-    'changeAdvisor vers le conseiller DÉJÀ préféré -> unchanged, aucun appel',
+    'changeAdvisor vers le guide DÉJÀ préféré -> unchanged, aucun appel',
     () async {
       final e = _env();
       final out = await e.state.changeAdvisor('Séléna', 'selena');
@@ -232,7 +232,7 @@ void main() {
   // -------------------------------------------------------------------------
   // K / L — aucun crédit consommé, aucune consultation créée
   // -------------------------------------------------------------------------
-  test('K/L. changer de conseiller ne touche QUE le profil '
+  test('K/L. changer de guide ne touche QUE le profil '
       '(aucun /api/consultation, aucun /api/tirages)', () async {
     final e = _env();
     await e.state.changeAdvisor('Orion', 'orion');
@@ -245,8 +245,8 @@ void main() {
   // -------------------------------------------------------------------------
   // Point d'entrée Accueil + liste des 10
   // -------------------------------------------------------------------------
-  testWidgets('Accueil : les conseillers ne sont PLUS présentés (ni carrousel, '
-      'ni « Changer de conseiller ») — ils reviendront dans l\'onglet '
+  testWidgets('Accueil : les guides ne sont PLUS présentés (ni carrousel, '
+      'ni « Changer de guide ») — ils reviendront dans l\'onglet '
       'Consultation', (tester) async {
     final e = _env();
     await tester.pumpWidget(
@@ -257,8 +257,8 @@ void main() {
     );
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Changer de conseiller'), findsNothing);
-    expect(find.text('Découvre nos conseillers'), findsNothing);
+    expect(find.text('Changer de guide'), findsNothing);
+    expect(find.text('Découvre nos guides'), findsNothing);
     expect(find.byType(AdvisorsCarousel), findsNothing);
     expect(find.byType(AdvisorChooserScreen), findsNothing);
   });

@@ -44,14 +44,14 @@ class AdvisorChooserScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(28, 4, 28, 4),
                 child: Text(
-                  'Changer de conseiller',
+                  'Changer de guide',
                   style: AuryelText.screenTitle(),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(28, 0, 28, 12),
                 child: Text(
-                  'Ton nouveau conseiller t’accompagnera dès ta prochaine '
+                  'Ton nouveau guide t’accompagnera dès ta prochaine '
                   'consultation. Une consultation en cours n’est pas '
                   'interrompue.',
                   style: AuryelText.bodySecondary(),

@@ -318,7 +318,7 @@ void main() {
       },
     );
 
-    test('13 aucun conseiller de profil injecté dans les bodies', () async {
+    test('13 aucun guide de profil injecté dans les bodies', () async {
       final rig = _apiRig((req) async {
         if (req.url.path == '/api/consultation/open') return _json(_openBody());
         return _json({
@@ -439,7 +439,7 @@ void main() {
       ); // 19 : aucun PATCH /api/app/profile
     });
 
-    test('20 deux conseillers coexistent dans consultations', () async {
+    test('20 deux guides coexistent dans consultations', () async {
       final rig = _ctrlRig(
         (req) async => _json({
           'consultations': [
