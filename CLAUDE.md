@@ -105,6 +105,10 @@ Serveur : prompts + esquisse + push + signalement déployés (11h25). Correctif
 poussé et déployé le 09/10 vers 13h15. Il a cassé le 1er message des nouveaux
 comptes (`chemin_de_vie` int -> `.strip()`), corrigé par `8675932`, déployé.
 Raphaël : vrai portrait masculin (app 3bf48dd + site 50b7b28, site non poussé).
+Prompts des guides réécrits (`b4813fa`, déployé) : une lecture/voyance/piste à
+chaque message, 2 questions max puis trancher, plus de questions forcées sur
+le quotidien. ⚠️ `feat/report-explorer` n'a PAS ces correctifs (8675932, b4813fa) :
+la prod part désormais de `ebook-covers-on-main`.
 
 ## Reste à faire avant la sortie Android
 
