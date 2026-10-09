@@ -37,6 +37,7 @@ class ConsultationApi {
     String? explorerContextId,
     String? idempotencyKey,
     bool rewardedMicro = false,
+    String? teaserId,
   }) async {
     final json = await _client.postJson('/api/consultation/message', {
       'message': message,
@@ -48,8 +49,21 @@ class ConsultationApi {
       if (idempotencyKey != null && idempotencyKey.isNotEmpty)
         'idempotency_key': idempotencyKey,
       if (rewardedMicro) 'response_mode': 'rewarded_micro',
+      if (teaserId != null && teaserId.isNotEmpty) 'teaser_id': teaserId,
     }, bearer: bearer);
     return ConsultationMessageResponse.fromJson(json);
+  }
+
+  /// Réponse en suspens (09/10/2026) : temps épuisé -> le serveur renvoie la
+  /// 1re phrase de la réponse du guide (jamais le reste). Une fois par jour.
+  Future<ConsultationTeaser> fetchTeaser({
+    required String bearer,
+    required String message,
+  }) async {
+    final json = await _client.postJson('/api/consultation/teaser', {
+      'message': message,
+    }, bearer: bearer);
+    return ConsultationTeaser.fromJson(json);
   }
 
   /// État courant de la consultation active + quota. Aucun crédit consommé,
@@ -117,6 +131,35 @@ class ConsultationApi {
       '/api/app/content-recommendations/$recommendationId/event',
       {'event': event},
       bearer: bearer,
+    );
+  }
+}
+
+/// Aperçu d'une réponse verrouillée : seule la 1re phrase est connue.
+class ConsultationTeaser {
+  const ConsultationTeaser({
+    required this.eligible,
+    this.teaserId,
+    this.firstSentence,
+  });
+
+  final bool eligible;
+  final String? teaserId;
+  final String? firstSentence;
+
+  factory ConsultationTeaser.fromJson(Map<String, dynamic> json) {
+    final id = json['teaser_id']?.toString();
+    final first = json['first_sentence']?.toString();
+    final ok =
+        json['eligible'] == true &&
+        id != null &&
+        id.isNotEmpty &&
+        first != null &&
+        first.isNotEmpty;
+    return ConsultationTeaser(
+      eligible: ok,
+      teaserId: ok ? id : null,
+      firstSentence: ok ? first : null,
     );
   }
 }

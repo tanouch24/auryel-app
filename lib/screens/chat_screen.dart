@@ -24,6 +24,7 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/gift_wheel_dialog.dart';
+import '../widgets/locked_reply_bubble.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
@@ -492,6 +493,11 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Roue cadeau déjà proposée sur cet écran (le serveur garantit l'unicité).
   bool _giftWheelTried = false;
 
+  /// Réponse en suspens : 1re phrase du guide quand le temps est épuisé.
+  bool _teaserTried = false;
+  String? _teaserId;
+  String? _teaserSentence;
+
   bool get _canSend {
     if (_sending || _noCredit) return false;
     return _pending != null || _input.text.trim().isNotEmpty;
@@ -543,6 +549,7 @@ class _ChatScreenState extends State<ChatScreen> {
         explorerContextId: _pendingExplorerContextId,
         idempotencyKey: _pendingIdempotencyKey,
         rewardedMicro: _pendingRewardedMicro,
+        teaserId: _teaserId,
       );
       if (!mounted) return;
       await _waitBeforeShowingReply(res.reply);
@@ -567,6 +574,8 @@ class _ChatScreenState extends State<ChatScreen> {
         _pending = null;
         _pendingIdempotencyKey = null;
         _pendingRewardedMicro = false;
+        _teaserId = null;
+        _teaserSentence = null;
         _sending = false;
         _noCredit = showCreditChoices;
         _noCreditQuota = showCreditChoices ? res.quota : null;
@@ -633,8 +642,12 @@ class _ChatScreenState extends State<ChatScreen> {
             _noCreditQuota = null;
           });
           unawaited(_onSendPressed());
+          return;
         }
       }
+      // Réponse en suspens : le guide a préparé sa réponse, on en montre la
+      // 1re phrase (une fois par jour, jamais en détresse : décidé serveur).
+      if (quota?.isPremium == false) await _maybeShowTeaser(text);
     } on ApiForbiddenException catch (e) {
       if (!mounted) return;
       final code = e.code ?? e.body['error']?.toString();
@@ -727,6 +740,31 @@ class _ChatScreenState extends State<ChatScreen> {
       return true;
     } catch (_) {
       return false;
+    }
+  }
+
+  Future<void> _maybeShowTeaser(String text) async {
+    if (_teaserTried || _teaserSentence != null || !mounted) return;
+    _teaserTried = true;
+    final auth = AuthScope.of(context);
+    setState(() => _sending = true);
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) return;
+      final t = await auth.consultationApi.fetchTeaser(
+        bearer: token,
+        message: text,
+      );
+      if (!mounted || !t.eligible) return;
+      setState(() {
+        _teaserId = t.teaserId;
+        _teaserSentence = t.firstSentence;
+      });
+      _scrollToEnd();
+    } catch (_) {
+      // Aperçu facultatif : l'écran de fin de temps reste affiché.
+    } finally {
+      if (mounted) setState(() => _sending = false);
     }
   }
 
@@ -1185,6 +1223,13 @@ class _ChatScreenState extends State<ChatScreen> {
           fromUser: true,
           text: displayMessageContent(_pending!),
           pending: true,
+        ),
+      if (_pending != null && _teaserSentence != null)
+        LockedReplyBubble(
+          key: const Key('chat-locked-reply'),
+          guideName: _headerAdvisor.name,
+          firstSentence: _teaserSentence!,
+          onUnlock: () => _openCreditPath(const PremiumScreen()),
         ),
       if (_sending || _introTyping) const _TypingIndicator(),
     ];
