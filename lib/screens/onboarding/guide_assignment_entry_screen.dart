@@ -26,7 +26,7 @@ class GuideAssignmentEntryScreen extends StatefulWidget {
       _GuideAssignmentEntryScreenState();
 }
 
-enum _AssignmentPhase { preparing, revealing, revealed, failed }
+enum _AssignmentPhase { preparing, needsAccount, revealing, revealed, failed }
 
 class _GuideAssignmentEntryScreenState
     extends State<GuideAssignmentEntryScreen> {
@@ -35,12 +35,20 @@ class _GuideAssignmentEntryScreenState
   GuideAssignmentResult? _result;
   int _previewIndex = 0;
   String? _error;
-  bool _existingAccountRestored = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _prepare());
+  }
+
+  /// Ordre (09/10/2026) : le compte se crée AVANT la révélation, pour que le
+  /// guide ne se présente qu'une fois, sur sa fiche ([GuideWelcomeScreen]).
+  bool get _signedIn {
+    final auth = AuthScope.maybeOf(context);
+    return auth != null &&
+        (auth.status == AuthStatus.signedIn ||
+            auth.status == AuthStatus.networkError);
   }
 
   Future<void> _prepare() async {
@@ -58,11 +66,11 @@ class _GuideAssignmentEntryScreenState
         portraitVariantId: savedVariant,
         reason: 'resumed_revealed_assignment',
       );
-      setState(() => _phase = _AssignmentPhase.revealed);
-      if (state.onboardingStep == 'account') {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) _openAccount();
-        });
+      if (_signedIn) {
+        _openGuideWelcome();
+      } else {
+        setState(() => _phase = _AssignmentPhase.needsAccount);
+        await _openAccount();
       }
       return;
     }
@@ -101,6 +109,12 @@ class _GuideAssignmentEntryScreenState
     _result = result;
     await state.setOnboardingStep('assignment');
     unawaited(analytics?.log('advisor_assignment_started'));
+    if (!mounted) return;
+    if (!_signedIn) {
+      setState(() => _phase = _AssignmentPhase.needsAccount);
+      await _openAccount();
+      return;
+    }
     await _reveal();
   }
 
@@ -111,6 +125,7 @@ class _GuideAssignmentEntryScreenState
     final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
     // État de départ volontairement neutre : aucune personne n'apparaît avant
     // que le mouvement ne commence, donc aucun faux aperçu de Séléna.
+    setState(() => _phase = _AssignmentPhase.preparing);
     await Future<void>.delayed(const Duration(milliseconds: 420));
     if (!mounted) return;
     setState(() => _phase = _AssignmentPhase.revealing);
@@ -134,10 +149,12 @@ class _GuideAssignmentEntryScreenState
     setState(() => _phase = _AssignmentPhase.revealed);
     await state.markGuideRevealed();
     unawaited(analytics?.log('advisor_intro_opened'));
+    // Un court temps sur le nom, puis la fiche : la SEULE présentation.
+    await Future<void>.delayed(const Duration(milliseconds: 1600));
+    if (mounted) _openGuideWelcome();
   }
 
   Future<void> _openAccount() async {
-    if (_phase != _AssignmentPhase.revealed) return;
     await AuryelStateScope.of(context).setOnboardingStep('account');
     if (!mounted) return;
     final result = await Navigator.of(context).push<AccountCreationResult>(
@@ -147,31 +164,37 @@ class _GuideAssignmentEntryScreenState
     );
     if (!mounted) return;
     if (result == AccountCreationResult.created) {
-      _openGuideWelcome();
+      await AuryelStateScope.of(context).setOnboardingStep('assignment');
+      if (!mounted) return;
+      if (AuryelStateScope.of(context).guideRevealed) {
+        _openGuideWelcome();
+      } else {
+        await _reveal();
+      }
       return;
     }
     if (result == AccountCreationResult.existingAccount) {
+      // Compte existant : son guide (profil serveur) fait autorité.
       final state = AuryelStateScope.of(context);
       final serverAdvisor = advisorByNameOrNull(state.selectedAdvisor);
       final variant = state.portraitVariantId;
       if (serverAdvisor != null && variant != null) {
-        setState(() {
-          _result = GuideAssignmentResult(
-            guideKey: serverAdvisor.guideKey,
-            portraitVariantId: variant,
-            reason: 'existing_account_server_profile',
-          );
-          _existingAccountRestored = true;
-          _phase = _AssignmentPhase.revealed;
-        });
+        _result = GuideAssignmentResult(
+          guideKey: serverAdvisor.guideKey,
+          portraitVariantId: variant,
+          reason: 'existing_account_server_profile',
+        );
+        _openGuideWelcome();
       } else {
         setState(() {
+          _phase = _AssignmentPhase.needsAccount;
           _error = 'Le guide de ton compte n’a pas pu être confirmé.';
         });
       }
       return;
     }
-    await AuryelStateScope.of(context).setOnboardingStep('revealed');
+    // Retour arrière depuis la création de compte : on reste ici.
+    setState(() => _phase = _AssignmentPhase.needsAccount);
   }
 
   String _reason(AuryelState state, String guideName) {
@@ -263,9 +286,13 @@ class _GuideAssignmentEntryScreenState
         : portraitVariantFor(advisor.guideKey, result?.portraitVariantId);
     final spinning = _phase == _AssignmentPhase.revealing;
     final compactHeight = MediaQuery.sizeOf(context).height < 650;
+    // Jamais de portrait avant la révélation (ni pendant la création du
+    // compte) : aucun aperçu du guide tiré.
     final selectedVariant = spinning
         ? portraitVariantFor(kAdvisors[_previewIndex].guideKey, null)
-        : variant;
+        : revealed
+        ? variant
+        : null;
 
     return Scaffold(
       backgroundColor: AuryelColors.backgroundDeep,
@@ -357,9 +384,7 @@ class _GuideAssignmentEntryScreenState
                               const StarOrnament(),
                               const SizedBox(height: 14),
                               Text(
-                                _existingAccountRestored
-                                    ? 'Ton compte possède déjà ce guide. C’est lui qui t’accompagnera ici.'
-                                    : _reason(state, advisor.name),
+                                _reason(state, advisor.name),
                                 textAlign: TextAlign.center,
                                 style: AuryelText.bodySecondary(),
                               ),
@@ -368,8 +393,10 @@ class _GuideAssignmentEntryScreenState
                               Text(
                                 spinning
                                     ? 'Les présences se dessinent…'
+                                    : _phase == _AssignmentPhase.needsAccount
+                                    ? 'Crée ton espace pour rencontrer ton guide.'
                                     : _phase == _AssignmentPhase.preparing
-                                    ? 'Ton guide prend forme à partir des repères que tu as choisis.'
+                                    ? 'Ton guide prend forme à partir de ton prénom et de ta date de naissance.'
                                     : 'La rencontre n’a pas pu être préparée.',
                                 textAlign: TextAlign.center,
                                 style: AuryelText.quote(fontSize: 18),
@@ -388,11 +415,15 @@ class _GuideAssignmentEntryScreenState
                             const Spacer(),
                             const SizedBox(height: 18),
                             if (revealed)
+                              // La fiche s'ouvre seule ; bouton de secours.
                               _ActionButton(
-                                label: 'Continuer avec ${advisor.name}',
-                                onPressed: _existingAccountRestored
-                                    ? _openConsultation
-                                    : _openAccount,
+                                label: 'Rencontrer ${advisor.name}',
+                                onPressed: _openGuideWelcome,
+                              )
+                            else if (_phase == _AssignmentPhase.needsAccount)
+                              _ActionButton(
+                                label: 'Créer mon espace',
+                                onPressed: _openAccount,
                               )
                             else if (_phase == _AssignmentPhase.failed)
                               _ActionButton(

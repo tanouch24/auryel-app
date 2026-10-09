@@ -194,7 +194,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
         if (widget.returnToAssignment) {
           _failSync(
             _Phase.syncRetry,
-            'Reconnecte-toi pour continuer avec le guide que tu viens de découvrir.',
+            'Reconnecte-toi pour rencontrer ton guide.',
           );
           final loggedIn = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
@@ -304,7 +304,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
             }
           : null,
       title: widget.returnToAssignment
-          ? 'Crée ton espace pour garder ${AuryelStateScope.of(context).selectedAdvisor ?? 'ton guide'}.'
+          ? 'Crée ton espace pour rencontrer ton guide.'
           : 'Ton compte',
       subtitle: widget.returnToAssignment
           ? 'Ton guide se souviendra de toi et du fil de ton histoire, à chaque retour.'

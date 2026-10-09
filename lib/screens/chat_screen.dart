@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
 
@@ -174,6 +175,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Bulles d'accueil déjà en tête de liste : l'historique s'insère après.
   int _introLineCount = 0;
+
+  /// Vrai pendant que le guide « écrit » un message d'accueil.
+  bool _introTyping = false;
   AdvisorAudio? _introAudio;
   bool _firstRealUserMessageTracked = false;
   final Set<String> _recommendationBusy = <String>{};
@@ -263,23 +267,43 @@ class _ChatScreenState extends State<ChatScreen> {
       await store.markInstalled(userId: accountId, consultationId: threadId);
     }
     if (!mounted) return;
-    setState(() {
-      _introLineCount = 3;
-      _messages.insertAll(0, [
-        _ChatMessage(
-          fromUser: false,
-          text: ConsultationIntroStore.openingLine(widget.advisor),
-        ),
-        const _ChatMessage(
-          fromUser: false,
-          text: ConsultationIntroStore.explorerLine,
-        ),
-        const _ChatMessage(
-          fromUser: false,
-          text: ConsultationIntroStore.questionLine,
-        ),
-      ]);
-    });
+    final lines = [
+      _ChatMessage(
+        fromUser: false,
+        text: ConsultationIntroStore.openingLine(widget.advisor),
+      ),
+      const _ChatMessage(
+        fromUser: false,
+        text: ConsultationIntroStore.explorerLine,
+      ),
+      const _ChatMessage(
+        fromUser: false,
+        text: ConsultationIntroStore.questionLine,
+      ),
+    ];
+    if (installed || !widget.onboardingIntro) {
+      // Fil rouvert : l'accueil fait partie de l'historique, affiché d'un bloc.
+      setState(() {
+        _introLineCount = lines.length;
+        _messages.insertAll(0, lines);
+      });
+    } else {
+      // Première rencontre : le guide écrit ses messages un par un, avec
+      // « écrit… » entre chaque, comme une vraie conversation.
+      for (final line in lines) {
+        setState(() => _introTyping = true);
+        await Future<void>.delayed(
+          Duration(milliseconds: 900 + line.text.length * 14),
+        );
+        if (!mounted) return;
+        setState(() {
+          _introTyping = false;
+          _messages.insert(_introLineCount.clamp(0, _messages.length), line);
+          _introLineCount++;
+        });
+        _scrollToEnd();
+      }
+    }
     if (widget.onboardingIntro) widget.onIntroReady?.call();
     // Le vocal a déjà été joué sur la fiche du guide : pas de double voix.
     if (installed || !widget.playIntroAudio) return;
@@ -803,6 +827,7 @@ class _ChatScreenState extends State<ChatScreen> {
   ///  - temps épuisé    -> « Temps de consultation épuisé »
   ///  - pas de consultation -> invite d'ouverture.
   String _statusLine() {
+    if (_sending || _introTyping) return '${_headerAdvisor.name} écrit…';
     final c = _consultation;
     if (c == null) return 'Prêt·e à échanger avec ${_headerAdvisor.name}';
     final controller = ConsultationScope.maybeReadOf(context);
@@ -1055,7 +1080,7 @@ class _ChatScreenState extends State<ChatScreen> {
           text: displayMessageContent(_pending!),
           pending: true,
         ),
-      if (_sending) const _TypingIndicator(),
+      if (_sending || _introTyping) const _TypingIndicator(),
     ];
     if (items.isEmpty) {
       return Center(
@@ -1477,28 +1502,68 @@ class _RecommendationImage extends StatelessWidget {
   }
 }
 
-class _TypingIndicator extends StatelessWidget {
+/// « En train d'écrire » façon messagerie : trois points qui ondulent.
+class _TypingIndicator extends StatefulWidget {
   const _TypingIndicator();
+
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
+        key: const Key('chat-typing-indicator'),
         margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: AuryelColors.surface,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AuryelColors.warmBorder),
         ),
-        child: const SizedBox(
-          width: 16,
-          height: 16,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: AuryelColors.gold,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) const SizedBox(width: 5),
+                _dot(i),
+              ],
+            ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dot(int index) {
+    // Chaque point monte puis redescend, décalé d'un tiers de cycle.
+    final phase = (_controller.value - index / 3) % 1.0;
+    final lift = phase < 0.5 ? math.sin(phase * 2 * math.pi) : 0.0;
+    return Transform.translate(
+      offset: Offset(0, -3.5 * lift),
+      child: Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(
+          color: AuryelColors.goldLight.withValues(alpha: 0.55 + 0.45 * lift),
+          shape: BoxShape.circle,
         ),
       ),
     );

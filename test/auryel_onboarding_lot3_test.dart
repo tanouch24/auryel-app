@@ -85,44 +85,25 @@ void main() {
       expect(find.text('Entrer dans Auryel'), findsOneWidget);
 
       await tester.tap(find.text('Entrer dans Auryel'));
-      // Juste la transition de page : la révélation (délai + animation)
-      // ne doit pas encore avoir eu lieu, quel que soit le guide tiré.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 350));
-      expect(find.byType(GuideAssignmentEntryScreen), findsOneWidget);
-      expect(
-        find.text('Voici ton guide.'),
-        findsNothing,
-        reason: 'la révélation doit suivre l’animation',
-      );
-      await tester.pump(const Duration(seconds: 5));
       await tester.pumpAndSettle();
+      // Nouvel ordre (09/10/2026) : le compte se crée AVANT la révélation,
+      // et le nom du guide n'apparaît pas encore.
+      expect(find.byType(AccountCreationScreen), findsOneWidget);
+      expect(
+        find.text('Crée ton espace pour rencontrer ton guide.'),
+        findsOneWidget,
+      );
+      expect(find.text('Créer mon espace'), findsOneWidget);
+      expect(find.text('Voici ton guide.'), findsNothing);
+      expect(state.guideRevealed, isFalse);
+      expect(state.onboardingCompleted, isFalse);
+      expect(state.onboardingStep, 'account');
       final expected = const GuideAssignmentEngine().assign(
         birthDate: state.birthDate!,
         firstName: state.firstName,
       );
-      expect(find.text('Voici ton guide.'), findsOneWidget);
-      expect(
-        find.text(
-          'Continuer avec ${advisorByGuideKey(expected.guideKey)!.name}',
-        ),
-        findsOneWidget,
-      );
-      expect(state.guideRevealed, isTrue);
-      expect(state.onboardingStep, 'revealed');
-      expect(find.text('Méditations'), findsNothing);
-      expect(find.text('Bibliothèque'), findsNothing);
-      expect(state.onboardingCompleted, isFalse);
+      // Attribution déjà calculée et stable, mais tenue secrète.
       expect(state.selectedAdvisor, advisorByGuideKey(expected.guideKey)!.name);
-
-      await tester.tap(
-        find.text(
-          'Continuer avec ${advisorByGuideKey(expected.guideKey)!.name}',
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.byType(AccountCreationScreen), findsOneWidget);
-      expect(find.text('Créer mon espace'), findsOneWidget);
     },
   );
 
@@ -298,9 +279,14 @@ void main() {
         child: const MaterialApp(home: GuideAssignmentEntryScreen()),
       ),
     );
-    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(find.text('Voici ton guide.'), findsOneWidget);
+    // Sans compte : création du compte d'abord ; au retour, l'écran
+    // d'attente tient dans un petit écran, sans dévoiler le guide.
+    expect(find.byType(AccountCreationScreen), findsOneWidget);
+    Navigator.of(tester.element(find.byType(AccountCreationScreen))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Créer mon espace'), findsOneWidget);
+    expect(find.text('Voici ton guide.'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }
