@@ -132,7 +132,10 @@ void main() {
 
       expect(find.byType(ChatScreen), findsOneWidget);
       expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
-      expect(find.text(ConsultationIntroStore.questionLine), findsOneWidget);
+      expect(
+        find.text(ConsultationIntroStore.sketchQuestionLine),
+        findsOneWidget,
+      );
       expect(
         userMessageRequests,
         0,

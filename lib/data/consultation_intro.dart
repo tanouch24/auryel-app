@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/advisors_carousel.dart';
+import 'personality_sketch.dart';
 
 /// L'introduction de la toute première consultation est une présentation UI,
 /// jamais un message envoyé au backend. Cette clé empêche sa recréation après
@@ -70,7 +71,23 @@ class ConsultationIntroStore {
 
   static const explorerLine =
       'Tu pourras aussi explorer le Tarot, les rêves et d’autres expériences, puis revenir m’en parler.';
-  static const questionLine =
-      'J’ai déjà quelques intuitions sur toi, avec ta date de naissance. '
-      'Dis-moi ce qui t’amène aujourd’hui, et je te les partage.';
+  static const questionLine = 'Qu’est-ce qui t’amène aujourd’hui ?';
+
+  /// Après l'esquisse de personnalité (09/10/2026).
+  static const sketchQuestionLine =
+      'Est-ce que ça te correspond ? Tu veux ajouter quelque chose ?';
+
+  /// Accueil du guide : présentation, esquisse de personnalité à partir de la
+  /// date de naissance, puis « est-ce que ça te correspond ? ». Sans date
+  /// connue : présentation, Explorer, puis « qu'est-ce qui t'amène ? ».
+  static List<String> introLines(AdvisorInfo advisor, DateTime? birthDate) {
+    if (birthDate == null) {
+      return [openingLine(advisor), explorerLine, questionLine];
+    }
+    return [
+      openingLine(advisor),
+      personalitySketch(birthDate),
+      sketchQuestionLine,
+    ];
+  }
 }

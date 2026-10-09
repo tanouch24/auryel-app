@@ -17,6 +17,7 @@ import '../data/portrait_variant.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/content_recommendation.dart';
 import '../state/auth_controller.dart';
+import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
@@ -267,19 +268,17 @@ class _ChatScreenState extends State<ChatScreen> {
       await store.markInstalled(userId: accountId, consultationId: threadId);
     }
     if (!mounted) return;
+    final stateElement = context
+        .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
+    final birthDate = stateElement?.widget is AuryelStateScope
+        ? (stateElement!.widget as AuryelStateScope).notifier?.birthDate
+        : null;
     final lines = [
-      _ChatMessage(
-        fromUser: false,
-        text: ConsultationIntroStore.openingLine(widget.advisor),
-      ),
-      const _ChatMessage(
-        fromUser: false,
-        text: ConsultationIntroStore.explorerLine,
-      ),
-      const _ChatMessage(
-        fromUser: false,
-        text: ConsultationIntroStore.questionLine,
-      ),
+      for (final text in ConsultationIntroStore.introLines(
+        widget.advisor,
+        birthDate,
+      ))
+        _ChatMessage(fromUser: false, text: text),
     ];
     if (installed || !widget.onboardingIntro) {
       // Fil rouvert : l'accueil fait partie de l'historique, affiché d'un bloc.
