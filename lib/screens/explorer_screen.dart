@@ -203,12 +203,32 @@ class _ExperienceTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AuryelText.displaySerif(fontSize: 15.5, height: 1.05),
-                  ),
+                  // Un mot seul (« Compatibilité ») ne doit jamais être coupé
+                  // en deux lignes : il rétrécit pour tenir sur une ligne.
+                  if (title.contains(' '))
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.displaySerif(
+                        fontSize: 15.5,
+                        height: 1.05,
+                      ),
+                    )
+                  else
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        softWrap: false,
+                        style: AuryelText.displaySerif(
+                          fontSize: 15.5,
+                          height: 1.05,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
