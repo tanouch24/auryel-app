@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import '../api/ai_report_api.dart';
 import '../api/api_client.dart';
 import '../data/consultation.dart';
+import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
 import '../data/explorer_context.dart';
@@ -22,6 +23,7 @@ import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/gift_wheel_dialog.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
@@ -487,6 +489,9 @@ class _ChatScreenState extends State<ChatScreen> {
     return advisorByGuideKey(_consultation?.advisorId) ?? widget.advisor;
   }
 
+  /// Roue cadeau déjà proposée sur cet écran (le serveur garantit l'unicité).
+  bool _giftWheelTried = false;
+
   bool get _canSend {
     if (_sending || _noCredit) return false;
     return _pending != null || _input.text.trim().isNotEmpty;
@@ -581,14 +586,24 @@ class _ChatScreenState extends State<ChatScreen> {
         );
       }
       _scrollToEnd();
-      // Autorisation des notifications proposée APRÈS un vrai échange avec
-      // le guide (jamais à l'ouverture), une seule fois.
-      unawaited(
-        MorningPermissionPrompt.afterGuideReply(
-          context,
-          guideName: _headerAdvisor.name,
-        ),
-      );
+      final remaining = res.time?.totalRemainingSeconds;
+      if (!_giftWheelTried &&
+          res.quota.isPremium == false &&
+          remaining != null &&
+          remaining <= 20) {
+        // Dernières secondes gratuites : la roue cadeau passe avant la
+        // demande de notifications (jamais deux fenêtres empilées).
+        unawaited(_maybeOfferGiftWheel(quota: res.quota));
+      } else {
+        // Autorisation des notifications proposée APRÈS un vrai échange avec
+        // le guide (jamais à l'ouverture), une seule fois.
+        unawaited(
+          MorningPermissionPrompt.afterGuideReply(
+            context,
+            guideName: _headerAdvisor.name,
+          ),
+        );
+      }
     } on ApiUnauthorizedException {
       await _goToLogin(auth);
     } on ApiNoCreditException catch (e) {
@@ -608,6 +623,18 @@ class _ChatScreenState extends State<ChatScreen> {
         _noCredit = true;
         _noCreditQuota = quota;
       });
+      // Roue cadeau : une seule fois, si le serveur l'autorise. Gagnée -> le
+      // message bloqué repart tout seul avec les minutes offertes.
+      if (!_giftWheelTried && quota?.isPremium == false) {
+        final won = await _maybeOfferGiftWheel(quota: quota);
+        if (won && mounted) {
+          setState(() {
+            _noCredit = false;
+            _noCreditQuota = null;
+          });
+          unawaited(_onSendPressed());
+        }
+      }
     } on ApiForbiddenException catch (e) {
       if (!mounted) return;
       final code = e.code ?? e.body['error']?.toString();
@@ -663,6 +690,44 @@ class _ChatScreenState extends State<ChatScreen> {
       if (!completer.isCompleted) completer.complete();
     });
     return completer.future;
+  }
+
+  /// Roue cadeau (09/10/2026) : proposée une seule fois quand le temps
+  /// gratuit s'épuise. Le serveur décide de l'éligibilité (gratuit, jamais
+  /// utilisée, pas de détresse) et crédite les minutes. `true` si crédité.
+  Future<bool> _maybeOfferGiftWheel({required QuotaDto? quota}) async {
+    if (_giftWheelTried || quota == null || quota.isPremium) return false;
+    _giftWheelTried = true;
+    final auth = AuthScope.of(context);
+    final consultation = ConsultationScope.maybeReadOf(context);
+    final api = auth.rewardsApi;
+    if (api == null) return false;
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty || !mounted) return false;
+      final check = await api.checkGiftWheel(token);
+      if (!check.eligible || !mounted) return false;
+      final result = await GiftWheelDialog.show(
+        context,
+        guideName: _headerAdvisor.name,
+        onSpin: () async {
+          try {
+            return await api.spinGiftWheel(token);
+          } catch (_) {
+            return null;
+          }
+        },
+      );
+      if (result == null || !result.credited || !mounted) return false;
+      final q = result.quota;
+      consultation?.applyExhausted(
+        time: ConsultationTimeState.maybeFromJson(result.time),
+        quota: q == null ? null : QuotaDto.fromJson(q),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   QuotaDto? _quotaFrom(Map<String, dynamic> body) {
@@ -1835,7 +1900,38 @@ class _NoCreditPanel extends StatelessWidget {
               label: 'Passer Premium',
               onTap: onPremium,
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
+            Text.rich(
+              key: const Key('no-credit-offer'),
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: 'Offre exceptionnelle · ',
+                    style: AuryelText.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                  TextSpan(
+                    text: kPremiumStrikePriceLabel,
+                    style: AuryelText.body(
+                      fontSize: 12.5,
+                      color: AuryelColors.textMuted,
+                    ).copyWith(decoration: TextDecoration.lineThrough),
+                  ),
+                  TextSpan(
+                    text: '  $kPremiumFallbackPriceLabel',
+                    style: AuryelText.body(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
             Text(
               '4 h par mois avec $advisorName • Sans publicité',
               style: AuryelText.body(

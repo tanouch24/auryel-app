@@ -358,10 +358,65 @@ class ExpressConsultationResult {
 ///     Débloque du temps de consultation contre des Étoiles (GROS CHANTIER
 ///     AURYEL Prompt 3/5). Coût/durée résolus par `express_products` côté
 ///     serveur — jamais fournis par Flutter.
+/// Réponse de `POST /api/app/rewards/gift-wheel` (roue cadeau, 09/10/2026).
+/// Le serveur décide de tout (éligibilité, montant) ; `time`/`quota` bruts
+/// sont renvoyés après un crédit pour mettre l'état à jour.
+class GiftWheelResult {
+  const GiftWheelResult({
+    required this.eligible,
+    required this.credited,
+    required this.creditedSeconds,
+    this.reason,
+    this.time,
+    this.quota,
+  });
+
+  final bool eligible;
+  final bool credited;
+  final int creditedSeconds;
+  final String? reason;
+  final Map<String, dynamic>? time;
+  final Map<String, dynamic>? quota;
+
+  factory GiftWheelResult.fromJson(Map<String, dynamic> json) {
+    final secs = json['credited_seconds'];
+    return GiftWheelResult(
+      eligible: json['eligible'] == true,
+      credited: json['credited'] == true,
+      creditedSeconds: secs is num ? secs.toInt() : 0,
+      reason: json['reason']?.toString(),
+      time: json['time'] is Map<String, dynamic>
+          ? json['time'] as Map<String, dynamic>
+          : null,
+      quota: json['quota'] is Map<String, dynamic>
+          ? json['quota'] as Map<String, dynamic>
+          : null,
+    );
+  }
+}
+
 class RewardsApi {
   RewardsApi(this._client);
 
   final ApiClient _client;
+
+  /// La roue peut-elle s'afficher maintenant ? (aucun crédit)
+  Future<GiftWheelResult> checkGiftWheel(String bearer) async {
+    final json = await _client.postJson('/api/app/rewards/gift-wheel', const {
+      'check': true,
+    }, bearer: bearer);
+    return GiftWheelResult.fromJson(json);
+  }
+
+  /// Lance la roue : le serveur crédite +3 min une seule fois.
+  Future<GiftWheelResult> spinGiftWheel(String bearer) async {
+    final json = await _client.postJson(
+      '/api/app/rewards/gift-wheel',
+      const {},
+      bearer: bearer,
+    );
+    return GiftWheelResult.fromJson(json);
+  }
 
   Future<ShareProgress> recordDailyShare(String bearer) async {
     final json = await _client.postJson(

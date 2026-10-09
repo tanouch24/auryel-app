@@ -15,6 +15,14 @@ const String kPremiumMonthlyProductId = 'auryel_premium_monthly';
 
 const String kPremiumFallbackPriceLabel = '4,99 €/mois';
 
+/// Prix barré de l'« offre exceptionnelle » (décision de Nathanyel, 09/10/2026) :
+/// 29,99 €/mois était le prix appliqué à la sortie, avant le passage à 4,99 €
+/// fin septembre 2026. Règle Omnibus : un prix barré doit être le plus bas
+/// pratiqué dans les 30 jours avant la baisse ; conserver la preuve (historique
+/// Play Console) et ne pas laisser l'offre affichée indéfiniment.
+const String kPremiumStrikePriceLabel = '29,99 €';
+const String kPremiumOfferBadge = 'OFFRE EXCEPTIONNELLE';
+
 /// Prix Store avec un libellé de secours explicite si Google Play est
 /// momentanément indisponible.
 String premiumPriceLabel(ProductDetails? product) {
