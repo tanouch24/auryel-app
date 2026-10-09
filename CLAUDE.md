@@ -1,0 +1,135 @@
+# Auryel — app Flutter (contexte pour Claude Code)
+
+App mobile de guide personnel / bien-être (guide IA attitré, consultations,
+Explorer, réveil, méditations). Société : 3E Technology Ltd. Android d'abord,
+iOS ensuite. Identifiant d'app : `com.auryel.auryel`.
+
+## Règles de travail (non négociables)
+
+- Nathanyel n'est pas développeur : réponses en français, courtes, concrètes.
+- **Aucun push git, aucun déploiement serveur sans son « go » explicite.**
+  Commits locaux OK, un lot = un commit, `git add` ciblé (jamais `-A`).
+- Avant chaque commit : `flutter analyze` sur les fichiers touchés + suite
+  complète `flutter test` verte (1 349 tests au 09/10/2026). Ne jamais
+  commiter si un test échoue.
+- Ne jamais toucher la logique (quota, temps, IA, pubs, API) lors d'un lot
+  visuel. Ne jamais contourner le garde-fou détresse.
+- Économiser les tokens : peu de captures d'écran, pas de relecture inutile.
+
+## Emplacements et branches
+
+- App : **`~/Developer/auryel-app`** (copiée hors iCloud le 08/10 au soir ; la
+  copie du Bureau est périmée), branche **`release/premium-sortie`**
+  (tout le travail premium du 08/10 ; part de `fix-crystal-result-reopen`).
+- Serveur (Flask, `auryel_bot.py`) : **`~/Developer/auryel-1-crystal-global`**
+  (déplacé le 08/10, lien worktree réparé) = worktree de `~/Developer/auryel-1`, extraction partielle (sparse checkout : utiliser
+  `git add --sparse`). Branche **`feat/report-explorer`**.
+- **Déploiement serveur** : Railway (service `web`) se déploie tout seul depuis
+  la branche GitHub **`ebook-covers-on-main`** (dossier `~/Developer/auryel-deploy`).
+  Pousser cette branche = mettre en prod. `feat/report-explorer` y est fusionnée
+  (déployé le 09/10 à 11h25).
+- API prod : `https://web-production-93330.up.railway.app` (Railway).
+- ⚠️ Ne plus travailler dans `~/Desktop/auryel_total` (iCloud : fichiers
+  retéléchargés à la demande, Git très lent). Surveiller l'espace disque
+  (`df -h /`) : à 2 Go libres le 08/10, plus rien ne marchait.
+- Serveur en sparse checkout : ne jamais faire `git stash` (ça a supprimé des
+  fichiers) ; pour faire apparaître un fichier : `git sparse-checkout add /fichier`.
+
+## Compiler et installer sur le Samsung (SM-A075F, adb `R9ZL304ZVLK`)
+
+Directement dans `~/Developer/auryel-app` (hors iCloud) :
+
+```bash
+cd ~/Developer/auryel-app && flutter build apk --profile --target-platform android-arm64 \
+  --dart-define=AURYEL_API_BASE_URL=https://web-production-93330.up.railway.app
+adb -s R9ZL304ZVLK install -r build/app/outputs/flutter-apk/app-profile.apk
+```
+
+AAB de release : `flutter build appbundle --release --dart-define=AURYEL_API_BASE_URL=…`
+(copie rangée dans `~/Developer/auryel-release/`).
+
+Vérifier ensuite `adb shell dumpsys package com.auryel.auryel | grep lastUpdateTime`.
+Ne jamais tuer une compilation en cours pour en relancer une autre.
+
+## Direction visuelle (décidée le 08/10/2026)
+
+- Tokens dans `lib/theme/auryel_theme.dart` (aucune couleur en dur dans les
+  écrans). Inter pour l'UI ; **Cormorant Garamond** (embarquée) pour
+  l'affichage seulement (`guideName`, `quote`, `displaySerif`).
+- Décor partagé : `lib/widgets/premium_decor.dart` (NightSkyBackground,
+  GuideArch, StarOrnament) ; Explorer : `lib/widgets/explorer_premium.dart`.
+- Icônes Phosphor, visuels = images extraites des vidéos Explorer
+  (`assets/images/explorer/`), jamais d'icônes « IA ».
+- Accueil tout en un écran ; Explorer = vidéo « À la une » + grille 3×2 sans
+  défilement ; chaque expérience s'ouvre sur son entrée (lien « Revoir ma
+  dernière lecture ») ; Réveil = vidéo qui démarre avec le son + bouton son.
+- Brief détaillé : `docs/design/brief_redesign_codex.md`.
+
+## Fait le 08/10/2026 (commits locaux, branche release/premium-sortie)
+
+Thème + accueil premium, vidéos Explorer allégées (12 → 2,2 Mo), bouton
+« Signaler ce résultat » (6 expériences), demande d'avis native
+(`in_app_review`), écran d'accord IA (Apple 5.1.2(i)), partage en image story
+(main, café, rêves, compatibilité), onboarding/révélation du guide premium,
+page Explorer + intérieur des expériences + résultats premium, question
+facultative « Une personne occupe tes pensées ? », autorisation des
+notifications proposée après la 2e réponse du guide (elle n'était jamais
+demandée sur le parcours actuel), page Réveil premium.
+
+Serveur (`feat/report-explorer`, local) : signalement par `reading_id`,
+champ `prenom_en_tete` → `prenoms_importants`, règles push (garde-fou
+détresse avant tout envoi, matin signé par le guide, relances J+3/J+10/J+17
+en tutoiement).
+
+## Fait le soir du 08/10/2026 (mise à jour 1.1.0+11)
+
+Vidéo d'accueil qui bloquait (contexte du splash démonté) ; consentement pub
+reporté après l'onboarding ; fiche du guide (vocal, 20 min gratuites /
+Découvrir) ; historique d'accueil conservé ; bandeau des 5 dernières minutes,
+fin du temps et page Premium centrés sur le guide ; profil épuré ; onboarding
+sans questionnaire besoin/ton (guide = prénom + date de naissance). Serveur :
+push le lendemain de la fin des minutes offertes, prompts réécrits (~1 100
+mots, `_FICHES_GUIDES`). Détails et étapes : `docs/store/android/MISE_A_JOUR_1.1.0.md`.
+`/cron/push-tick` : appelé toutes les 15 min par le service Railway
+`auryel-push-tick-cron` (vérifié).
+
+## Fait le 09/10/2026
+
+App : une seule présentation du guide, « écrit… » façon messagerie ; esquisse
+de personnalité dès le premier message (aussi depuis l'accueil) ; pensée du
+jour = fiche dessinée dans l'app (`lib/widgets/thought_card.dart`), partagée en
+PNG (commit 40590cb, PAS dans l'AAB 1.1.0+11 — recompiler l'AAB avant envoi).
+Installée sur le Samsung à 13h05.
+Serveur : prompts + esquisse + push + signalement déployés (11h25). Correctif
+`eee9b83` (esquisse prise en compte, push du matin qui plantait « uuid = text »)
+commité dans `~/Developer/auryel-deploy`, **pas encore poussé = pas en prod**.
+
+## Reste à faire avant la sortie Android
+
+1. Pousser `eee9b83` (`cd ~/Developer/auryel-deploy && git push origin
+   ebook-covers-on-main`) pour le mettre en prod.
+2. Comparaison des prompts avant/après (script dans
+   `~/Developer/auryel-release/compare_prompts/`, à lancer via `railway run`).
+3. Politique de confidentialité : ajouter OpenRouter (fournisseur de secours)
+   ou le retirer du serveur ; mettre à jour Data Safety.
+4. Recompiler l'AAB (il date d'avant la fiche pensée du jour), le ranger dans
+   `~/Developer/auryel-release/`, puis l'envoyer dans la Play Console.
+5. Nouvelles captures Play Store (positionnement bien-être : accueil, guide,
+   réveil, puis Explorer) + fiche réécrite « bien-être et guide personnel ».
+6. Checklist : `docs/legal/store_submission_checklist.md`,
+   guide : `docs/store/android/GOOGLE_PLAY_SUBMISSION.md`.
+
+## iOS (après Android)
+
+Rien de configuré : compte Apple Developer, équipe (DEVELOPMENT_TEAM),
+certificats, produits IAP dans App Store Connect, TestFlight, fiche
+« bien-être » (règle 4.3(b) : éviter le mot voyance), note aux testeurs avec
+le compte `review@auryelvoyance.com` (connexion e-mail + mot de passe, prévoir
+du temps de consultation sur ce compte).
+
+## Reporté après la sortie
+
+Message quotidien du guide généré chaque nuit (Groq) + badge ; push du matin
+à l'heure du réveil ; carte « Ce matin » sur la page Réveil (nécessite
+d'enregistrer la dernière sonnerie) ; envoi de la compatibilité par lien ;
+Âme sœur ; parrainage ; publicités récompensées.
