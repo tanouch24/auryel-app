@@ -176,7 +176,14 @@ class _Body extends StatelessWidget {
                   : null,
             )
           else ...[
-            const _WelcomeBlock(),
+            // Les 20 min offertes ne sont annoncées qu'à qui ne les a pas
+            // encore utilisées (constaté sur le Samsung le 09/10/2026).
+            if ((ConsultationScope.maybeReadOf(context)
+                        ?.time
+                        ?.firstFreeRemainingSeconds ??
+                    1) >
+                0)
+              const _WelcomeBlock(),
             const SizedBox(height: 10),
             _OfferBlock(
               priceLabel: _priceLabel,
