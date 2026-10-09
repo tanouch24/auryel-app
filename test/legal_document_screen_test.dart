@@ -108,11 +108,21 @@ void main() {
     expect(privacy, contains("n'est pas pré-coché et reste révocable"));
     expect(
       privacy,
-      contains("Aucune mesure publicitaire sans votre consentement explicite"),
+      contains("Aucune mesure publicitaire Meta sans votre consentement"),
+    );
+    // 09/10/2026 : publicités AdMob de la version gratuite déclarées (le
+    // texte disait à tort « aucune publicité »), photos Explorer, OpenRouter.
+    expect(privacy, contains('Google AdMob'));
+    expect(privacy, contains('Auryel Premium est sans publicité'));
+    expect(privacy, isNot(contains('Aucune publicité affichée')));
+    expect(privacy, contains('OpenRouter'));
+    expect(
+      privacy,
+      contains('Auryel ne conserve pas la photo'),
     );
     expect(
       privacy,
-      contains("identifiant publicitaire de l'appareil n'est pas collecté"),
+      contains("identifiant publicitaire de l'appareil n'est pas transmis"),
     );
 
     // Identité éditeur.

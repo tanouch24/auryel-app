@@ -105,10 +105,17 @@ DONNÉES TRAITÉES
 
 Compte : adresse e-mail, mot de passe (transmis pour l'authentification,
 jamais conservé en clair par l'application), identifiant technique de compte.
-Profil : prénom, date de naissance, conseiller choisi ; à partir de la date
-de naissance, des éléments d'interprétation sont calculés côté serveur.
-Consultations : messages échangés avec le conseiller et historique de la
-consultation en cours.
+Profil : prénom, date de naissance, guide choisi et, si vous décidez de les
+indiquer, les prénoms de personnes importantes pour vous ; à partir de la
+date de naissance, des éléments d'interprétation sont calculés côté serveur.
+Consultations : messages échangés avec le guide, historique des
+consultations et des lectures de l'Explorer, temps de consultation consommé
+et disponible.
+Photos (Explorer, facultatif) : pour une lecture de la main ou du marc de
+café, la photo choisie est réduite puis transmise à notre prestataire
+d'intelligence artificielle (OpenAI) pour produire la lecture. Auryel ne
+conserve pas la photo : seul le texte de la lecture est enregistré.
+Photographiez uniquement votre main ou votre tasse, sans visage ni document.
 Tirages : cartes sélectionnées et interprétations enregistrées.
 Abonnement : statut d'abonnement et justificatif d'achat transmis par le
 magasin (jeton d'achat ou identifiant de transaction). Aucune coordonnée
@@ -120,7 +127,7 @@ l'API.
 
 DONNÉES RESTANT SUR L'APPAREIL
 
-Instantané d'onboarding (prénom, date de naissance, conseiller, texte de
+Instantané d'onboarding (prénom, date de naissance, guide, texte de
 portrait généré localement et retour associé), suivis locaux (missions,
 contenus aimés, statistiques du Jeu, indicateurs d'intro, panier),
 préférence d'écoute, choix de consentement à la mesure publicitaire. Un
@@ -132,7 +139,7 @@ NOTIFICATIONS PUSH
 Si vous les activez, un jeton d'enregistrement de notification (Firebase
 Cloud Messaging, fourni par Google) rattaché à votre appareil est transmis
 au serveur avec la plateforme et la version de l'application, afin
-d'acheminer des rappels doux et les messages de votre conseiller. Le contenu
+d'acheminer des rappels doux et les messages de votre guide. Le contenu
 affiché reste générique (rien de sensible sur l'écran verrouillé). Le jeton
 est supprimé à la déconnexion de l'appareil, à la suppression du compte ou
 dès qu'il devient invalide. Les notifications sont désactivables à tout
@@ -146,22 +153,39 @@ non nominatifs (installation, ouverture de l'offre, abonnement démarré,
 consultation démarrée) sont transmis à Meta Platforms, Inc. à des fins
 d'attribution de campagne. Aucun message, contenu de consultation, tirage,
 e-mail, téléphone, nom, prénom, date de naissance ni identifiant interne
-n'est transmis. L'identifiant publicitaire de l'appareil n'est pas collecté.
-Ce consentement n'est pas pré-coché et reste révocable à tout moment.
+n'est transmis. L'identifiant publicitaire de l'appareil n'est pas transmis
+à Meta. Ce consentement n'est pas pré-coché et reste révocable à tout moment.
+
+PUBLICITÉS (VERSION GRATUITE)
+
+La version gratuite affiche des publicités fournies par Google AdMob
+(bannières, publicité à l'ouverture de l'application et publicités
+« récompensées » que vous choisissez de regarder pour obtenir un bonus). Le
+formulaire de consentement de Google vous permet d'accepter ou de refuser
+les publicités personnalisées ; ce choix reste modifiable depuis
+l'application. Selon vos choix, Google peut utiliser l'identifiant
+publicitaire de l'appareil, l'adresse IP et des informations techniques pour
+diffuser et mesurer les publicités. Pour valider une publicité récompensée,
+Google transmet à notre serveur un identifiant technique de compte, sans
+votre nom ni votre adresse e-mail. Auryel Premium est sans publicité.
 
 CE QUE L'APPLICATION NE FAIT PAS
 
-Aucune donnée de localisation, de contacts, de photos, de micro ou de
-caméra. Aucun rapport de plantage tiers. Aucune publicité affichée dans
-l'application. Aucune mesure publicitaire sans votre consentement explicite.
+Aucune donnée de localisation précise, de contacts, de micro ou de caméra en
+continu (les photos ne sont prises que si vous les choisissez pour une
+lecture de l'Explorer). Aucun rapport de plantage tiers. Aucune publicité
+dans Auryel Premium. Aucune mesure publicitaire Meta sans votre
+consentement explicite.
 
 INTELLIGENCE ARTIFICIELLE
 
 Une partie de nos échanges est gérée par une intelligence artificielle, avec
 un encadrement humain ; certains messages vocaux sont produits par une voix
 de synthèse. Les traitements peuvent faire intervenir des prestataires
-technologiques spécialisés (notamment OpenAI, et selon la configuration
-Groq) agissant pour la fourniture du service. Les réponses peuvent être
+technologiques spécialisés (OpenAI ; Groq et OpenRouter en secours, uniquement
+si le prestataire principal est indisponible, OpenRouter pouvant acheminer la
+demande vers le modèle d'un autre fournisseur) agissant pour la fourniture du
+service. Les réponses peuvent être
 inexactes ou incomplètes et ne constituent pas un avis médical,
 thérapeutique, psychologique, juridique ou financier.
 
@@ -171,8 +195,10 @@ Fournir le compte, les consultations, les tirages, les contenus et
 l'abonnement (exécution du contrat) ; respecter des obligations légales
 (notamment comptables et fiscales) ; assurer la sécurité et prévenir la
 fraude et les abus, et améliorer le service dans la stricte mesure
-nécessaire (intérêt légitime) ; recueillir votre consentement lorsque la
-réglementation l'exige. Tous les traitements ne reposent pas sur le
+nécessaire (intérêt légitime) ; afficher des publicités dans la version
+gratuite et valider les bonus des publicités récompensées ; recueillir votre
+consentement lorsque la réglementation l'exige (notifications, publicités
+personnalisées, mesure publicitaire). Tous les traitements ne reposent pas sur le
 consentement.
 
 DESTINATAIRES
@@ -181,8 +207,9 @@ Personnel habilité de 3E Technology Ltd et prestataires techniques agissant
 pour son compte : hébergeur de l'infrastructure (Railway), Google (Google
 Play Billing) et Apple (App Store) pour le paiement et la vérification des
 achats, Google (Firebase Cloud Messaging) pour les notifications push,
-prestataire(s) d'intelligence artificielle (OpenAI, et selon la
-configuration Groq), Resend pour les e-mails transactionnels. Meta
+prestataires d'intelligence artificielle (OpenAI ; Groq et OpenRouter en
+secours), Google (AdMob) pour les publicités de la version gratuite, Resend
+pour les e-mails transactionnels. Meta
 Platforms, Inc. reçoit des événements de mesure non nominatifs UNIQUEMENT si
 vous avez activé la mesure publicitaire. Auryel ne vend pas vos données.
 
@@ -388,7 +415,7 @@ selon les règles décidées par le serveur ; ce cadeau n'est pas recrédité lo
 d'un passage Premium et n'est pas cumulable par création de comptes multiples.
 Après consommation des droits de consultation, un compte Free peut regarder
 volontairement une publicité Rewarded validée par le serveur : une publicité
-permet de poser une question complète à son conseiller. Chaque groupe de dix
+permet de poser une question complète à son guide. Chaque groupe de dix
 publicités validées ajoute cinq minutes de consultation. Les mini-jeux, le
 tirage, le réveil et le partage restent des fonctionnalités de contenu et
 d'engagement et ne donnent pas de crédit de consultation. Ces avantages constituent des bonus non contractuels, sans valeur
