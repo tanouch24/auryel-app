@@ -581,10 +581,24 @@ class _OfferBlock extends StatelessWidget {
             : '4 h par mois avec $guideName',
         'Ton guide garde le fil de ton histoire',
         'Sans publicité',
+        'Résiliable à tout moment depuis Google Play',
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Padding(
+            key: const Key('premium-price-compare'),
+            padding: const EdgeInsets.only(top: 2, bottom: 8),
+            child: Text(
+              'Chez un voyant, une demi-heure coûte souvent plus de 40 €. '
+              'Ici, 4 h par mois pour le prix d’un café par semaine.',
+              style: AuryelText.body(
+                fontSize: 12,
+                height: 1.4,
+                color: AuryelColors.textMuted,
+              ),
+            ),
+          ),
           _StatusArea(state: s, errorCode: controller.errorCode),
           const SizedBox(height: 6),
           _PrimaryAction(controller: controller),

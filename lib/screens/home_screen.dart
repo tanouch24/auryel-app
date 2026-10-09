@@ -1175,6 +1175,8 @@ class _ConsultationOffers extends StatelessWidget {
           title: 'Auryel Premium',
           detail: '4 h de consultation par mois',
           price: premiumPriceLabel(purchase?.premiumProduct),
+          strikePrice: kPremiumStrikePriceLabel,
+          badge: kPremiumOfferBadge,
           footnote: 'Sans publicité',
           primary: true,
           cta: 'Découvrir Premium',
@@ -1195,10 +1197,16 @@ class _OfferCard extends StatelessWidget {
     required this.onTap,
     this.footnote,
     this.primary = false,
+    this.strikePrice,
+    this.badge,
   });
 
   final String title, detail, price, cta;
   final String? footnote;
+
+  /// Offre exceptionnelle : ancien prix barré + petit badge (09/10/2026).
+  final String? strikePrice;
+  final String? badge;
   final bool primary;
   final VoidCallback onTap;
 
@@ -1231,6 +1239,20 @@ class _OfferCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (badge != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      badge!,
+                      key: const Key('home-offer-badge'),
+                      style: AuryelText.body(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.3,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
+                  ),
                 Text(
                   title,
                   style: AuryelText.display(
@@ -1249,7 +1271,16 @@ class _OfferCard extends StatelessWidget {
                 const SizedBox(height: 2),
                 Wrap(
                   spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (strikePrice != null)
+                      Text(
+                        strikePrice!,
+                        style: AuryelText.body(
+                          fontSize: 11.5,
+                          color: AuryelColors.textMuted,
+                        ).copyWith(decoration: TextDecoration.lineThrough),
+                      ),
                     Text(
                       price,
                       style: AuryelText.body(
