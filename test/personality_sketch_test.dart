@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/data/consultation_intro.dart';
 import 'package:auryel/data/personality_sketch.dart';
@@ -43,6 +44,31 @@ void main() {
     expect(
       ConsultationIntroStore.introLines(advisor, null).last,
       ConsultationIntroStore.questionLine,
+    );
+  });
+
+  test('esquisse une seule fois par compte, retrouvée dans son fil', () async {
+    SharedPreferences.setMockInitialValues({});
+    final store = ConsultationIntroStore(
+      prefs: await SharedPreferences.getInstance(),
+    );
+    expect(await store.isSketchShown(userId: 'a'), isFalse);
+    await store.markSketchShown(userId: 'a');
+    expect(await store.isSketchShown(userId: 'a'), isTrue);
+    expect(await store.isSketchShown(userId: 'b'), isFalse);
+    final birth = DateTime(1990, 5, 17);
+    await store.rememberSketchThread(
+      userId: 'a',
+      consultationId: 't1',
+      birthDate: birth,
+    );
+    expect(
+      await store.sketchBirthDateFor(userId: 'a', consultationId: 't1'),
+      birth,
+    );
+    expect(
+      await store.sketchBirthDateFor(userId: 'a', consultationId: 't2'),
+      isNull,
     );
   });
 }

@@ -263,16 +263,43 @@ class _ChatScreenState extends State<ChatScreen> {
       userId: accountId,
       consultationId: threadId,
     );
-    if (!widget.onboardingIntro && !installed) return;
+    // 09/10/2026 : TOUTE discussion qui démarre sans historique (depuis
+    // l'onboarding OU depuis l'accueil) commence par l'accueil du guide.
+    var fresh = !installed && widget.onboardingIntro;
+    if (!installed && !widget.onboardingIntro) {
+      await _historyDone.future;
+      if (!mounted || _historyError || _serverHistoryCount != 0) return;
+      fresh = true;
+    }
     if (!installed) {
       await store.markInstalled(userId: accountId, consultationId: threadId);
     }
     if (!mounted) return;
-    final stateElement = context
-        .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
-    final birthDate = stateElement?.widget is AuryelStateScope
-        ? (stateElement!.widget as AuryelStateScope).notifier?.birthDate
-        : null;
+    // L'esquisse de personnalité n'est faite qu'une fois par compte : la
+    // toute première rencontre, quel que soit le chemin.
+    DateTime? birthDate;
+    if (fresh && !await store.isSketchShown(userId: accountId)) {
+      if (!mounted) return;
+      final stateElement = context
+          .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
+      birthDate = stateElement?.widget is AuryelStateScope
+          ? (stateElement!.widget as AuryelStateScope).notifier?.birthDate
+          : null;
+      if (birthDate != null) await store.markSketchShown(userId: accountId);
+    } else if (!fresh) {
+      birthDate = await store.sketchBirthDateFor(
+        userId: accountId,
+        consultationId: threadId,
+      );
+    }
+    if (fresh && birthDate != null) {
+      await store.rememberSketchThread(
+        userId: accountId,
+        consultationId: threadId,
+        birthDate: birthDate,
+      );
+    }
+    if (!mounted) return;
     final lines = [
       for (final text in ConsultationIntroStore.introLines(
         widget.advisor,
@@ -280,7 +307,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ))
         _ChatMessage(fromUser: false, text: text),
     ];
-    if (installed || !widget.onboardingIntro) {
+    if (!fresh) {
       // Fil rouvert : l'accueil fait partie de l'historique, affiché d'un bloc.
       setState(() {
         _introLineCount = lines.length;
@@ -339,7 +366,21 @@ class _ChatScreenState extends State<ChatScreen> {
   /// renvoyé correspond à la session active. Idempotent tant que
   /// `_historyRequested` est vrai (protège contre un `didChangeDependencies`
   /// rappelé).
+  /// Terminé quand le chargement d'historique est fini (succès ou échec).
+  final Completer<void> _historyDone = Completer<void>();
+
+  /// Messages renvoyés par le serveur pour ce fil (null = inconnu).
+  int? _serverHistoryCount;
+
   Future<void> _loadHistory() async {
+    try {
+      await _loadHistoryInner();
+    } finally {
+      if (!_historyDone.isCompleted) _historyDone.complete();
+    }
+  }
+
+  Future<void> _loadHistoryInner() async {
     if (_historyRequested) return;
     final auth = _auth;
     final activeId = _threadId;
@@ -389,6 +430,7 @@ class _ChatScreenState extends State<ChatScreen> {
               recommendation: m.recommendation,
             ),
       ];
+      _serverHistoryCount = restored.length;
       setState(() {
         _historyLoading = false;
         // Inséré en tête : d'éventuels messages tapés pendant le chargement

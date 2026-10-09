@@ -42,6 +42,57 @@ class ConsultationIntroStore {
     }
   }
 
+  String _sketchKey(String userId) => '$_prefix.sketch.$userId';
+  String _sketchThreadKey(String userId, String consultationId) =>
+      '$_prefix.sketch_thread.$userId.$consultationId';
+
+  /// L'esquisse de personnalité a-t-elle déjà été montrée à ce compte ?
+  Future<bool> isSketchShown({required String userId}) async {
+    try {
+      return (await _prefs).getBool(_sketchKey(userId)) ?? false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> markSketchShown({required String userId}) async {
+    try {
+      await (await _prefs).setBool(_sketchKey(userId), true);
+    } catch (_) {
+      /* best effort */
+    }
+  }
+
+  /// Le fil où l'esquisse a été faite la réaffiche à l'identique ensuite.
+  Future<void> rememberSketchThread({
+    required String userId,
+    required String consultationId,
+    required DateTime birthDate,
+  }) async {
+    try {
+      await (await _prefs).setString(
+        _sketchThreadKey(userId, consultationId),
+        birthDate.toIso8601String(),
+      );
+    } catch (_) {
+      /* best effort */
+    }
+  }
+
+  Future<DateTime?> sketchBirthDateFor({
+    required String userId,
+    required String consultationId,
+  }) async {
+    try {
+      final raw = (await _prefs).getString(
+        _sketchThreadKey(userId, consultationId),
+      );
+      return raw == null ? null : DateTime.tryParse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
   static String openingLine(AdvisorInfo advisor) {
     switch (advisor.guideKey) {
       case 'selena':
