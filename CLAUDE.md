@@ -102,7 +102,9 @@ PNG (commit 40590cb, PAS dans l'AAB 1.1.0+11 — recompiler l'AAB avant envoi).
 Installée sur le Samsung à 13h05.
 Serveur : prompts + esquisse + push + signalement déployés (11h25). Correctif
 `eee9b83` (esquisse prise en compte, push du matin qui plantait « uuid = text »)
-poussé et déployé le 09/10 vers 13h15 (Railway SUCCESS).
+poussé et déployé le 09/10 vers 13h15. Il a cassé le 1er message des nouveaux
+comptes (`chemin_de_vie` int -> `.strip()`), corrigé par `8675932`, déployé.
+Raphaël : vrai portrait masculin (app 3bf48dd + site 50b7b28, site non poussé).
 
 ## Reste à faire avant la sortie Android
 
