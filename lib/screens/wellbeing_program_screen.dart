@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../data/content_repository.dart';
 import '../data/daily_thought.dart';
@@ -6,6 +7,8 @@ import '../state/consultation_controller.dart';
 import '../state/wellbeing_ebooks_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/auryel_banner.dart';
+import '../widgets/gold_button.dart';
+import '../widgets/premium_decor.dart';
 import 'consultation_screen.dart';
 import 'wellbeing_library_screen.dart';
 
@@ -80,125 +83,132 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
           onRefresh: _loadToday,
           color: AuryelColors.goldLight,
           child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
-          children: [
-            Text(
-              'BIEN-ÊTRE',
-              style: AuryelText.body(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AuryelColors.gold,
-                letterSpacing: 2.5,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+            children: [
+              Text(
+                'AURYEL · BIEN-ÊTRE',
+                style: AuryelText.overline(color: AuryelColors.goldLight)
+                    .copyWith(fontSize: 10, letterSpacing: 2.6),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Aujourd’hui',
-              style: AuryelText.display(
-                fontSize: 30,
-                fontWeight: FontWeight.w600,
-                color: AuryelColors.textCream,
+              const SizedBox(height: 6),
+              Text(
+                'Aujourd’hui',
+                style: AuryelText.displaySerif(fontSize: 36, height: 1.05),
               ),
-            ),
-            const SizedBox(height: 18),
-            if (_loading)
-              const SizedBox(
-                height: 230,
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (_error != null || _thought == null)
-              _errorState()
-            else ...[
-              _todayCard(_thought!),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 52,
-                child: FilledButton.icon(
-                  onPressed: _openConsultation,
-                  icon: const Icon(Icons.forum_outlined),
-                  label: const Text('En parler à mon conseiller'),
+              const SizedBox(height: 6),
+              Text(
+                'Une pensée pour ta journée, et de quoi prendre soin de toi.',
+                style: AuryelText.body(
+                  fontSize: 14,
+                  height: 1.4,
+                  color: AuryelColors.textMuted,
                 ),
               ),
+              const SizedBox(height: 22),
+              if (_loading)
+                const SizedBox(
+                  height: 230,
+                  child: Center(
+                    child: CircularProgressIndicator(
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                )
+              else if (_error != null || _thought == null)
+                _errorState()
+              else ...[
+                _todayCard(_thought!),
+                const SizedBox(height: 16),
+                AuryelGoldButton(
+                  key: const Key('wellbeing-talk-guide'),
+                  label: 'En parler à mon guide',
+                  onTap: _openConsultation,
+                ),
+              ],
+              const SizedBox(height: 28),
+              _libraryEntry(ebooks),
             ],
-            const SizedBox(height: 28),
-            _libraryEntry(ebooks),
-          ],
-        ),
           ),
         ),
+      ),
     );
   }
 
-  Widget _todayCard(DailyThought thought) => Card(
-        margin: EdgeInsets.zero,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  const Icon(
-                    Icons.auto_awesome_outlined,
-                    size: 18,
-                    color: AuryelColors.goldLight,
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'RÉFLEXION DU JOUR',
-                    style: AuryelText.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AuryelColors.gold,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Text(
-                thought.phrase,
-                style: AuryelText.display(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w600,
-                  color: AuryelColors.textCream,
-                  height: 1.25,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                thought.interpretation,
-                style: AuryelText.body(
-                  fontSize: 14,
-                  height: 1.55,
-                  color: AuryelColors.textSecondary,
-                ),
-              ),
-            ],
+  static BoxDecoration get _glass => BoxDecoration(
+    color: AuryelColors.glassSurface,
+    borderRadius: BorderRadius.circular(22),
+    border: Border.all(color: AuryelColors.glassBorder),
+  );
+
+  Widget _todayCard(DailyThought thought) => Container(
+    padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+    decoration: _glass.copyWith(
+      border: Border.all(color: AuryelColors.hairlineGold),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'RÉFLEXION DU JOUR',
+          style: AuryelText.overline(color: AuryelColors.goldLight)
+              .copyWith(fontSize: 10, letterSpacing: 2.2),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          thought.phrase,
+          style: AuryelText.displaySerif(
+            fontSize: 26,
+            height: 1.18,
+            color: AuryelColors.textCream,
           ),
         ),
-      );
+        const SizedBox(height: 16),
+        const StarOrnament(),
+        const SizedBox(height: 16),
+        Text(
+          thought.interpretation,
+          style: AuryelText.body(
+            fontSize: 14.5,
+            height: 1.55,
+            color: AuryelColors.textSecondary,
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _libraryEntry(WellbeingEbooksController? ebooks) {
     final count = ebooks?.ebooks.length ?? 0;
-    return Card(
-      margin: EdgeInsets.zero,
+    final radius = BorderRadius.circular(22);
+    return Material(
+      color: Colors.transparent,
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: radius,
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute(
             builder: (_) => WellbeingLibraryScreen(ebooksController: ebooks),
           ),
         ),
-        child: Padding(
+        child: Ink(
+          decoration: _glass,
           padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
           child: Row(
             children: [
-              const Icon(
-                Icons.menu_book_outlined,
-                color: AuryelColors.goldLight,
-                size: 27,
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AuryelColors.hairlineGold),
+                ),
+                child: const Center(
+                  child: PhosphorIcon(
+                    PhosphorIconsLight.bookOpen,
+                    color: AuryelColors.goldLight,
+                    size: 22,
+                  ),
+                ),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -207,27 +217,24 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                   children: [
                     Text(
                       'Bibliothèque',
-                      style: AuryelText.display(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      style: AuryelText.displaySerif(fontSize: 22),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 3),
                     Text(
                       count == 0
                           ? 'Méditations et guides à découvrir'
                           : '$count guide${count > 1 ? 's' : ''} · méditations disponibles',
                       style: AuryelText.body(
                         fontSize: 12.5,
-                        color: AuryelColors.textSecondary,
+                        color: AuryelColors.textMuted,
                       ),
                     ),
                   ],
                 ),
               ),
-              const Icon(
-                Icons.arrow_forward_ios_rounded,
-                size: 17,
+              const PhosphorIcon(
+                PhosphorIconsLight.caretRight,
+                size: 18,
                 color: AuryelColors.goldLight,
               ),
             ],
@@ -237,12 +244,20 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
     );
   }
 
-  Widget _errorState() => Column(
-        children: [
-          const Text('Le contenu du jour est momentanément indisponible.'),
-          TextButton(onPressed: _loadToday, child: const Text('Réessayer')),
-        ],
-      );
+  Widget _errorState() => Container(
+    padding: const EdgeInsets.all(20),
+    decoration: _glass,
+    child: Column(
+      children: [
+        Text(
+          'Le contenu du jour est momentanément indisponible.',
+          textAlign: TextAlign.center,
+          style: AuryelText.body(color: AuryelColors.textSecondary),
+        ),
+        TextButton(onPressed: _loadToday, child: const Text('Réessayer')),
+      ],
+    ),
+  );
 
   Widget _scaffold(Widget body) {
     final consultation = ConsultationScope.maybeReadOf(context);
@@ -250,13 +265,30 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
         ? const SizedBox.shrink()
         : ListenableBuilder(
             listenable: consultation,
-            builder: (context, _) => AuryelBanner(
-              isPremium: consultation.quota?.isPremium,
-            ),
+            builder: (context, _) =>
+                AuryelBanner(isPremium: consultation.quota?.isPremium),
           );
     return Scaffold(
-      appBar: AppBar(),
-      body: Column(children: [Expanded(child: body), banner]),
+      backgroundColor: AuryelColors.backgroundDeep,
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      body: Stack(
+        children: [
+          const Positioned.fill(child: NightSkyBackground()),
+          SafeArea(
+            child: Column(
+              children: [
+                Expanded(child: body),
+                banner,
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

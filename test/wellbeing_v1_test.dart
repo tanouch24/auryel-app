@@ -62,7 +62,7 @@ void main() {
     return controller;
   }
 
-  testWidgets('V1 affiche un contenu du jour et un seul CTA conseiller', (
+  testWidgets('V1 affiche un contenu du jour et un seul CTA guide', (
     tester,
   ) async {
     final ebooks = await ebooksController();
@@ -88,7 +88,7 @@ void main() {
     expect(find.text(thought.phrase), findsOneWidget);
     expect(find.text('Jour 3 sur 30'), findsNothing);
     expect(find.text('0 sur 5 aujourd’hui'), findsNothing);
-    expect(find.text('En parler à mon conseiller'), findsOneWidget);
+    expect(find.text('En parler à mon guide'), findsOneWidget);
     expect(find.text('Bibliothèque'), findsOneWidget);
   });
 
