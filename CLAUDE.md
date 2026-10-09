@@ -102,12 +102,11 @@ PNG (commit 40590cb, PAS dans l'AAB 1.1.0+11 — recompiler l'AAB avant envoi).
 Installée sur le Samsung à 13h05.
 Serveur : prompts + esquisse + push + signalement déployés (11h25). Correctif
 `eee9b83` (esquisse prise en compte, push du matin qui plantait « uuid = text »)
-commité dans `~/Developer/auryel-deploy`, **pas encore poussé = pas en prod**.
+poussé et déployé le 09/10 vers 13h15 (Railway SUCCESS).
 
 ## Reste à faire avant la sortie Android
 
-1. Pousser `eee9b83` (`cd ~/Developer/auryel-deploy && git push origin
-   ebook-covers-on-main`) pour le mettre en prod.
+1. Tests de Nathanyel sur le Samsung (APK du 09/10 13h05) AVANT tout envoi.
 2. Comparaison des prompts avant/après (script dans
    `~/Developer/auryel-release/compare_prompts/`, à lancer via `railway run`).
 3. Politique de confidentialité : ajouter OpenRouter (fournisseur de secours)
