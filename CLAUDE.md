@@ -110,6 +110,26 @@ chaque message, 2 questions max puis trancher, plus de questions forcées sur
 le quotidien. ⚠️ `feat/report-explorer` n'a PAS ces correctifs (8675932, b4813fa) :
 la prod part désormais de `ebook-covers-on-main`.
 
+## Marketing ajouté le 09/10/2026 (serveur déployé jusqu'à `9e943cc`)
+
+- Roue cadeau +3 min (1 fois/compte, à l'épuisement) — `gift_wheel_dialog.dart`,
+  route `/api/app/rewards/gift-wheel`.
+- Offre exceptionnelle 29,99 € barré → 4,99 € (décision Nathanyel : 29,99 € était
+  le prix de sortie, baisse fin sept. ; garder la preuve Play Console, ne pas
+  laisser l'offre indéfiniment) : Premium, fin de temps, accueil, fenêtre à
+  l'ouverture (1/jour, `/api/app/rewards/offer-check`).
+- Réponse en suspens : 1re phrase du guide, suite floutée, 1/jour
+  (`/api/consultation/teaser`, reprise via `teaser_id`).
+- Push `premium_offer` J+2/6/13/30/60/90 (19:00) et `gift_question` J+4/J+20
+  (13:00, roue « question offerte », `/api/app/rewards/question-wheel`).
+- Jamais rien de tout ça en détresse (`_detresse_bloque_marketing`).
+- Site : `offer-banner.js` (bandeau + fenêtre de sortie) commité sur la branche
+  `site/conformite-premium`, gérée par la session « Auryel site audit » (c'est
+  elle qui pousse le site).
+- ⚠️ Push du matin : 0 envoi constaté le 09/10 après 13h15 sans erreur ;
+  compteurs `candidates/blocked_distress/blocked_daily_cap` ajoutés au bilan de
+  `/cron/push-tick` — lire le passage de 19:00 ou de 08:30 pour diagnostiquer.
+
 ## Reste à faire avant la sortie Android
 
 1. Tests de Nathanyel sur le Samsung (APK du 09/10 13h05) AVANT tout envoi.
