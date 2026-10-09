@@ -60,6 +60,41 @@ void main() {
     expect(find.text('Fermer'), findsOneWidget);
   });
 
+  test('roue question : la case gagnante est une question', () {
+    expect(
+      GiftWheelDialog.questionLabels[GiftWheelDialog.winningIndex],
+      'Question',
+    );
+    expect(
+      GiftWheelDialog.questionLabels,
+      hasLength(GiftWheelDialog.segments.length),
+    );
+  });
+
+  testWidgets('roue question -> « Poser ma question à Luna »', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GiftWheelDialog(
+            guideName: 'Luna',
+            variant: GiftWheelVariant.question,
+            spinDuration: const Duration(milliseconds: 200),
+            onSpin: () async => const GiftWheelResult(
+              eligible: true,
+              credited: true,
+              creditedSeconds: 0,
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Luna t’a réservé un tirage'), findsOneWidget);
+    await t.tap(find.byKey(const Key('gift-wheel-spin')));
+    await t.pumpAndSettle();
+    expect(find.text('Une question offerte à Luna.'), findsOneWidget);
+    expect(find.text('Poser ma question à Luna'), findsOneWidget);
+  });
+
   test('GiftWheelResult lit la réponse serveur', () {
     final r = GiftWheelResult.fromJson({
       'eligible': true,

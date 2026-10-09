@@ -14,6 +14,7 @@ import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/premium_screen.dart';
 import 'open_offer_sheet.dart';
+import 'question_wheel_flow.dart';
 import '../state/auryel_state.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/wake_settings_screen.dart';
@@ -188,10 +189,36 @@ class _MainNavShellState extends State<MainNavShell> {
     _openOfferScheduled = true;
     Future<void>.delayed(const Duration(seconds: 3), () {
       if (!mounted || _launchedFromNotification || _index != kTabHome) return;
-      final scope = context.findAncestorWidgetOfExactType<AuryelStateScope>();
-      final guide = scope?.notifier?.selectedAdvisor;
-      unawaited(OpenOfferSheet.maybeShow(context, guideName: guide));
+      unawaited(() async {
+        // Un cadeau en attente passe avant l'offre : jamais les deux.
+        if (await _runQuestionWheel()) return;
+        if (!mounted) return;
+        await OpenOfferSheet.maybeShow(context, guideName: _guideName());
+      }());
     });
+  }
+
+  String? _guideName() => context
+      .findAncestorWidgetOfExactType<AuryelStateScope>()
+      ?.notifier
+      ?.selectedAdvisor;
+
+  bool _questionWheelRunning = false;
+
+  /// Roue « question offerte » ; gagnée -> direction la consultation.
+  Future<bool> _runQuestionWheel() async {
+    if (_questionWheelRunning || !mounted) return false;
+    _questionWheelRunning = true;
+    try {
+      final won = await QuestionWheelFlow.maybeShow(
+        context,
+        guideName: _guideName(),
+      );
+      if (won && mounted) _goToTab(kTabConsultation);
+      return won;
+    } finally {
+      _questionWheelRunning = false;
+    }
   }
 
   /// Traduit un payload en changement d'onglet. Cible inconnue -> rien. Cible
@@ -209,6 +236,14 @@ class _MainNavShellState extends State<MainNavShell> {
           },
         ),
       );
+    }
+    if (payload.type == NotificationType.giftQuestion) {
+      // Question offerte : la roue s'ouvre sur l'accueil.
+      if (!mounted) return;
+      Navigator.of(context).popUntil((entry) => entry.isFirst);
+      _goToTab(kTabHome);
+      unawaited(_runQuestionWheel());
+      return;
     }
     if (payload.type == NotificationType.premiumOffer) {
       // Offre exceptionnelle : directement la page Premium (offre barrée).

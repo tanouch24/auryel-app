@@ -14,6 +14,12 @@ void main() {
     expect(const NotificationRouter().routeForPayload(p), isNull);
   });
 
+  test('gift_question est reconnu et géré hors onglet', () {
+    final p = NotificationPayload.fromData({'type': 'gift_question'});
+    expect(p.type, NotificationType.giftQuestion);
+    expect(const NotificationRouter().routeForPayload(p), isNull);
+  });
+
   test('la confidentialité annonce les offres par notification', () {
     expect(
       kPrivacyPolicyInAppText.replaceAll('\n', ' '),

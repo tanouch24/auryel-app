@@ -419,6 +419,26 @@ class RewardsApi {
     return json['eligible'] == true;
   }
 
+  /// Roue « question offerte » : affichable ? (aucun crédit)
+  Future<GiftWheelResult> checkQuestionWheel(String bearer) async {
+    final json = await _client.postJson(
+      '/api/app/rewards/question-wheel',
+      const {'check': true},
+      bearer: bearer,
+    );
+    return GiftWheelResult.fromJson(json);
+  }
+
+  /// Tirage : le serveur crédite une question au guide (une fois).
+  Future<GiftWheelResult> spinQuestionWheel(String bearer) async {
+    final json = await _client.postJson(
+      '/api/app/rewards/question-wheel',
+      const {},
+      bearer: bearer,
+    );
+    return GiftWheelResult.fromJson(json);
+  }
+
   /// Lance la roue : le serveur crédite +3 min une seule fois.
   Future<GiftWheelResult> spinGiftWheel(String bearer) async {
     final json = await _client.postJson(

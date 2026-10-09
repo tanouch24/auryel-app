@@ -16,7 +16,11 @@ class GiftWheelDialog extends StatefulWidget {
     required this.guideName,
     required this.onSpin,
     this.spinDuration = const Duration(milliseconds: 4200),
+    this.variant = GiftWheelVariant.minutes,
   });
+
+  /// Roue minutes (fin du temps gratuit) ou roue « question offerte ».
+  final GiftWheelVariant variant;
 
   final String guideName;
 
@@ -26,6 +30,18 @@ class GiftWheelDialog extends StatefulWidget {
 
   static const List<int> segments = [1, 2, 3, 5, 1, 10, 2, 3];
 
+  /// Roue « question offerte » : s'arrête toujours sur une case Question.
+  static const List<String> questionLabels = [
+    '+1 min',
+    '+2 min',
+    'Question',
+    '+3 min',
+    'Question',
+    '+1 min',
+    '+2 min',
+    'Question',
+  ];
+
   /// Case sur laquelle la roue s'arrête (« +3 min »).
   static const int winningIndex = 2;
 
@@ -34,11 +50,16 @@ class GiftWheelDialog extends StatefulWidget {
     BuildContext context, {
     required String guideName,
     required Future<GiftWheelResult?> Function() onSpin,
+    GiftWheelVariant variant = GiftWheelVariant.minutes,
   }) {
     return showDialog<GiftWheelResult?>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => GiftWheelDialog(guideName: guideName, onSpin: onSpin),
+      builder: (_) => GiftWheelDialog(
+        guideName: guideName,
+        onSpin: onSpin,
+        variant: variant,
+      ),
     );
   }
 
@@ -66,6 +87,8 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
   /// Rotation finale : 6 tours puis la case gagnante centrée sous le repère.
   static double get _finalRotation =>
       6 * 2 * math.pi - (GiftWheelDialog.winningIndex + 0.5) * _segAngle;
+
+  bool get _question => widget.variant == GiftWheelVariant.question;
 
   @override
   void dispose() {
@@ -110,6 +133,8 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
             Text(
               _done
                   ? (won ? 'Cadeau !' : 'Oups')
+                  : _question
+                  ? '${widget.guideName} t’a réservé un tirage'
                   : 'Attends, ${widget.guideName} a un cadeau pour toi',
               textAlign: TextAlign.center,
               style: AuryelText.displaySerif(
@@ -122,8 +147,12 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
             Text(
               _done
                   ? (won
-                        ? '+$minutes minutes offertes avec ${widget.guideName}.'
+                        ? (_question
+                              ? 'Une question offerte à ${widget.guideName}.'
+                              : '+$minutes minutes offertes avec ${widget.guideName}.')
                         : 'Ce cadeau n’est plus disponible.')
+                  : _question
+                  ? 'Lance la roue et gagne une question à ton guide.'
                   : 'Lance la roue et gagne des minutes en plus.',
               textAlign: TextAlign.center,
               style: AuryelText.body(
@@ -144,10 +173,19 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
                       animation: _turn,
                       builder: (_, _) => Transform.rotate(
                         angle: _turn.value * _finalRotation,
-                        child: const SizedBox(
+                        child: SizedBox(
                           width: 256,
                           height: 256,
-                          child: CustomPaint(painter: _WheelPainter()),
+                          child: CustomPaint(
+                            painter: _WheelPainter(
+                              _question
+                                  ? GiftWheelDialog.questionLabels
+                                  : [
+                                      for (final m in GiftWheelDialog.segments)
+                                        '+$m min',
+                                    ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -170,7 +208,11 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
             else
               AuryelGoldButton(
                 key: const Key('gift-wheel-continue'),
-                label: won ? 'Continuer avec ${widget.guideName}' : 'Fermer',
+                label: won
+                    ? (_question
+                          ? 'Poser ma question à ${widget.guideName}'
+                          : 'Continuer avec ${widget.guideName}')
+                    : 'Fermer',
                 onTap: () => Navigator.of(context).pop(_result),
               ),
           ],
@@ -181,7 +223,9 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
 }
 
 class _WheelPainter extends CustomPainter {
-  const _WheelPainter();
+  const _WheelPainter(this.labels);
+
+  final List<String> labels;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -205,7 +249,7 @@ class _WheelPainter extends CustomPainter {
       // Libellé, lu depuis le centre vers le bord.
       final label = TextPainter(
         text: TextSpan(
-          text: '+${GiftWheelDialog.segments[i]} min',
+          text: labels[i],
           style: AuryelText.body(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -278,3 +322,5 @@ class _PointerPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+enum GiftWheelVariant { minutes, question }

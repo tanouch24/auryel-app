@@ -12,6 +12,9 @@ enum NotificationType {
 
   /// Relance « offre exceptionnelle » (09/10/2026) : ouvre la page Premium.
   premiumOffer(wire: 'premium_offer'),
+
+  /// Notification « question offerte » : ouvre la roue (09/10/2026).
+  giftQuestion(wire: 'gift_question'),
   unknown(wire: '');
 
   const NotificationType({required this.wire});

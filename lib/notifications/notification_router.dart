@@ -68,6 +68,7 @@ class NotificationRouter {
         return const NotificationRoute(tabIndex: kTabBienEtre);
       // Offre Premium : ouverte en page dédiée par MainNavShell, pas un onglet.
       case NotificationType.premiumOffer:
+      case NotificationType.giftQuestion:
       case NotificationType.unknown:
         return null;
     }
