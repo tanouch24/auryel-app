@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -14,6 +13,7 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/wellbeing_controller.dart';
 import '../theme/auryel_theme.dart';
+import 'thought_card.dart';
 
 /// Signature du partage natif — injectable pour les tests (aucun canal
 /// plateforme en environnement de test). `imageBytes` = octets du WEBP du jour.
@@ -36,8 +36,8 @@ Future<void> _defaultShare({
         files: [
           XFile.fromData(
             imageBytes,
-            mimeType: 'image/webp',
-            name: 'auryel-pensee-du-jour.webp',
+            mimeType: 'image/png',
+            name: 'auryel-pensee-du-jour.png',
           ),
         ],
       ),
@@ -135,7 +135,8 @@ class DailyMessageSheet extends StatefulWidget {
   final ShareThoughtCallback onShare;
   final DailyShareTracker tracker;
 
-  /// Test uniquement : bundle d'assets injecté (chargement du WEBP).
+  /// Test uniquement : bundle d'assets injecté (plus utilisé pour le partage
+  /// depuis la fiche dessinée du 09/10/2026).
   final AssetBundle? bundle;
 
   /// Récompense 30 jours — source de vérité serveur. `null` = pas câblé
@@ -151,6 +152,7 @@ class DailyMessageSheet extends StatefulWidget {
 }
 
 class _DailyMessageSheetState extends State<DailyMessageSheet> {
+  final GlobalKey _cardKey = GlobalKey();
   bool _sharing = false;
   int _sharedDays = 0;
 
@@ -190,19 +192,9 @@ class _DailyMessageSheetState extends State<DailyMessageSheet> {
     if (_sharing) return;
     setState(() => _sharing = true);
     try {
-      Uint8List? bytes;
-      final asset = widget.thought.imageAsset;
-      if (asset.isNotEmpty) {
-        try {
-          final data = await (widget.bundle ?? rootBundle).load(asset);
-          bytes = data.buffer.asUint8List();
-        } catch (_) {
-          // Asset illisible -> on partage au moins le texte.
-          bytes = null;
-        }
-      }
-      // Pensée servie par le backend : pas d'asset embarqué -> partage texte
-      // seul (l'image distante n'est pas re-téléchargée pour le partage).
+      // La fiche dessinée dans l'app (09/10/2026) est capturée telle qu'elle
+      // s'affiche ; échec de capture -> partage du texte seul.
+      final Uint8List? bytes = await ThoughtCard.capturePng(_cardKey);
       await widget.onShare(
         imageBytes: bytes,
         text: '${widget.thought.phrase}\n\n— Auryel',
@@ -285,21 +277,18 @@ class _DailyMessageSheetState extends State<DailyMessageSheet> {
               ),
               const SizedBox(height: 14),
 
-              // LE visuel final du jour (WEBP : phrase + interprétation + design).
+              // La fiche du jour, dessinée dans l'app (phrase + interprétation).
               Center(
                 child: ConstrainedBox(
                   constraints: BoxConstraints(
                     maxHeight: media.size.height * 0.62,
                     maxWidth: 340,
                   ),
-                  child: AspectRatio(
-                    aspectRatio: 1080 / 1920,
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(18),
-                      child: _PublicationImage(
-                        thought: widget.thought,
-                        bundle: widget.bundle,
-                      ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: ThoughtCard(
+                      thought: widget.thought,
+                      boundaryKey: _cardKey,
                     ),
                   ),
                 ),
@@ -335,41 +324,6 @@ class _DailyMessageSheetState extends State<DailyMessageSheet> {
         ),
       ),
     );
-  }
-}
-
-/// Visuel de la publication du jour : asset embarqué (pack local) OU image
-/// distante (`daily_publication.image_url` quand la pensée vient du backend).
-/// Toute défaillance retombe sur un aplat sombre — jamais d'exception, jamais
-/// d'écran vide.
-class _PublicationImage extends StatelessWidget {
-  const _PublicationImage({required this.thought, this.bundle});
-
-  final DailyThought thought;
-  final AssetBundle? bundle;
-
-  @override
-  Widget build(BuildContext context) {
-    const fallback = ColoredBox(color: AuryelColors.backgroundDeep);
-    if (thought.imageAsset.isNotEmpty) {
-      return Image.asset(
-        thought.imageAsset,
-        bundle: bundle,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => fallback,
-      );
-    }
-    final url = thought.imageUrl;
-    if (url != null && url.isNotEmpty) {
-      return Image.network(
-        url,
-        fit: BoxFit.cover,
-        gaplessPlayback: true,
-        errorBuilder: (_, _, _) => fallback,
-      );
-    }
-    return fallback;
   }
 }
 

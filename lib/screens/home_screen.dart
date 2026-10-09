@@ -401,47 +401,165 @@ class _DailyPhraseCardState extends State<_DailyPhraseCard>
               borderRadius: radius,
               border: Border.all(color: AuryelColors.hairlineGold),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'PHRASE DU JOUR',
-                        style: AuryelText.overline(
-                          color: AuryelColors.goldLight,
-                        ).copyWith(fontSize: 9.5, letterSpacing: 2.4),
-                      ),
-                      const SizedBox(height: 6),
-                      RichText(
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        text: TextSpan(
-                          style: quoteStyle,
-                          children: [
-                            if (split != null && split.lead.isNotEmpty)
-                              TextSpan(text: '${split.lead} '),
-                            TextSpan(
-                              text: split?.accent ?? '…',
-                              style: quoteStyle.copyWith(
-                                color: AuryelColors.goldLight,
-                              ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PHRASE DU JOUR',
+                            style: AuryelText.overline(
+                              color: AuryelColors.goldLight,
+                            ).copyWith(fontSize: 9.5, letterSpacing: 2.4),
+                          ),
+                          const SizedBox(height: 6),
+                          RichText(
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            text: TextSpan(
+                              style: quoteStyle,
+                              children: [
+                                if (split != null && split.lead.isNotEmpty)
+                                  TextSpan(text: '${split.lead} '),
+                                TextSpan(
+                                  text: split?.accent ?? '…',
+                                  style: quoteStyle.copyWith(
+                                    color: AuryelColors.goldLight,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 8),
+                    const PhosphorIcon(
+                      PhosphorIconsLight.caretRight,
+                      size: 18,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                const PhosphorIcon(
-                  PhosphorIconsLight.caretRight,
-                  size: 18,
-                  color: AuryelColors.goldLight,
-                ),
+                const SizedBox(height: 10),
+                _ShareStrengthStrip(onTap: _thought == null ? null : _open),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bande de partage visible dès l'accueil (09/10/2026) : faire comprendre
+/// que partager la pensée du jour donne de la force à ses proches. Reflet
+/// doré animé (quelques passages, puis immobile), logos des réseaux.
+class _ShareStrengthStrip extends StatefulWidget {
+  const _ShareStrengthStrip({required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  State<_ShareStrengthStrip> createState() => _ShareStrengthStripState();
+}
+
+class _ShareStrengthStripState extends State<_ShareStrengthStrip>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _shine = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2200),
+  )..repeat(count: 3);
+
+  @override
+  void dispose() {
+    _shine.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(14);
+    return Semantics(
+      button: true,
+      label: 'Partager la pensée du jour pour donner de la force à tes amis',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const Key('home-share-strength'),
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: AnimatedBuilder(
+          animation: _shine,
+          builder: (context, child) {
+            final t = _shine.value;
+            return Container(
+              padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+              decoration: BoxDecoration(
+                borderRadius: radius,
+                border: Border.all(
+                  color: AuryelColors.goldLight.withValues(alpha: 0.55),
+                ),
+                gradient: LinearGradient(
+                  begin: Alignment(-1.6 + 3.2 * t, -0.4),
+                  end: Alignment(-0.6 + 3.2 * t, 0.4),
+                  colors: [
+                    AuryelColors.gold.withValues(alpha: 0.10),
+                    AuryelColors.goldLight.withValues(alpha: 0.30),
+                    AuryelColors.gold.withValues(alpha: 0.10),
+                  ],
+                ),
+              ),
+              child: child,
+            );
+          },
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Donne de la force à tes amis',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.body(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
+                    Text(
+                      'Partage la pensée du jour sur tes réseaux',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.body(
+                        fontSize: 11.5,
+                        color: AuryelColors.textCream,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              for (final icon in [
+                PhosphorIconsFill.tiktokLogo,
+                PhosphorIconsFill.instagramLogo,
+                PhosphorIconsFill.facebookLogo,
+                PhosphorIconsFill.whatsappLogo,
+              ]) ...[
+                PhosphorIcon(icon, size: 17, color: AuryelColors.textCream),
+                const SizedBox(width: 5),
+              ],
+              const PhosphorIcon(
+                PhosphorIconsBold.shareFat,
+                size: 17,
+                color: AuryelColors.goldLight,
+              ),
+            ],
           ),
         ),
       ),

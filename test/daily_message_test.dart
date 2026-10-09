@@ -6,11 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auryel/data/daily_share_tracker.dart';
 import 'package:auryel/data/daily_thought.dart';
 import 'package:auryel/widgets/daily_message_sheet.dart';
+import 'package:auryel/widgets/thought_card.dart';
 
 // ===========================================================================
 // LOT PENSÉE — aperçu SIMPLIFIÉ de LA publication du jour.
-// Un seul visuel (le WEBP final, déjà généré : phrase + interprétation + design),
-// un bouton « Partager » (feuille de partage native), le compteur « X / 30 ».
+// Un seul visuel (la fiche [ThoughtCard] dessinée dans l'app depuis le
+// 09/10/2026, capturée en PNG pour le partage), un bouton « Partager »
+// (feuille de partage native), le compteur « X / 30 ».
 // AUCUNE date, AUCUNE variante, AUCUN poster à la volée, AUCUNE récompense.
 // ===========================================================================
 
@@ -34,6 +36,18 @@ class _FakeBundle extends CachingAssetBundle {
 }
 
 Future<void> _noopShare({Uint8List? imageBytes, required String text}) async {}
+
+/// Tape « Partager » et laisse la capture PNG de la fiche se terminer
+/// (`toImage` a besoin du vrai temps, hors horloge simulée du test).
+Future<void> _tapShare(WidgetTester t) async {
+  await t.tap(find.text('Partager'));
+  await t.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 500)),
+  );
+  for (var i = 0; i < 5; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
 
 Widget _host({
   required ShareThoughtCallback onShare,
@@ -61,7 +75,10 @@ void main() {
 
     expect(find.text('Fermer'), findsOneWidget);
     expect(find.text('TA PUBLICATION DU JOUR'), findsOneWidget);
-    expect(find.byType(Image), findsOneWidget); // LE visuel du jour, un seul
+    expect(
+      find.byType(ThoughtCard),
+      findsOneWidget,
+    ); // LE visuel du jour, un seul
     expect(find.text('Partager'), findsOneWidget);
     expect(find.textContaining('/ 30 jours'), findsOneWidget);
 
@@ -78,40 +95,41 @@ void main() {
     expect(find.textContaining('2026'), findsNothing);
   });
 
-  testWidgets('« Partager » -> partage natif (WEBP + texte) + 1 jour compté ; '
-      '2e partage le même jour = compteur inchangé', (t) async {
-    final prefs = await SharedPreferences.getInstance();
-    final tracker = DailyShareTracker(prefs: prefs);
-    var calls = 0;
-    String? sharedText;
-    Uint8List? sharedBytes;
+  testWidgets(
+    '« Partager » -> partage natif (PNG de la fiche + texte) + 1 jour compté ; '
+    '2e partage le même jour = compteur inchangé',
+    (t) async {
+      final prefs = await SharedPreferences.getInstance();
+      final tracker = DailyShareTracker(prefs: prefs);
+      var calls = 0;
+      String? sharedText;
+      Uint8List? sharedBytes;
 
-    await t.pumpWidget(
-      _host(
-        tracker: tracker,
-        onShare: ({Uint8List? imageBytes, required String text}) async {
-          calls++;
-          sharedText = text;
-          sharedBytes = imageBytes;
-        },
-      ),
-    );
-    await t.pumpAndSettle();
+      await t.pumpWidget(
+        _host(
+          tracker: tracker,
+          onShare: ({Uint8List? imageBytes, required String text}) async {
+            calls++;
+            sharedText = text;
+            sharedBytes = imageBytes;
+          },
+        ),
+      );
+      await t.pumpAndSettle();
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+      await _tapShare(t);
 
-    expect(calls, 1);
-    expect(sharedText, contains('— Auryel'));
-    expect(sharedText, contains('te dirige.'));
-    expect(sharedBytes != null && sharedBytes!.isNotEmpty, isTrue);
-    expect(await tracker.sharedDaysCount(), 1);
+      expect(calls, 1);
+      expect(sharedText, contains('— Auryel'));
+      expect(sharedText, contains('te dirige.'));
+      expect(sharedBytes != null && sharedBytes!.isNotEmpty, isTrue);
+      expect(await tracker.sharedDaysCount(), 1);
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
-    expect(calls, 2, reason: 'partage encore possible');
-    expect(await tracker.sharedDaysCount(), 1, reason: '1 jour max / jour');
-  });
+      await _tapShare(t);
+      expect(calls, 2, reason: 'partage encore possible');
+      expect(await tracker.sharedDaysCount(), 1, reason: '1 jour max / jour');
+    },
+  );
 
   test('DailyShareTracker : aucune notion de récompense / de temps', () {
     const api = {'recordShareAttempt', 'sharedDaysCount', 'sharedToday'};
@@ -147,11 +165,11 @@ void main() {
 
   // -------------------------------------------------------------------------
   // LOT CONTENU DISTANT — pensée servie par le backend : pas d'asset embarqué.
-  // La feuille ne doit ni crasher ni tenter de charger un asset vide ; le
-  // partage retombe sur le texte seul.
+  // La feuille ne doit ni crasher ni charger d'asset ; depuis le 09/10/2026 la
+  // fiche est dessinée dans l'app, donc le partage contient aussi l'image.
   // -------------------------------------------------------------------------
   testWidgets('pensée serveur (imageAsset vide) : feuille stable, aucun '
-      'Image.asset, partage TEXTE seul', (t) async {
+      'Image.asset, fiche dessinée partagée en image', (t) async {
     final serverThought = DailyThought(
       id: 42,
       publishDate: DateTime(2026, 9, 9),
@@ -179,11 +197,11 @@ void main() {
 
     expect(t.takeException(), isNull);
     expect(find.text('TA PUBLICATION DU JOUR'), findsOneWidget);
-    expect(find.byType(Image), findsNothing); // ni asset ni URL -> aplat sombre
+    expect(find.byType(Image), findsNothing); // aucun asset ni URL chargé
+    expect(find.byType(ThoughtCard), findsOneWidget);
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
     expect(calls, 1);
-    expect(sharedBytes, isNull); // texte seul, aucun octet d'image
+    expect(sharedBytes != null && sharedBytes!.isNotEmpty, isTrue);
   });
 }

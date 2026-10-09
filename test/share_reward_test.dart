@@ -87,6 +87,18 @@ Widget _host({
   ),
 );
 
+/// Tape « Partager » et laisse la capture PNG de la fiche se terminer
+/// (`toImage` a besoin du vrai temps, hors horloge simulée du test).
+Future<void> _tapShare(WidgetTester t) async {
+  await t.tap(find.text('Partager'));
+  await t.runAsync(
+    () => Future<void>.delayed(const Duration(milliseconds: 500)),
+  );
+  for (var i = 0; i < 5; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -100,8 +112,7 @@ void main() {
     await t.pumpWidget(_host(reward: reward));
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
 
     expect(
       find.text('Partage avec l’application de ton choix. 12 / 30 jours.'),
@@ -124,8 +135,7 @@ void main() {
     // avant partage : cache local visible
     expect(find.textContaining('3 / 30 jours'), findsOneWidget);
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
     expect(find.textContaining('12 / 30 jours'), findsOneWidget);
     expect(find.textContaining('3 / 30 jours'), findsNothing);
   });
@@ -142,8 +152,7 @@ void main() {
       _host(reward: reward, onRewardCredited: () => refreshCalls++),
     );
     await t.pumpAndSettle();
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
 
     expect(find.textContaining('1 heure de consultation'), findsNothing);
     expect(refreshCalls, 0);
@@ -173,8 +182,7 @@ void main() {
       _host(reward: reward, onRewardCredited: () => refreshCalls++),
     );
     await t.pumpAndSettle();
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
 
     expect(
       find.textContaining(
@@ -194,8 +202,7 @@ void main() {
     await t.pumpWidget(_host(reward: reward));
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
 
     expect(t.takeException(), isNull);
     // cache local incrémenté à 3, aucune valeur serveur affichée
@@ -213,12 +220,10 @@ void main() {
     await t.pumpWidget(_host(reward: reward));
     await t.pumpAndSettle();
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
     expect(find.textContaining('5 / 30 jours'), findsOneWidget);
 
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
     // le serveur renvoie toujours 5 -> l\'UI reste à 5 (pas 6, pas 10).
     expect(find.textContaining('5 / 30 jours'), findsOneWidget);
   });
@@ -228,8 +233,7 @@ void main() {
     final reward = _repo(available: false);
     await t.pumpWidget(_host(reward: reward));
     await t.pumpAndSettle();
-    await t.tap(find.text('Partager'));
-    await t.pumpAndSettle();
+    await _tapShare(t);
     expect(find.textContaining('1 / 30 jours'), findsOneWidget);
   });
 }
