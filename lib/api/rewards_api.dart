@@ -408,6 +408,19 @@ class RewardsApi {
     return GiftWheelResult.fromJson(json);
   }
 
+  /// Interrupteur « Offres » des notifications (10/10/2026).
+  Future<bool> getOffersPush(String bearer) async {
+    final json = await _client.getJson('/api/app/push/offers', bearer: bearer);
+    return json['enabled'] != false;
+  }
+
+  Future<bool> setOffersPush(String bearer, bool enabled) async {
+    final json = await _client.postJson('/api/app/push/offers', {
+      'enabled': enabled,
+    }, bearer: bearer);
+    return json['enabled'] != false;
+  }
+
   /// Offre à l'ouverture : `true` si le serveur l'autorise (compte gratuit,
   /// sans temps, pas en détresse).
   Future<bool> checkOpenOffer(String bearer) async {

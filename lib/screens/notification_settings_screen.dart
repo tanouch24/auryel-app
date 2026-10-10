@@ -4,6 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../notifications/app_settings_opener.dart';
 import '../notifications/notification_coordinator.dart';
 import '../notifications/notification_service.dart';
+import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 
@@ -35,12 +36,48 @@ class _NotificationSettingsScreenState
   NotificationPermissionStatus? _status;
   bool _busy = false;
 
+  /// Interrupteur « Offres » : `null` tant qu'inconnu (serveur absent/injoignable).
+  bool? _offers;
+  bool _offersLoaded = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _service ??=
         widget.serviceOverride ?? NotificationScope.maybeOf(context)?.service;
     if (_status == null) _load();
+    if (!_offersLoaded) {
+      _offersLoaded = true;
+      _loadOffers();
+    }
+  }
+
+  Future<void> _loadOffers() async {
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.rewardsApi;
+    if (auth == null || api == null || !auth.isSignedIn) return;
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) return;
+      final enabled = await api.getOffersPush(token);
+      if (mounted) setState(() => _offers = enabled);
+    } catch (_) {}
+  }
+
+  Future<void> _setOffers(bool value) async {
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.rewardsApi;
+    if (auth == null || api == null) return;
+    final previous = _offers;
+    setState(() => _offers = value);
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) throw StateError('no token');
+      final enabled = await api.setOffersPush(token, value);
+      if (mounted) setState(() => _offers = enabled);
+    } catch (_) {
+      if (mounted) setState(() => _offers = previous);
+    }
   }
 
   Future<void> _load() async {
@@ -190,10 +227,55 @@ class _NotificationSettingsScreenState
                     ],
                   ),
                 ),
+                if (_offers != null) ...[
+                  const SizedBox(height: 14),
+                  Container(
+                    key: const Key('notif-offers-switch'),
+                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                    decoration: BoxDecoration(
+                      color: AuryelColors.glassSurface,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: AuryelColors.glassBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Offres et cadeaux',
+                                style: AuryelText.body(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AuryelColors.textCream,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'Offres Premium et tirages offerts',
+                                style: AuryelText.body(
+                                  fontSize: 12,
+                                  color: AuryelColors.textMuted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Switch(
+                          value: _offers!,
+                          activeThumbColor: AuryelColors.goldLight,
+                          onChanged: _setOffers,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 Text(
-                  'Auryel n’envoie que des rappels doux (pensée du jour, ton '
-                  'Moment) et, rarement, un message personnel de ton guide.',
+                  'Auryel t’envoie des rappels doux (pensée du jour, ton '
+                  'Moment), parfois un message personnel de ton guide et, si '
+                  'tu n’es pas abonné, des offres que tu peux couper ci-dessus.',
                   style: AuryelText.body(
                     fontSize: 11.5,
                     height: 1.4,
