@@ -1,6 +1,13 @@
 # Auryel — Dossier de dépôt Google Play (Android)
 
-> État : PRÉPARATION. Ce document est la source de vérité pour la fiche Play et
+> ⚠️ MIS À JOUR PARTIELLEMENT LE 10/10/2026 : seules les sections 2 et 3
+> (textes de la fiche) sont à jour. Pour la Sécurité des données, la source
+> de vérité est `~/Developer/auryel-release/DATA_SAFETY_PLAY_CONSOLE.md`
+> (publicités AdMob OUI, identifiant publicitaire OUI via AdMob). Les mentions
+> plus bas de « 7,99 € / 8 h », « conseiller » ou « aucune publicité » sont
+> périmées : Premium = 4,99 €/mois, 4 h/mois ; version gratuite avec pubs.
+>
+> État : PRÉPARATION. Ce document servait de source pour la fiche Play et
 > la piste de test fermée. Aucune valeur secrète n'y figure. À relire avec un
 > conseil juridique avant toute soumission.
 
@@ -22,38 +29,36 @@
 
 ### 2. Description courte (≤ 80 caractères)
 
-> Un compagnon quotidien : pensée du jour, méditation, tirage et un conseiller à l'écoute.
+> Ton guide personnel : pensée du jour, réveil, méditation et échanges privés.
 
-### 3. Description complète (≤ 4000 caractères) — proposition
+### 3. Description complète (≤ 4000 caractères) — version du 10/10/2026
 
-> **Auryel, votre rituel quotidien de recentrage.**
+> **Auryel, ton guide personnel au quotidien.**
 >
-> Auryel réunit dans une seule application une pratique douce et régulière :
-> une pensée du jour à méditer, une séance audio pour ralentir, un tirage de
-> trois cartes pour prendre du recul, et un conseiller avec qui échanger quand
-> vous en ressentez le besoin.
+> Un guide attitré qui garde le fil de vos échanges, un réveil pour commencer
+> la journée en douceur, des méditations et des expériences pour regarder
+> autrement ce que tu vis.
 >
-> **Chaque jour, gratuitement :**
-> • La pensée du jour et son explication
-> • Une méditation guidée « Ton Moment »
-> • Un tirage de trois cartes à interpréter et à sauvegarder
-> • Votre humeur du jour et votre parcours (contenus sauvegardés, progression)
-> • Le partage d'une carte inspirante avec vos proches
+> **Gratuit :**
+> • 20 minutes d'échange avec ton guide pour commencer
+> • La pensée du jour et son explication, à partager
+> • Le Réveil Auryel, des méditations et le programme Bien-être
+> • L'Explorer : tarot, lignes de la main, marc de café, rêves, compatibilité,
+>   boule de cristal
 >
-> **Avec l'abonnement Premium :**
-> • 8 heures de consultation par mois avec le conseiller de votre choix
+> **Auryel Premium — 4,99 € par mois :**
+> • 4 heures d'échange par mois avec ton guide
 > • Un fil de conversation continu, qui garde le contexte
-> • Messages illimités pendant votre temps de consultation
+> • Sans publicité, résiliable à tout moment depuis Google Play
 >
-> **Notre engagement :** un prix clair, pas de publicité dans l'application,
-> pas de compteur à la minute, pas de relances abusives. Vous activez les
-> notifications si vous le souhaitez, et la mesure publicitaire n'est jamais
-> active sans votre accord explicite.
+> La version gratuite affiche des publicités. Les notifications sont
+> facultatives ; les offres se désactivent dans les réglages.
 >
-> Une partie des échanges est gérée par une intelligence artificielle, avec un
-> encadrement humain. Auryel est un service de divertissement et de bien-être :
-> il ne remplace pas un avis médical, psychologique, juridique ou financier, et
-> ne promet aucun résultat. Réservé aux personnes majeures.
+> Les guides sont des guides virtuels : une partie des échanges est gérée par
+> une intelligence artificielle, avec un encadrement humain. Auryel est un
+> service de divertissement et de bien-être : il ne remplace pas un avis
+> médical, psychologique, juridique ou financier et ne promet aucun résultat.
+> Réservé aux personnes majeures.
 
 *(Positionnement : bien-être / compagnon quotidien / pratique quotidienne /
 méditation / réflexion personnelle / relation avec un conseiller. NE PAS
