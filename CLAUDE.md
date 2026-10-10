@@ -130,6 +130,18 @@ la prod part désormais de `ebook-covers-on-main`.
   compteurs `candidates/blocked_distress/blocked_daily_cap` ajoutés au bilan de
   `/cron/push-tick` — lire le passage de 19:00 ou de 08:30 pour diagnostiquer.
 
+## Audit avant dépôt (10/10/2026)
+
+Corrigé : démarrage à froid depuis une notif offre/cadeau, prix du Store
+partout, aperçu flouté sans faux texte, textes (tutoiement, 20 min, rubrique
+« Cadeaux et offres », achats Meta déclarés), interrupteur « Offres et
+cadeaux » (serveur `162a618`), 3114 dans l'Aide, version 1.1.0+12.
+AAB : `~/Developer/auryel-release/auryel-1.1.0+12.aab` (même clé d'upload).
+Gardés tels quels par décision de Nathanyel : 29,99 € barré + « Offre
+exceptionnelle » (preuve Play Console à conserver), roue à cases fixes,
+« encadrement humain », comparaison « voyant 40 € ».
+Push simulés sur la prod : 11/11 comptes recevront la pensée du matin.
+
 ## Reste à faire avant la sortie Android
 
 1. Tests de Nathanyel sur le Samsung (APK du 09/10 13h05) AVANT tout envoi.
