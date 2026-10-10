@@ -20,6 +20,7 @@ import '../data/content_recommendation.dart';
 import '../state/auth_controller.dart';
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
+import '../state/purchase_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
@@ -1966,7 +1967,8 @@ class _NoCreditPanel extends StatelessWidget {
                     ).copyWith(decoration: TextDecoration.lineThrough),
                   ),
                   TextSpan(
-                    text: '  $kPremiumFallbackPriceLabel',
+                    text:
+                        '  ${premiumPriceLabel(PurchaseScope.maybeOf(context)?.premiumProduct)}',
                     style: AuryelText.body(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w700,

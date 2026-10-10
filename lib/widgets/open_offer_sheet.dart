@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/purchase.dart';
 import '../screens/premium_screen.dart';
 import '../state/auth_controller.dart';
+import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
 
@@ -108,7 +109,8 @@ class OpenOfferSheet extends StatelessWidget {
                     ).copyWith(decoration: TextDecoration.lineThrough),
                   ),
                   TextSpan(
-                    text: '  $kPremiumFallbackPriceLabel',
+                    text:
+                        '  ${premiumPriceLabel(PurchaseScope.maybeOf(context)?.premiumProduct)}',
                     style: AuryelText.body(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,

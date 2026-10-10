@@ -7,8 +7,8 @@ import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
 
 /// Réponse en suspens (09/10/2026) : bulle du guide dont seule la 1re phrase
-/// est lisible. La suite affichée floutée est un texte de remplissage (la
-/// vraie réponse n'est jamais envoyée à l'app avant Premium).
+/// est lisible ; la suite est représentée par des barres floues (la réponse
+/// complète n'est générée et envoyée qu'après Premium).
 class LockedReplyBubble extends StatelessWidget {
   const LockedReplyBubble({
     super.key,
@@ -20,11 +20,6 @@ class LockedReplyBubble extends StatelessWidget {
   final String guideName;
   final String firstSentence;
   final VoidCallback onUnlock;
-
-  static const String _filler =
-      'Ce que je vois ensuite pour toi est important, et je préfère te le '
-      'dire en entier plutôt qu’à moitié. Il y a un point précis que tu '
-      'n’as pas encore regardé, et une chose concrète à faire cette semaine.';
 
   @override
   Widget build(BuildContext context) {
@@ -51,16 +46,29 @@ class LockedReplyBubble extends StatelessWidget {
           children: [
             Text(firstSentence, style: body),
             const SizedBox(height: 6),
+            // Suite masquée : de simples barres floues, jamais un faux texte
+            // (la réponse complète n'est générée qu'après Premium).
             ExcludeSemantics(
-              child: ClipRect(
-                child: ImageFiltered(
-                  imageFilter: ui.ImageFilter.blur(sigmaX: 5, sigmaY: 5),
-                  child: Text(
-                    _filler,
-                    maxLines: 3,
-                    overflow: TextOverflow.clip,
-                    style: body,
-                  ),
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final f in const [1.0, 0.92, 0.97, 0.6])
+                      FractionallySizedBox(
+                        widthFactor: f,
+                        child: Container(
+                          height: 10,
+                          margin: const EdgeInsets.only(top: 8),
+                          decoration: BoxDecoration(
+                            color: AuryelColors.textSecondary.withValues(
+                              alpha: 0.35,
+                            ),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),
