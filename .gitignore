@@ -63,3 +63,6 @@ android/app/google-services.json
 # --dart-define / propriété Gradle, jamais versionnée. Voir lib/analytics/.
 android/meta.properties
 .auryel_meta.env
+
+# Firebase iOS (clé API, jamais committée)
+ios/Runner/GoogleService-Info.plist
