@@ -106,8 +106,8 @@ class _StandardCard extends StatelessWidget {
 
   (String, String) get _copy => switch (state) {
     ConsultationState.firstFree => (
-      // TIMER-D.1/D.2 — 1 h offerte, une seule fois par compte.
-      'Ta première heure de consultation est offerte',
+      // 20 min offertes, une seule fois par compte.
+      'Tes 20 premières minutes de consultation sont offertes',
       'Commencer ma consultation',
     ),
     ConsultationState.subscriberAvailable => (

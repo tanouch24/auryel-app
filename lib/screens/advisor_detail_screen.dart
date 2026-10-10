@@ -69,7 +69,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
 
     if (activeOtherId != null) {
       final activeName =
-          advisorByGuideKey(activeOtherId)?.name ?? 'ton conseiller';
+          advisorByGuideKey(activeOtherId)?.name ?? 'ton guide';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(

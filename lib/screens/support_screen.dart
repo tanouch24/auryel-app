@@ -70,7 +70,7 @@ class _SupportScreenState extends State<SupportScreen> {
     if (!mounted) return;
     if (api == null || token == null || token.isEmpty) {
       setState(() => _error =
-          'Impossible d’envoyer votre message pour le moment. Réessayez plus '
+          'Impossible d’envoyer ton message pour le moment. Réessaie plus '
           'tard.');
       return;
     }
@@ -103,7 +103,7 @@ class _SupportScreenState extends State<SupportScreen> {
     setState(() {
       _phase = _Phase.form;
       _error =
-          'Impossible d’envoyer votre message pour le moment. Réessayez plus '
+          'Impossible d’envoyer ton message pour le moment. Réessaie plus '
           'tard.';
     });
   }
@@ -146,6 +146,28 @@ class _SupportScreenState extends State<SupportScreen> {
                   _SentView(onBack: () => Navigator.of(context).maybePop())
                 else
                   _formBody(),
+                const SizedBox(height: 24),
+                // Ressources d'urgence toujours visibles (audit 10/10/2026) :
+                // le guide les donne aussi, mais elles ne dépendent pas de l'IA.
+                Container(
+                  key: const Key('support-urgent-help'),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AuryelColors.glassSurface,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AuryelColors.hairlineGold),
+                  ),
+                  child: Text(
+                    'Besoin d’aide tout de suite ? Appelle le 3114 (prévention '
+                    'du suicide, gratuit, 24 h/24) ou le 112 en cas de danger '
+                    'immédiat. Parle aussi à une personne de confiance.',
+                    style: AuryelText.body(
+                      fontSize: 13,
+                      height: 1.45,
+                      color: AuryelColors.textSecondary,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -308,7 +330,7 @@ class _SentView extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         Text(
-          'Votre message a bien été envoyé.',
+          'Ton message a bien été envoyé.',
           style: AuryelText.body(
             fontSize: 14,
             height: 1.5,

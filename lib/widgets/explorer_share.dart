@@ -60,7 +60,7 @@ class ExplorerShareContent {
       'compatibility' => (
         'COMPATIBILITÉ',
         v('summary').isNotEmpty ? v('summary') : v('title'),
-        'Et toi, quelle est votre dynamique ?',
+        'Et toi, quelle est ta dynamique amoureuse ?',
       ),
       _ => ('AURYEL', '', 'Découvre ton guide personnel'),
     };

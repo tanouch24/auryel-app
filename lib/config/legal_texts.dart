@@ -150,7 +150,8 @@ MESURE PUBLICITAIRE (FACULTATIVE, AVEC CONSENTEMENT)
 
 Par défaut, aucune mesure publicitaire n'est active. Si — et seulement si —
 vous activez la « mesure publicitaire » dans « Mon compte », des événements
-non nominatifs (installation, ouverture de l'offre, abonnement démarré,
+non nominatifs (installation, ouverture de l'application, ouverture de
+l'offre, abonnement démarré et achats intégrés avec leur montant,
 consultation démarrée) sont transmis à Meta Platforms, Inc. à des fins
 d'attribution de campagne. Aucun message, contenu de consultation, tirage,
 e-mail, téléphone, nom, prénom, date de naissance ni identifiant interne
@@ -312,7 +313,7 @@ USAGES INTERDITS
 Ne pas utiliser le service à des fins illicites ou portant atteinte aux
 droits de tiers ; ne pas contourner les mécanismes de sécurité, de quota ou
 de facturation ; ne pas créer plusieurs comptes pour obtenir indûment des
-avantages (par exemple l'heure offerte), ni automatiser l'accès, ni
+avantages (par exemple les 20 minutes offertes), ni automatiser l'accès, ni
 perturber le service ; ne pas transmettre de contenus illégaux ; ne pas
 réutiliser les contenus en dehors d'un usage personnel.
 
@@ -418,11 +419,26 @@ Après consommation des droits de consultation, un compte Free peut regarder
 volontairement une publicité Rewarded validée par le serveur : une publicité
 permet de poser une question complète à son guide. Chaque groupe de dix
 publicités validées ajoute cinq minutes de consultation. Les mini-jeux, le
-tirage, le réveil et le partage restent des fonctionnalités de contenu et
-d'engagement et ne donnent pas de crédit de consultation. Ces avantages constituent des bonus non contractuels, sans valeur
-monétaire, ne font pas
-partie des prestations garanties de l'abonnement et ne sont jamais convertibles
-en argent.
+tirage et le réveil restent des fonctionnalités de contenu et d'engagement
+et ne donnent pas de crédit de consultation.
+
+CADEAUX ET OFFRES
+
+Roue cadeau : proposée une seule fois par compte quand le temps gratuit
+s'épuise ; elle offre toujours trois minutes de consultation. Question
+offerte : une roue proposée par notification peut offrir une question
+complète à son guide, une fois par notification. Partage : trente jours
+différents de partage de la pensée du jour offrent une heure de
+consultation, une seule fois. Aperçu de réponse : lorsque le temps est
+épuisé, la première phrase de la réponse du guide peut être montrée, une
+fois par jour ; la réponse complète est rédigée après souscription et
+commence par cette phrase. Les offres sur Auryel Premium peuvent être
+présentées dans l'application et par notification aux comptes non abonnés ;
+les notifications d'offres se désactivent dans « Notifications ».
+Ces avantages constituent des bonus non contractuels, sans valeur
+monétaire, ne font pas partie des prestations garanties de l'abonnement et
+ne sont jamais convertibles en argent. Ils ne sont jamais proposés lorsque
+l'échange montre une situation de détresse.
 
 HEURE SUPPLÉMENTAIRE
 

@@ -201,7 +201,7 @@ class _GuideAssignmentEntryScreenState
     final firstName = (state.firstName ?? '').trim();
     final who = firstName.isEmpty ? 'Ton prénom' : 'Ton prénom, $firstName,';
     return '$who et ta date de naissance ont guidé ce choix. '
-        'Dès votre premier échange, $guideName te partagera ses premières '
+        'Dès ton premier échange, $guideName te partagera ses premières '
         'intuitions sur toi.';
   }
 

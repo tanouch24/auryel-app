@@ -1317,7 +1317,7 @@ class _RewardsSection extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '+1 h de consultation quand un filleul s’abonne.',
+            'Invite tes proches à découvrir Auryel.',
             style: AuryelText.body(
               fontSize: 11.5,
               color: AuryelColors.textMuted,

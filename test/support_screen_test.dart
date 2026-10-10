@@ -129,7 +129,7 @@ void main() {
     }
   });
 
-  testWidgets('9 — succès -> confirmation « Votre message a bien été envoyé »',
+  testWidgets('9 — succès -> confirmation « Ton message a bien été envoyé »',
       (t) async {
     final h = _harness();
     await t.pumpWidget(_wrap(h.auth, h.api));
@@ -141,7 +141,7 @@ void main() {
     await t.pump();
     await t.tap(find.text('Envoyer'));
     await t.pumpAndSettle();
-    expect(find.text('Votre message a bien été envoyé.'), findsOneWidget);
+    expect(find.text('Ton message a bien été envoyé.'), findsOneWidget);
     expect(find.text('Retour'), findsOneWidget);
   });
 
@@ -158,10 +158,10 @@ void main() {
     await t.tap(find.text('Envoyer'));
     await t.pumpAndSettle();
     expect(
-      find.textContaining('Impossible d’envoyer votre message'),
+      find.textContaining('Impossible d’envoyer ton message'),
       findsOneWidget,
     );
-    expect(find.text('Votre message a bien été envoyé.'), findsNothing);
+    expect(find.text('Ton message a bien été envoyé.'), findsNothing);
   });
 
   testWidgets('11 — double tap -> un seul envoi', (t) async {

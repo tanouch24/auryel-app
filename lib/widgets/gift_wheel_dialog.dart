@@ -149,7 +149,7 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
                   ? (won
                         ? (_question
                               ? 'Une question offerte à ${widget.guideName}.'
-                              : '+$minutes minutes offertes avec ${widget.guideName}.')
+                              : '+$minutes minute${minutes > 1 ? 's' : ''} offerte${minutes > 1 ? 's' : ''} avec ${widget.guideName}.')
                         : 'Ce cadeau n’est plus disponible.')
                   : _question
                   ? 'Lance la roue et gagne une question à ton guide.'

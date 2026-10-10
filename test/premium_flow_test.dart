@@ -7,7 +7,7 @@ import 'package:auryel/widgets/consultation_block.dart';
 
 void main() {
   group('J — ConsultationBlock (F5-C)', () {
-    testWidgets('firstFree affiche "1 h offerte" et plus "24h"', (t) async {
+    testWidgets('firstFree affiche « 20 minutes offertes » et plus « 24h »', (t) async {
       await t.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -21,7 +21,7 @@ void main() {
         ),
       );
       expect(
-        find.text('Ta première heure de consultation est offerte'),
+        find.text('Tes 20 premières minutes de consultation sont offertes'),
         findsOneWidget,
       );
       expect(find.textContaining('24h'), findsNothing);

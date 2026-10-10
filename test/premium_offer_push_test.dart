@@ -26,4 +26,17 @@ void main() {
       contains('des offres sur Auryel Premium'),
     );
   });
+
+  test('conditions Premium : rubrique Cadeaux et offres (audit 10/10)', () {
+    final t = kPremiumTermsInAppText.replaceAll('\n', ' ');
+    expect(t, contains('CADEAUX ET OFFRES'));
+    expect(t, contains('trois minutes'));
+    expect(
+      t,
+      contains(
+        'les notifications d’offres se désactivent'.replaceAll('’', "'"),
+      ),
+    );
+    expect(kTermsInAppText, isNot(contains("l'heure offerte")));
+  });
 }
