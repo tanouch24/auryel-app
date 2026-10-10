@@ -157,7 +157,20 @@ class _MainNavShellState extends State<MainNavShell> {
       // Notification ayant lancé l'app depuis un état terminé — traitée
       // maintenant que la navigation est prête (consommation unique).
       final initial = _notifications!.takeInitialPayload();
-      if (initial != null) _handlePayload(initial);
+      if (initial != null) {
+        // Offre / cadeau ouvrent une page ou une fenêtre : jamais pendant le
+        // build (démarrage à froid depuis la notification, audit 10/10).
+        final opensRoute =
+            initial.type == NotificationType.premiumOffer ||
+            initial.type == NotificationType.giftQuestion;
+        if (opensRoute) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) _handlePayload(initial);
+          });
+        } else {
+          _handlePayload(initial);
+        }
+      }
       _launchedFromNotification = initial != null;
     }
     // Une session redevenue valide -> on rejoue une éventuelle destination
