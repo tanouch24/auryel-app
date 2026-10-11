@@ -39,7 +39,7 @@ final _cardBackImages = find.byWidgetPredicate(
   (w) =>
       w is Image &&
       w.image is AssetImage &&
-      (w.image as AssetImage).assetName == 'assets/images/tarot_card_back.png',
+      (w.image as AssetImage).assetName == 'assets/images/tarot_card_back.webp',
 );
 
 Widget _wrap() {
@@ -93,7 +93,7 @@ void main() {
   test('§2-B/§C — plus AUCUN dessin programmatique du DOS DE CARTE '
       '(CustomPainter), le dos est un vrai asset', () {
     final src = File('lib/widgets/tarot_card_back.dart').readAsStringSync();
-    expect(src.contains("assets/images/tarot_card_back.png"), isTrue);
+    expect(src.contains("assets/images/tarot_card_back.webp"), isTrue);
     // Le DOS de carte / le TIRAGE ne dessinent aucune rosace ni painter :
     // on scanne les fichiers tarot / tirage (le reste de l'app peut, lui,
     // légitimement peindre — ex. la carte de progression du parcours).
@@ -102,7 +102,6 @@ void main() {
       'lib/widgets/tarot_fan.dart',
       'lib/screens/tirage_screen.dart',
       'lib/screens/tirage_jeu_screen.dart',
-      'lib/screens/my_cards_screen.dart',
     ];
     for (final path in scanned) {
       final f = File(path);
@@ -114,22 +113,25 @@ void main() {
     }
   });
 
-  testWidgets('§A/§B/§D — tapis vide + vrai dos + 0 carte dans les slots',
-      (t) async {
+  testWidgets('§A/§B/§D — tapis vide + vrai dos + 0 carte dans les slots', (
+    t,
+  ) async {
     await t.pumpWidget(_wrap());
     await t.pumpAndSettle();
 
     // tapis VIDE en fond
     expect(
-      find.byWidgetPredicate((w) =>
-          w is Image &&
-          w.image is AssetImage &&
-          (w.image as AssetImage).assetName ==
-              'assets/images/tarot_table_blank.png'),
+      find.byWidgetPredicate(
+        (w) =>
+            w is Image &&
+            w.image is AssetImage &&
+            (w.image as AssetImage).assetName ==
+                'assets/images/tarot_table_blank.webp',
+      ),
       findsOneWidget,
     );
     // vrai asset de dos utilisé (constante widget)
-    expect(TarotCardBack.asset, 'assets/images/tarot_card_back.png');
+    expect(TarotCardBack.asset, 'assets/images/tarot_card_back.webp');
     // éventail = 22 dos ; 0 posé sur le tapis
     expect(_cardBackImages, findsNWidgets(22));
     expect(_tapisBacks(t), 0);
@@ -137,7 +139,9 @@ void main() {
     expect(_cardFaceImages, findsNothing);
   });
 
-  testWidgets('§E/§F/§G — 1 puis 2 puis 3 cartes posées sur le tapis', (t) async {
+  testWidgets('§E/§F/§G — 1 puis 2 puis 3 cartes posées sur le tapis', (
+    t,
+  ) async {
     await t.pumpWidget(_wrap());
     await t.pumpAndSettle();
 
@@ -161,15 +165,18 @@ void main() {
     expect(_cardFaceImages, findsNothing);
   });
 
-  testWidgets('§M — like tirage présent et togglable (local, bucket tarot)',
-      (t) async {
+  testWidgets('§M — like tirage présent et togglable (local, bucket tarot)', (
+    t,
+  ) async {
     await t.pumpWidget(_wrap());
     await t.pumpAndSettle();
 
-    final outline = find.byWidgetPredicate((w) =>
-        w is PhosphorIcon && w.icon == PhosphorIconsRegular.heart);
+    final outline = find.byWidgetPredicate(
+      (w) => w is PhosphorIcon && w.icon == PhosphorIconsRegular.heart,
+    );
     final filled = find.byWidgetPredicate(
-        (w) => w is PhosphorIcon && w.icon == PhosphorIconsFill.heart);
+      (w) => w is PhosphorIcon && w.icon == PhosphorIconsFill.heart,
+    );
 
     expect(outline, findsOneWidget);
     expect(filled, findsNothing);

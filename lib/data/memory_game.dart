@@ -102,7 +102,7 @@ class MemoryGame extends ChangeNotifier {
   final DateTime Function() _clock;
 
   /// Dos de carte commun (asset Auryel existant).
-  static const String backAsset = 'assets/images/tarot_card_back.png';
+  static const String backAsset = 'assets/images/tarot_card_back.webp';
 
   GameDifficulty _difficulty = GameDifficulty.facile;
   List<MemoryCard> _cards = const [];

@@ -432,9 +432,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
               ElevatedButton(
                 key: const Key('crystal-talk-to-guide'),
                 onPressed: _talkToGuide,
-                child: Text(
-                  'En parler avec ${advisorByName(AuryelStateScope.of(context).selectedAdvisor ?? '').name}',
-                ),
+                child: const Text('En parler à mon guide'),
               ),
               const SizedBox(height: 12),
               TextButton(

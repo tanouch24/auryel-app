@@ -24,6 +24,7 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/tarot_card_back.dart';
@@ -201,7 +202,11 @@ class _TirageScreenState extends State<TirageScreen> {
         bearer: token,
         experienceType: 'tarot',
       );
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        showRetrySnackBar(context, 'La vidéo n’a pas pu démarrer. Réessaie.');
+      }
+    }
     if (!mounted || session == null) {
       if (mounted) {
         setState(() {
@@ -489,9 +494,9 @@ class _TirageScreenState extends State<TirageScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // B8.4 — fond = TAPIS VIDE fourni (`tarot_table_blank.png`), 3 emplacements
+    // B8.4 — fond = TAPIS VIDE fourni (`tarot_table_blank.webp`), 3 emplacements
     // centraux libres. UNE seule représentation des cartes choisies : la carte
-    // dos (`tarot_card_back.png`) posée sur l'emplacement, qui se retourne sur
+    // dos (`tarot_card_back.webp`) posée sur l'emplacement, qui se retourne sur
     // place à la révélation. Aucun récap, aucune 2e rangée d'images.
     return Scaffold(
       body: Container(
@@ -502,7 +507,7 @@ class _TirageScreenState extends State<TirageScreen> {
           children: [
             Positioned.fill(
               child: Image.asset(
-                'assets/images/tarot_table_blank.png',
+                'assets/images/tarot_table_blank.webp',
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
               ),
@@ -1059,7 +1064,7 @@ class _ScrollHint extends StatelessWidget {
 }
 
 /// B8.4 §12-18 — LA représentation unique des cartes choisies : jusqu'à 3
-/// cartes DOS (`tarot_card_back.png`) posées sur les 3 emplacements CENTRAUX du
+/// cartes DOS (`tarot_card_back.webp`) posées sur les 3 emplacements CENTRAUX du
 /// tapis vide, qui se retournent SUR PLACE (même position, même taille) à la
 /// révélation. Overlay `IgnorePointer` : les taps passent vers l'éventail / les
 /// boutons.
@@ -1075,14 +1080,14 @@ class _TapisCards extends StatelessWidget {
   final List<String?> faces;
 
   // Emplacements des 3 cartes sur le TAPIS VIDE (fractions d'écran), calibrés
-  // sur tarot_table_blank.png. En SÉLECTION : sous l'éventail (`_cySelect`).
+  // sur tarot_table_blank.webp. En SÉLECTION : sous l'éventail (`_cySelect`).
   // APRÈS RÉVÉLATION (`_cyReveal`) : nettement remontées — les cartes
   // deviennent le centre visuel, moins d'espace mort au-dessus (TIRAGE-UX §6).
   static const List<double> _cx = [0.255, 0.500, 0.745];
   static const double _cySelect = 0.545;
   static const double _cyReveal = 0.40;
   static const double _cardHFrac = 0.165; // hauteur carte / hauteur écran
-  static const double _ratio = 781 / 1312; // w/h de tarot_card_back.png
+  static const double _ratio = 781 / 1312; // w/h de tarot_card_back.webp
 
   double get _cy => revealed ? _cyReveal : _cySelect;
 

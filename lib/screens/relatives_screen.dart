@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import '../api/rewards_api.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import 'compatibility_screen.dart';
@@ -106,7 +107,14 @@ class _RelativesScreenState extends State<RelativesScreen> {
       if (mounted) {
         setState(() => _items = _items?.where((x) => x.id != r.id).toList());
       }
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        showRetrySnackBar(
+          context,
+          'Impossible de retirer ce proche. Réessaie.',
+        );
+      }
+    }
   }
 
   void _compat(Relative r) => Navigator.of(context).push(

@@ -5,6 +5,7 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/action_feedback.dart';
 
 /// The legacy route is retained, but now presents the active Rewarded V1
 /// entitlement state rather than the historical Stars wallet.
@@ -92,7 +93,14 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
     String? session;
     try {
       session = await api.createAdmobRewardSession(token);
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        showRetrySnackBar(
+          context,
+          'La publicité n’a pas pu démarrer. Réessaie.',
+        );
+      }
+    }
     if (session == null || !mounted) {
       if (mounted) {
         setState(() {

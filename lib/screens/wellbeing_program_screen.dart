@@ -11,6 +11,7 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/wellbeing_ebooks_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/action_feedback.dart';
 import '../widgets/auryel_banner.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
@@ -53,7 +54,14 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
       if (token == null || token.isEmpty) return;
       final sky = await api.getSkyToday(token);
       if (mounted) setState(() => _sky = sky);
-    } catch (_) {}
+    } catch (_) {
+      if (mounted) {
+        showRetrySnackBar(
+          context,
+          'Ton ciel du jour n’a pas pu se charger. Réessaie.',
+        );
+      }
+    }
   }
 
   Future<void> _loadToday() async {
