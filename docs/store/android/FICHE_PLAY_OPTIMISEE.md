@@ -6,22 +6,25 @@ Il s'appuie sur le relevé des concurrents du 11/10 : Lumi, Tarotoo, Tarot IA, C
 
 ## Ce qui change et pourquoi
 
-- **Le titre contient le mot recherché.** Les concurrents qui marchent le mettent dans leur titre : « Lumi : Tarot IA et Horoscope » (1 M+ de téléchargements), « Tarot IA – Lecture de Cartes ». Avec « Auryel » seul, on est invisible dans la recherche Play.
+- **Le titre contient un mot recherché.** Les concurrents qui marchent en mettent un dans leur titre (« Lumi : Tarot IA et Horoscope », 1 M+ de téléchargements). Avec « Auryel » seul, on est invisible dans la recherche Play. On prend « Horoscope », jamais « voyance » (refusé par Apple).
 - **L'argument de confiance passe en premier.** Les applis concurrentes perdent leurs notes à cause de la facturation : abonnements à la semaine, crédits, prélèvements surprises. Auryel a un prix fixe et l'IA y est annoncée clairement, c'est ce qu'il faut mettre en avant.
 - **Le guide attitré qui se souvient est notre différence.** Aucune appli française ne le propose.
 - **Pas de mots interdits par Google :** « meilleur », « n°1 », « gratuit » comme argument promotionnel, appel à l'action (« télécharge vite »), emojis dans le titre.
 
 ## 1. Titre de l'application (30 caractères max)
 
-Choix recommandé :
+Choix recommandé (décision de Nathanyel du 11/10 : **jamais « voyance » dans
+le titre**, refusé par Apple, et on garde le même nom sur les deux stores) :
 
-> **Auryel : Voyance & Guide IA** (27 caractères)
+> **Auryel : Guide & Horoscope IA** (29 caractères)
 
-Variantes si Nathanyel préfère :
-- `Auryel : Guide, Tarot & Voyance` (31 car. : trop long) → `Auryel : Tarot, Voyance, Guide` (30)
-- `Auryel – Voyance IA & Horoscope` (31 : trop long) → `Auryel : Voyance IA, Horoscope` (30)
+Variantes :
+- `Auryel : Ton guide personnel` (28)
+- `Auryel : Guide, Ciel & Bien-être` (32 : trop long) → `Auryel : Guide & Bien-être` (26)
 
-⚠️ À décider par Nathanyel. L'ancienne consigne demandait de ne pas présenter l'appli comme une appli de voyance, et elle reste valable pour **iOS** (règle Apple 4.3(b)). Google Play, lui, accepte les applis de voyance et d'astrologie. Le mot « voyance » est le principal mot-clé recherché en France.
+« Horoscope » porte la recherche du quotidien (ciel du jour) sans le mot
+« voyance ». Les mots tarot / voyance restent seulement dans la description
+complète, là où ils décrivent l'Explorer.
 
 ## 2. Description courte (80 caractères max)
 
@@ -30,8 +33,8 @@ Choix recommandé :
 > **Ton guide attitré qui se souvient de toi. Prix fixe, pas d'abonnement hebdo.** (76)
 
 Variantes :
-- `Voyance et guidance avec un guide qui se souvient de toi. Tarot, ciel du jour.` (78)
-- `Un guide personnel qui garde le fil : voyance, tarot, ciel du jour, méditation.` (79)
+- `Un guide qui se souvient de toi, ton horoscope et ta pensée chaque matin.` (73)
+- `Un guide personnel qui garde le fil : ciel du jour, tarot, méditation.` (70)
 
 ## 3. Description complète (4 000 caractères max)
 
@@ -109,7 +112,7 @@ l'accroche « Ton guide qui se souvient de toi ». Pas de prix ni de
 
 ## 6. Tags (5 au maximum)
 
-Voyance · Tarot · Astrologie / Horoscope · Bien-être · Méditation
+Bien-être · Astrologie / Horoscope · Méditation · Développement personnel · Tarot
 (à choisir parmi la liste proposée par Play Console)
 
 ## 7. Après la mise en ligne
