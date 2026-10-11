@@ -142,6 +142,19 @@ exceptionnelle » (preuve Play Console à conserver), roue à cases fixes,
 « encadrement humain », comparaison « voyant 40 € ».
 Push simulés sur la prod : 11/11 comptes recevront la pensée du matin.
 
+## Ajouts du 11/10/2026 (comparatif concurrents, `reports/`)
+
+Serveur (`c8b40a3`…`c164213`, à pousser) : abonnement annuel
+`auryel_premium_yearly` (4 h rechargées chaque mois), packs `auryel_pack_3h`
+/ `auryel_pack_10h`, « Mes proches » (`/api/app/relatives`, connus du guide),
+petit mot du guide écrit avant chaque relance + correctif (les relances
+`personal_guidance` ne partaient jamais), « Ton ciel du jour »
+(`/api/app/sky/today`) et push pleine / nouvelle lune.
+App : option Annuel + packs, Mes proches (Profil), ciel du jour + tirage
+Oui / Non + série de jours (Bien-être), règlement des roues, widget Android
+« Pensée du jour » (home_widget). L'AAB 1.1.0+12 du 10/10 est à recompiler.
+Play Console : créer `auryel_premium_yearly`, `auryel_pack_3h`, `auryel_pack_10h`.
+
 ## Reste à faire avant la sortie Android
 
 1. Tests de Nathanyel sur le Samsung (APK du 09/10 13h05) AVANT tout envoi.
