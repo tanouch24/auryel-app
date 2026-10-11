@@ -1140,7 +1140,7 @@ class _HomeAdvisorCard extends StatelessWidget {
 
 class _ConsultationOffers extends StatelessWidget {
   // Non monté sur l'accueil depuis a4d0b8d ; gardé, mais protégé :
-  // jamais d'offre en détresse.
+  // jamais d'offre en détresse, prix barré seulement face à un prix en euros.
   const _ConsultationOffers({required this.isPremium, this.distress = false});
 
   final bool isPremium;
@@ -1185,6 +1185,7 @@ class _ConsultationOffers extends StatelessWidget {
     }
     if (distress) return const SizedBox.shrink();
     final purchase = PurchaseScope.maybeOf(context);
+    final showOffer = showPremiumStrikePrice(purchase?.premiumProduct);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1193,8 +1194,8 @@ class _ConsultationOffers extends StatelessWidget {
           title: 'Auryel Premium',
           detail: '4 h de consultation par mois',
           price: premiumPriceLabel(purchase?.premiumProduct),
-          strikePrice: kPremiumStrikePriceLabel,
-          badge: kPremiumOfferBadge,
+          strikePrice: showOffer ? kPremiumStrikePriceLabel : null,
+          badge: showOffer ? kPremiumOfferBadge : null,
           footnote: 'Sans publicité',
           primary: true,
           cta: 'Découvrir Premium',

@@ -91,7 +91,7 @@ Map<String, dynamic> _exhausted({bool? distress}) => {
     'window_expires_at': null,
   },
   'quota': {'is_premium': false, 'monthly_limit': 8, 'monthly_used': 8},
-  if (distress != null) 'distress': distress,
+  'distress': ?distress,
 };
 
 typedef _Env = ({
@@ -317,6 +317,20 @@ void main() {
       expect(find.byKey(const Key('no-credit-help-3114')), findsNothing);
       expect(e.consultation.distress, isFalse);
     });
+
+    testWidgets('prix Store hors euros -> pas de prix barré', (t) async {
+      final e = await _env(
+        (req) async => _json(_exhausted(), 402),
+        products: [_monthly(price: r'$4.99', currency: 'USD')],
+      );
+      await _pumpChat(t, e);
+      await _sendFirstMessage(t);
+      await t.pumpAndSettle();
+
+      expect(find.byKey(const Key('no-credit-offer')), findsNothing);
+      expect(find.textContaining('29,99', findRichText: true), findsNothing);
+      expect(find.byKey(const Key('no-credit-price')), findsOneWidget);
+    });
   });
 
   group('Écran Premium', () {
@@ -345,5 +359,55 @@ void main() {
       expect(find.byKey(const Key('premium-price-compare')), findsNothing);
       expect(find.text('4,99 €/mois'), findsOneWidget);
     });
+
+    testWidgets('prix hors euros -> pas de prix barré', (t) async {
+      final e = await _env(
+        _noRoute,
+        products: [_monthly(price: r'$4.99', currency: 'USD')],
+      );
+      await _pumpPremium(t, e);
+      await t.pump();
+      expect(find.byKey(const Key('premium-strike-price')), findsNothing);
+      expect(find.byKey(const Key('premium-offer-badge')), findsNothing);
+    });
+
+    testWidgets('prix Store non chargé -> pas de prix barré', (t) async {
+      final e = await _env(_noRoute);
+      await _pumpPremium(t, e);
+      await t.pump();
+      expect(find.byKey(const Key('premium-strike-price')), findsNothing);
+      expect(find.text('4,99 €/mois'), findsOneWidget);
+    });
+
+    testWidgets('mentions légales : mensuel, annuel et packs', (t) async {
+      final e = await _env(_noRoute, products: [_monthly()]);
+      await _pumpPremium(t, e);
+      await t.pump();
+      expect(find.textContaining('Abonnement mensuel'), findsOneWidget);
+      final yearly = t.widget<Text>(
+        find.byKey(const Key('premium-legal-yearly')),
+      );
+      expect(
+        yearly.data,
+        contains('se renouvelle automatiquement chaque année'),
+      );
+      expect(yearly.data, contains('Google Play'));
+      expect(yearly.data, contains('rechargées chaque mois'));
+      final packs = t.widget<Text>(
+        find.byKey(const Key('premium-legal-packs')),
+      );
+      expect(packs.data, contains('achat unique'));
+      expect(packs.data, contains('sans abonnement ni renouvellement'));
+    });
+  });
+
+  test('showPremiumStrikePrice : seulement prix chargé en euros', () {
+    expect(showPremiumStrikePrice(null), isFalse);
+    expect(showPremiumStrikePrice(_monthly()), isTrue);
+    expect(showPremiumStrikePrice(_monthly(price: '')), isFalse);
+    expect(
+      showPremiumStrikePrice(_monthly(price: r'$4.99', currency: 'USD')),
+      isFalse,
+    );
   });
 }

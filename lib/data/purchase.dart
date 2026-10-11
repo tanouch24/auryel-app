@@ -26,6 +26,17 @@ const String kPremiumFallbackPriceLabel = '4,99 €/mois';
 const String kPremiumStrikePriceLabel = '29,99 €';
 const String kPremiumOfferBadge = 'OFFRE EXCEPTIONNELLE';
 
+/// Le prix barré n'est montré que si le prix Store est réellement chargé ET
+/// en euros : sinon « 29,99 € » barré côtoierait un prix dans une autre
+/// devise (ou le simple libellé de secours), ce qui serait trompeur. La
+/// valeur du prix barré, elle, ne change pas.
+bool showPremiumStrikePrice(ProductDetails? product) {
+  if (product == null) return false;
+  final price = product.price.trim();
+  if (price.isEmpty || price == 'NaN' || price == '0') return false;
+  return product.currencyCode.trim().toUpperCase() == 'EUR';
+}
+
 /// Prix Store avec un libellé de secours explicite si Google Play est
 /// momentanément indisponible.
 String premiumPriceLabel(ProductDetails? product) {

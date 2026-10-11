@@ -447,6 +447,33 @@ class _LegalFooter extends StatelessWidget {
               color: AuryelColors.textMuted,
             ),
           ),
+          const SizedBox(height: 6),
+          Text(
+            'Abonnement annuel : il se renouvelle automatiquement chaque '
+            'année via Google Play, au prix indiqué par le Store. 4 h de '
+            'consultation '
+            'rechargées chaque mois pendant l’année. Résiliable à tout moment '
+            'dans Google Play → Abonnements ; il reste actif jusqu’à la fin de '
+            'l’année déjà payée.',
+            key: const Key('premium-legal-yearly'),
+            style: AuryelText.body(
+              fontSize: 10.5,
+              height: 1.5,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Heure supplémentaire et packs de temps (3 h, 10 h) : achat '
+            'unique, sans abonnement ni renouvellement. Le temps acheté '
+            's’ajoute à ton solde.',
+            key: const Key('premium-legal-packs'),
+            style: AuryelText.body(
+              fontSize: 10.5,
+              height: 1.5,
+              color: AuryelColors.textMuted,
+            ),
+          ),
           const SizedBox(height: 10),
           Wrap(
             spacing: 16,
@@ -590,8 +617,10 @@ class _OfferBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = controller.state;
-    // Prix barré + badge : jamais en détresse.
-    final showOffer = !distress;
+    // Prix barré + badge : jamais en détresse, et seulement face à un prix
+    // Store réellement chargé en euros.
+    final showOffer =
+        !distress && showPremiumStrikePrice(controller.premiumProduct);
     return _PlanCard(
       key: const Key('premium-plan'),
       title: 'Auryel Premium',

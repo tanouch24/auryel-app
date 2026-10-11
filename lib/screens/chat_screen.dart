@@ -2034,7 +2034,7 @@ class _NoCreditPanel extends StatelessWidget {
                   color: AuryelColors.textSecondary,
                 ),
               )
-            else
+            else if (showPremiumStrikePrice(product))
               Text.rich(
                 key: const Key('no-credit-offer'),
                 TextSpan(
@@ -2063,6 +2063,16 @@ class _NoCreditPanel extends StatelessWidget {
                       ),
                     ),
                   ],
+                ),
+              )
+            else
+              Text(
+                premiumPriceLabel(product),
+                key: const Key('no-credit-price'),
+                style: AuryelText.body(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: AuryelColors.goldLight,
                 ),
               ),
             const SizedBox(height: 4),
