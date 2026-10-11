@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../config/legal_texts.dart';
 import '../data/subscription_manager.dart';
@@ -9,6 +10,8 @@ import '../state/meta_consent_controller.dart';
 import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/premium_decor.dart';
+import '../widgets/premium_page_scaffold.dart';
 import 'legal_document_screen.dart';
 
 /// Écran d'abonnement Premium (F5-C).
@@ -41,8 +44,8 @@ class ExtraHourPurchaseScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final controller = PurchaseScope.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Ajouter du temps')),
+    return PremiumPageScaffold(
+      title: 'Ajouter du temps',
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: ListenableBuilder(
@@ -86,23 +89,24 @@ class _PremiumScreenState extends State<PremiumScreen> {
     // reconstruisait jamais cet écran.
     final consultation = ConsultationScope.maybeReadOf(context);
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AuryelColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: ListenableBuilder(
-            listenable: Listenable.merge([controller, consultation]),
-            builder: (context, _) => _Body(
-              controller: controller,
-              isPremium: consultation?.quota?.isPremium ?? false,
-              distress: consultation?.distress ?? false,
-              timeLabel: consultation?.availableTimeLabel,
-              subscriptionManager:
-                  subscriptionManager ?? defaultSubscriptionManager,
+      backgroundColor: AuryelColors.backgroundDeep,
+      body: Stack(
+        children: [
+          const Positioned.fill(child: NightSkyBackground()),
+          SafeArea(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([controller, consultation]),
+              builder: (context, _) => _Body(
+                controller: controller,
+                isPremium: consultation?.quota?.isPremium ?? false,
+                distress: consultation?.distress ?? false,
+                timeLabel: consultation?.availableTimeLabel,
+                subscriptionManager:
+                    subscriptionManager ?? defaultSubscriptionManager,
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -160,24 +164,25 @@ class _Body extends StatelessWidget {
           Align(
             alignment: Alignment.centerLeft,
             child: IconButton(
+              tooltip: 'Retour',
               onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(
-                Icons.arrow_back_rounded,
-                color: AuryelColors.textMuted,
+              icon: const PhosphorIcon(
+                PhosphorIconsRegular.arrowLeft,
+                size: 21,
+                color: AuryelColors.textSecondary,
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            isPremium || guideName == null
+          const SizedBox(height: 10),
+          PremiumPageHeading(
+            eyebrow: 'Auryel · Premium',
+            title: isPremium || guideName == null
                 ? 'Choisis ton expérience Auryel'
                 : 'Continue avec $guideName',
-            style: AuryelText.display(
-              fontSize: 30,
-              fontWeight: FontWeight.w600,
-            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
+          const StarOrnament(),
+          const SizedBox(height: 20),
           if (isPremium)
             _ActiveBlock(
               timeLabel: timeLabel,
@@ -222,28 +227,23 @@ class _WelcomeBlock extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const Key('premium-welcome-gift'),
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            AuryelColors.gold.withValues(alpha: 0.20),
-            AuryelColors.surface.withValues(alpha: 0.72),
+            AuryelColors.gold.withValues(alpha: 0.16),
+            AuryelColors.glassSurface,
           ],
         ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AuryelColors.goldLight.withValues(alpha: 0.6),
-        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AuryelColors.hairlineGold),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '20 minutes de consultation offertes à ton arrivée',
-            style: AuryelText.display(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-            ),
+            style: AuryelText.displaySerif(fontSize: 22, height: 1.15),
           ),
           const SizedBox(height: 5),
           Text(
@@ -313,12 +313,30 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Carte offre « verre doré » : voile or très léger, liseré or, lueur
+    // violette (même famille que l'arche du guide).
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
       decoration: BoxDecoration(
-        color: AuryelColors.surface.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AuryelColors.warmBorder),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AuryelColors.gold.withValues(alpha: 0.12),
+            AuryelColors.backgroundMid.withValues(alpha: 0.86),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AuryelColors.goldLight.withValues(alpha: 0.55),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AuryelColors.haloViolet.withValues(alpha: 0.45),
+            blurRadius: 40,
+            spreadRadius: -4,
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,14 +361,8 @@ class _PlanCard extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-          Text(
-            title,
-            style: AuryelText.display(
-              fontSize: 19,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 3),
+          Text(title, style: AuryelText.displaySerif(fontSize: 28)),
+          const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
@@ -376,7 +388,7 @@ class _PlanCard extends StatelessWidget {
                 child: Text(
                   price,
                   style: AuryelText.body(
-                    fontSize: strikePrice != null ? 18 : 15,
+                    fontSize: strikePrice != null ? 20 : 17,
                     fontWeight: FontWeight.w700,
                     color: AuryelColors.goldLight,
                   ),
@@ -384,11 +396,14 @@ class _PlanCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 12),
+          Container(height: 1, color: AuryelColors.hairlineGold),
+          const SizedBox(height: 12),
           for (final line in lines) ...[
             _OfferLine(line),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
           ],
+          const SizedBox(height: 4),
           SizedBox(width: double.infinity, child: child),
         ],
       ),
@@ -413,26 +428,18 @@ class _LegalFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       key: const Key('premium-legal-footer'),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AuryelColors.surface.withValues(alpha: 0.72),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: AuryelColors.goldLight.withValues(alpha: 0.65),
-        ),
+        color: AuryelColors.glassSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AuryelColors.glassBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Auryel Premium',
-            style: AuryelText.display(
-              fontSize: 19,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 3),
-          const Divider(height: 1, color: AuryelColors.warmBorder),
+          Text('Auryel Premium', style: AuryelText.displaySerif(fontSize: 21)),
+          const SizedBox(height: 6),
+          const Divider(height: 1, color: AuryelColors.hairlineGold),
           const SizedBox(height: 12),
           Text(
             'Abonnement mensuel à renouvellement automatique via Google Play ou '
@@ -562,9 +569,8 @@ class _ActiveBlock extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           timeLabel ?? '—',
-          style: AuryelText.display(
-            fontSize: 22,
-            fontWeight: FontWeight.w600,
+          style: AuryelText.displaySerif(
+            fontSize: 32,
             color: AuryelColors.goldLight,
           ),
         ),
@@ -682,9 +688,9 @@ class _OfferLine extends StatelessWidget {
       children: [
         const Padding(
           padding: EdgeInsets.only(top: 2, right: 10),
-          child: Icon(
-            Icons.check_rounded,
-            size: 16,
+          child: PhosphorIcon(
+            PhosphorIconsBold.check,
+            size: 15,
             color: AuryelColors.goldLight,
           ),
         ),
@@ -864,19 +870,19 @@ class _ExtraHourBlock extends StatelessWidget {
         s == ExtraHourPurchaseState.unavailable ||
         controller.extraHourProduct == null;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        border: Border.all(color: AuryelColors.warmBorder),
-        borderRadius: BorderRadius.circular(14),
+        color: AuryelColors.glassSurface,
+        border: Border.all(color: AuryelColors.hairlineGold),
+        borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '1 heure supplémentaire',
-            style: AuryelText.body(
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
+            style: AuryelText.displaySerif(
+              fontSize: 22,
               color: AuryelColors.goldLight,
             ),
           ),
@@ -1092,8 +1098,9 @@ class _PacksBlock extends StatelessWidget {
             margin: const EdgeInsets.only(top: 12),
             padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
             decoration: BoxDecoration(
-              border: Border.all(color: AuryelColors.warmBorder),
-              borderRadius: BorderRadius.circular(14),
+              color: AuryelColors.glassSurface,
+              border: Border.all(color: AuryelColors.hairlineGold),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Row(
               children: [

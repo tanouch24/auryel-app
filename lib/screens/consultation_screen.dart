@@ -15,7 +15,10 @@ import '../state/unread_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart'
     show AdvisorInfo, advisorByGuideKey, advisorByNameOrNull;
+import '../widgets/gold_button.dart';
 import '../widgets/main_nav_scope.dart';
+import '../widgets/premium_decor.dart';
+import '../widgets/premium_page_scaffold.dart' show PremiumPageHeading;
 import 'adult_gate.dart';
 import 'chat_screen.dart';
 import 'onboarding/email_auth_screen.dart';
@@ -318,36 +321,41 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
   @override
   Widget build(BuildContext context) {
     final controller = _controller;
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: AuryelColors.backgroundGradient,
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: controller == null
-            ? _Body(
-                controller: null,
-                onStart: _openPreferredConsultation,
-                preferredAdvisor: _preferredAdvisor(context),
-                onOpen: _openThread,
-                busy: _busy,
-                unreadAdvisorIds:
-                    UnreadScope.maybeOf(context)?.consultationAdvisorIds ??
-                    const <String>{},
-              )
-            : ListenableBuilder(
-                listenable: controller,
-                builder: (context, _) => _Body(
-                  controller: controller,
-                  onStart: _openPreferredConsultation,
-                  preferredAdvisor: _preferredAdvisor(context),
-                  onOpen: _openThread,
-                  busy: _busy,
-                  unreadAdvisorIds:
-                      UnreadScope.maybeOf(context)?.consultationAdvisorIds ??
-                      const <String>{},
-                ),
-              ),
+    // Style premium : fond nuit étoilé commun (accueil, Explorer, Bien-être).
+    return Material(
+      color: AuryelColors.backgroundDeep,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: NightSkyBackground()),
+          SafeArea(
+            bottom: false,
+            child: controller == null
+                ? _Body(
+                    controller: null,
+                    onStart: _openPreferredConsultation,
+                    preferredAdvisor: _preferredAdvisor(context),
+                    onOpen: _openThread,
+                    busy: _busy,
+                    unreadAdvisorIds:
+                        UnreadScope.maybeOf(context)?.consultationAdvisorIds ??
+                        const <String>{},
+                  )
+                : ListenableBuilder(
+                    listenable: controller,
+                    builder: (context, _) => _Body(
+                      controller: controller,
+                      onStart: _openPreferredConsultation,
+                      preferredAdvisor: _preferredAdvisor(context),
+                      onOpen: _openThread,
+                      busy: _busy,
+                      unreadAdvisorIds:
+                          UnreadScope.maybeOf(context)
+                              ?.consultationAdvisorIds ??
+                          const <String>{},
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -390,51 +398,27 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(24, 14, 24, 4),
-          child: Text(
-            'Consultations en cours',
-            style: AuryelText.display(
-              fontSize: 24,
-              fontWeight: FontWeight.w600,
-            ),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(24, 22, 24, 6),
+          child: PremiumPageHeading(
+            eyebrow: 'Auryel · Consultation',
+            title: 'Consultations en cours',
           ),
         ),
         if (preferredAdvisor != null)
           Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
             child: Text(
               'Avec ${preferredAdvisor!.name}',
-              style: AuryelText.body(
-                fontSize: 12,
+              style: AuryelText.quote(
+                fontSize: 17,
                 color: AuryelColors.goldLight,
               ),
             ),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
-          child: Row(
-            children: [
-              Text(
-                'Temps disponible : ',
-                style: AuryelText.body(
-                  fontSize: 11.5,
-                  color: AuryelColors.textMuted,
-                ),
-              ),
-              Flexible(
-                child: Text(
-                  timeLabel,
-                  overflow: TextOverflow.ellipsis,
-                  style: AuryelText.body(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
-                    color: AuryelColors.goldLight,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
+          child: _TimePill(label: timeLabel),
         ),
         Expanded(
           child: loading
@@ -480,25 +464,27 @@ class _EmptyState extends StatelessWidget {
           children: [
             const PhosphorIcon(
               PhosphorIconsThin.chatsCircle,
-              size: 44,
+              size: 48,
               color: AuryelColors.goldLight,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
             Text(
               'Tu n’as pas encore de consultation en cours.',
               textAlign: TextAlign.center,
-              style: AuryelText.body(
-                fontSize: 14,
-                height: 1.4,
+              style: AuryelText.quote(
+                fontSize: 19,
                 color: AuryelColors.textSecondary,
               ),
             ),
-            const SizedBox(height: 20),
-            _GoldButton(
+            const SizedBox(height: 18),
+            const StarOrnament(),
+            const SizedBox(height: 22),
+            AuryelGoldButton(
               label: advisor == null
                   ? 'Ouvrir ma consultation'
                   : 'Parler avec ${advisor!.name}',
-              onTap: onStart,
+              enabled: onStart != null,
+              onTap: onStart ?? () {},
             ),
           ],
         ),
@@ -558,23 +544,31 @@ class _ConsultationCard extends StatelessWidget {
         label: 'Reprendre la consultation avec $name',
         child: Material(
           color: Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(22),
           child: InkWell(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(22),
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
               decoration: BoxDecoration(
-                color: AuryelColors.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AuryelColors.warmBorder, width: 1),
+                // Carte « verre » à liseré doré.
+                color: AuryelColors.glassSurface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: AuryelColors.hairlineGold),
+                boxShadow: [
+                  BoxShadow(
+                    color: AuryelColors.haloViolet.withValues(alpha: 0.28),
+                    blurRadius: 28,
+                    spreadRadius: -6,
+                  ),
+                ],
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Container(
-                    width: 52,
-                    height: 52,
+                    width: 58,
+                    height: 58,
                     padding: const EdgeInsets.all(2),
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
@@ -603,10 +597,7 @@ class _ConsultationCard extends StatelessWidget {
                                 name,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: AuryelText.display(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w600,
-                                ),
+                                style: AuryelText.guideName(fontSize: 24),
                               ),
                             ),
                             if (summary.windowActive) ...[
@@ -678,7 +669,7 @@ class _ConsultationCard extends StatelessWidget {
                   const PhosphorIcon(
                     PhosphorIconsRegular.caretRight,
                     size: 16,
-                    color: AuryelColors.textMuted,
+                    color: AuryelColors.goldLight,
                   ),
                 ],
               ),
@@ -690,42 +681,45 @@ class _ConsultationCard extends StatelessWidget {
   }
 }
 
-class _GoldButton extends StatelessWidget {
-  const _GoldButton({required this.label, required this.onTap});
+/// Temps disponible : pastille verre à liseré doré, lisible d'un coup d'œil.
+class _TimePill extends StatelessWidget {
+  const _TimePill({required this.label});
 
   final String label;
-  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Material(
-        color: Colors.transparent,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      decoration: BoxDecoration(
+        color: AuryelColors.glassSurface,
         borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: AuryelColors.goldGradient,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-              child: Text(
-                label,
-                style: AuryelText.body(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  color: AuryelColors.backgroundDeep,
-                  letterSpacing: 0.2,
-                ),
+        border: Border.all(color: AuryelColors.hairlineGold),
+      ),
+      child: Row(
+        children: [
+          const PhosphorIcon(
+            PhosphorIconsRegular.hourglassMedium,
+            size: 18,
+            color: AuryelColors.goldLight,
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'Temps disponible : ',
+            style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
+          ),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: AuryelText.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: AuryelColors.goldLight,
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

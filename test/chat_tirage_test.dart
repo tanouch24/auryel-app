@@ -111,7 +111,7 @@ Future<void> _pump(
 Future<void> _send(WidgetTester tester, String msg) async {
   await tester.enterText(find.byType(TextField), msg);
   await tester.pump();
-  await tester.tap(find.byIcon(Icons.send_rounded));
+  await tester.tap(find.byKey(const Key('chat-send-button')));
   await tester.pumpAndSettle();
 }
 
@@ -133,7 +133,7 @@ void main() {
     await _pump(tester, e.auth); // pas de tirageId
     await tester.enterText(find.byType(TextField), 'bonjour');
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     await _confirm(tester);
     await tester.pumpAndSettle();
@@ -150,7 +150,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'premier');
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
       await _confirm(tester);
       await tester.pumpAndSettle();
@@ -178,7 +178,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'msg');
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     await _confirm(tester);
     await tester.pumpAndSettle();
@@ -186,7 +186,7 @@ void main() {
     expect(e.msgBodies[0]['message'], 'msg');
     expect(e.msgBodies[0]['tirage_id'], 'tir-net');
     // retry
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     expect(e.msgBodies.length, 2);
     expect(e.msgBodies[1]['message'], 'msg');
@@ -199,12 +199,12 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'msg');
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     await _confirm(tester);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     expect(e.msgBodies.length, 2);
     expect(e.msgBodies[1]['tirage_id'], 'tir-5xx');
@@ -230,7 +230,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'msg');
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     await _confirm(tester);
     await tester.pumpAndSettle();
@@ -252,7 +252,7 @@ void main() {
 
     await tester.enterText(find.byType(TextField), 'msg');
     await tester.pump();
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     await _confirm(tester);
     await tester.pumpAndSettle();
@@ -265,7 +265,7 @@ void main() {
     expect((st as dynamic).debugPendingTirageId, isNull);
 
     // On peut réessayer : le 2e POST part sans tirage_id et réussit.
-    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.tap(find.byKey(const Key('chat-send-button')));
     await tester.pumpAndSettle();
     expect(e.msgBodies.last['message'], 'msg');
     expect(e.msgBodies.last['idempotency_key'], isA<String>());
