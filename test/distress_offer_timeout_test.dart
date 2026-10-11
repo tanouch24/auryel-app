@@ -299,6 +299,9 @@ void main() {
       expect(find.textContaining('29,99', findRichText: true), findsNothing);
       expect(find.byKey(const Key('no-credit-help-3114')), findsOneWidget);
       expect(find.textContaining('3114'), findsOneWidget);
+      // Pas de publicité proposée en détresse.
+      expect(find.text('Regarder une publicité'), findsNothing);
+      expect(find.textContaining('Une courte publicité'), findsNothing);
       // L'info est propagée au quota partagé (accueil, écran Premium).
       expect(e.consultation.distress, isTrue);
     });
@@ -315,6 +318,7 @@ void main() {
       expect(find.byKey(const Key('no-credit-offer')), findsOneWidget);
       expect(find.textContaining('29,99', findRichText: true), findsOneWidget);
       expect(find.byKey(const Key('no-credit-help-3114')), findsNothing);
+      expect(find.text('Regarder une publicité'), findsOneWidget);
       expect(e.consultation.distress, isFalse);
     });
 

@@ -2099,42 +2099,46 @@ class _NoCreditPanel extends StatelessWidget {
                 color: AuryelColors.textMuted,
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: TextButton(
-                onPressed: (quota?.questionsAvailable ?? 0) > 0
-                    ? onUseQuestion
-                    : onRewarded,
-                child: Text(
-                  (quota?.questionsAvailable ?? 0) > 0
-                      ? 'Utiliser ma question'
-                      : 'Regarder une publicité',
-                ),
-              ),
-            ),
-            if ((quota?.questionsAvailable ?? 0) == 0)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  'Une courte publicité pour poser 1 question à $advisorName.',
-                  style: AuryelText.body(
-                    fontSize: 12,
-                    color: AuryelColors.textMuted,
-                  ),
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '${quota!.questionsAvailable} question${quota!.questionsAvailable > 1 ? 's' : ''} disponible${quota!.questionsAvailable > 1 ? 's' : ''}.',
-                  style: AuryelText.body(
-                    fontSize: 12,
-                    color: AuryelColors.textMuted,
+            // Détresse : pas de publicité proposée (une question déjà
+            // acquise reste utilisable).
+            if (!distress || (quota?.questionsAvailable ?? 0) > 0) ...[
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: (quota?.questionsAvailable ?? 0) > 0
+                      ? onUseQuestion
+                      : onRewarded,
+                  child: Text(
+                    (quota?.questionsAvailable ?? 0) > 0
+                        ? 'Utiliser ma question'
+                        : 'Regarder une publicité',
                   ),
                 ),
               ),
+              if ((quota?.questionsAvailable ?? 0) == 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    'Une courte publicité pour poser 1 question à $advisorName.',
+                    style: AuryelText.body(
+                      fontSize: 12,
+                      color: AuryelColors.textMuted,
+                    ),
+                  ),
+                )
+              else
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    '${quota!.questionsAvailable} question${quota!.questionsAvailable > 1 ? 's' : ''} disponible${quota!.questionsAvailable > 1 ? 's' : ''}.',
+                    style: AuryelText.body(
+                      fontSize: 12,
+                      color: AuryelColors.textMuted,
+                    ),
+                  ),
+                ),
+            ],
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
