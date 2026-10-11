@@ -342,6 +342,32 @@ void main() {
     expect(find.byType(ListView), findsNothing); // pas de liste => pas de bulle
   });
 
+  testWidgets('fil vide : 4 amorces qui pré-remplissent sans envoyer', (
+    t,
+  ) async {
+    final e = _env((_) async => _json(_okBody(reply: 'Réponse guide')));
+    await _pumpChat(t, auth: e.auth);
+    await t.pumpAndSettle();
+
+    for (final label in ['Amour', 'Travail', 'Argent', 'Famille']) {
+      expect(find.byKey(Key('chat-starter-$label')), findsOneWidget);
+    }
+    await t.tap(find.byKey(const Key('chat-starter-Amour')));
+    await t.pumpAndSettle();
+    final field = t.widget<TextField>(find.byType(TextField));
+    expect(
+      field.controller!.text,
+      'J’aimerais que tu regardes ma situation amoureuse… ',
+    );
+    expect(e.posts, isEmpty); // jamais envoyé automatiquement
+
+    await _tapSend(t);
+    await t.tap(find.text('Commencer'));
+    await t.pumpAndSettle();
+    expect(e.posts.length, 1);
+    expect(find.byKey(const Key('chat-first-starters')), findsNothing);
+  });
+
   testWidgets('1er message : confirmation affichée', (t) async {
     final e = _env((_) async => _json(_okBody()));
     await _pumpChat(t, auth: e.auth);

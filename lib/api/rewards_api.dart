@@ -436,6 +436,32 @@ class SkyToday {
   }
 }
 
+/// Série de jours côté serveur (11/10/2026) : une série par compte, validée
+/// par une action réelle du jour (jour Europe/Paris), avec record.
+class StreakStatus {
+  const StreakStatus({
+    required this.current,
+    required this.best,
+    required this.activeToday,
+    this.lastActiveDate,
+    this.today,
+  });
+
+  final int current;
+  final int best;
+  final bool activeToday;
+  final String? lastActiveDate;
+  final String? today;
+
+  factory StreakStatus.fromJson(Map<String, dynamic> j) => StreakStatus(
+    current: _asInt(j['current']),
+    best: _asInt(j['best']),
+    activeToday: j['active_today'] == true,
+    lastActiveDate: j['last_active_date']?.toString(),
+    today: j['today']?.toString(),
+  );
+}
+
 /// Un proche de l'utilisateur (11/10/2026).
 class Relative {
   const Relative({
@@ -471,6 +497,30 @@ class RewardsApi {
   Future<SkyToday> getSkyToday(String bearer) async {
     final json = await _client.getJson('/api/app/sky/today', bearer: bearer);
     return SkyToday.fromJson(json);
+  }
+
+  // --- Série de jours (11/10/2026) -----------------------------------
+
+  Future<StreakStatus> getStreak(String bearer) async {
+    final json = await _client.getJson('/api/app/streak', bearer: bearer);
+    return StreakStatus.fromJson(json);
+  }
+
+  /// Action réelle du jour (`thought`, `tirage`, `explorer`, `sky`, `chat`).
+  /// `localStreak` / `localLastDay` : série locale de l'ancienne version,
+  /// reprise une seule fois par le serveur si elle est plus grande.
+  Future<StreakStatus> recordStreakAction(
+    String bearer,
+    String action, {
+    int? localStreak,
+    String? localLastDay,
+  }) async {
+    final json = await _client.postJson('/api/app/streak/action', {
+      'action': action,
+      if (localStreak != null && localStreak > 0) 'local_streak': localStreak,
+      'local_last_day': ?localLastDay,
+    }, bearer: bearer);
+    return StreakStatus.fromJson(json);
   }
 
   // --- Mes proches (11/10/2026) ---------------------------------------

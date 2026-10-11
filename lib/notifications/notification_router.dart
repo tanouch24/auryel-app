@@ -39,7 +39,8 @@ class NotificationRoute {
 
 /// Traduit un [NotificationType] en onglet. Table figée V1 :
 ///
-///   daily_thought       -> Accueil        (0)
+///   daily_thought       -> Accueil        (0, carte « Ton ciel du jour » en haut)
+///   moon_phase          -> Accueil        (0)
 ///   daily_meditation    -> Bien-être      (1, le lecteur reste une route interne)
 ///   weekly_sleep        -> Bien-être      (1)
 ///   personal_guidance   -> Consultation   (2, requiresAuth)
@@ -54,11 +55,13 @@ class NotificationRouter {
     switch (type) {
       case NotificationType.dailyThought:
         return const NotificationRoute(tabIndex: kTabHome);
+      // Lune : l'accueil s'ouvre sur la carte « Ton ciel du jour ».
+      case NotificationType.moonPhase:
+        return const NotificationRoute(tabIndex: kTabHome);
       case NotificationType.dailyMeditation:
       case NotificationType.weeklySleep:
       case NotificationType.wellbeingDaily:
       case NotificationType.wellbeingSession:
-      case NotificationType.moonPhase:
         return const NotificationRoute(tabIndex: kTabBienEtre);
       case NotificationType.personalGuidance:
         return const NotificationRoute(

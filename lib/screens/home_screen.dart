@@ -31,6 +31,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/home_sky_card.dart';
 import '../widgets/home_widget_banner.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/main_nav_scope.dart';
@@ -65,11 +66,14 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
 /// temps serveur, onglets Consultation / Explorer et aperçu partageable de la
 /// phrase du jour sont exactement les mêmes sources qu'avant.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, this.thoughtRepository});
+  const HomeScreen({super.key, this.thoughtRepository, this.skyLoader});
 
   /// Injecté par les tests ; en production la source est le pack local
   /// `assets/pensees/`.
   final DailyThoughtRepository? thoughtRepository;
+
+  /// Injecté par les tests ; en production `GET /api/app/sky/today`.
+  final SkyLoader? skyLoader;
 
   @override
   Widget build(BuildContext context) {
@@ -99,6 +103,11 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _PrivateSpaceHeader(),
+                  const SizedBox(height: 12),
+                  // Habitude quotidienne (11/10/2026) : le ciel du jour et la
+                  // série de jours d'abord, ouverts aussi par les notifications
+                  // du matin et de la lune.
+                  HomeSkyCard(loader: skyLoader),
                   const SizedBox(height: 14),
                   _GuideHero(
                     advisor: advisor,
