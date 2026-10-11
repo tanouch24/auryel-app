@@ -127,6 +127,7 @@ class _RelativesScreenState extends State<RelativesScreen> {
   void _talk(Relative r) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ConsultationScreen(
+        showBack: true,
         pendingContext: r.relation.isEmpty
             ? 'J’aimerais te parler de ${r.name}.'
             : 'J’aimerais te parler de ${r.name} (${r.relation}).',

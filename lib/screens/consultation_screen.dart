@@ -48,6 +48,7 @@ class ConsultationScreen extends StatefulWidget {
     this.onboardingEntry = false,
     this.onFirstConsultationExitToHome,
     this.playIntroAudio = true,
+    this.showBack = false,
   });
 
   /// Transmis au sélecteur de conseillers (aucun canal plateforme en test).
@@ -59,6 +60,10 @@ class ConsultationScreen extends StatefulWidget {
   final bool onboardingEntry;
   final VoidCallback? onFirstConsultationExitToHome;
   final bool playIntroAudio;
+
+  /// Ouvert par-dessus un autre écran (Bien-être, Mes proches, Oui/Non) :
+  /// affiche un retour. Jamais dans l'onglet Consultation.
+  final bool showBack;
 
   @override
   State<ConsultationScreen> createState() => _ConsultationScreenState();
@@ -336,6 +341,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                     preferredAdvisor: _preferredAdvisor(context),
                     onOpen: _openThread,
                     busy: _busy,
+                    showBack: widget.showBack,
                     unreadAdvisorIds:
                         UnreadScope.maybeOf(context)?.consultationAdvisorIds ??
                         const <String>{},
@@ -348,6 +354,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
                       preferredAdvisor: _preferredAdvisor(context),
                       onOpen: _openThread,
                       busy: _busy,
+                      showBack: widget.showBack,
                       unreadAdvisorIds:
                           UnreadScope.maybeOf(context)
                               ?.consultationAdvisorIds ??
@@ -371,6 +378,7 @@ class _Body extends StatelessWidget {
     required this.onOpen,
     required this.busy,
     required this.unreadAdvisorIds,
+    this.showBack = false,
   });
 
   final ConsultationController? controller;
@@ -379,6 +387,7 @@ class _Body extends StatelessWidget {
   final ValueChanged<ConsultationSummaryDto> onOpen;
   final bool busy;
   final Set<String> unreadAdvisorIds;
+  final bool showBack;
 
   @override
   Widget build(BuildContext context) {
@@ -398,9 +407,26 @@ class _Body extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Padding(
-          padding: EdgeInsets.fromLTRB(24, 22, 24, 6),
-          child: PremiumPageHeading(
+        if (showBack)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 8, top: 4),
+              child: IconButton(
+                key: const Key('consultation-back-button'),
+                tooltip: 'Retour',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const PhosphorIcon(
+                  PhosphorIconsRegular.arrowLeft,
+                  size: 21,
+                  color: AuryelColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(24, showBack ? 4 : 22, 24, 6),
+          child: const PremiumPageHeading(
             eyebrow: 'Auryel · Consultation',
             title: 'Consultations en cours',
           ),

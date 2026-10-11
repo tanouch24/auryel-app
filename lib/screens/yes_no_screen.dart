@@ -152,6 +152,7 @@ class _YesNoScreenState extends State<YesNoScreen> {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ConsultationScreen(
+          showBack: true,
           pendingContext:
               '${q.isEmpty ? 'J’ai fait un tirage Oui / Non' : 'Ma question : « $q »'}. '
               'J’ai tiré ${card.name} (${yesNoLabel(reading.$1).toLowerCase()}). '

@@ -92,6 +92,7 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ConsultationScreen(
+          showBack: true,
           pendingContext:
               'J’aimerais parler avec toi de la pensée du jour : ${thought.phrase}\n\n${thought.interpretation}',
         ),

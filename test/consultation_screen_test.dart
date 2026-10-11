@@ -159,6 +159,7 @@ Future<void> _pump(
   _Rig rig, {
   int currentIndex = kTabConsultation,
   List<int>? tabTaps,
+  bool showBack = false,
 }) {
   return t.pumpWidget(
     AuthScope(
@@ -172,7 +173,10 @@ Future<void> _pump(
               goToTab: tabTaps?.add ?? (_) {},
               currentIndex: currentIndex,
               child: Scaffold(
-                body: ConsultationScreen(audioOverride: _FakeAudio()),
+                body: ConsultationScreen(
+                  audioOverride: _FakeAudio(),
+                  showBack: showBack,
+                ),
               ),
             ),
           ),
@@ -193,6 +197,17 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Consultations en cours'), findsOneWidget);
     expect(rig.hits, contains('GET /api/consultation/list'));
+  });
+
+  testWidgets('retour visible seulement quand l’écran est ouvert par-dessus', (
+    t,
+  ) async {
+    await _pump(t, _rig());
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('consultation-back-button')), findsNothing);
+    await _pump(t, _rig(), showBack: true);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('consultation-back-button')), findsOneWidget);
   });
 
   testWidgets('2/3 liste vide propre + CTA du guide personnel', (t) async {
