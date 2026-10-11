@@ -39,10 +39,12 @@ class StructuredExplorerApi {
     required String dream,
     required String idempotencyKey,
   }) async {
-    final json = await _client.postJson('/api/explorer/dreams', {
-      'dream': dream,
-      'idempotency_key': idempotencyKey,
-    }, bearer: bearer);
+    final json = await _client.postJson(
+      '/api/explorer/dreams',
+      {'dream': dream, 'idempotency_key': idempotencyKey},
+      bearer: bearer,
+      timeout: ApiClient.aiTimeout,
+    );
     return StructuredExplorerReading.fromJson(json);
   }
 
@@ -52,11 +54,16 @@ class StructuredExplorerApi {
     required String relation,
     required String idempotencyKey,
   }) async {
-    final json = await _client.postJson('/api/explorer/compatibility', {
-      'other_name': otherName,
-      'relation': relation,
-      'idempotency_key': idempotencyKey,
-    }, bearer: bearer);
+    final json = await _client.postJson(
+      '/api/explorer/compatibility',
+      {
+        'other_name': otherName,
+        'relation': relation,
+        'idempotency_key': idempotencyKey,
+      },
+      bearer: bearer,
+      timeout: ApiClient.aiTimeout,
+    );
     return StructuredExplorerReading.fromJson(json);
   }
 
@@ -77,6 +84,7 @@ class StructuredExplorerApi {
       bytes: jpegBytes,
       fields: {'idempotency_key': idempotencyKey},
       bearer: bearer,
+      timeout: ApiClient.aiTimeout,
     );
     return StructuredExplorerReading.fromJson(json);
   }

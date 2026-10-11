@@ -84,12 +84,22 @@ class ApiClient {
 
   final http.Client _http;
   final String _baseUrl;
+
+  /// Délai par défaut (15 s) : lectures et écritures courtes.
   final Duration timeout;
+
+  /// Délai long (60 s) pour les requêtes qui attendent une réponse de l'IA :
+  /// envoi d'un message au guide, analyses de l'Explorer (photo, rêves,
+  /// compatibilité, boule de cristal, tirages). Sur un téléphone d'entrée de
+  /// gamme en 4G, la génération dépasse parfois 15 s alors que le serveur
+  /// répond bien.
+  static const Duration aiTimeout = Duration(seconds: 60);
 
   Future<Map<String, dynamic>> postJson(
     String path,
     Map<String, dynamic> body, {
     String? bearer,
+    Duration? timeout,
   }) {
     return _send(
       () => _http.post(
@@ -97,6 +107,7 @@ class ApiClient {
         headers: _headers(bearer: bearer, json: true),
         body: jsonEncode(body),
       ),
+      timeout: timeout,
     );
   }
 
@@ -108,7 +119,9 @@ class ApiClient {
     required List<int> bytes,
     required Map<String, String> fields,
     String? bearer,
+    Duration? timeout,
   }) {
+    final limit = timeout ?? this.timeout;
     return _send(() async {
       final request = http.MultipartRequest('POST', _uri(path))
         ..headers.addAll(_headers(bearer: bearer))
@@ -121,9 +134,9 @@ class ApiClient {
             contentType: contentType,
           ),
         );
-      final streamed = await _http.send(request).timeout(timeout);
+      final streamed = await _http.send(request).timeout(limit);
       return http.Response.fromStream(streamed);
-    });
+    }, timeout: limit);
   }
 
   Future<Map<String, dynamic>> patchJson(
@@ -140,9 +153,14 @@ class ApiClient {
     );
   }
 
-  Future<Map<String, dynamic>> getJson(String path, {String? bearer}) {
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    String? bearer,
+    Duration? timeout,
+  }) {
     return _send(
       () => _http.get(_uri(path), headers: _headers(bearer: bearer)),
+      timeout: timeout,
     );
   }
 
@@ -212,11 +230,12 @@ class ApiClient {
   }
 
   Future<Map<String, dynamic>> _send(
-    Future<http.Response> Function() request,
-  ) async {
+    Future<http.Response> Function() request, {
+    Duration? timeout,
+  }) async {
     final http.Response response;
     try {
-      response = await request().timeout(timeout);
+      response = await request().timeout(timeout ?? this.timeout);
     } on TimeoutException catch (e) {
       throw ApiNetworkException(e);
     } on SocketException catch (e) {

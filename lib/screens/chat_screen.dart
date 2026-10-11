@@ -39,6 +39,11 @@ import 'ebook_reader_screen.dart';
 import 'meditation_library_screen.dart';
 import 'exercise_detail_screen.dart';
 
+/// Au-delà de ce délai sans réponse, l'indicateur de saisie ajoute une
+/// phrase douce (« … réfléchit encore… ») : en 4G lente, la réponse de l'IA
+/// peut prendre plusieurs dizaines de secondes (délai réseau : 60 s).
+const Duration kChatSlowReplyHintDelay = Duration(seconds: 8);
+
 /// Délai de présentation naturel après réception de la réponse réelle.
 /// Le réseau n’est jamais ralenti : seule l’apparition de la réponse est
 /// temporisée pendant que l’indicateur de saisie reste visible.
@@ -1232,7 +1237,12 @@ class _ChatScreenState extends State<ChatScreen> {
           firstSentence: _teaserSentence!,
           onUnlock: () => _openCreditPath(const PremiumScreen()),
         ),
-      if (_sending || _introTyping) const _TypingIndicator(),
+      if (_sending || _introTyping)
+        _TypingIndicator(
+          slowHint: _sending
+              ? '${_headerAdvisor.name} réfléchit encore…'
+              : null,
+        ),
     ];
     if (items.isEmpty) {
       return Center(
@@ -1656,7 +1666,11 @@ class _RecommendationImage extends StatelessWidget {
 
 /// « En train d'écrire » façon messagerie : trois points qui ondulent.
 class _TypingIndicator extends StatefulWidget {
-  const _TypingIndicator();
+  const _TypingIndicator({this.slowHint});
+
+  /// Phrase douce affichée sous les points si la réponse tarde (réseau 4G
+  /// lent, génération longue) : l'utilisateur sait que rien n'est perdu.
+  final String? slowHint;
 
   @override
   State<_TypingIndicator> createState() => _TypingIndicatorState();
@@ -1669,14 +1683,50 @@ class _TypingIndicatorState extends State<_TypingIndicator>
     duration: const Duration(milliseconds: 1200),
   )..repeat();
 
+  Timer? _slowTimer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _slowTimer = Timer(kChatSlowReplyHintDelay, () {
+      if (mounted) setState(() => _slow = true);
+    });
+  }
+
   @override
   void dispose() {
+    _slowTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final hint = widget.slowHint;
+    final dots = _dots();
+    if (!_slow || hint == null) return dots;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        dots,
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 4),
+          child: Text(
+            hint,
+            key: const Key('chat-typing-slow-hint'),
+            style: AuryelText.body(
+              fontSize: 12,
+              color: AuryelColors.textMuted,
+            ).copyWith(fontStyle: FontStyle.italic),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dots() {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(

@@ -39,18 +39,23 @@ class ConsultationApi {
     bool rewardedMicro = false,
     String? teaserId,
   }) async {
-    final json = await _client.postJson('/api/consultation/message', {
-      'message': message,
-      if (consultationId != null && consultationId.isNotEmpty)
-        'consultation_id': consultationId,
-      if (tirageId != null && tirageId.isNotEmpty) 'tirage_id': tirageId,
-      if (explorerContextId != null && explorerContextId.isNotEmpty)
-        'explorer_context_id': explorerContextId,
-      if (idempotencyKey != null && idempotencyKey.isNotEmpty)
-        'idempotency_key': idempotencyKey,
-      if (rewardedMicro) 'response_mode': 'rewarded_micro',
-      if (teaserId != null && teaserId.isNotEmpty) 'teaser_id': teaserId,
-    }, bearer: bearer);
+    final json = await _client.postJson(
+      '/api/consultation/message',
+      {
+        'message': message,
+        if (consultationId != null && consultationId.isNotEmpty)
+          'consultation_id': consultationId,
+        if (tirageId != null && tirageId.isNotEmpty) 'tirage_id': tirageId,
+        if (explorerContextId != null && explorerContextId.isNotEmpty)
+          'explorer_context_id': explorerContextId,
+        if (idempotencyKey != null && idempotencyKey.isNotEmpty)
+          'idempotency_key': idempotencyKey,
+        if (rewardedMicro) 'response_mode': 'rewarded_micro',
+        if (teaserId != null && teaserId.isNotEmpty) 'teaser_id': teaserId,
+      },
+      bearer: bearer,
+      timeout: ApiClient.aiTimeout,
+    );
     return ConsultationMessageResponse.fromJson(json);
   }
 
@@ -60,9 +65,12 @@ class ConsultationApi {
     required String bearer,
     required String message,
   }) async {
-    final json = await _client.postJson('/api/consultation/teaser', {
-      'message': message,
-    }, bearer: bearer);
+    final json = await _client.postJson(
+      '/api/consultation/teaser',
+      {'message': message},
+      bearer: bearer,
+      timeout: ApiClient.aiTimeout,
+    );
     return ConsultationTeaser.fromJson(json);
   }
 

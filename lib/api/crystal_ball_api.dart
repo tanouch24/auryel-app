@@ -13,10 +13,12 @@ class CrystalBallApi {
     required String question,
     required String idempotencyKey,
   }) async {
-    final json = await _client.postJson('/api/explorer/crystal-ball', {
-      'question': question,
-      'idempotency_key': idempotencyKey,
-    }, bearer: bearer);
+    final json = await _client.postJson(
+      '/api/explorer/crystal-ball',
+      {'question': question, 'idempotency_key': idempotencyKey},
+      bearer: bearer,
+      timeout: ApiClient.aiTimeout,
+    );
     return CrystalBallReading.fromJson(json);
   }
 

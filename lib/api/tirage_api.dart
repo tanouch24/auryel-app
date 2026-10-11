@@ -28,7 +28,12 @@ class TirageApi {
     final body = <String, dynamic>{'card_keys': cardKeys};
     if (experienceType != null) body['experience_type'] = experienceType;
     if (idempotencyKey != null) body['idempotency_key'] = idempotencyKey;
-    final json = await _client.postJson('/api/tirages', body, bearer: bearer);
+    final json = await _client.postJson(
+      '/api/tirages',
+      body,
+      bearer: bearer,
+      timeout: ApiClient.aiTimeout,
+    );
     return TirageResult.fromJson(json);
   }
 

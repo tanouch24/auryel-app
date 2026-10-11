@@ -1,0 +1,231 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+
+import 'package:auryel/api/api_client.dart';
+import 'package:auryel/api/auth_api.dart';
+import 'package:auryel/api/billing_api.dart';
+import 'package:auryel/api/consultation_api.dart';
+import 'package:auryel/api/profile_api.dart';
+import 'package:auryel/api/structured_explorer_api.dart';
+import 'package:auryel/api/tirage_api.dart';
+import 'package:auryel/data/auth_repository.dart';
+import 'package:auryel/data/iap_gateway.dart';
+import 'package:auryel/data/onboarding_record.dart';
+import 'package:auryel/data/onboarding_repository.dart';
+import 'package:auryel/data/token_store.dart';
+import 'package:auryel/screens/chat_screen.dart';
+import 'package:auryel/state/auryel_state.dart';
+import 'package:auryel/state/auth_controller.dart';
+import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/state/purchase_controller.dart';
+import 'package:auryel/widgets/advisors_carousel.dart';
+
+// 11/10/2026 — délai réseau long pour l'IA, aucune promotion en détresse,
+// prix barré seulement face à un prix Store en euros, mentions légales
+// annuel + packs.
+
+class _Gateway implements IapGateway {
+  _Gateway(this.products);
+  final List<ProductDetails> products;
+  final _ctrl = StreamController<List<PurchaseDetails>>.broadcast();
+  @override
+  Future<bool> isAvailable() async => true;
+  @override
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async =>
+      ProductDetailsResponse(
+        productDetails: products,
+        notFoundIDs: [
+          for (final id in ids)
+            if (!products.any((p) => p.id == id)) id,
+        ],
+      );
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream => _ctrl.stream;
+  @override
+  Future<bool> buyNonConsumable(ProductDetails p) async => false;
+  @override
+  Future<bool> buyConsumable(ProductDetails p) async => false;
+  @override
+  Future<void> completePurchase(PurchaseDetails p) async {}
+  @override
+  Future<void> restorePurchases() async {}
+}
+
+http.Response _json(Map<String, dynamic> body, [int status = 200]) =>
+    http.Response(
+      jsonEncode(body),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
+
+typedef _Env = ({
+  AuthController auth,
+  ConsultationController consultation,
+  PurchaseController purchase,
+});
+
+Future<_Env> _env(
+  Future<http.Response> Function(http.Request) handler, {
+  List<ProductDetails> products = const [],
+}) async {
+  final client = ApiClient(
+    httpClient: MockClient(handler),
+    baseUrl: 'http://test.local',
+  );
+  final consultationApi = ConsultationApi(client);
+  final auth = AuthController(
+    repository: AuthRepository(
+      api: AuthApi(client),
+      tokenStore: InMemoryTokenStore('tok'),
+    ),
+    profileApi: ProfileApi(client),
+    consultationApi: consultationApi,
+    tirageApi: TirageApi(client),
+  );
+  final consultation = ConsultationController(api: consultationApi, auth: auth);
+  final purchase = PurchaseController(
+    billing: BillingApi(client),
+    gateway: _Gateway(products),
+    auth: auth,
+    consultation: consultation,
+    platformOverride: TargetPlatform.android,
+  );
+  await purchase.loadProducts();
+  addTearDown(() {
+    purchase.dispose();
+    consultation.dispose();
+  });
+  return (auth: auth, consultation: consultation, purchase: purchase);
+}
+
+Future<void> _pumpChat(WidgetTester t, _Env e) {
+  final state = AuryelState(
+    repository: LocalOnboardingRepository(),
+    initial: OnboardingRecord(
+      userId: 'u',
+      selectedAdvisor: 'Séléna',
+      firstName: 'N',
+      birthDate: DateTime(1994, 1, 1),
+      portraitData: 'x',
+      portraitFeedback: 'y',
+      onboardingCompleted: true,
+    ),
+  );
+  return t.pumpWidget(
+    AuthScope(
+      controller: e.auth,
+      child: AuryelStateScope(
+        state: state,
+        child: ConsultationScope(
+          controller: e.consultation,
+          child: PurchaseScope(
+            controller: e.purchase,
+            child: MaterialApp(
+              home: ChatScreen(advisor: advisorByNameOrNull('Séléna')!),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _sendFirstMessage(WidgetTester t) async {
+  await t.enterText(find.byType(TextField), 'coucou');
+  await t.pump();
+  await t.tap(find.byIcon(Icons.send_rounded));
+  await t.pumpAndSettle();
+  await t.tap(find.text('Commencer'));
+}
+
+Future<http.Response> _noRoute(http.Request _) async => _json({}, 404);
+
+void main() {
+  group('Délai réseau par requête', () {
+    test('15 s par défaut, 60 s pour les réponses de l’IA', () {
+      expect(ApiClient().timeout, const Duration(seconds: 15));
+      expect(ApiClient.aiTimeout, const Duration(seconds: 60));
+    });
+
+    ApiClient slowClient() => ApiClient(
+      // Délai court par défaut pour simuler « réponse plus lente que 15 s ».
+      timeout: const Duration(milliseconds: 40),
+      httpClient: MockClient((req) async {
+        await Future<void>.delayed(const Duration(milliseconds: 150));
+        if (req.url.path == '/api/consultation/message') {
+          return _json({
+            'reply': 'Je suis là.',
+            'quota': {'is_premium': true},
+          });
+        }
+        return _json({
+          'reading_id': 'r1',
+          'experience_type': 'palm',
+          'status': 'completed',
+        });
+      }),
+      baseUrl: 'http://test.local',
+    );
+
+    test('requête ordinaire lente -> délai court dépassé', () async {
+      await expectLater(
+        slowClient().getJson('/api/app/sky/today', bearer: 'tok'),
+        throwsA(isA<ApiNetworkException>()),
+      );
+    });
+
+    test('envoi au guide lent -> attend la réponse (délai long)', () async {
+      final res = await ConsultationApi(slowClient())
+          .sendMessage(bearer: 'tok', message: 'coucou');
+      expect(res.reply, 'Je suis là.');
+    });
+
+    test('analyse photo Explorer lente -> attend la réponse', () async {
+      final api = StructuredExplorerApi(slowClient());
+      await api.createPhotoReading(
+        bearer: 'tok',
+        experienceType: 'palm',
+        jpegBytes: Uint8List.fromList([1, 2, 3]),
+        idempotencyKey: 'k',
+      );
+      await api.createDream(bearer: 'tok', dream: 'rêve', idempotencyKey: 'k2');
+    });
+  });
+
+  testWidgets('réponse lente -> « Séléna réfléchit encore… » après 8 s', (
+    t,
+  ) async {
+    final reply = Completer<http.Response>();
+    final e = await _env((req) {
+      if (req.url.path == '/api/consultation/message') return reply.future;
+      return _noRoute(req);
+    });
+    await _pumpChat(t, e);
+    await _sendFirstMessage(t);
+    await t.pump();
+
+    expect(find.byKey(const Key('chat-typing-indicator')), findsOneWidget);
+    await t.pump(const Duration(seconds: 5));
+    expect(find.byKey(const Key('chat-typing-slow-hint')), findsNothing);
+    await t.pump(const Duration(seconds: 4));
+    expect(find.text('Séléna réfléchit encore…'), findsOneWidget);
+
+    reply.complete(
+      _json({
+        'reply': 'Je suis là.',
+        'quota': {'is_premium': true},
+      }),
+    );
+    await t.pump();
+    await t.pump(const Duration(seconds: 10));
+    expect(find.byKey(const Key('chat-typing-slow-hint')), findsNothing);
+    expect(find.text('Je suis là.'), findsOneWidget);
+  });
+}
