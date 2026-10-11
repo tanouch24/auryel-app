@@ -514,7 +514,7 @@ void main() {
         'et cette carte du milieu ?',
       );
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
       if (find.text('Commencer').evaluate().isNotEmpty) {
         await tester.tap(find.text('Commencer'));
@@ -527,7 +527,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField), 'ok merci');
       await tester.pump();
-      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.tap(find.byKey(const Key('chat-send-button')));
       await tester.pumpAndSettle();
       expect(e.msgBodies.length, 2);
       expect(e.msgBodies[1].containsKey('tirage_id'), isFalse);

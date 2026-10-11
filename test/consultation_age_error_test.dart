@@ -121,7 +121,7 @@ Future<void> _pump(WidgetTester t, _Rig rig) {
 Future<void> _sendFirstMessage(WidgetTester t) async {
   await t.enterText(find.byType(TextField), 'coucou');
   await t.pump();
-  await t.tap(find.byIcon(Icons.send_rounded));
+  await t.tap(find.byKey(const Key('chat-send-button')));
   await t.pumpAndSettle();
   // 1er message -> confirmation.
   if (find.text('Commencer').evaluate().isNotEmpty) {

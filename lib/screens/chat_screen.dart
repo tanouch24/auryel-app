@@ -32,6 +32,7 @@ import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
 import '../widgets/main_nav_scope.dart';
+import '../widgets/premium_decor.dart';
 import '../notifications/morning_permission_prompt.dart';
 import 'adult_gate.dart';
 import 'onboarding/email_auth_screen.dart';
@@ -1012,7 +1013,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String _statusLine() {
     if (_sending || _introTyping) return '${_headerAdvisor.name} écrit…';
     final c = _consultation;
-    if (c == null) return 'Prêt·e à échanger avec ${_headerAdvisor.name}';
+    if (c == null) return 'Ton guide t’écoute';
     final controller = ConsultationScope.maybeReadOf(context);
     final total = controller?.time?.totalRemainingSeconds ?? c.secondsRemaining;
     final base = formatRemaining(total);
@@ -1043,70 +1044,75 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AuryelColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              _Header(
-                advisor: _headerAdvisor,
-                portraitVariantId: widget.portraitVariantId,
-                statusLine: _statusLine(),
-                onBack: _leaveChat,
-                backTooltip: widget.onboardingIntro
-                    ? 'Aller à l’accueil'
-                    : 'Retour',
-              ),
-              // Transparence IA — toujours visible, jamais masquée (exigence
-              // Google Play : contenu généré par IA).
-              const AiTransparencyNote(
-                padding: EdgeInsets.fromLTRB(18, 4, 18, 2),
-              ),
-              if (_historyLoading || _historyError)
-                _HistoryNotice(
-                  error: _historyError,
-                  onRetry: _historyError ? _retryHistory : null,
+      backgroundColor: AuryelColors.backgroundDeep,
+      body: Stack(
+        children: [
+          // Ciel étoilé discret, assombri vers le bas : les bulles restent
+          // parfaitement lisibles.
+          const Positioned.fill(child: NightSkyBackground()),
+          const Positioned.fill(child: _ChatSkyScrim()),
+          SafeArea(
+            child: Column(
+              children: [
+                _Header(
+                  advisor: _headerAdvisor,
+                  portraitVariantId: widget.portraitVariantId,
+                  statusLine: _statusLine(),
+                  onBack: _leaveChat,
+                  backTooltip: widget.onboardingIntro
+                      ? 'Aller à l’accueil'
+                      : 'Retour',
                 ),
-              Expanded(child: _messageList()),
-              if (_noCredit)
-                _NoCreditPanel(
-                  advisorName: _headerAdvisor.name,
-                  quota: _noCreditQuota,
-                  distress:
-                      _noCreditDistress || (_noCreditQuota?.distress ?? false),
-                  onClose: () => setState(() => _noCredit = false),
-                  onPremium: () => _openCreditPath(const PremiumScreen()),
-                  onExtraHour: () =>
-                      _openCreditPath(const ExtraHourPurchaseScreen()),
-                  onUseQuestion: () => setState(() => _noCredit = false),
-                  onRewarded: () => _openCreditPath(
-                    const RewardsWalletScreen(),
-                    rewarded: true,
+                // Transparence IA — toujours visible, jamais masquée (exigence
+                // Google Play : contenu généré par IA).
+                const AiTransparencyNote(
+                  padding: EdgeInsets.fromLTRB(18, 4, 18, 2),
+                ),
+                if (_historyLoading || _historyError)
+                  _HistoryNotice(
+                    error: _historyError,
+                    onRetry: _historyError ? _retryHistory : null,
                   ),
-                )
-              else ...[
-                if (_lowTimeSeconds() case final seconds?)
-                  _LowTimeBanner(
+                Expanded(child: _messageList()),
+                if (_noCredit)
+                  _NoCreditPanel(
                     advisorName: _headerAdvisor.name,
-                    seconds: seconds,
+                    quota: _noCreditQuota,
+                    distress:
+                        _noCreditDistress ||
+                        (_noCreditQuota?.distress ?? false),
+                    onClose: () => setState(() => _noCredit = false),
                     onPremium: () => _openCreditPath(const PremiumScreen()),
+                    onExtraHour: () =>
+                        _openCreditPath(const ExtraHourPurchaseScreen()),
+                    onUseQuestion: () => setState(() => _noCredit = false),
+                    onRewarded: () => _openCreditPath(
+                      const RewardsWalletScreen(),
+                      rewarded: true,
+                    ),
+                  )
+                else ...[
+                  if (_lowTimeSeconds() case final seconds?)
+                    _LowTimeBanner(
+                      advisorName: _headerAdvisor.name,
+                      seconds: seconds,
+                      onPremium: () => _openCreditPath(const PremiumScreen()),
+                    ),
+                  _InputBar(
+                    controller: _input,
+                    focusNode: _inputFocus,
+                    enabled: _pending == null && !_sending,
+                    canSend: _canSend,
+                    sending: _sending,
+                    error: _networkError,
+                    onSend: _onSendPressed,
+                    onChanged: () => setState(() {}),
                   ),
-                _InputBar(
-                  controller: _input,
-                  focusNode: _inputFocus,
-                  enabled: _pending == null && !_sending,
-                  canSend: _canSend,
-                  sending: _sending,
-                  error: _networkError,
-                  onSend: _onSendPressed,
-                  onChanged: () => setState(() {}),
-                ),
+                ],
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1424,10 +1430,10 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(4, 4, 16, 12),
-      decoration: BoxDecoration(
+      padding: const EdgeInsets.fromLTRB(4, 6, 16, 12),
+      decoration: const BoxDecoration(
         border: Border(
-          bottom: BorderSide(color: AuryelColors.warmBorder, width: 1),
+          bottom: BorderSide(color: AuryelColors.hairlineGold, width: 1),
         ),
       ),
       child: Row(
@@ -1436,28 +1442,42 @@ class _Header extends StatelessWidget {
             key: const Key('chat-back-button'),
             tooltip: backTooltip,
             onPressed: onBack,
-            icon: const Icon(
-              Icons.arrow_back_ios_new,
-              size: 18,
-              color: AuryelColors.textMuted,
+            icon: const PhosphorIcon(
+              PhosphorIconsRegular.arrowLeft,
+              size: 21,
+              color: AuryelColors.textSecondary,
             ),
           ),
+          // Avatar doré : anneau or + liseré extérieur fin + lueur violette.
           Container(
-            width: 40,
-            height: 40,
-            padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(
+            width: 50,
+            height: 50,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
-              gradient: AuryelColors.goldGradient,
+              border: Border.all(color: AuryelColors.hairlineGold),
+              boxShadow: [
+                BoxShadow(
+                  color: AuryelColors.haloViolet.withValues(alpha: 0.55),
+                  blurRadius: 18,
+                ),
+              ],
             ),
-            child: ClipOval(
-              child: Image.asset(
-                portraitVariantFor(
-                      advisor.guideKey,
-                      portraitVariantId,
-                    )?.assetPath ??
-                    advisor.assetPath,
-                fit: BoxFit.cover,
+            child: Container(
+              padding: const EdgeInsets.all(1.6),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AuryelColors.goldGradient,
+              ),
+              child: ClipOval(
+                child: Image.asset(
+                  portraitVariantFor(
+                        advisor.guideKey,
+                        portraitVariantId,
+                      )?.assetPath ??
+                      advisor.assetPath,
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
           ),
@@ -1468,12 +1488,11 @@ class _Header extends StatelessWidget {
               children: [
                 Text(
                   advisor.name,
-                  style: AuryelText.display(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuryelText.guideName(fontSize: 25),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 3),
                 Text(
                   statusLine,
                   maxLines: 1,
@@ -1506,7 +1525,7 @@ class _HistoryNotice extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 8, 10, 8),
-      color: AuryelColors.surface.withValues(alpha: 0.5),
+      color: AuryelColors.backgroundDeep.withValues(alpha: 0.6),
       child: Row(
         children: [
           if (!error) ...[
@@ -1578,21 +1597,31 @@ class _Bubble extends StatelessWidget {
         maxWidth: MediaQuery.of(context).size.width * 0.76,
       ),
       decoration: BoxDecoration(
+        // Guide : verre sombre à liseré doré. Utilisateur : doré sombre.
+        // Fonds quasi opaques : le ciel ne gêne jamais la lecture.
         color: fromUser
-            ? AuryelColors.gold.withValues(alpha: pending ? 0.10 : 0.16)
-            : AuryelColors.surface,
-        borderRadius: BorderRadius.circular(16),
+            ? Color.alphaBlend(
+                AuryelColors.goldDark.withValues(alpha: pending ? 0.14 : 0.26),
+                AuryelColors.backgroundMid,
+              )
+            : AuryelColors.backgroundMid.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.only(
+          topLeft: const Radius.circular(18),
+          topRight: const Radius.circular(18),
+          bottomLeft: Radius.circular(fromUser ? 18 : 6),
+          bottomRight: Radius.circular(fromUser ? 6 : 18),
+        ),
         border: Border.all(
           color: fromUser
-              ? AuryelColors.gold.withValues(alpha: 0.35)
-              : AuryelColors.warmBorder,
+              ? AuryelColors.gold.withValues(alpha: 0.45)
+              : AuryelColors.hairlineGold,
         ),
       ),
       child: Text(
         text,
         style: AuryelText.body(
-          fontSize: 14,
-          height: 1.4,
+          fontSize: 14.5,
+          height: 1.45,
           color: pending ? AuryelColors.textMuted : AuryelColors.textCream,
         ),
       ),
@@ -1629,8 +1658,8 @@ class _ReportMenuButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return PopupMenuButton<String>(
       tooltip: 'Options de la réponse',
-      icon: const Icon(
-        Icons.more_horiz,
+      icon: const PhosphorIcon(
+        PhosphorIconsRegular.dotsThree,
         size: 18,
         color: AuryelColors.textMuted,
       ),
@@ -1873,9 +1902,14 @@ class _TypingIndicatorState extends State<_TypingIndicator>
         margin: const EdgeInsets.symmetric(vertical: 6),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: AuryelColors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AuryelColors.warmBorder),
+          color: AuryelColors.backgroundMid.withValues(alpha: 0.92),
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(18),
+            topRight: Radius.circular(18),
+            bottomLeft: Radius.circular(6),
+            bottomRight: Radius.circular(18),
+          ),
+          border: Border.all(color: AuryelColors.hairlineGold),
         ),
         child: AnimatedBuilder(
           animation: _controller,
@@ -1935,10 +1969,10 @@ class _InputBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 10, 12, 12),
+      padding: const EdgeInsets.fromLTRB(14, 10, 12, 12),
       decoration: BoxDecoration(
-        color: AuryelColors.surface,
-        border: Border(top: BorderSide(color: AuryelColors.warmBorder)),
+        color: AuryelColors.backgroundDeep.withValues(alpha: 0.94),
+        border: const Border(top: BorderSide(color: AuryelColors.hairlineGold)),
       ),
       child: SafeArea(
         top: false,
@@ -1995,31 +2029,72 @@ class _InputBar extends StatelessWidget {
                     },
                     decoration: InputDecoration(
                       isDense: true,
+                      filled: true,
+                      fillColor: AuryelColors.glassSurface,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       hintText: 'Écris ton message…',
                       hintStyle: AuryelText.body(
                         fontSize: 14,
                         color: AuryelColors.textMuted,
                       ),
-                      enabledBorder: UnderlineInputBorder(
-                        borderSide: BorderSide(color: AuryelColors.warmBorder),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: const BorderSide(
+                          color: AuryelColors.glassBorder,
+                        ),
                       ),
-                      focusedBorder: const UnderlineInputBorder(
-                        borderSide: BorderSide(
-                          color: AuryelColors.gold,
-                          width: 1.5,
+                      disabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: const BorderSide(
+                          color: AuryelColors.glassBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: const BorderSide(
+                          color: AuryelColors.hairlineGold,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: const BorderSide(
+                          color: AuryelColors.goldLight,
+                          width: 1.2,
                         ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                IconButton(
-                  onPressed: canSend ? onSend : null,
-                  icon: Icon(
-                    Icons.send_rounded,
-                    color: canSend
-                        ? AuryelColors.gold
-                        : AuryelColors.textMuted.withValues(alpha: 0.5),
+                // Bouton d'envoi : disque or (dégradé métal) + avion Phosphor.
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: canSend ? AuryelColors.goldMetalGradient : null,
+                    color: canSend ? null : AuryelColors.surfaceLight,
+                    border: Border.all(
+                      color: canSend
+                          ? AuryelColors.goldLight
+                          : AuryelColors.glassBorder,
+                    ),
+                  ),
+                  child: IconButton(
+                    key: const Key('chat-send-button'),
+                    tooltip: 'Envoyer',
+                    padding: EdgeInsets.zero,
+                    onPressed: canSend ? onSend : null,
+                    icon: PhosphorIcon(
+                      PhosphorIconsFill.paperPlaneRight,
+                      size: 19,
+                      color: canSend
+                          ? AuryelColors.backgroundDeep
+                          : AuryelColors.textMuted.withValues(alpha: 0.6),
+                    ),
                   ),
                 ),
               ],
@@ -2052,7 +2127,7 @@ class _LowTimeBanner extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 4, 8, 4),
       decoration: BoxDecoration(
         color: AuryelColors.gold.withValues(alpha: 0.10),
-        border: Border(top: BorderSide(color: AuryelColors.warmBorder)),
+        border: const Border(top: BorderSide(color: AuryelColors.hairlineGold)),
       ),
       child: Row(
         children: [
@@ -2114,7 +2189,7 @@ class _NoCreditPanel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
       decoration: BoxDecoration(
         color: AuryelColors.surface,
-        border: Border(top: BorderSide(color: AuryelColors.warmBorder)),
+        border: const Border(top: BorderSide(color: AuryelColors.hairlineGold)),
       ),
       child: SafeArea(
         top: false,
@@ -2277,4 +2352,28 @@ class _NoCreditPanel extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Voile du chat : le ciel reste visible en haut, puis s'assombrit derrière
+/// les bulles et la saisie (lisibilité d'abord).
+class _ChatSkyScrim extends StatelessWidget {
+  const _ChatSkyScrim();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, 0.35, 1],
+          colors: [
+            AuryelColors.backgroundDeep.withValues(alpha: 0.10),
+            AuryelColors.backgroundDeep.withValues(alpha: 0.45),
+            AuryelColors.backgroundDeep.withValues(alpha: 0.75),
+          ],
+        ),
+      ),
+    ),
+  );
 }

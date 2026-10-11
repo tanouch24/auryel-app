@@ -828,7 +828,7 @@ void main() {
 
       await t.enterText(find.byType(TextField), 'coucou');
       await t.pump();
-      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.tap(find.byKey(const Key('chat-send-button')));
       await t.pumpAndSettle();
       rig.controller.dispose();
 
@@ -863,7 +863,7 @@ void main() {
 
       await t.enterText(find.byType(TextField), 'bonjour');
       await t.pump();
-      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.tap(find.byKey(const Key('chat-send-button')));
       await t.pumpAndSettle();
 
       expect(
@@ -902,7 +902,7 @@ void main() {
 
         await t.enterText(find.byType(TextField), 'salut');
         await t.pump();
-        await t.tap(find.byIcon(Icons.send_rounded));
+        await t.tap(find.byKey(const Key('chat-send-button')));
         await t.pumpAndSettle();
         await t.tap(find.text('Commencer'));
         await t.pumpAndSettle();
@@ -944,7 +944,7 @@ void main() {
 
         await t.enterText(find.byType(TextField), 'mon message');
         await t.pump();
-        await t.tap(find.byIcon(Icons.send_rounded));
+        await t.tap(find.byKey(const Key('chat-send-button')));
         await t.pumpAndSettle();
         await t.tap(find.text('Commencer'));
         await t.pumpAndSettle();
@@ -979,7 +979,7 @@ void main() {
 
         await t.enterText(find.byType(TextField), 'coucou');
         await t.pump();
-        await t.tap(find.byIcon(Icons.send_rounded));
+        await t.tap(find.byKey(const Key('chat-send-button')));
         await t.pumpAndSettle();
         await t.tap(find.text('Commencer'));
         await t.pumpAndSettle();
@@ -1017,7 +1017,7 @@ void main() {
 
       await t.enterText(find.byType(TextField), 'hello');
       await t.pump();
-      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.tap(find.byKey(const Key('chat-send-button')));
       await t.pumpAndSettle();
       await t.tap(find.text('Commencer'));
       await t.pumpAndSettle();

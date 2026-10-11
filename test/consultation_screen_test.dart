@@ -323,7 +323,7 @@ void main() {
         .where((h) => h == 'GET /api/consultation/list')
         .length;
 
-    await t.tap(find.byIcon(Icons.arrow_back_ios_new));
+    await t.tap(find.byKey(const Key('chat-back-button')));
     await t.pumpAndSettle();
 
     // De retour sur la liste.

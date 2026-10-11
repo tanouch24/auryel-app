@@ -220,7 +220,7 @@ Future<void> _type(WidgetTester tester, String msg) async {
 }
 
 Future<void> _tapSend(WidgetTester tester) async {
-  await tester.tap(find.byIcon(Icons.send_rounded));
+  await tester.tap(find.byKey(const Key('chat-send-button')));
   await tester.pumpAndSettle();
 }
 

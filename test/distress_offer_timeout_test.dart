@@ -174,7 +174,7 @@ Future<void> _pumpChat(WidgetTester t, _Env e) {
 Future<void> _sendFirstMessage(WidgetTester t) async {
   await t.enterText(find.byType(TextField), 'coucou');
   await t.pump();
-  await t.tap(find.byIcon(Icons.send_rounded));
+  await t.tap(find.byKey(const Key('chat-send-button')));
   await t.pumpAndSettle();
   await t.tap(find.text('Commencer'));
 }

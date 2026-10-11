@@ -470,7 +470,7 @@ void main() {
     // On peut envoyer un message malgré l'échec d'historique.
     await t.enterText(find.byType(TextField), 'je continue quand même');
     await t.pump();
-    await t.tap(find.byIcon(Icons.send_rounded));
+    await t.tap(find.byKey(const Key('chat-send-button')));
     await t.pump();
     await t.pump();
     await t.pump(const Duration(seconds: 2));
@@ -507,7 +507,7 @@ void main() {
 
       await t.enterText(find.byType(TextField), 'à propos du tirage');
       await t.pump();
-      await t.tap(find.byIcon(Icons.send_rounded));
+      await t.tap(find.byKey(const Key('chat-send-button')));
       await t.pump();
       await t.pump();
 
@@ -606,7 +606,7 @@ void main() {
 
     await t.enterText(find.byType(TextField), 'bonjour Ezra');
     await t.pump();
-    await t.tap(find.byIcon(Icons.send_rounded));
+    await t.tap(find.byKey(const Key('chat-send-button')));
     await t.pump();
     await t.pump();
 
@@ -666,7 +666,7 @@ void main() {
 
     await t.enterText(find.byType(TextField), 'à propos du tirage');
     await t.pump();
-    await t.tap(find.byIcon(Icons.send_rounded));
+    await t.tap(find.byKey(const Key('chat-send-button')));
     await t.pump();
     await t.pump();
 
