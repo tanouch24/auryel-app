@@ -14,7 +14,7 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   (jamais `-A`). Le `git push` est bloqué pour Claude : donner la commande à
   Nathanyel dans un bloc `bash`, puis vérifier le déploiement Railway.
 - Avant chaque commit : `flutter analyze lib` (0 erreur/warning hors
-  `_OutlineButton` ancien) + `flutter test` complet vert (**1 374 tests**).
+  `_OutlineButton` ancien) + `flutter test` complet vert (**1 393 tests**).
 - ⚠️ Ne jamais lancer `dart format lib` en entier (reformate des dizaines de
   fichiers) : formater seulement les fichiers touchés.
 - Ne jamais contourner le garde-fou détresse (`_detresse_bloque_marketing`) :
@@ -28,7 +28,11 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   (jamais poussée sur GitHub : seule copie locale).
 - **Serveur (prod)** : `~/Developer/auryel-deploy`, branche
   **`ebook-covers-on-main`** = ce que Railway (service `web`) déploie tout seul
-  au push. Dernier déployé : `cfddc7b` (11/10 13:53).
+  au push. Dernier déployé : `3c033ac` (11/10 18:23) ; `06fc31a` (lots du
+  11/10 soir, migrations v84 série + v85 lectures) commité en local, PAS poussé.
+- **Modèle IA prod** : `OPENAI_MODEL=gpt-4.1-mini` (bat gpt-4o 11/12 en test à
+  l'aveugle, 6× moins cher). Bancs de test de discussion : `reports/Tests de
+  discussion 11-10-2026.md` (refaire avant tout changement de prompt).
   `~/Developer/auryel-1-crystal-global` (`feat/report-explorer`) est PÉRIMÉ.
 - API prod : `https://web-production-93330.up.railway.app` (`/health`).
 - Release : `~/Developer/auryel-release/` (AAB, `DATA_SAFETY_PLAY_CONSOLE.md`).
@@ -116,24 +120,20 @@ ebook_reader, photo_explorer (à reprendre).
 
 ## Reste à faire
 
-1. **Play Console** : créer `auryel_premium_yearly` (~39,99 €/an),
-   `auryel_pack_3h` (~4,99 €), `auryel_pack_10h` (~12,99 €) ; remplir
-   Sécurité des données avec `DATA_SAFETY_PLAY_CONSOLE.md` ; déclarer l'alarme
-   plein écran (Réveil) ; coller la description (section 3 de
-   `docs/store/android/GOOGLE_PLAY_SUBMISSION.md`) ; nouvelles captures.
-2. Recompiler l'AAB (l'actuel `auryel-1.1.0+12.aab` date du 10/10, avant les
-   ajouts du 11/10) et l'envoyer quand Nathanyel le décide.
-3. Installer le dernier APK sur le Samsung (bandeau widget, commit `7958c67`) :
-   le téléphone s'était déconnecté.
-4. Vérifier en prod : prochains passages push (8:30, 19:00), relances avec
-   petit mot, `moon_phase` (prochaine pleine lune ≈ 26/10/2026).
-5. Idées non faites (comparatif) : voix du guide, parrainage en minutes,
-   niveau de lien avec le guide, reconquête des anciens abonnés, thème natal
-   complet (heure + lieu + éphémérides), widget enrichi, écrans Material à
-   passer en premium.
-
-## iOS (après Android)
-
-Rien de configuré (compte Apple Developer, IAP, TestFlight). Règle 4.3(b) :
-présenter Auryel comme guide personnel / bien-être avec mémoire, pas comme
-appli de voyance. Compte de revue prévu : `review@auryelvoyance.com`.
+1. **Pousser le serveur** (`06fc31a`, lots habitude / lectures / Google /
+   technique / guide) puis compiler l'AAB `1.1.0+13` (l'app a besoin du
+   serveur à jour : migrations 059/060). Vérifier sur le Samsung.
+2. **Play Console** : créer `auryel_premium_yearly` (~39,99 €/an),
+   `auryel_pack_3h`, `auryel_pack_10h`, `auryel_report_year` (~5,99 €),
+   `auryel_report_couple` (~4,99 €) (`docs/store/android/RAPPORTS_PLAY_CONSOLE.md`) ;
+   Sécurité des données (`DATA_SAFETY_PLAY_CONSOLE.md`) ; alarme plein écran ;
+   fiche : `docs/store/android/FICHE_PLAY_OPTIMISEE.md` (titre « Voyance » à
+   valider par Nathanyel) ; captures légendées.
+3. **Connexion Google** : configuration à faire par Nathanyel
+   (`docs/auth/GOOGLE_SIGN_IN_SETUP.md`, variable Railway
+   `GOOGLE_OAUTH_CLIENT_IDS`) ; bouton caché tant que non configuré.
+4. Vérifier en prod : pushes (plus rien entre 22 h et 8 h, sommeil du dimanche
+   21:30), `moon_phase` (≈ 26/10), coût réel `ai_usage` en gpt-4.1-mini.
+5. Plus tard : voix du guide (Premium+), parrainage en minutes, niveau de lien,
+   reconquête des anciens abonnés, thème natal complet, R8/minify (tester une
+   release à part), « Définir mon mot de passe » pour les comptes Google.
