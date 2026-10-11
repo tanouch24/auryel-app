@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../config/ads_config.dart';
 import '../config/legal_texts.dart';
 import '../data/subscription_manager.dart';
 import '../data/purchase.dart';
@@ -280,11 +281,16 @@ class _FreeOfferBlock extends StatelessWidget {
               ),
             ),
           ),
-          Text(
-            'Avec publicité : une publicité pour poser une question',
-            textAlign: TextAlign.center,
-            style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
-          ),
+          // Publicités coupées (`kAdsEnabled`) : le lien reste, sans mention.
+          if (adsEnabled)
+            Text(
+              'Avec publicité : une publicité pour poser une question',
+              textAlign: TextAlign.center,
+              style: AuryelText.body(
+                fontSize: 12,
+                color: AuryelColors.textMuted,
+              ),
+            ),
         ],
       ),
     );
@@ -638,7 +644,8 @@ class _OfferBlock extends StatelessWidget {
             ? '4 h de consultation par mois'
             : '4 h par mois avec $guideName',
         'Ton guide garde le fil de ton histoire',
-        'Sans publicité',
+        // Avantage seulement s'il y a des publicités en gratuit.
+        if (adsEnabled) 'Sans publicité',
         'Résiliable à tout moment depuis Google Play',
       ],
       child: Column(

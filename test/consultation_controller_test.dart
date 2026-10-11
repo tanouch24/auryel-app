@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/consultation_api.dart';
@@ -210,6 +211,9 @@ int _messagePosts(_Rig rig) =>
 // ===========================================================================
 
 void main() {
+  // Tests historiques : publicités actives (comportement avant 11/10).
+  setUp(() => debugSetAdsEnabled(true));
+  tearDown(() => debugSetAdsEnabled(null));
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   // =========================================================================

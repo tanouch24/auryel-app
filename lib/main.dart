@@ -43,6 +43,7 @@ import 'notifications/push_token_registrar.dart';
 import 'analytics/meta_events.dart';
 import 'analytics/first_party_analytics.dart';
 import 'ads/ad_service.dart';
+import 'config/ads_config.dart';
 import 'state/meta_consent_controller.dart';
 import 'screens/splash_screen.dart';
 import 'screens/onboarding/email_auth_screen.dart';
@@ -88,11 +89,14 @@ void main() async {
   // AdMob/UMP : initialisation non bloquante et fail-open.
   // Formulaire de consentement reporté tant que l'onboarding n'est pas
   // terminé (il recouvrait la vidéo d'accueil) : proposé par [MainNavShell].
-  unawaited(
-    AuryelAds.instance.initialize(
-      deferConsentForm: !(record?.onboardingCompleted ?? false),
-    ),
-  );
+  // Publicités coupées (11/10/2026, `kAdsEnabled`) : rien n'est initialisé.
+  if (adsEnabled) {
+    unawaited(
+      AuryelAds.instance.initialize(
+        deferConsentForm: !(record?.onboardingCompleted ?? false),
+      ),
+    );
+  }
 
   final apiClient = ApiClient();
   final consultationApi = ConsultationApi(apiClient);

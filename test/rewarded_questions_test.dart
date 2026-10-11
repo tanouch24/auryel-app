@@ -5,12 +5,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/rewards_api.dart';
 import 'package:auryel/screens/rewards_wallet_screen.dart';
 import 'package:auryel/state/rewards_controller.dart';
 
 void main() {
+  // Tests historiques : publicités actives (comportement avant 11/10).
+  setUp(() => debugSetAdsEnabled(true));
+  tearDown(() => debugSetAdsEnabled(null));
   test('Rewarded state parses questions and 0..9 progress from the server', () {
     final state = RewardWallet.fromJson({
       'questions_available': 3,

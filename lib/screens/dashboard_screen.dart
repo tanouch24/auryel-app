@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/memory_api.dart';
+import '../config/ads_config.dart';
 import '../config/legal_texts.dart';
 import '../data/app_review_service.dart';
 import '../data/birth_date_parser.dart';
@@ -1074,7 +1075,9 @@ class _SubscriptionSection extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              '4 h de consultation par mois · $priceLabel · Sans publicité',
+              adsEnabled
+                  ? '4 h de consultation par mois · $priceLabel · Sans publicité'
+                  : '4 h de consultation par mois · $priceLabel',
               style: AuryelText.body(
                 fontSize: 12.5,
                 color: AuryelColors.textSecondary,

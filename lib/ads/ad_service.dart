@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/ads_config.dart';
+
 ServerSideVerificationOptions rewardedSsvOptions({
   required String userId,
   required String customData,
@@ -19,8 +21,7 @@ const String rewardedConsultationQuestionItem = 'consultation_question';
 bool adsConfiguredForPlatform({
   required TargetPlatform platform,
   required String iosAppId,
-}) =>
-    platform != TargetPlatform.iOS || iosAppId.trim().isNotEmpty;
+}) => platform != TargetPlatform.iOS || iosAppId.trim().isNotEmpty;
 
 String rewardedAdCtaLabel({bool loading = false}) =>
     loading ? 'Chargement…' : 'Regarder une publicité';
@@ -97,10 +98,14 @@ class AuryelAds {
 
   static const _iosAppId = String.fromEnvironment('AURYEL_ADMOB_IOS_APP_ID');
 
-  bool get _configuredForPlatform => adsConfiguredForPlatform(
-    platform: defaultTargetPlatform,
-    iosAppId: _iosAppId,
-  );
+  /// Publicités coupées ([adsEnabled] == false) : tout le SDK reste inerte
+  /// (ni initialisation, ni chargement, ni formulaire de consentement).
+  bool get _configuredForPlatform =>
+      adsEnabled &&
+      adsConfiguredForPlatform(
+        platform: defaultTargetPlatform,
+        iosAppId: _iosAppId,
+      );
 
   /// Profile/test builds must be safe to run without generating production
   /// impressions. Only a release build can select production unit IDs.
@@ -112,8 +117,8 @@ class AuryelAds {
   String get productionRewardedUnitId => _rewardedProduction;
   String get productionAppOpenUnitId => _appOpenProduction;
   String get productionBannerUnitId => _bannerProduction;
-  bool get canRequestAds => _canRequestAds;
-  bool get rewardedReady => _rewarded != null;
+  bool get canRequestAds => adsEnabled && _canRequestAds;
+  bool get rewardedReady => adsEnabled && _rewarded != null;
   bool get rewardedShowing => _rewardedShowing;
 
   /// Décision de confidentialité fournie par Google UMP.
@@ -156,6 +161,7 @@ class AuryelAds {
   /// le formulaire UMP s'ouvrait PAR-DESSUS la vidéo d'accueil. On le reporte
   /// à l'entrée réelle dans l'app ([showDeferredConsentForm]).
   Future<void> initialize({bool deferConsentForm = false}) {
+    if (!adsEnabled) return Future<void>.value();
     return _initFuture ??= _initialize(deferConsentForm: deferConsentForm);
   }
 

@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/billing_api.dart';
@@ -192,6 +193,9 @@ Future<void> _pumpPremium(WidgetTester t, _Env e) => t.pumpWidget(
 Future<http.Response> _noRoute(http.Request _) async => _json({}, 404);
 
 void main() {
+  // Tests historiques : publicités actives (comportement avant 11/10).
+  setUp(() => debugSetAdsEnabled(true));
+  tearDown(() => debugSetAdsEnabled(null));
   group('Délai réseau par requête', () {
     test('15 s par défaut, 60 s pour les réponses de l’IA', () {
       expect(ApiClient().timeout, const Duration(seconds: 15));

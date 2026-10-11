@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import '../ads/ad_service.dart';
+import '../config/ads_config.dart';
 
 /// Bannière adaptative unique, affichée uniquement quand l'autorité Premium
 /// confirme un compte Free. Statut inconnu ou erreur de chargement => espace
@@ -26,6 +27,8 @@ class _AuryelBannerState extends State<AuryelBanner> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    // Publicités coupées : ni chargement ni minuterie d'attente.
+    if (!adsEnabled) return;
     if (widget.isPremium == false &&
         _ad == null &&
         AuryelAds.instance.canRequestAds) {
@@ -43,6 +46,7 @@ class _AuryelBannerState extends State<AuryelBanner> {
   }
 
   Future<void> _load() async {
+    if (!adsEnabled) return;
     final width = MediaQuery.sizeOf(context).width.truncate();
     final size = await AdSize.getLargeAnchoredAdaptiveBannerAdSize(width);
     if (!mounted || size == null || widget.isPremium != false) return;

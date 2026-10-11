@@ -10,6 +10,8 @@ import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/consultation_api.dart';
 import 'package:auryel/api/profile_api.dart';
+import 'package:auryel/api/rewards_api.dart';
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/advisor_audio.dart';
 import 'package:auryel/data/auth_repository.dart';
@@ -208,6 +210,55 @@ void main() {
       findsNothing,
     );
     expect(e.posts, isEmpty);
+  });
+
+  group('porte « nouveau tirage » (récompense requise)', () {
+    AuthController rewardAuth() {
+      final client = ApiClient(
+        httpClient: MockClient((req) async {
+          if (req.url.path == '/api/app/explorer/generation-status') {
+            return _json({
+              'experience_type': 'tarot',
+              'can_generate': false,
+              'reward_required': true,
+            });
+          }
+          return _json({}, 404);
+        }),
+        baseUrl: 'http://test.local',
+      );
+      return AuthController(
+        repository: AuthRepository(
+          api: AuthApi(client),
+          tokenStore: InMemoryTokenStore('tok'),
+        ),
+        profileApi: ProfileApi(client),
+        consultationApi: ConsultationApi(client),
+        tirageApi: TirageApi(client),
+        rewardsApi: RewardsApi(client),
+      );
+    }
+
+    tearDown(() => debugSetAdsEnabled(null));
+
+    testWidgets('pubs coupées -> ni vidéo ni bouton, rendez-vous demain', (
+      tester,
+    ) async {
+      debugSetAdsEnabled(false);
+      await _pump(tester, rewardAuth(), explorerGeneration: true);
+
+      expect(find.text('Un nouveau tirage'), findsOneWidget);
+      expect(find.text('Regarder la vidéo'), findsNothing);
+      expect(find.textContaining('vidéo'), findsNothing);
+      expect(find.textContaining('demain'), findsOneWidget);
+    });
+
+    testWidgets('pubs actives -> « Regarder la vidéo »', (tester) async {
+      debugSetAdsEnabled(true);
+      await _pump(tester, rewardAuth(), explorerGeneration: true);
+
+      expect(find.text('Regarder la vidéo'), findsOneWidget);
+    });
   });
 
   testWidgets(
@@ -496,43 +547,42 @@ void main() {
     );
   });
 
-  testWidgets(
-    'H-B bis/§2. PREUVE bout-en-bout : « En parler à mon guide » '
-    '-> le tirage_id part RÉELLEMENT avec le 1er message (le guide '
-    'reçoit le contexte du tirage sans qu\'on le lui redemande)',
-    (tester) async {
-      final e = multiEnv();
-      await pumpToTalk(tester, e);
+  testWidgets('H-B bis/§2. PREUVE bout-en-bout : « En parler à mon guide » '
+      '-> le tirage_id part RÉELLEMENT avec le 1er message (le guide '
+      'reçoit le contexte du tirage sans qu\'on le lui redemande)', (
+    tester,
+  ) async {
+    final e = multiEnv();
+    await pumpToTalk(tester, e);
 
-      await tester.tap(find.text('En parler à mon guide'));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('En parler à mon guide'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byType(TextField),
-        'et cette carte du milieu ?',
-      );
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.enterText(
+      find.byType(TextField),
+      'et cette carte du milieu ?',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.pumpAndSettle();
+    if (find.text('Commencer').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Commencer'));
       await tester.pumpAndSettle();
-      if (find.text('Commencer').evaluate().isNotEmpty) {
-        await tester.tap(find.text('Commencer'));
-        await tester.pumpAndSettle();
-      }
+    }
 
-      expect(e.msgBodies, isNotEmpty);
-      expect(e.msgBodies.first['tirage_id'], 'tir-abc-123');
-      expect(e.msgBodies.first['message'], 'et cette carte du milieu ?');
+    expect(e.msgBodies, isNotEmpty);
+    expect(e.msgBodies.first['tirage_id'], 'tir-abc-123');
+    expect(e.msgBodies.first['message'], 'et cette carte du milieu ?');
 
-      await tester.enterText(find.byType(TextField), 'ok merci');
-      await tester.pump();
-      await tester.tap(find.byKey(const Key('chat-send-button')));
-      await tester.pumpAndSettle();
-      expect(e.msgBodies.length, 2);
-      expect(e.msgBodies[1].containsKey('tirage_id'), isFalse);
-    },
-  );
+    await tester.enterText(find.byType(TextField), 'ok merci');
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('chat-send-button')));
+    await tester.pumpAndSettle();
+    expect(e.msgBodies.length, 2);
+    expect(e.msgBodies[1].containsKey('tirage_id'), isFalse);
+  });
 
   testWidgets('H-C/§25. guide avec fil existant -> rouvre CE fil, aucun '
       'POST /open', (tester) async {

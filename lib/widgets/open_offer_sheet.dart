@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/ads_config.dart';
 import '../data/purchase.dart';
 import '../screens/premium_screen.dart';
 import '../state/auth_controller.dart';
@@ -125,8 +126,10 @@ class OpenOfferSheet extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              '4 h avec $name chaque mois · Sans publicité · '
-              'Résiliable à tout moment',
+              adsEnabled
+                  ? '4 h avec $name chaque mois · Sans publicité · '
+                        'Résiliable à tout moment'
+                  : '4 h avec $name chaque mois · Résiliable à tout moment',
               textAlign: TextAlign.center,
               style: AuryelText.body(
                 fontSize: 13,

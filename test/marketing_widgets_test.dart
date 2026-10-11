@@ -2,11 +2,43 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:auryel/api/consultation_api.dart';
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/widgets/locked_reply_bubble.dart';
 import 'package:auryel/widgets/open_offer_sheet.dart';
 
 // Marketing in-app (09/10/2026) : réponse en suspens et offre à l'ouverture.
 void main() {
+  // Tests historiques : publicités actives (comportement avant 11/10).
+  setUp(() => debugSetAdsEnabled(true));
+  tearDown(() => debugSetAdsEnabled(null));
+
+  testWidgets('offre à l’ouverture : pubs coupées -> pas « Sans publicité »', (
+    t,
+  ) async {
+    debugSetAdsEnabled(false);
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: OpenOfferSheet(guideName: 'Orion')),
+      ),
+    );
+    expect(
+      find.text('4 h avec Orion chaque mois · Résiliable à tout moment'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('publicité'), findsNothing);
+  });
+
+  testWidgets('offre à l’ouverture : pubs actives -> « Sans publicité »', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: OpenOfferSheet(guideName: 'Orion')),
+      ),
+    );
+    expect(find.textContaining('Sans publicité'), findsOneWidget);
+  });
+
   testWidgets('réponse en suspens : 1re phrase lisible + bouton', (t) async {
     var taps = 0;
     await t.pumpWidget(

@@ -9,6 +9,7 @@ import '../services/review_prompter.dart';
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../ads/ad_service.dart';
+import '../config/ads_config.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation.dart';
@@ -173,6 +174,13 @@ class _TirageScreenState extends State<TirageScreen> {
       if (mounted) setState(() => _generationLoading = false);
     }
   }
+
+  /// Déblocage d'un tirage supplémentaire : une vidéo récompensée. Publicités
+  /// coupées (`kAdsEnabled`) : aucune vidéo, rendez-vous le lendemain.
+  String get _rewardRequiredMessage => adsEnabled
+      ? 'Regarde une courte vidéo pour débloquer un nouveau tirage.'
+      : 'Ton tirage du jour est fait. Un nouveau tirage sera disponible '
+            'demain.';
 
   Future<void> _unlockExplorerGeneration() async {
     if (_rewardBusy) return;
@@ -367,8 +375,7 @@ class _TirageScreenState extends State<TirageScreen> {
         setState(() {
           _save = _SaveState.idle;
           _generationReady = false;
-          _generationError =
-              'Regarde une courte vidéo pour débloquer un nouveau tirage.';
+          _generationError = _rewardRequiredMessage;
         });
         return;
       }
@@ -430,8 +437,7 @@ class _TirageScreenState extends State<TirageScreen> {
         _explorerGeneration = null;
         _save = _SaveState.idle;
         _generationReady = false;
-        _generationError =
-            'Regarde une courte vidéo pour débloquer un nouveau tirage.';
+        _generationError = _rewardRequiredMessage;
       });
       return;
     }
@@ -597,14 +603,14 @@ class _TirageScreenState extends State<TirageScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                _generationError ?? 'Regarde une courte vidéo pour débloquer un nouveau tirage.',
+                _generationError ?? _rewardRequiredMessage,
                 textAlign: TextAlign.center,
                 style: AuryelText.body(color: AuryelColors.textMuted),
               ),
               const SizedBox(height: 22),
               if (loading || _rewardBusy)
                 const CircularProgressIndicator()
-              else if (!_dailyQuotaExhausted)
+              else if (!_dailyQuotaExhausted && adsEnabled)
                 AuryelGoldButton(
                   label: 'Regarder la vidéo',
                   onTap: _unlockExplorerGeneration,

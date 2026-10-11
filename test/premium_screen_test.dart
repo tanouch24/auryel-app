@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
 import 'package:auryel/api/api_client.dart';
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/billing_api.dart';
 import 'package:auryel/api/consultation_api.dart';
@@ -188,6 +189,25 @@ Future<http.Response> _happy(http.Request r) async {
 }
 
 void main() {
+  // Tests historiques : publicités actives (comportement avant 11/10).
+  setUp(() => debugSetAdsEnabled(true));
+  tearDown(() => debugSetAdsEnabled(null));
+
+  testWidgets('pubs coupées -> « Continuer gratuitement » sans mention pub', (
+    t,
+  ) async {
+    debugSetAdsEnabled(false);
+    final rig = _rig(handler: _happy);
+    rig.gateway.products = [_product(price: '4,99 €')];
+    await rig.controller.initialize();
+    await _pump(t, rig.controller);
+    await t.pump();
+
+    expect(find.byKey(const Key('premium-plan')), findsOneWidget);
+    expect(find.text('Continuer gratuitement'), findsOneWidget);
+    expect(find.textContaining('publicité'), findsNothing);
+  });
+
   testWidgets('A/B produit dispo -> titre + prix store affichés', (t) async {
     final rig = _rig(handler: _happy);
     // Le montant affiché doit suivre exactement le format fourni par le

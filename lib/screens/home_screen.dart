@@ -11,6 +11,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/wellbeing_api.dart' show kWellbeingMissions;
 import '../api/rewards_api.dart' show RewardRule;
+import '../config/ads_config.dart';
 import '../data/content_repository.dart';
 import '../data/daily_like_store.dart';
 import '../data/daily_share_tracker.dart';
@@ -1180,7 +1181,7 @@ class _ConsultationOffers extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                'Premium actif · Sans publicité',
+                adsEnabled ? 'Premium actif · Sans publicité' : 'Premium actif',
                 style: AuryelText.body(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -1205,7 +1206,7 @@ class _ConsultationOffers extends StatelessWidget {
           price: premiumPriceLabel(purchase?.premiumProduct),
           strikePrice: showOffer ? kPremiumStrikePriceLabel : null,
           badge: showOffer ? kPremiumOfferBadge : null,
-          footnote: 'Sans publicité',
+          footnote: adsEnabled ? 'Sans publicité' : null,
           primary: true,
           cta: 'Découvrir Premium',
           onTap: () => _openPremium(context),

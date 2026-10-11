@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ads/ad_service.dart';
+import '../config/ads_config.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
@@ -191,7 +192,12 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Regarde une publicité pour poser une question à ton guide.',
+                          adsEnabled
+                              ? 'Regarde une publicité pour poser une question à ton guide.'
+                              // Publicités coupées : seules les questions déjà
+                              // offertes (roue, cadeau du guide) existent.
+                              : 'Tes questions offertes s’utilisent directement '
+                                    'dans ta consultation.',
                           style: AuryelText.body(
                             color: AuryelColors.textSecondary,
                             height: 1.4,
@@ -203,14 +209,25 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                           value: '${c.questionsAvailable}',
                           key: const Key('free-questions-available'),
                         ),
-                        const SizedBox(height: 12),
-                        _Metric(
-                          label: 'Progression',
-                          value: '${c.rewardedProgress}/10 pubs vers +5 min',
-                          key: const Key('rewarded-progress'),
-                        ),
+                        if (adsEnabled) ...[
+                          const SizedBox(height: 12),
+                          _Metric(
+                            label: 'Progression',
+                            value: '${c.rewardedProgress}/10 pubs vers +5 min',
+                            key: const Key('rewarded-progress'),
+                          ),
+                        ],
                         const SizedBox(height: 22),
-                        if (!premium) ...[
+                        if (!adsEnabled)
+                          Text(
+                            'Une question comprend ton message et la réponse complète de ton guide.',
+                            textAlign: TextAlign.center,
+                            style: AuryelText.body(
+                              fontSize: 12,
+                              color: AuryelColors.textSecondary,
+                            ),
+                          )
+                        else if (!premium) ...[
                           ElevatedButton(
                             key: const Key('watch-rewarded-ad'),
                             onPressed:

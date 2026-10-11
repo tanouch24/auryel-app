@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/billing_api.dart';
@@ -239,7 +240,12 @@ void main() {
     );
   });
 
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    // Tests historiques : publicités actives (comportement avant 11/10).
+    debugSetAdsEnabled(true);
+  });
+  tearDown(() => debugSetAdsEnabled(null));
 
   // =========================================================================
   // DTO parsing
@@ -465,6 +471,58 @@ void main() {
     expect(find.textContaining('4 consultations'), findsNothing);
     expect(find.text('coucou'), findsOneWidget); // brouillon conservé
     expect(find.byType(TextField), findsNothing); // input remplacé
+  });
+
+  group('pubs coupées (kAdsEnabled = false)', () {
+    Map<String, dynamic> exhausted({int questions = 0}) => {
+      'error': 'time_exhausted',
+      'consultation': null,
+      'time': {
+        'first_free_remaining_seconds': 0,
+        'premium_remaining_seconds': 0,
+        'purchased_remaining_seconds': 0,
+        'total_remaining_seconds': 0,
+        'window_active': false,
+        'window_expires_at': null,
+      },
+      'quota': {
+        'is_premium': false,
+        'monthly_limit': 8,
+        'monthly_used': 8,
+        'questions_available': questions,
+      },
+    };
+
+    testWidgets('fin de temps -> aucune mention de publicité', (t) async {
+      debugSetAdsEnabled(false);
+      final e = _env((_) async => _json(exhausted(), 402));
+      await _pumpChat(t, auth: e.auth);
+      await _type(t, 'coucou');
+      await _tapSend(t);
+      await t.tap(find.text('Commencer'));
+      await t.pumpAndSettle();
+
+      expect(find.textContaining('Continue avec '), findsOneWidget);
+      expect(find.text('Ajouter 1 heure'), findsOneWidget);
+      expect(find.textContaining('publicité'), findsNothing);
+      expect(find.text('Utiliser ma question'), findsNothing);
+    });
+
+    testWidgets('question déjà acquise -> « Utiliser ma question » gardé', (
+      t,
+    ) async {
+      debugSetAdsEnabled(false);
+      final e = _env((_) async => _json(exhausted(questions: 1), 402));
+      await _pumpChat(t, auth: e.auth);
+      await _type(t, 'coucou');
+      await _tapSend(t);
+      await t.tap(find.text('Commencer'));
+      await t.pumpAndSettle();
+
+      expect(find.text('Utiliser ma question'), findsOneWidget);
+      expect(find.text('1 question disponible.'), findsOneWidget);
+      expect(find.textContaining('publicité'), findsNothing);
+    });
   });
 
   testWidgets(

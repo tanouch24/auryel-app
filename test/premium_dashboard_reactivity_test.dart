@@ -9,6 +9,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/api/api_client.dart';
+import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/billing_api.dart';
 import 'package:auryel/api/consultation_api.dart';
@@ -178,6 +179,32 @@ Widget _dashHost(_Rig rig) => AuthScope(
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  tearDown(() => debugSetAdsEnabled(null));
+
+  testWidgets('Dashboard Premium : pubs coupées -> pas « Sans publicité »', (
+    t,
+  ) async {
+    debugSetAdsEnabled(false);
+    final rig = _rig((req) async => _json(_stateJson(isPremium: true)));
+    await rig.consultation.refresh();
+    await t.pumpWidget(_dashHost(rig));
+    await t.pumpAndSettle();
+
+    expect(find.text('Actif'), findsOneWidget);
+    expect(find.textContaining('Sans publicité'), findsNothing);
+  });
+
+  testWidgets('Dashboard Premium : pubs actives -> « Sans publicité »', (
+    t,
+  ) async {
+    debugSetAdsEnabled(true);
+    final rig = _rig((req) async => _json(_stateJson(isPremium: true)));
+    await rig.consultation.refresh();
+    await t.pumpWidget(_dashHost(rig));
+    await t.pumpAndSettle();
+
+    expect(find.textContaining('Sans publicité'), findsOneWidget);
+  });
 
   group('1/2 — PremiumScreen se reconstruit sans navigation', () {
     testWidgets(

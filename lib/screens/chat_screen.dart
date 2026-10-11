@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../api/ai_report_api.dart';
 import '../api/api_client.dart';
+import '../config/ads_config.dart';
 import '../data/consultation.dart';
 import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
@@ -2275,7 +2276,9 @@ class _NoCreditPanel extends StatelessWidget {
               ),
             const SizedBox(height: 4),
             Text(
-              '4 h par mois avec $advisorName • Sans publicité',
+              adsEnabled
+                  ? '4 h par mois avec $advisorName • Sans publicité'
+                  : '4 h par mois avec $advisorName',
               style: AuryelText.body(
                 fontSize: 12,
                 color: AuryelColors.textMuted,
@@ -2297,9 +2300,10 @@ class _NoCreditPanel extends StatelessWidget {
                 color: AuryelColors.textMuted,
               ),
             ),
-            // Détresse : pas de publicité proposée (une question déjà
-            // acquise reste utilisable).
-            if (!distress || (quota?.questionsAvailable ?? 0) > 0) ...[
+            // Détresse ou publicités coupées : pas de publicité proposée (une
+            // question déjà acquise — roue, gift_question — reste utilisable).
+            if ((!distress && adsEnabled) ||
+                (quota?.questionsAvailable ?? 0) > 0) ...[
               const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
