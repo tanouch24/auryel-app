@@ -286,7 +286,7 @@ void main() {
         await tester.tap(find.byKey(const Key('photo-explorer-last-reading')));
         await tester.pumpAndSettle();
         expect(find.byKey(const Key('photo-explorer-result')), findsOneWidget);
-        expect(find.text('En parler avec mon guide'), findsOneWidget);
+        expect(find.text('En parler à mon guide'), findsOneWidget);
         expect(latestRequests, 2);
         expect(mutations, 0);
       },

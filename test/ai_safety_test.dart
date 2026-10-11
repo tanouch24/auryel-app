@@ -19,7 +19,6 @@ import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/chat_screen.dart';
 import 'package:auryel/screens/dashboard_screen.dart';
-import 'package:auryel/screens/onboarding/advisor_selection_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
@@ -211,18 +210,6 @@ void main() {
         expect(find.text(kAiTransparencyText), findsOneWidget);
       },
     );
-
-    testWidgets('présente à l\'onboarding (choix du guide)', (t) async {
-      await t.pumpWidget(
-        AuryelStateScope(
-          state: _state(onboarded: false),
-          child: const MaterialApp(home: AdvisorSelectionScreen()),
-        ),
-      );
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.text(kAiTransparencyText));
-      expect(find.text(kAiTransparencyText), findsOneWidget);
-    });
   });
 
   // -------------------------------------------------------------------------

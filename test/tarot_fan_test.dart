@@ -82,7 +82,7 @@ class _FanHarnessState extends State<_FanHarness> {
   }
 }
 
-/// B8.2 — l'écran Tirage a désormais un fond « tapis » (assets/images/tarot_table_blank.png,
+/// B8.2 — l'écran Tirage a désormais un fond « tapis » (assets/images/tarot_table_blank.webp,
 /// 1 Image d'ambiance). Ce finder ne compte QUE les FACES de cartes
 /// (`assets/images/tarot/<slug>.png`), pour garder l'intention des tests.
 final _cardFaceImages = find.byWidgetPredicate(

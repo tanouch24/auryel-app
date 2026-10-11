@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/auryel_theme.dart';
 
 /// B8.4 — dos de carte : l'ASSET RÉEL fourni par l'utilisateur, utilisé tel
-/// quel (`assets/images/tarot_card_back.png`, carte détourée sur fond
+/// quel (`assets/images/tarot_card_back.webp`, carte détourée sur fond
 /// transparent). Aucun dessin programmatique, aucun `CustomPainter`.
 ///
 /// Toutes les cartes de dos de l'app passent par ce widget : éventail + les 3
@@ -16,7 +16,7 @@ class TarotCardBack extends StatelessWidget {
   final bool selected;
 
   /// Chemin de l'asset — exposé pour les tests.
-  static const String asset = 'assets/images/tarot_card_back.png';
+  static const String asset = 'assets/images/tarot_card_back.webp';
 
   @override
   Widget build(BuildContext context) {

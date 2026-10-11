@@ -296,7 +296,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
               ElevatedButton(
                 key: const Key('dreams-talk-to-guide'),
                 onPressed: () => openStructuredExplorerGuide(context, reading),
-                child: const Text('En parler avec mon guide'),
+                child: const Text('En parler à mon guide'),
               ),
               const SizedBox(height: 10),
               ExplorerShareButton(reading: reading),

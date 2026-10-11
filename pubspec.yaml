@@ -109,8 +109,8 @@ flutter:
     - assets/videos/explorer/
     - assets/images/tarot/
     - assets/images/explorer/
-    - assets/images/tarot_card_back.png
-    - assets/images/tarot_table_blank.png
+    - assets/images/tarot_card_back.webp
+    - assets/images/tarot_table_blank.webp
     - assets/wake_sounds/
     - assets/images/wake/
     - assets/wake_motivations/

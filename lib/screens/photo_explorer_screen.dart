@@ -442,7 +442,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
               ElevatedButton(
                 key: const Key('photo-explorer-talk-to-guide'),
                 onPressed: () => openStructuredExplorerGuide(context, reading),
-                child: const Text('En parler avec mon guide'),
+                child: const Text('En parler à mon guide'),
               ),
               const SizedBox(height: 10),
               ExplorerShareButton(reading: reading),

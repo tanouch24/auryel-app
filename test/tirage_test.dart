@@ -180,7 +180,7 @@ Future<void> _reveal(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
-/// B8.2 — l'écran Tirage a désormais un fond « tapis » (assets/images/tarot_table_blank.png,
+/// B8.2 — l'écran Tirage a désormais un fond « tapis » (assets/images/tarot_table_blank.webp,
 /// 1 Image d'ambiance). Ce finder ne compte QUE les FACES de cartes
 /// (`assets/images/tarot/<slug>.png`), pour garder l'intention des tests.
 final _cardFaceImages = find.byWidgetPredicate(
@@ -262,7 +262,7 @@ void main() {
             w is Image &&
             w.image is AssetImage &&
             (w.image as AssetImage).assetName ==
-                'assets/images/tarot_table_blank.png',
+                'assets/images/tarot_table_blank.webp',
       ),
       findsOneWidget,
     );
