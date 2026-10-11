@@ -9,6 +9,7 @@ import 'crystal_ball_screen.dart';
 import 'compatibility_screen.dart';
 import 'dreams_screen.dart';
 import 'photo_explorer_screen.dart';
+import 'readings_screen.dart';
 import 'tirage_screen.dart';
 
 /// Catalogue Explorer : grille premium de cartes images (une image extraite
@@ -143,6 +144,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         ),
                     ],
                   ),
+                  // Lectures approfondies à l'unité (masquées en détresse).
+                  const SizedBox(height: 14),
+                  const ReadingsEntryCard(),
                 ],
               ),
             ),

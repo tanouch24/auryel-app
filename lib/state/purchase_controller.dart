@@ -10,9 +10,11 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 
 import '../api/api_client.dart';
 import '../api/billing_api.dart';
+import '../api/readings_api.dart';
 import '../analytics/meta_events.dart';
 import '../data/iap_gateway.dart';
 import '../data/purchase.dart';
+import '../data/reading.dart';
 import 'auth_controller.dart';
 import 'consultation_controller.dart';
 
@@ -110,6 +112,24 @@ enum ExtraHourPurchaseState {
   storeError,
 }
 
+/// États de l'achat d'une LECTURE APPROFONDIE (consommable, 11/10/2026).
+/// Le paiement est enregistré par le serveur ; la rédaction se fait ensuite
+/// (écran de lecture), rejouable sans repayer.
+enum ReadingPurchaseState {
+  idle,
+  purchasing,
+  pendingStore,
+  verifying,
+  verifyRetryable,
+  verifyFatal,
+  requiresAuthentication,
+
+  /// Achat enregistré par le serveur : [PurchaseController.deliveredReading].
+  delivered,
+  canceled,
+  storeError,
+}
+
 /// Orchestration des achats Premium (F5-B — infrastructure seulement).
 ///
 /// INVARIANT : ce contrôleur n'est JAMAIS la source de vérité du Premium.
@@ -126,9 +146,11 @@ class PurchaseController extends ChangeNotifier {
     required IapGateway gateway,
     required AuthController auth,
     required ConsultationController consultation,
+    ReadingsApi? readings,
     TargetPlatform? platformOverride,
     MetaEvents metaEvents = const NoopMetaEvents(),
   }) : _billing = billing,
+       _readings = readings,
        _gateway = gateway,
        _auth = auth,
        _consultation = consultation,
@@ -136,6 +158,7 @@ class PurchaseController extends ChangeNotifier {
        _meta = metaEvents;
 
   final BillingApi _billing;
+  final ReadingsApi? _readings;
   final IapGateway _gateway;
   final AuthController _auth;
   final ConsultationController _consultation;
@@ -159,6 +182,17 @@ class PurchaseController extends ChangeNotifier {
   String? _extraHourError;
   PurchaseDetails? _extraHourPendingRetry;
 
+  // Lectures approfondies (consommables).
+  final Map<String, ProductDetails> _readingProducts =
+      <String, ProductDetails>{};
+  ReadingPurchaseState _readingState = ReadingPurchaseState.idle;
+  String? _readingError;
+  Reading? _deliveredReading;
+  PurchaseDetails? _readingPendingRetry;
+
+  /// Proche choisi pour la lecture en cours d'achat (couple).
+  final Map<String, String?> _readingRelative = <String, String?>{};
+
   /// Dédoublonnage des vérifications EN COURS (jamais permanent : la clé est
   /// retirée en fin de verify, succès inclus, pour qu'un restore / relancement
   /// futur puisse re-vérifier — le backend est idempotent).
@@ -179,6 +213,33 @@ class PurchaseController extends ChangeNotifier {
   /// Pack de minutes chargé, ou `null`.
   ProductDetails? packProduct(String id) => _packs[id];
   String? get errorCode => _errorCode;
+
+  // --- Lectures approfondies ----------------------------------------------
+
+  /// Produit de lecture chargé depuis le Store (prix inclus), ou `null`.
+  ProductDetails? readingProduct(String id) => _readingProducts[id];
+  ReadingPurchaseState get readingState => _readingState;
+  String? get readingError => _readingError;
+
+  /// Lecture enregistrée par le dernier achat (à ouvrir puis effacer).
+  Reading? get deliveredReading => _deliveredReading;
+  bool get hasReadingPendingRetry => _readingPendingRetry != null;
+
+  bool get _readingBusy =>
+      _readingState == ReadingPurchaseState.purchasing ||
+      _readingState == ReadingPurchaseState.pendingStore ||
+      _readingState == ReadingPurchaseState.verifying;
+
+  bool canBuyReading(String id) =>
+      _readings != null && _readingProducts[id] != null && !_readingBusy;
+
+  /// Une fois la lecture ouverte, l'écran l'efface pour ne pas la rouvrir.
+  void clearDeliveredReading() {
+    _deliveredReading = null;
+    if (_readingState == ReadingPurchaseState.delivered) {
+      _setReading(ReadingPurchaseState.idle);
+    }
+  }
 
   // --- « 1 heure supplémentaire » (consommable, répétable) ------------------
 
@@ -270,6 +331,7 @@ class PurchaseController extends ChangeNotifier {
         kPremiumMonthlyProductId,
         kPremiumYearlyProductId,
         ...kConsumableProductIds,
+        if (_readings != null) ...kReadingProductIds,
       });
       if (_disposed) return;
 
@@ -277,6 +339,7 @@ class PurchaseController extends ChangeNotifier {
       ProductDetails? extraHour;
       _yearlyProduct = null;
       _packs.clear();
+      _readingProducts.clear();
       for (final p in resp.productDetails) {
         if (p.id == kPremiumMonthlyProductId) {
           premium = p;
@@ -286,6 +349,8 @@ class PurchaseController extends ChangeNotifier {
           extraHour = p;
         } else if (kConsumableProductIds.contains(p.id)) {
           _packs[p.id] = p;
+        } else if (kReadingProductIds.contains(p.id)) {
+          _readingProducts[p.id] = p;
         }
       }
 
@@ -388,6 +453,29 @@ class PurchaseController extends ChangeNotifier {
     }
   }
 
+  /// Achat d'une lecture approfondie. `relativeId` : proche choisi (lecture
+  /// de couple) ; s'il manque, le serveur gardera la lecture « à compléter ».
+  Future<void> buyReading(String productId, {String? relativeId}) async {
+    if (_disposed) return;
+    final product = _readingProducts[productId];
+    if (product == null || _readings == null || _readingBusy) return;
+    _readingRelative[productId] = relativeId;
+    _deliveredReading = null;
+    _setReading(ReadingPurchaseState.purchasing);
+    try {
+      await _gateway.buyConsumable(product);
+    } on Object catch (e) {
+      _setReading(ReadingPurchaseState.storeError, errorCode: 'buy_failed:$e');
+    }
+  }
+
+  /// Reprend le dernier achat de lecture non enregistré (sans racheter).
+  Future<void> retryReadingVerification() async {
+    final pending = _readingPendingRetry;
+    if (_disposed || pending == null) return;
+    await _verifyAndCompleteReading(pending);
+  }
+
   /// Reprend le dernier achat « +1 h » en attente de vérification, avec un
   /// Bearer frais. No-op s'il n'y a rien en attente.
   Future<void> retryExtraHourVerification() async {
@@ -418,6 +506,10 @@ class PurchaseController extends ChangeNotifier {
   }
 
   Future<void> _handleOne(PurchaseDetails pd) async {
+    if (kReadingProductIds.contains(pd.productID)) {
+      await _handleReadingOne(pd);
+      return;
+    }
     // Le produit consommable « +1 h » a son propre pipeline / son propre état.
     if (kConsumableProductIds.contains(pd.productID)) {
       await _handleExtraHourOne(pd);
@@ -738,12 +830,132 @@ class PurchaseController extends ChangeNotifier {
     }
   }
 
+  // --- Lectures approfondies : flux + enregistrement (ordre STRICT) -------
+
+  Future<void> _handleReadingOne(PurchaseDetails pd) async {
+    switch (pd.status) {
+      case PurchaseStatus.pending:
+        _setReading(ReadingPurchaseState.pendingStore);
+        return;
+      case PurchaseStatus.canceled:
+        _setReading(ReadingPurchaseState.canceled);
+        return;
+      case PurchaseStatus.error:
+        _setReading(
+          ReadingPurchaseState.storeError,
+          errorCode: pd.error?.code ?? 'store_error',
+        );
+        return;
+      case PurchaseStatus.purchased:
+        await _verifyAndCompleteReading(pd);
+        return;
+      case PurchaseStatus.restored:
+        // Consommable : jamais « restauré ».
+        return;
+    }
+  }
+
+  Future<void> _verifyAndCompleteReading(PurchaseDetails pd) async {
+    final readings = _readings;
+    if (_disposed || readings == null) return;
+    final isAndroid = _platform == TargetPlatform.android;
+    final isIOS = _platform == TargetPlatform.iOS;
+    if (!isAndroid && !isIOS) {
+      _readingPendingRetry = null;
+      _setReading(
+        ReadingPurchaseState.verifyFatal,
+        errorCode: 'unsupported_platform',
+      );
+      return;
+    }
+    final proof = isAndroid
+        ? pd.verificationData.serverVerificationData
+        : (pd.purchaseID ?? '');
+    if (proof.isEmpty) {
+      _readingPendingRetry = null;
+      _setReading(
+        ReadingPurchaseState.verifyFatal,
+        errorCode: 'missing_store_proof',
+      );
+      return;
+    }
+    final key = 'reading|${pd.productID}|$proof';
+    if (_inFlight.contains(key)) return;
+    _inFlight.add(key);
+    try {
+      final token = await _auth.currentToken();
+      if (_disposed) return;
+      if (token == null || token.isEmpty) {
+        _readingPendingRetry = pd;
+        _setReading(
+          ReadingPurchaseState.requiresAuthentication,
+          errorCode: 'requires_authentication',
+        );
+        return;
+      }
+      _setReading(ReadingPurchaseState.verifying);
+      final reading = await readings.recordPurchase(
+        bearer: token,
+        store: isAndroid ? kStoreGooglePlay : kStoreAppStore,
+        productId: pd.productID,
+        proof: proof,
+        relativeId: _readingRelative[pd.productID],
+      );
+      if (_disposed) return;
+      // ORDRE STRICT : enregistrement serveur 200 -> completePurchase
+      // (consommation Play Billing : la lecture redevient achetable).
+      if (pd.pendingCompletePurchase) {
+        await _gateway.completePurchase(pd);
+      }
+      _readingPendingRetry = null;
+      _readingRelative.remove(pd.productID);
+      _deliveredReading = reading;
+      _setReading(ReadingPurchaseState.delivered);
+    } on ApiUnauthorizedException {
+      await _auth.invalidateSession();
+      _readingPendingRetry = pd;
+      _setReading(
+        ReadingPurchaseState.requiresAuthentication,
+        errorCode: 'requires_authentication',
+      );
+    } on ApiNetworkException {
+      _readingPendingRetry = pd;
+      _setReading(ReadingPurchaseState.verifyRetryable, errorCode: 'network');
+    } on ApiException catch (e) {
+      if (e.statusCode >= 500) {
+        _readingPendingRetry = pd;
+        _setReading(
+          ReadingPurchaseState.verifyRetryable,
+          errorCode: e.code ?? 'server_error',
+        );
+      } else {
+        _readingPendingRetry = null;
+        _setReading(
+          ReadingPurchaseState.verifyFatal,
+          errorCode: e.code ?? 'bad_request',
+        );
+      }
+    } on FormatException {
+      _readingPendingRetry = null;
+      _setReading(ReadingPurchaseState.verifyFatal, errorCode: 'bad_response');
+    } finally {
+      _inFlight.remove(key);
+    }
+  }
+
   // --- helpers ---------------------------------------------------------
 
   void _set(PurchaseState state, {String? errorCode}) {
     if (_disposed) return;
     _state = state;
     _errorCode = errorCode;
+    notifyListeners();
+  }
+
+  void _setReading(ReadingPurchaseState state, {String? errorCode}) {
+    if (_disposed) return;
+    _readingState = state;
+    _readingError = errorCode;
     notifyListeners();
   }
 

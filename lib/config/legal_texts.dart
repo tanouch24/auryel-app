@@ -122,8 +122,15 @@ naissance des personnes que vous ajoutez, pour que votre guide sache de qui
 vous parlez et pour les lectures de compatibilité. N'ajoutez que des
 informations que vous êtes en droit de partager ; vous pouvez les retirer à
 tout moment, et elles sont supprimées avec votre compte.
+Lectures approfondies (achats à l'unité) : texte de chaque lecture achetée,
+rédigée par votre guide à partir de votre profil, des notes de suivi de vos
+échanges et, pour une lecture de couple, du proche choisi dans « Mes
+proches » ; ces éléments sont transmis à notre prestataire d'intelligence
+artificielle pour la rédaction. Les lectures sont conservées dans « Mes
+lectures » pour que vous puissiez les relire, et supprimées avec votre
+compte.
 Abonnement : statut d'abonnement et justificatif d'achat transmis par le
-magasin (jeton d'achat ou identifiant de transaction). Aucune coordonnée
+magasin (jeton d'achat ou identifiant de transaction). Les achats à l'unité (temps, lectures) suivent la même règle. Aucune coordonnée
 bancaire n'est collectée par Auryel.
 Récompense de partage : nombre de jours de partage déclarés. Le contenu
 partagé et la destination ne sont pas transmis.
@@ -458,6 +465,19 @@ serveur, 3600 secondes (1 heure) sont ajoutées à votre temps de
 consultation disponible. Ce temps acheté n'est pas remis à zéro par le
 renouvellement mensuel Premium et n'est pas convertible en argent. Le
 paiement se fait uniquement via votre compte Google Play.
+
+LECTURES APPROFONDIES
+
+Vous pouvez acheter à l'unité des lectures écrites par votre guide (par
+exemple « Ton année à venir » ou « Lecture de couple »). Le prix facturé est
+celui affiché par le magasin (Google Play) au moment de l'achat ; c'est un
+achat unique, sans abonnement. Après validation de l'achat par notre
+serveur, la lecture est rédigée puis conservée dans « Mes lectures ». Si la
+rédaction échoue, vous pouvez la relancer sans payer à nouveau. Ces lectures
+sont générées par une intelligence artificielle, à visée de divertissement
+et de bien-être ; elles ne remplacent pas un avis médical, juridique ou
+financier. Elles ne sont jamais proposées lorsque l'échange montre une
+situation de détresse.
 
 NON DISPONIBLE EN V1
 
