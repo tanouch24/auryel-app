@@ -36,6 +36,7 @@ import 'bibliotheque_screen.dart';
 import 'wellbeing_program_screen.dart';
 import 'legal_document_screen.dart';
 import 'notification_settings_screen.dart';
+import 'relatives_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'premium_screen.dart';
 import 'rewards_wallet_screen.dart';
@@ -466,6 +467,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          _LinkRow(
+                            label: 'Mes proches',
+                            icon: PhosphorIconsRegular.usersThree,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const RelativesScreen(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
                           _LinkRow(
                             label: 'Ouvrir mon programme Bien-être',
                             icon: PhosphorIconsRegular.mountains,

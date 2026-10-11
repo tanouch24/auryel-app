@@ -21,14 +21,24 @@ import '../widgets/explorer_share.dart';
 enum _CompatibilityPhase { entry, loading, result }
 
 class CompatibilityScreen extends StatefulWidget {
-  const CompatibilityScreen({super.key});
+  const CompatibilityScreen({
+    super.key,
+    this.initialName,
+    this.initialRelation,
+  });
+
+  /// Pré-remplissage depuis « Mes proches » (11/10/2026).
+  final String? initialName;
+  final String? initialRelation;
   @override
   State<CompatibilityScreen> createState() => _CompatibilityScreenState();
 }
 
 class _CompatibilityScreenState extends State<CompatibilityScreen> {
-  final _name = TextEditingController();
-  final _relation = TextEditingController();
+  late final _name = TextEditingController(text: widget.initialName ?? '');
+  late final _relation = TextEditingController(
+    text: widget.initialRelation ?? '',
+  );
   final _nameFocus = FocusNode();
   final _relationFocus = FocusNode();
   _CompatibilityPhase _phase = _CompatibilityPhase.entry;

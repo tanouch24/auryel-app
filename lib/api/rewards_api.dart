@@ -395,10 +395,66 @@ class GiftWheelResult {
   }
 }
 
+/// Un proche de l'utilisateur (11/10/2026).
+class Relative {
+  const Relative({
+    required this.id,
+    required this.name,
+    this.relation = '',
+    this.birthDate,
+    this.sign,
+  });
+
+  final String id;
+  final String name;
+  final String relation;
+  final DateTime? birthDate;
+  final String? sign;
+
+  factory Relative.fromJson(Map<String, dynamic> j) => Relative(
+    id: (j['id'] ?? '').toString(),
+    name: (j['name'] ?? '').toString(),
+    relation: (j['relation'] ?? '').toString(),
+    birthDate: DateTime.tryParse((j['birth_date'] ?? '').toString()),
+    sign: j['sign']?.toString(),
+  );
+}
+
 class RewardsApi {
   RewardsApi(this._client);
 
   final ApiClient _client;
+
+  // --- Mes proches (11/10/2026) ---------------------------------------
+
+  Future<List<Relative>> listRelatives(String bearer) async {
+    final json = await _client.getJson('/api/app/relatives', bearer: bearer);
+    final raw = json['relatives'];
+    if (raw is! List) return const [];
+    return [
+      for (final r in raw)
+        if (r is Map<String, dynamic>) Relative.fromJson(r),
+    ];
+  }
+
+  Future<Relative> addRelative(
+    String bearer, {
+    required String name,
+    String relation = '',
+    DateTime? birthDate,
+  }) async {
+    final json = await _client.postJson('/api/app/relatives', {
+      'name': name,
+      'relation': relation,
+      if (birthDate != null)
+        'birth_date': birthDate.toIso8601String().substring(0, 10),
+    }, bearer: bearer);
+    return Relative.fromJson(json);
+  }
+
+  Future<void> deleteRelative(String bearer, String id) async {
+    await _client.deleteJson('/api/app/relatives/$id', bearer: bearer);
+  }
 
   /// La roue peut-elle s'afficher maintenant ? (aucun crédit)
   Future<GiftWheelResult> checkGiftWheel(String bearer) async {
