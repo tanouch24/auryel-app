@@ -10,6 +10,7 @@ import '../api/memory_api.dart';
 import '../api/mini_game_api.dart';
 import '../api/support_api.dart';
 import '../api/profile_api.dart';
+import '../api/readings_api.dart';
 import '../api/rewards_api.dart';
 import '../api/tirage_api.dart';
 import '../api/crystal_ball_api.dart';
@@ -111,6 +112,7 @@ class AuthController extends ChangeNotifier {
     MemoryApi? memoryApi,
     MiniGameApi? miniGameApi,
     SupportApi? supportApi,
+    ReadingsApi? readingsApi,
     LocalUserData? localUserData,
     InstallationIdStore? installationIdStore,
     Future<void> Function()? pushUnregister,
@@ -128,6 +130,7 @@ class AuthController extends ChangeNotifier {
        _memoryApi = memoryApi,
        _miniGameApi = miniGameApi,
        _supportApi = supportApi,
+       _readingsApi = readingsApi,
        _localUserData = localUserData ?? LocalUserData(),
        _installationIdStore = installationIdStore;
 
@@ -144,6 +147,7 @@ class AuthController extends ChangeNotifier {
   final MemoryApi? _memoryApi;
   final MiniGameApi? _miniGameApi;
   final SupportApi? _supportApi;
+  final ReadingsApi? _readingsApi;
   final LocalUserData _localUserData;
   final InstallationIdStore? _installationIdStore;
 
@@ -204,6 +208,9 @@ class AuthController extends ChangeNotifier {
 
   /// « Signaler un problème » (POST /api/app/support). `null` si non câblé.
   SupportApi? get supportApi => _supportApi;
+
+  /// Lectures approfondies (11/10/2026).
+  ReadingsApi? get readingsApi => _readingsApi;
 
   /// `true` si la suppression réelle de compte est disponible (endpoint câblé).
   bool get accountDeletionAvailable => _accountApi != null;

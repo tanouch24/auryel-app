@@ -37,6 +37,7 @@ import 'bibliotheque_screen.dart';
 import 'wellbeing_program_screen.dart';
 import 'legal_document_screen.dart';
 import 'notification_settings_screen.dart';
+import 'readings_screen.dart';
 import 'relatives_screen.dart';
 import '../widgets/widget_install_prompt.dart';
 import 'onboarding/email_auth_screen.dart';
@@ -488,6 +489,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
                                 builder: (_) => const RelativesScreen(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _LinkRow(
+                            label: 'Mes lectures',
+                            icon: PhosphorIconsRegular.scroll,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const MyReadingsScreen(),
                               ),
                             ),
                           ),

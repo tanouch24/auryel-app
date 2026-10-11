@@ -14,6 +14,7 @@ import 'api/memory_api.dart';
 import 'api/mini_game_api.dart';
 import 'api/profile_api.dart';
 import 'api/support_api.dart';
+import 'api/readings_api.dart';
 import 'api/rewards_api.dart';
 import 'api/tirage_api.dart';
 import 'api/crystal_ball_api.dart';
@@ -96,6 +97,7 @@ void main() async {
   final wellbeingApi = WellbeingApi(apiClient);
   final wellbeingProgramApi = WellbeingProgramApi(apiClient);
   final wellbeingEbooksApi = WellbeingEbooksApi(apiClient);
+  final readingsApi = ReadingsApi(apiClient);
   final auth = AuthController(
     repository: AuthRepository(
       api: AuthApi(apiClient),
@@ -113,6 +115,7 @@ void main() async {
     memoryApi: MemoryApi(apiClient),
     miniGameApi: MiniGameApi(apiClient),
     supportApi: SupportApi(apiClient),
+    readingsApi: readingsApi,
     // Signal anti-abus « heure gratuite » (identifiant d'INSTALLATION, pas de
     // compte). Généré LAZY au 1er `auth.installationId()` ; rien n'est envoyé
     // au backend tant que le contrat ne l'accepte pas (cf. rapport / doc).
@@ -182,6 +185,7 @@ void main() async {
   );
   final purchase = PurchaseController(
     billing: billingApi,
+    readings: readingsApi,
     gateway: InAppPurchaseGateway(),
     auth: auth,
     consultation: consultation,
