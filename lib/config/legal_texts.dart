@@ -117,6 +117,11 @@ d'intelligence artificielle (OpenAI) pour produire la lecture. Auryel ne
 conserve pas la photo : seul le texte de la lecture est enregistré.
 Photographiez uniquement votre main ou votre tasse, sans visage ni document.
 Tirages : cartes sélectionnées et interprétations enregistrées.
+Mes proches (facultatif) : prénom, lien et, si vous l'indiquez, date de
+naissance des personnes que vous ajoutez, pour que votre guide sache de qui
+vous parlez et pour les lectures de compatibilité. N'ajoutez que des
+informations que vous êtes en droit de partager ; vous pouvez les retirer à
+tout moment, et elles sont supprimées avec votre compte.
 Abonnement : statut d'abonnement et justificatif d'achat transmis par le
 magasin (jeton d'achat ou identifiant de transaction). Aucune coordonnée
 bancaire n'est collectée par Auryel.
