@@ -389,7 +389,7 @@ void main() {
       await _pumpPremium(t, e);
       await t.pump();
       expect(find.byKey(const Key('premium-strike-price')), findsNothing);
-      expect(find.text('4,99 €/mois'), findsOneWidget);
+      expect(find.text('6,99 €/mois'), findsOneWidget);
     });
 
     testWidgets('mentions légales : mensuel, annuel et packs', (t) async {

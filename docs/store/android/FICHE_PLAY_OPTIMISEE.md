@@ -66,14 +66,14 @@ Variantes :
 >
 > **Un prix clair, sans mauvaise surprise**
 > • 20 minutes d'échange offertes pour faire connaissance avec ton guide
-> • Auryel Premium : 4,99 € par mois pour 4 heures d'échange, sans publicité
-> • Ou à l'année, avec 4 heures rechargées chaque mois
+> • Auryel Premium : 6,99 € par mois pour 4 heures d'échange
+> • Ou 49,99 € à l'année, avec 4 heures rechargées chaque mois
 > • Des packs d'heures en achat unique, sans renouvellement
 > Pas d'abonnement à la semaine, pas de compteur à la minute. Tu résilies en
 > deux appuis depuis Google Play.
 >
-> La version gratuite affiche des publicités. Les notifications sont
-> facultatives et les offres se désactivent dans les réglages.
+> Aucune publicité. Les notifications sont facultatives et les offres se
+> désactivent dans les réglages.
 >
 > **Transparence**
 > Les guides sont des guides virtuels : une partie des échanges est gérée par

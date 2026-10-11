@@ -4,7 +4,7 @@ App mobile de guide personnel / bien-être : guide IA attitré (10 personas),
 consultations par chat décomptées en temps, Explorer (tarot, main, café,
 rêves, compatibilité, boule de cristal), Réveil, méditations, Bien-être.
 Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuite.
-État au **11/10/2026**.
+État au **12/10/2026**.
 
 ## Règles de travail (non négociables)
 
@@ -14,7 +14,7 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   (jamais `-A`). Le `git push` est bloqué pour Claude : donner la commande à
   Nathanyel dans un bloc `bash`, puis vérifier le déploiement Railway.
 - Avant chaque commit : `flutter analyze lib` (0 erreur/warning hors
-  `_OutlineButton` ancien) + `flutter test` complet vert (**1 393 tests**).
+  `_OutlineButton` ancien) + `flutter test` complet vert (**1 432 tests**).
 - ⚠️ Ne jamais lancer `dart format lib` en entier (reformate des dizaines de
   fichiers) : formater seulement les fichiers touchés.
 - Ne jamais contourner le garde-fou détresse (`_detresse_bloque_marketing`) :
@@ -28,8 +28,9 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   (jamais poussée sur GitHub : seule copie locale).
 - **Serveur (prod)** : `~/Developer/auryel-deploy`, branche
   **`ebook-covers-on-main`** = ce que Railway (service `web`) déploie tout seul
-  au push. Dernier déployé : `3c033ac` (11/10 18:23) ; `06fc31a` (lots du
-  11/10 soir, migrations v84 série + v85 lectures) commité en local, PAS poussé.
+  au push. Dernier déployé : `54fb0bd` (12/10 00:05 : lots du 11/10, migrations
+  v84 série, v85 lectures, v86 limite Explorer Premium). `bf2fdba` (pushes
+  d'offre à 6,99 €) commité, à pousser APRÈS le changement de prix Play Console.
 - **Modèle IA prod** : `OPENAI_MODEL=gpt-4.1-mini` (bat gpt-4o 11/12 en test à
   l'aveugle, 6× moins cher). Bancs de test de discussion : `reports/Tests de
   discussion 11-10-2026.md` (refaire avant tout changement de prompt).
@@ -81,10 +82,13 @@ ebook_reader, photo_explorer (à reprendre).
   questions max puis trancher » (`get_system_prompt`, `_FICHES_GUIDES`),
   esquisse de personnalité au 1er message, mémoire par guide, bloc
   « Proches » dans le prompt.
-- **Temps** : 20 min offertes ; Premium 4,99 €/mois = 4 h/mois ; **annuel**
+- **Temps** : 20 min offertes ; Premium **6,99 €/mois** (décision du 12/10, avant : 4,99 €) = 4 h/mois ; **annuel**
   `auryel_premium_yearly` (4 h rechargées chaque mois, tranches mensuelles
   `_annual_monthly_slice`) ; consommables `auryel_extra_hour`,
   `auryel_pack_3h`, `auryel_pack_10h` (secondes fixées serveur).
+- **Pubs coupées** (12/10) : `kAdsEnabled = false` (`lib/config/ads_config.dart`), AdMob
+  ne démarre plus, `AD_ID` retirée du manifeste, textes légaux sans pub. Code gardé.
+- **Explorer** : gratuit 1 lecture/jour au total ; Premium 1 par expérience/jour.
 - **Marketing** : roue cadeau +3 min (1×/compte), roue « question offerte »
   (après push `gift_question`), offre exceptionnelle 29,99 € barré → prix
   Store (Premium, fin de temps, accueil, fenêtre à l'ouverture 1×/jour),
@@ -120,15 +124,14 @@ ebook_reader, photo_explorer (à reprendre).
 
 ## Reste à faire
 
-1. **Pousser le serveur** (`06fc31a`, lots habitude / lectures / Google /
-   technique / guide) puis compiler l'AAB `1.1.0+13` (l'app a besoin du
-   serveur à jour : migrations 059/060). Vérifier sur le Samsung.
-2. **Play Console** : créer `auryel_premium_yearly` (~39,99 €/an),
+1. Envoyer l'AAB `1.1.0+14` (prix 6,99 €, sans pubs) quand Nathanyel le décide ;
+   faire corriger d'abord la page confidentialité du site (parle encore d'AdMob).
+2. **Play Console** : passer le mensuel à **6,99 €** et créer `auryel_premium_yearly` (**49,99 €/an**),
    `auryel_pack_3h`, `auryel_pack_10h`, `auryel_report_year` (~5,99 €),
    `auryel_report_couple` (~4,99 €) (`docs/store/android/RAPPORTS_PLAY_CONSOLE.md`) ;
    Sécurité des données (`DATA_SAFETY_PLAY_CONSOLE.md`) ; alarme plein écran ;
-   fiche : `docs/store/android/FICHE_PLAY_OPTIMISEE.md` (titre « Voyance » à
-   valider par Nathanyel) ; captures légendées.
+   fiche : `docs/store/android/FICHE_PLAY_OPTIMISEE.md` (**jamais « voyance »
+   dans le titre**, refus Apple) ; « Contient des annonces » = Non ; captures légendées.
 3. **Connexion Google** : configuration à faire par Nathanyel
    (`docs/auth/GOOGLE_SIGN_IN_SETUP.md`, variable Railway
    `GOOGLE_OAUTH_CLIENT_IDS`) ; bouton caché tant que non configuré.

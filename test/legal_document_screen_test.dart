@@ -93,8 +93,7 @@ void main() {
     expect(premium, contains('bonus non contractuels'));
     expect(premium, contains('20 minutes de consultation offertes'));
     expect(premium, contains('une question complète'));
-    expect(premium, contains('dix publicités'));
-    expect(premium, contains('cinq minutes'));
+    expect(premium, isNot(contains('publicité Rewarded')));
     expect(premium, isNot(contains('Étoiles')));
     expect(premium, isNot(contains('30 jours = 15 minutes')));
     expect(premium, isNot(contains('30 jours de partage = 1 heure')));
@@ -104,22 +103,18 @@ void main() {
     final privacy = flat(kPrivacyPolicyInAppText);
     expect(privacy, contains("il n'est pas transmis au serveur à ce jour"));
     expect(privacy, contains('Firebase Cloud Messaging'));
+    // Publicités coupées (12/10/2026) : plus d'AdMob annoncé.
+    expect(privacy, contains("Auryel n'affiche aucune publicité"));
+    expect(privacy, isNot(contains('AdMob')));
     expect(privacy, contains('Meta Platforms, Inc.'));
     expect(privacy, contains("n'est pas pré-coché et reste révocable"));
     expect(
       privacy,
       contains("Aucune mesure publicitaire Meta sans votre consentement"),
     );
-    // 09/10/2026 : publicités AdMob de la version gratuite déclarées (le
-    // texte disait à tort « aucune publicité »), photos Explorer, OpenRouter.
-    expect(privacy, contains('Google AdMob'));
-    expect(privacy, contains('Auryel Premium est sans publicité'));
-    expect(privacy, isNot(contains('Aucune publicité affichée')));
+    // Photos Explorer, OpenRouter (pubs : voir plus haut, coupées le 12/10).
     expect(privacy, contains('OpenRouter'));
-    expect(
-      privacy,
-      contains('Auryel ne conserve pas la photo'),
-    );
+    expect(privacy, contains('Auryel ne conserve pas la photo'));
     expect(
       privacy,
       contains("identifiant publicitaire de l'appareil n'est pas transmis"),

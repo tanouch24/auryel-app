@@ -170,26 +170,17 @@ e-mail, téléphone, nom, prénom, date de naissance ni identifiant interne
 n'est transmis. L'identifiant publicitaire de l'appareil n'est pas transmis
 à Meta. Ce consentement n'est pas pré-coché et reste révocable à tout moment.
 
-PUBLICITÉS (VERSION GRATUITE)
+PUBLICITÉS
 
-La version gratuite affiche des publicités fournies par Google AdMob
-(bannières, publicité à l'ouverture de l'application et publicités
-« récompensées » que vous choisissez de regarder pour obtenir un bonus). Le
-formulaire de consentement de Google vous permet d'accepter ou de refuser
-les publicités personnalisées ; ce choix reste modifiable depuis
-l'application. Selon vos choix, Google peut utiliser l'identifiant
-publicitaire de l'appareil, l'adresse IP et des informations techniques pour
-diffuser et mesurer les publicités. Pour valider une publicité récompensée,
-Google transmet à notre serveur un identifiant technique de compte, sans
-votre nom ni votre adresse e-mail. Auryel Premium est sans publicité.
+Auryel n'affiche aucune publicité, ni dans la version gratuite ni dans
+Auryel Premium. Aucune donnée n'est transmise à une régie publicitaire.
 
 CE QUE L'APPLICATION NE FAIT PAS
 
 Aucune donnée de localisation précise, de contacts, de micro ou de caméra en
 continu (les photos ne sont prises que si vous les choisissez pour une
-lecture de l'Explorer). Aucun rapport de plantage tiers. Aucune publicité
-dans Auryel Premium. Aucune mesure publicitaire Meta sans votre
-consentement explicite.
+lecture de l'Explorer). Aucun rapport de plantage tiers. Aucune publicité.
+Aucune mesure publicitaire Meta sans votre consentement explicite.
 
 INTELLIGENCE ARTIFICIELLE
 
@@ -209,11 +200,9 @@ Fournir le compte, les consultations, les tirages, les contenus et
 l'abonnement (exécution du contrat) ; respecter des obligations légales
 (notamment comptables et fiscales) ; assurer la sécurité et prévenir la
 fraude et les abus, et améliorer le service dans la stricte mesure
-nécessaire (intérêt légitime) ; afficher des publicités dans la version
-gratuite et valider les bonus des publicités récompensées ; recueillir votre
-consentement lorsque la réglementation l'exige (notifications, publicités
-personnalisées, mesure publicitaire). Tous les traitements ne reposent pas sur le
-consentement.
+nécessaire (intérêt légitime) ; recueillir votre consentement lorsque la
+réglementation l'exige (notifications, mesure publicitaire). Tous les
+traitements ne reposent pas sur le consentement.
 
 DESTINATAIRES
 
@@ -222,7 +211,7 @@ pour son compte : hébergeur de l'infrastructure (Railway), Google (Google
 Play Billing) et Apple (App Store) pour le paiement et la vérification des
 achats, Google (Firebase Cloud Messaging) pour les notifications push,
 prestataires d'intelligence artificielle (OpenAI ; Groq et OpenRouter en
-secours), Google (AdMob) pour les publicités de la version gratuite, Resend
+secours), Resend
 pour les e-mails transactionnels. Meta
 Platforms, Inc. reçoit des événements de mesure non nominatifs UNIQUEMENT si
 vous avez activé la mesure publicitaire. Auryel ne vend pas vos données.
@@ -383,7 +372,7 @@ AURYEL PREMIUM
 Auryel Premium est un abonnement payant donnant accès à un volume de temps
 de consultation et aux échanges illimités pendant ce temps.
 Identifiant du produit : auryel_premium_monthly.
-Prix commercial de référence : 4,99 € par mois. Le prix effectivement
+Prix commercial de référence : 6,99 € par mois. Le prix effectivement
 facturé est celui affiché par le magasin (Google Play ou App Store) au
 moment de l'achat, dans votre devise et selon votre région ; en cas de
 différence, le prix du magasin fait foi.
@@ -427,10 +416,7 @@ RÉCOMPENSES — NON CONTRACTUELLES
 Chaque compte reçoit une seule fois 20 minutes de consultation offertes,
 selon les règles décidées par le serveur ; ce cadeau n'est pas recrédité lors
 d'un passage Premium et n'est pas cumulable par création de comptes multiples.
-Après consommation des droits de consultation, un compte Free peut regarder
-volontairement une publicité Rewarded validée par le serveur : une publicité
-permet de poser une question complète à son guide. Chaque groupe de dix
-publicités validées ajoute cinq minutes de consultation. Les mini-jeux, le
+Les mini-jeux, le
 tirage et le réveil restent des fonctionnalités de contenu et d'engagement
 et ne donnent pas de crédit de consultation.
 

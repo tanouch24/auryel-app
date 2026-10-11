@@ -22,7 +22,7 @@ import 'legal_document_screen.dart';
 /// SOURCE DE VÉRITÉ du droit Premium (`quota.isPremium`) et du temps disponible
 /// (`availableTimeLabel`). Aucun appel direct à `InAppPurchase`, aucun droit
 /// Premium local, aucun prix inventé (`ProductDetails.price` d'abord ;
-/// « 4,99 €/mois » n'est qu'un repli marketing clairement secondaire).
+/// « 6,99 €/mois » n'est qu'un repli marketing clairement secondaire).
 ///
 /// L'app ne résilie jamais elle-même : « Gérer mon abonnement » ouvre la page
 /// officielle Google Play via [SubscriptionManager].
@@ -657,7 +657,7 @@ class _OfferBlock extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2, bottom: 8),
               child: Text(
                 'Chez un voyant, une demi-heure coûte souvent plus de 40 €. '
-                'Ici, 4 h par mois pour le prix d’un café par semaine.',
+                'Ici, 4 h par mois pour moins de 2 € par semaine.',
                 style: AuryelText.body(
                   fontSize: 12,
                   height: 1.4,

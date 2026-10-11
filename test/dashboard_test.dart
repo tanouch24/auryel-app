@@ -226,9 +226,7 @@ void main() {
     expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
   });
 
-  testWidgets('C/D — guide affiché + CTA « Changer de guide »', (
-    t,
-  ) async {
+  testWidgets('C/D — guide affiché + CTA « Changer de guide »', (t) async {
     await t.pumpWidget(_dash());
     await t.pump();
     expect(find.text('MON GUIDE'), findsOneWidget);
@@ -321,7 +319,7 @@ void main() {
   });
 
   testWidgets(
-    'G — Premium non abonné : 4 h / mois + 4,99 €/mois + S\'abonner',
+    'G — Premium non abonné : 4 h / mois + 6,99 €/mois + S\'abonner',
     (t) async {
       await t.pumpWidget(
         _dash(consultation: _consController(isPremium: false)),
@@ -329,7 +327,7 @@ void main() {
       await t.pump();
       expect(find.text('Auryel Premium'), findsOneWidget);
       expect(find.text('4 h de consultation par mois'), findsOneWidget);
-      expect(find.text('4,99 €/mois'), findsOneWidget);
+      expect(find.text('6,99 €/mois'), findsOneWidget);
       expect(find.text('S’abonner'), findsOneWidget);
     },
   );

@@ -102,7 +102,13 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Tester l’alarme en plein écran'), findsOneWidget);
     expect(find.byKey(const Key('wake-settings-preview')), findsOneWidget);
-    expect(find.text('Réveil de demain'), findsOneWidget);
+    // Avant 07:00 l'écran dit « aujourd'hui », après « demain » : le test ne
+    // doit pas dépendre de l'heure à laquelle il tourne.
+    expect(
+      find.text('Réveil de demain').evaluate().length +
+          find.text("Réveil d'aujourd'hui").evaluate().length,
+      greaterThanOrEqualTo(1),
+    );
     expect(find.byKey(const Key('wake-daily-preview')), findsOneWidget);
     expect(find.text('07:00'), findsOneWidget);
     expect(

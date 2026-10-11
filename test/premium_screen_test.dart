@@ -243,7 +243,7 @@ void main() {
     expect(find.byKey(const Key('premium-free-plan')), findsOneWidget);
     expect(find.text('Continuer gratuitement'), findsOneWidget);
     expect(find.text('4 h de consultation par mois'), findsOneWidget);
-    expect(find.text('4,99 €/mois'), findsOneWidget);
+    expect(find.text('6,99 €/mois'), findsOneWidget);
   });
 
   testWidgets(
@@ -255,7 +255,7 @@ void main() {
       await _pump(t, rig.controller);
       await t.pump();
 
-      expect(find.text('4,99 €/mois'), findsOneWidget);
+      expect(find.text('6,99 €/mois'), findsOneWidget);
       expect(
         find.text('L’abonnement n’est pas encore disponible.'),
         findsOneWidget,

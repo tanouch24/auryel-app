@@ -16,11 +16,11 @@ const String kPremiumMonthlyProductId = 'auryel_premium_monthly';
 /// Abonnement annuel (11/10/2026) : 4 h rechargées chaque mois pendant un an.
 const String kPremiumYearlyProductId = 'auryel_premium_yearly';
 
-const String kPremiumFallbackPriceLabel = '4,99 €/mois';
+const String kPremiumFallbackPriceLabel = '6,99 €/mois';
 
 /// Prix barré de l'« offre exceptionnelle » (décision de Nathanyel, 09/10/2026) :
 /// 29,99 €/mois était le prix appliqué à la sortie, avant le passage à 4,99 €
-/// fin septembre 2026. Règle Omnibus : un prix barré doit être le plus bas
+/// fin septembre 2026 (puis 6,99 € le 12/10/2026). Règle Omnibus : un prix barré doit être le plus bas
 /// pratiqué dans les 30 jours avant la baisse ; conserver la preuve (historique
 /// Play Console) et ne pas laisser l'offre affichée indéfiniment.
 const String kPremiumStrikePriceLabel = '29,99 €';

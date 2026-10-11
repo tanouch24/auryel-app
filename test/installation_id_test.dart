@@ -324,8 +324,15 @@ void main() {
   test(
     '17 — AndroidManifest : aucune permission publicitaire / adservices',
     () async {
-      final manifest = await File('android/app/src/main/AndroidManifest.xml')
+      final raw = await File('android/app/src/main/AndroidManifest.xml')
           .readAsString();
+      // Seule mention tolérée : le RETRAIT explicite de la permission AD_ID
+      // ajoutée par le SDK Google Mobile Ads (pubs coupées, 12/10/2026).
+      final removal = RegExp(
+        r'<uses-permission android:name="com\.google\.android\.gms\.permission\.AD_ID"\s+tools:node="remove"\s*/>',
+      );
+      expect(removal.hasMatch(raw), isTrue);
+      final manifest = raw.replaceAll(removal, '');
       expect(manifest.contains('AD_ID'), isFalse);
       expect(
         manifest.contains('com.google.android.gms.permission.AD_ID'),
