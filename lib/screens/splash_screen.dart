@@ -21,9 +21,6 @@ import 'adult_gate.dart';
 import 'intro_video_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'onboarding/first_name_screen.dart';
-import 'onboarding/birth_date_screen.dart';
-import 'onboarding/auryel_profile_screen.dart';
-import 'onboarding/auryel_world_intro_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
 import 'wake_ringing_screen.dart';
 import '../widgets/premium_decor.dart';
@@ -198,7 +195,7 @@ class _SplashScreenState extends State<SplashScreen> {
           },
         );
       case IntroStep.onboarding:
-        // Nouveau parcours : identité -> profil court -> monde Auryel.
+        // Parcours court : identité (prénom + date) -> accord IA -> compte.
         FirstPartyAnalyticsScope.maybeReadOf(context)
             ?.log('onboarding_started');
         next = onboardingResumeScreen(onboardingStep);
@@ -290,13 +287,10 @@ class _SplashScreenState extends State<SplashScreen> {
 /// Destination locale de reprise. Le mot de passe n'est jamais inclus dans
 /// l'état persisté : l'étape `account` rouvre simplement le formulaire.
 Widget onboardingResumeScreen(String step) {
+  // Parcours court (11/10/2026) : les anciennes étapes `birth_date`,
+  // `profile` et `world_intro` reprennent sur l'écran d'identité unique
+  // (prénom + date, prérempli).
   switch (step) {
-    case 'birth_date':
-      return const BirthDateScreen();
-    case 'profile':
-      return const AuryelProfileScreen();
-    case 'world_intro':
-      return const AuryelWorldIntroScreen();
     case 'assignment':
     case 'revealed':
     case 'account':

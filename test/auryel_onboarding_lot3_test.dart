@@ -5,9 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auryel/data/auryel_profile_signals.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
-import 'package:auryel/screens/onboarding/auryel_profile_screen.dart';
-import 'package:auryel/screens/onboarding/auryel_world_intro_screen.dart';
-import 'package:auryel/screens/onboarding/birth_date_screen.dart';
 import 'package:auryel/screens/onboarding/first_name_screen.dart';
 import 'package:auryel/screens/onboarding/guide_assignment_entry_screen.dart';
 import 'package:auryel/screens/onboarding/account_creation_screen.dart';
@@ -57,55 +54,42 @@ void main() {
     expect(signals.cautiousSummary, isNot(contains('personnalité')));
   });
 
-  testWidgets(
-    'fresh user follows identity → profile → world → reveal → account',
-    (tester) async {
-      final repository = _MemoryOnboardingRepository();
-      final state = AuryelState(repository: repository);
-      await tester.pumpWidget(_app(state));
+  testWidgets('fresh user follows identity (one screen) → account → reveal', (
+    tester,
+  ) async {
+    final repository = _MemoryOnboardingRepository();
+    final state = AuryelState(repository: repository);
+    await tester.pumpWidget(_app(state));
 
-      await tester.enterText(find.byType(TextField), 'Nina');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(find.byType(BirthDateScreen), findsOneWidget);
-      expect(find.text('Quelle est ta date de naissance ?'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextField), '17/05/1990');
-      await tester.testTextInput.receiveAction(TextInputAction.done);
-      await tester.pumpAndSettle();
-      expect(find.byType(AuryelProfileScreen), findsOneWidget);
-
-      // Plus de questionnaire « besoin / ton » : seule la question
-      // facultative sur la personne en tête reste, on peut continuer direct.
-      expect(find.text('Comprendre'), findsNothing);
-      expect(find.text('Douceur'), findsNothing);
-      await tester.tap(find.text('Continuer').last);
-      await tester.pumpAndSettle();
-      expect(find.byType(AuryelWorldIntroScreen), findsOneWidget);
-      expect(find.text('Entrer dans Auryel'), findsOneWidget);
-
-      await tester.tap(find.text('Entrer dans Auryel'));
-      await tester.pumpAndSettle();
-      // Nouvel ordre (09/10/2026) : le compte se crée AVANT la révélation,
-      // et le nom du guide n'apparaît pas encore.
-      expect(find.byType(AccountCreationScreen), findsOneWidget);
-      expect(
-        find.text('Crée ton espace pour rencontrer ton guide.'),
-        findsOneWidget,
-      );
-      expect(find.text('Créer mon espace'), findsOneWidget);
-      expect(find.text('Voici ton guide.'), findsNothing);
-      expect(state.guideRevealed, isFalse);
-      expect(state.onboardingCompleted, isFalse);
-      expect(state.onboardingStep, 'account');
-      final expected = const GuideAssignmentEngine().assign(
-        birthDate: state.birthDate!,
-        firstName: state.firstName,
-      );
-      // Attribution déjà calculée et stable, mais tenue secrète.
-      expect(state.selectedAdvisor, advisorByGuideKey(expected.guideKey)!.name);
-    },
-  );
+    await tester.enterText(
+      find.byKey(const Key('identity-first-name')),
+      'Nina',
+    );
+    await tester.enterText(
+      find.byKey(const Key('identity-birth-date')),
+      '17/05/1990',
+    );
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    // Nouvel ordre (09/10/2026) : le compte se crée AVANT la révélation,
+    // et le nom du guide n'apparaît pas encore.
+    expect(find.byType(AccountCreationScreen), findsOneWidget);
+    expect(
+      find.text('Crée ton espace pour rencontrer ton guide.'),
+      findsOneWidget,
+    );
+    expect(find.text('Créer mon espace'), findsOneWidget);
+    expect(find.text('Voici ton guide.'), findsNothing);
+    expect(state.guideRevealed, isFalse);
+    expect(state.onboardingCompleted, isFalse);
+    expect(state.onboardingStep, 'account');
+    final expected = const GuideAssignmentEngine().assign(
+      birthDate: state.birthDate!,
+      firstName: state.firstName,
+    );
+    // Attribution déjà calculée et stable, mais tenue secrète.
+    expect(state.selectedAdvisor, advisorByGuideKey(expected.guideKey)!.name);
+  });
 
   test('identity and profile survive persistence without completion', () async {
     final repository = _MemoryOnboardingRepository();
@@ -225,12 +209,11 @@ void main() {
 
   test('restart routing resumes the exact persisted onboarding stage', () {
     expect(onboardingResumeScreen('first_name'), isA<FirstNameScreen>());
-    expect(onboardingResumeScreen('birth_date'), isA<BirthDateScreen>());
-    expect(onboardingResumeScreen('profile'), isA<AuryelProfileScreen>());
-    expect(
-      onboardingResumeScreen('world_intro'),
-      isA<AuryelWorldIntroScreen>(),
-    );
+    // Anciennes étapes supprimées (parcours court) : reprise sur l'écran
+    // d'identité, prérempli.
+    expect(onboardingResumeScreen('birth_date'), isA<FirstNameScreen>());
+    expect(onboardingResumeScreen('profile'), isA<FirstNameScreen>());
+    expect(onboardingResumeScreen('world_intro'), isA<FirstNameScreen>());
     expect(
       onboardingResumeScreen('assignment'),
       isA<GuideAssignmentEntryScreen>(),
