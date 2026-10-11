@@ -4,8 +4,8 @@ import 'daily_streak.dart';
 import 'daily_thought.dart';
 import 'moon_phase.dart';
 
-/// Widget Android « Pensée du jour » (11/10/2026) : phrase du jour, prénom du
-/// guide, phase de la lune et série de jours (celle du serveur, poussée par
+/// Widget Android « Pensée du jour » (11/10/2026) : phrase du jour, ciel du
+/// jour (signe + horoscope), prénom du guide, phase de la lune et série de jours (celle du serveur, poussée par
 /// `StreakSync` ; repli local sinon). Silencieux si le widget n'est pas posé
 /// ou si la plateforme ne le gère pas (tests).
 class ThoughtWidgetSync {
@@ -35,6 +35,27 @@ class ThoughtWidgetSync {
         guideLine(guide, streak),
       );
       await HomeWidget.saveWidgetData<String>('thought_moon', moon.$1);
+      await HomeWidget.updateWidget(androidName: androidName);
+    } catch (_) {
+      // Pas de widget / plateforme non gérée : aucune conséquence.
+    }
+  }
+
+  /// Titre de la rubrique horoscope du widget.
+  static String skyLabel(String? sign) {
+    final s = sign?.trim() ?? '';
+    return s.isEmpty
+        ? 'TON CIEL DU JOUR'
+        : 'TON CIEL DU JOUR · ${s.toUpperCase()}';
+  }
+
+  /// Horoscope du jour (chargé par la carte « Ton ciel du jour » de l'accueil).
+  static Future<void> updateSky({String? sign, String? horoscope}) async {
+    final text = horoscope?.trim() ?? '';
+    if (text.isEmpty) return;
+    try {
+      await HomeWidget.saveWidgetData<String>('sky_label', skyLabel(sign));
+      await HomeWidget.saveWidgetData<String>('sky_text', text);
       await HomeWidget.updateWidget(androidName: androidName);
     } catch (_) {
       // Pas de widget / plateforme non gérée : aucune conséquence.

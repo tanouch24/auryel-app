@@ -6,6 +6,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../api/rewards_api.dart';
 import '../data/moon_phase.dart';
 import '../data/streak_sync.dart';
+import '../data/thought_widget_sync.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'premium_decor.dart';
@@ -109,6 +110,11 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
         _loading = false;
         _loadedDay = _today;
       });
+      if (sky != null) {
+        unawaited(
+          ThoughtWidgetSync.updateSky(sign: sky.sign, horoscope: sky.horoscope),
+        );
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
