@@ -15,6 +15,9 @@ enum NotificationType {
 
   /// Notification « question offerte » : ouvre la roue (09/10/2026).
   giftQuestion(wire: 'gift_question'),
+
+  /// Pleine / nouvelle lune : ouvre Bien-être (« Ton ciel du jour »).
+  moonPhase(wire: 'moon_phase'),
   unknown(wire: '');
 
   const NotificationType({required this.wire});

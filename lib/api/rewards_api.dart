@@ -395,6 +395,53 @@ class GiftWheelResult {
   }
 }
 
+/// « Ton ciel du jour » (11/10/2026) : horoscope du signe + lune.
+class SkyToday {
+  const SkyToday({
+    this.sign,
+    this.horoscope,
+    this.moonFraction,
+    this.moonEvent,
+  });
+
+  final String? sign;
+  final String? horoscope;
+
+  /// 0 = nouvelle lune, 0,5 = pleine lune.
+  final double? moonFraction;
+
+  /// 'full' / 'new' le jour même, sinon null.
+  final String? moonEvent;
+
+  factory SkyToday.fromJson(Map<String, dynamic> j) {
+    final moon = j['moon'];
+    final m = moon is Map<String, dynamic> ? moon : const <String, dynamic>{};
+    final f = m['fraction'];
+    return SkyToday(
+      sign: j['sign']?.toString(),
+      horoscope: j['horoscope']?.toString(),
+      moonFraction: f is num ? f.toDouble() : null,
+      moonEvent: m['event']?.toString(),
+    );
+  }
+
+  /// Nom et symbole de la phase de lune.
+  (String, String)? get moonLabel {
+    final f = moonFraction;
+    if (f == null) return null;
+    if (moonEvent == 'full') return ('🌕', 'Pleine lune ce soir');
+    if (moonEvent == 'new') return ('🌑', 'Nouvelle lune aujourd’hui');
+    if (f < 0.03 || f >= 0.97) return ('🌑', 'Nouvelle lune');
+    if (f < 0.22) return ('🌒', 'Premier croissant');
+    if (f < 0.28) return ('🌓', 'Premier quartier');
+    if (f < 0.47) return ('🌔', 'Lune gibbeuse croissante');
+    if (f < 0.53) return ('🌕', 'Pleine lune');
+    if (f < 0.72) return ('🌖', 'Lune gibbeuse décroissante');
+    if (f < 0.78) return ('🌗', 'Dernier quartier');
+    return ('🌘', 'Dernier croissant');
+  }
+}
+
 /// Un proche de l'utilisateur (11/10/2026).
 class Relative {
   const Relative({
@@ -424,6 +471,13 @@ class RewardsApi {
   RewardsApi(this._client);
 
   final ApiClient _client;
+
+  // --- Ton ciel du jour (11/10/2026) ----------------------------------
+
+  Future<SkyToday> getSkyToday(String bearer) async {
+    final json = await _client.getJson('/api/app/sky/today', bearer: bearer);
+    return SkyToday.fromJson(json);
+  }
 
   // --- Mes proches (11/10/2026) ---------------------------------------
 

@@ -58,6 +58,7 @@ class NotificationRouter {
       case NotificationType.weeklySleep:
       case NotificationType.wellbeingDaily:
       case NotificationType.wellbeingSession:
+      case NotificationType.moonPhase:
         return const NotificationRoute(tabIndex: kTabBienEtre);
       case NotificationType.personalGuidance:
         return const NotificationRoute(

@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../api/rewards_api.dart';
 import '../data/content_repository.dart';
 import '../data/daily_thought.dart';
+import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/wellbeing_ebooks_controller.dart';
 import '../theme/auryel_theme.dart';
@@ -23,6 +27,7 @@ class WellbeingProgramScreen extends StatefulWidget {
 
 class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
   DailyThought? _thought;
+  SkyToday? _sky;
   Object? _error;
   bool _loading = true;
   ContentRepository? _content;
@@ -37,7 +42,20 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
     _loadToday();
   }
 
+  Future<void> _loadSky() async {
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.rewardsApi;
+    if (auth == null || api == null || !auth.isSignedIn) return;
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) return;
+      final sky = await api.getSkyToday(token);
+      if (mounted) setState(() => _sky = sky);
+    } catch (_) {}
+  }
+
   Future<void> _loadToday() async {
+    unawaited(_loadSky());
     try {
       final thought = _content != null
           ? await _content!.thoughtFor(DateTime.now())
@@ -126,6 +144,11 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                   onTap: _openConsultation,
                 ),
               ],
+              if (_sky != null &&
+                  (_sky!.horoscope != null || _sky!.moonLabel != null)) ...[
+                const SizedBox(height: 22),
+                _skyCard(_sky!),
+              ],
               const SizedBox(height: 28),
               _libraryEntry(ebooks),
             ],
@@ -177,6 +200,51 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
       ],
     ),
   );
+
+  Widget _skyCard(SkyToday sky) {
+    final moon = sky.moonLabel;
+    return Container(
+      key: const Key('wellbeing-sky'),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+      decoration: _glass,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            sky.sign == null
+                ? 'TON CIEL DU JOUR'
+                : 'TON CIEL DU JOUR · ${sky.sign!.toUpperCase()}',
+            style: AuryelText.overline(color: AuryelColors.goldLight)
+                .copyWith(fontSize: 10, letterSpacing: 2.2),
+          ),
+          if (sky.horoscope != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              sky.horoscope!,
+              style: AuryelText.body(
+                fontSize: 14.5,
+                height: 1.55,
+                color: AuryelColors.textSecondary,
+              ),
+            ),
+          ],
+          if (moon != null) ...[
+            const SizedBox(height: 14),
+            const StarOrnament(),
+            const SizedBox(height: 12),
+            Text(
+              '${moon.$1}  ${moon.$2}',
+              style: AuryelText.body(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+                color: AuryelColors.textCream,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _libraryEntry(WellbeingEbooksController? ebooks) {
     final count = ebooks?.ebooks.length ?? 0;
