@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -13,6 +15,7 @@ import '../data/content_repository.dart';
 import '../data/daily_like_store.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
+import '../data/thought_widget_sync.dart';
 import '../data/explorer_experience.dart';
 import '../api/structured_explorer_api.dart';
 import '../data/portrait_variant.dart';
@@ -362,6 +365,7 @@ class _DailyPhraseCardState extends State<_DailyPhraseCard>
         _thought = t;
         _loadedDay = _today;
       });
+      unawaited(ThoughtWidgetSync.update(t));
     } catch (_) {
       // Garde la phrase précédente : jamais d'erreur affichée pour un décor.
     }
