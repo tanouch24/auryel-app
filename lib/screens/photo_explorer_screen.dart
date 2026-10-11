@@ -16,6 +16,8 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_screen_controls.dart';
+import '../widgets/gold_button.dart';
+import '../widgets/premium_decor.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 import '../widgets/explorer_premium.dart';
@@ -250,8 +252,17 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
         : AppBar(
             leading: const ExplorerBackButton(),
             automaticallyImplyLeading: false,
-            title: Text(_title),
+            title: Text(
+              _title,
+              style: AuryelText.body(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+                color: AuryelColors.textCream,
+              ),
+            ),
             backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
+            scrolledUnderElevation: 0,
           ),
     body: _phase == _PhotoPhase.loading && _generation != null
         ? Stack(
@@ -271,17 +282,22 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
               ),
             ],
           )
-        : SafeArea(
-            top: _phase == _PhotoPhase.preparing,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: switch (_phase) {
-                _PhotoPhase.entry => _entry(),
-                _PhotoPhase.preparing => _loading(),
-                _PhotoPhase.loading => const SizedBox.shrink(),
-                _PhotoPhase.result => _result(_reading!),
-              },
-            ),
+        : Stack(
+            children: [
+              const Positioned.fill(child: NightSkyBackground()),
+              SafeArea(
+                top: _phase == _PhotoPhase.preparing,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: switch (_phase) {
+                    _PhotoPhase.entry => _entry(),
+                    _PhotoPhase.preparing => _loading(),
+                    _PhotoPhase.loading => const SizedBox.shrink(),
+                    _PhotoPhase.result => _result(_reading!),
+                  },
+                ),
+              ),
+            ],
           ),
   );
 
@@ -338,17 +354,16 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
             ),
             if (_photo == null) ...[
               const SizedBox(height: 22),
-              ElevatedButton.icon(
+              AuryelGoldButton(
                 key: const Key('photo-explorer-camera'),
-                onPressed: () => _pick(ImageSource.camera),
-                icon: const Icon(PhosphorIconsRegular.camera),
-                label: const Text('Prendre une photo'),
+                onTap: () => _pick(ImageSource.camera),
+                label: 'Prendre une photo',
               ),
               const SizedBox(height: 10),
               OutlinedButton.icon(
                 key: const Key('photo-explorer-gallery'),
                 onPressed: () => _pick(ImageSource.gallery),
-                icon: const Icon(PhosphorIconsRegular.image),
+                icon: const PhosphorIcon(PhosphorIconsRegular.image, size: 20),
                 label: const Text('Choisir dans mes photos'),
               ),
               if (_lastReading != null) ...[
@@ -381,11 +396,21 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(_icon, size: 54, color: AuryelColors.goldLight),
+        PhosphorIcon(_icon, size: 54, color: AuryelColors.goldLight),
         const SizedBox(height: 18),
-        const CircularProgressIndicator(),
+        const SizedBox(
+          width: 28,
+          height: 28,
+          child: CircularProgressIndicator(
+            strokeWidth: 2.2,
+            color: AuryelColors.goldLight,
+          ),
+        ),
         const SizedBox(height: 14),
-        Text('La lecture se dessine…', style: AuryelText.body()),
+        Text(
+          'La lecture se dessine…',
+          style: AuryelText.displaySerif(fontSize: 22),
+        ),
       ],
     ),
   );
@@ -439,10 +464,10 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
                   palmPresentation.guideQuestion,
                 ),
               const SizedBox(height: 14),
-              ElevatedButton(
+              AuryelGoldButton(
                 key: const Key('photo-explorer-talk-to-guide'),
-                onPressed: () => openStructuredExplorerGuide(context, reading),
-                child: const Text('En parler à mon guide'),
+                onTap: () => openStructuredExplorerGuide(context, reading),
+                label: 'En parler à mon guide',
               ),
               const SizedBox(height: 10),
               ExplorerShareButton(reading: reading),

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../api/wellbeing_ebooks_api.dart';
@@ -14,6 +17,8 @@ import '../state/wellbeing_program_controller.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/auryel_banner.dart';
+import '../widgets/gold_button.dart';
+import '../widgets/premium_page_scaffold.dart';
 import 'ebook_reader_screen.dart';
 import 'exercise_detail_screen.dart';
 import 'relaxation_video_feed_screen.dart';
@@ -100,8 +105,7 @@ class _WellbeingLibraryScreenState extends State<WellbeingLibraryScreen> {
       _ebooks ?? _NoopListenable(),
       _program ?? _NoopListenable(),
     ]);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Bibliothèque')),
+    return PremiumPageScaffold(
       body: ListenableBuilder(
         listenable: listenable,
         builder: (context, _) => DefaultTabController(
@@ -109,14 +113,12 @@ class _WellbeingLibraryScreenState extends State<WellbeingLibraryScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 6, 24, 18),
-                child: Text(
-                  'Un moment pour toi.',
-                  style: AuryelText.body(
-                    fontSize: 15,
-                    color: AuryelColors.textSecondary,
-                  ),
+              const Padding(
+                padding: EdgeInsets.fromLTRB(24, 0, 24, 18),
+                child: PremiumPageHeading(
+                  eyebrow: 'Auryel · Bien-être',
+                  title: 'Bibliothèque',
+                  subtitle: 'Un moment pour toi.',
                 ),
               ),
               _LibraryTabs(onMeditations: openMeditations),
@@ -190,11 +192,11 @@ class _ExercisesTab extends StatelessWidget {
     future: exercises,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
-        return const Center(child: CircularProgressIndicator());
+        return const PremiumLoader();
       }
       if (snapshot.hasError) {
         return const _EmptyUniverse(
-          icon: Icons.cloud_off_outlined,
+          icon: PhosphorIconsLight.cloudSlash,
           eyebrow: 'EXERCICES',
           title: 'Les exercices sont momentanément indisponibles.',
           message: 'Réessaie dans un instant.',
@@ -203,7 +205,7 @@ class _ExercisesTab extends StatelessWidget {
       final items = snapshot.data ?? const <Exercise>[];
       if (items.isEmpty) {
         return const _EmptyUniverse(
-          icon: Icons.self_improvement_outlined,
+          icon: PhosphorIconsLight.flowerLotus,
           eyebrow: 'EXERCICES',
           title: 'Des pratiques guidées arrivent bientôt.',
           message: 'Nous préparons des formats courts pour respirer, relâcher la pression et retrouver ton rythme.',
@@ -226,21 +228,22 @@ class _DailyExerciseSession extends StatelessWidget {
       children: [
         Text(
           'Ta séance Bien-être du jour',
-          style: AuryelText.body(
-            color: AuryelColors.textSecondary,
-            height: 1.4,
-          ),
+          style: AuryelText.displaySerif(fontSize: 24),
         ),
         const SizedBox(height: 8),
-        Text('5 exercices choisis pour prendre soin de toi aujourd’hui.',
-            style: AuryelText.body(color: AuryelColors.textSecondary)),
+        Text(
+          '5 exercices choisis pour prendre soin de toi aujourd’hui.',
+          style: AuryelText.body(color: AuryelColors.textSecondary),
+        ),
         const SizedBox(height: 16),
-        FilledButton(
+        AuryelGoldButton(
           key: const Key('daily-exercise-start'),
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-            builder: (_) => ExerciseDailySessionScreen(exercises: session),
-          )),
-          child: const Text('Commencer ma séance'),
+          label: 'Commencer ma séance',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ExerciseDailySessionScreen(exercises: session),
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         for (final item in session) _ExerciseCard(item: item),
@@ -254,74 +257,74 @@ class _ExerciseCard extends StatelessWidget {
   final Exercise item;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: InkWell(
-      borderRadius: BorderRadius.circular(16),
-      onTap: () {
-        unawaited(FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+  Widget build(BuildContext context) => PremiumGlassCard(
+    padding: const EdgeInsets.all(14),
+    onTap: () {
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
           'content_opened',
           properties: {'content_type': 'exercise', 'content_id': item.id},
-        ));
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ExerciseDetailScreen(exercise: item)),
-        );
-      },
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            _ExerciseThumbnail(url: item.imageUrl),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.categoryLabel.toUpperCase(),
-                    style: AuryelText.body(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: AuryelColors.gold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AuryelText.body(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    item.description,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AuryelText.body(
-                      fontSize: 12,
-                      color: AuryelColors.textSecondary,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${item.durationLabel} · ${item.level}',
-                    style: AuryelText.body(
-                      fontSize: 11,
-                      color: AuryelColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Icon(Icons.chevron_right, color: AuryelColors.textMuted),
-          ],
         ),
-      ),
+      );
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ExerciseDetailScreen(exercise: item)),
+      );
+    },
+    child: Row(
+      children: [
+        _ExerciseThumbnail(url: item.imageUrl),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.categoryLabel.toUpperCase(),
+                style: AuryelText.body(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.2,
+                  color: AuryelColors.gold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                item.title,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AuryelText.body(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Text(
+                item.description,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AuryelText.body(
+                  fontSize: 12,
+                  color: AuryelColors.textSecondary,
+                  height: 1.3,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${item.durationLabel} · ${item.level}',
+                style: AuryelText.body(
+                  fontSize: 11,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const PhosphorIcon(
+          PhosphorIconsLight.caretRight,
+          size: 18,
+          color: AuryelColors.textMuted,
+        ),
+      ],
     ),
   );
 }
@@ -338,8 +341,8 @@ class _ExerciseThumbnail extends StatelessWidget {
       return const SizedBox(
         width: 64,
         height: 64,
-        child: Icon(
-          Icons.self_improvement_outlined,
+        child: PhosphorIcon(
+          PhosphorIconsLight.flowerLotus,
           color: AuryelColors.goldLight,
           size: 28,
         ),
@@ -355,8 +358,8 @@ class _ExerciseThumbnail extends StatelessWidget {
           fit: BoxFit.cover,
           errorBuilder: (context, error, stackTrace) => const ColoredBox(
             color: AuryelColors.surfaceLight,
-            child: Icon(
-              Icons.self_improvement_outlined,
+            child: PhosphorIcon(
+              PhosphorIconsLight.flowerLotus,
               color: AuryelColors.goldLight,
               size: 28,
             ),
@@ -376,10 +379,12 @@ class _MeditationsPreview extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(24, 52, 24, 32),
     children: [
-      const Icon(
-        Icons.play_circle_outline,
-        color: AuryelColors.goldLight,
-        size: 48,
+      const Center(
+        child: PhosphorIcon(
+          PhosphorIconsLight.playCircle,
+          color: AuryelColors.goldLight,
+          size: 48,
+        ),
       ),
       const SizedBox(height: 20),
       Text(
@@ -396,7 +401,7 @@ class _MeditationsPreview extends StatelessWidget {
       Text(
         'Entre dans ton espace de relaxation.',
         textAlign: TextAlign.center,
-        style: AuryelText.display(fontSize: 22, fontWeight: FontWeight.w600),
+        style: AuryelText.displaySerif(fontSize: 26),
       ),
       const SizedBox(height: 10),
       Text(
@@ -405,14 +410,7 @@ class _MeditationsPreview extends StatelessWidget {
         style: AuryelText.body(color: AuryelColors.textSecondary, height: 1.5),
       ),
       const SizedBox(height: 26),
-      SizedBox(
-        height: 52,
-        child: FilledButton.icon(
-          onPressed: onOpen,
-          icon: const Icon(Icons.play_arrow_rounded),
-          label: const Text('Ouvrir l’expérience'),
-        ),
-      ),
+      AuryelGoldButton(label: 'Ouvrir l’expérience', onTap: onOpen),
     ],
   );
 }
@@ -448,10 +446,10 @@ class _EbooksTab extends StatelessWidget {
     }
     Widget content;
     if (loading && ebooks.isEmpty) {
-      content = const Center(child: CircularProgressIndicator());
+      content = const PremiumLoader();
     } else if (sessionUnavailable || sessionExpired) {
       content = _EbooksStateMessage(
-        icon: Icons.lock_outline,
+        icon: PhosphorIconsLight.lock,
         eyebrow: 'EBOOKS',
         title: 'Ta session doit être reconnectée.',
         message: 'Reconnecte-toi pour retrouver ta bibliothèque Auryel.',
@@ -459,7 +457,7 @@ class _EbooksTab extends StatelessWidget {
       );
     } else if (error != null && ebooks.isEmpty) {
       content = _EbooksStateMessage(
-        icon: Icons.cloud_off_outlined,
+        icon: PhosphorIconsLight.cloudSlash,
         eyebrow: 'EBOOKS',
         title: 'Les ebooks sont momentanément indisponibles.',
         message: 'Réessaie dans un instant.',
@@ -467,7 +465,7 @@ class _EbooksTab extends StatelessWidget {
       );
     } else if (ebooks.isEmpty) {
       content = const _EmptyUniverse(
-        icon: Icons.menu_book_outlined,
+        icon: PhosphorIconsLight.bookOpen,
         eyebrow: 'EBOOKS',
         title: 'De nouvelles lectures arrivent bientôt.',
         message: 'La bibliothèque s’enrichira prochainement de guides Auryel.',
@@ -515,7 +513,9 @@ class _EbooksStateMessage extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(28, 54, 28, 32),
     children: [
-      Icon(icon, color: AuryelColors.goldLight, size: 42),
+      Center(
+        child: PhosphorIcon(icon, color: AuryelColors.goldLight, size: 42),
+      ),
       const SizedBox(height: 22),
       Text(
         eyebrow,
@@ -531,7 +531,7 @@ class _EbooksStateMessage extends StatelessWidget {
       Text(
         title,
         textAlign: TextAlign.center,
-        style: AuryelText.display(fontSize: 21, fontWeight: FontWeight.w600),
+        style: AuryelText.displaySerif(fontSize: 25),
       ),
       const SizedBox(height: 10),
       Text(
@@ -541,7 +541,7 @@ class _EbooksStateMessage extends StatelessWidget {
       ),
       if (onRetry != null) ...[
         const SizedBox(height: 24),
-        FilledButton(onPressed: onRetry, child: const Text('Réessayer')),
+        OutlinedButton(onPressed: onRetry, child: const Text('Réessayer')),
       ],
     ],
   );
@@ -559,18 +559,17 @@ class _EbookCard extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
       onTap: canRead
           ? () {
-              unawaited(FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-                'content_opened',
-                properties: {
-                  'content_type': 'ebook',
-                  'content_id': ebook.id,
-                },
-              ));
+              unawaited(
+                FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+                  'content_opened',
+                  properties: {'content_type': 'ebook', 'content_id': ebook.id},
+                ),
+              );
               Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) =>
-                    EbookReaderScreen(title: ebook.title, url: ebook.pdfUrl!),
-              ),
+                MaterialPageRoute(
+                  builder: (_) =>
+                      EbookReaderScreen(title: ebook.title, url: ebook.pdfUrl!),
+                ),
               );
             }
           : null,
@@ -624,8 +623,8 @@ class _BookCoverPlaceholder extends StatelessWidget {
       borderRadius: BorderRadius.circular(14),
     ),
     child: const Center(
-      child: Icon(
-        Icons.menu_book_outlined,
+      child: PhosphorIcon(
+        PhosphorIconsLight.bookOpen,
         color: AuryelColors.goldLight,
         size: 44,
       ),
@@ -650,7 +649,9 @@ class _EmptyUniverse extends StatelessWidget {
   Widget build(BuildContext context) => ListView(
     padding: const EdgeInsets.fromLTRB(28, 54, 28, 32),
     children: [
-      Icon(icon, color: AuryelColors.goldLight, size: 42),
+      Center(
+        child: PhosphorIcon(icon, color: AuryelColors.goldLight, size: 42),
+      ),
       const SizedBox(height: 22),
       Text(
         eyebrow,
@@ -666,7 +667,7 @@ class _EmptyUniverse extends StatelessWidget {
       Text(
         title,
         textAlign: TextAlign.center,
-        style: AuryelText.display(fontSize: 21, fontWeight: FontWeight.w600),
+        style: AuryelText.displaySerif(fontSize: 25),
       ),
       const SizedBox(height: 10),
       Text(
