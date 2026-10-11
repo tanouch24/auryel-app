@@ -1139,9 +1139,12 @@ class _HomeAdvisorCard extends StatelessWidget {
 }
 
 class _ConsultationOffers extends StatelessWidget {
-  const _ConsultationOffers({required this.isPremium});
+  // Non monté sur l'accueil depuis a4d0b8d ; gardé, mais protégé :
+  // jamais d'offre en détresse.
+  const _ConsultationOffers({required this.isPremium, this.distress = false});
 
   final bool isPremium;
+  final bool distress;
 
   void _openPremium(BuildContext context) =>
       Navigator.of(context)
@@ -1180,6 +1183,7 @@ class _ConsultationOffers extends StatelessWidget {
         ),
       );
     }
+    if (distress) return const SizedBox.shrink();
     final purchase = PurchaseScope.maybeOf(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

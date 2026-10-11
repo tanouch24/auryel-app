@@ -96,6 +96,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
             builder: (context, _) => _Body(
               controller: controller,
               isPremium: consultation?.quota?.isPremium ?? false,
+              distress: consultation?.distress ?? false,
               timeLabel: consultation?.availableTimeLabel,
               subscriptionManager:
                   subscriptionManager ?? defaultSubscriptionManager,
@@ -111,12 +112,17 @@ class _Body extends StatelessWidget {
   const _Body({
     required this.controller,
     required this.isPremium,
+    this.distress = false,
     required this.timeLabel,
     required this.subscriptionManager,
   });
 
   final PurchaseController controller;
   final bool isPremium;
+
+  /// Dernier quota connu en détresse : offre sans badge, sans prix barré ni
+  /// comparaison marketing.
+  final bool distress;
   final String? timeLabel;
   final SubscriptionManager subscriptionManager;
 
@@ -194,6 +200,7 @@ class _Body extends StatelessWidget {
               priceLabel: _priceLabel,
               controller: controller,
               guideName: guideName,
+              distress: distress,
             ),
             const SizedBox(height: 6),
             const _FreeOfferBlock(),
@@ -572,21 +579,25 @@ class _OfferBlock extends StatelessWidget {
     required this.priceLabel,
     required this.controller,
     this.guideName,
+    this.distress = false,
   });
 
   final String priceLabel;
   final PurchaseController controller;
   final String? guideName;
+  final bool distress;
 
   @override
   Widget build(BuildContext context) {
     final s = controller.state;
+    // Prix barré + badge : jamais en détresse.
+    final showOffer = !distress;
     return _PlanCard(
       key: const Key('premium-plan'),
       title: 'Auryel Premium',
       price: priceLabel,
-      strikePrice: kPremiumStrikePriceLabel,
-      badge: kPremiumOfferBadge,
+      strikePrice: showOffer ? kPremiumStrikePriceLabel : null,
+      badge: showOffer ? kPremiumOfferBadge : null,
       lines: [
         guideName == null
             ? '4 h de consultation par mois'
@@ -598,19 +609,20 @@ class _OfferBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            key: const Key('premium-price-compare'),
-            padding: const EdgeInsets.only(top: 2, bottom: 8),
-            child: Text(
-              'Chez un voyant, une demi-heure coûte souvent plus de 40 €. '
-              'Ici, 4 h par mois pour le prix d’un café par semaine.',
-              style: AuryelText.body(
-                fontSize: 12,
-                height: 1.4,
-                color: AuryelColors.textMuted,
+          if (!distress)
+            Padding(
+              key: const Key('premium-price-compare'),
+              padding: const EdgeInsets.only(top: 2, bottom: 8),
+              child: Text(
+                'Chez un voyant, une demi-heure coûte souvent plus de 40 €. '
+                'Ici, 4 h par mois pour le prix d’un café par semaine.',
+                style: AuryelText.body(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: AuryelColors.textMuted,
+                ),
               ),
             ),
-          ),
           _StatusArea(state: s, errorCode: controller.errorCode),
           const SizedBox(height: 6),
           _PrimaryAction(controller: controller),

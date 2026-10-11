@@ -180,6 +180,10 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _noCredit = false;
   QuotaDto? _noCreditQuota;
 
+  /// Détresse signalée par le serveur (`distress` du 402 ou du quota) :
+  /// panneau de fin de temps sans aucune promotion, avec la ligne d'aide.
+  bool _noCreditDistress = false;
+
   bool _seeded = false;
   bool _introPrepared = false;
 
@@ -585,6 +589,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _sending = false;
         _noCredit = showCreditChoices;
         _noCreditQuota = showCreditChoices ? res.quota : null;
+        _noCreditDistress = showCreditChoices && res.quota.distress;
         // T3 — le tirage a été rattaché : plus jamais renvoyé sur cette session.
         _pendingTirageId = null;
         _pendingExplorerContextId = null;
@@ -604,6 +609,7 @@ class _ChatScreenState extends State<ChatScreen> {
       final remaining = res.time?.totalRemainingSeconds;
       if (!_giftWheelTried &&
           res.quota.isPremium == false &&
+          !res.quota.distress &&
           remaining != null &&
           remaining <= 20) {
         // Dernières secondes gratuites : la roue cadeau passe avant la
@@ -627,6 +633,7 @@ class _ChatScreenState extends State<ChatScreen> {
       // reste supporté, même chemin HTTP). On resynchronise `time` + `quota`
       // depuis le corps SANS fabriquer de session.
       final quota = _quotaFrom(e.body);
+      final distress = e.body['distress'] == true || quota?.distress == true;
       final time = ConsultationTimeState.maybeFromJson(e.body['time']);
       consultation?.applyExhausted(time: time, quota: quota);
       setState(() {
@@ -637,7 +644,11 @@ class _ChatScreenState extends State<ChatScreen> {
         _pending = text;
         _noCredit = true;
         _noCreditQuota = quota;
+        _noCreditDistress = distress;
       });
+      // Détresse : ni roue, ni aperçu, ni relance (garde-fou serveur doublé
+      // côté app).
+      if (distress) return;
       // Roue cadeau : une seule fois, si le serveur l'autorise. Gagnée -> le
       // message bloqué repart tout seul avec les minutes offertes.
       if (!_giftWheelTried && quota?.isPremium == false) {
@@ -780,12 +791,18 @@ class _ChatScreenState extends State<ChatScreen> {
     // Le 402 porte le solde Rewarded au niveau racine pour préserver le
     // contrat historique de `quota`. On le fusionne uniquement pour l'UX :
     // la décision d'accorder le droit reste serveur.
+    final extra = <String, dynamic>{};
     final rewarded = body['rewarded'];
     if (rewarded is Map<String, dynamic> &&
         !q.containsKey('questions_available')) {
-      return QuotaDto.fromJson({...q, 'rewarded': rewarded});
+      extra['rewarded'] = rewarded;
     }
-    return QuotaDto.fromJson(q);
+    // `distress` est porté au niveau racine du 402 : on le reporte dans le
+    // quota pour que tout l'app (accueil, Premium) masque les promotions.
+    if (body['distress'] == true && q['distress'] != true) {
+      extra['distress'] = true;
+    }
+    return QuotaDto.fromJson(extra.isEmpty ? q : {...q, ...extra});
   }
 
   void _failNetwork(String message) {
@@ -1041,6 +1058,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 _NoCreditPanel(
                   advisorName: _headerAdvisor.name,
                   quota: _noCreditQuota,
+                  distress:
+                      _noCreditDistress || (_noCreditQuota?.distress ?? false),
                   onClose: () => setState(() => _noCredit = false),
                   onPremium: () => _openCreditPath(const PremiumScreen()),
                   onExtraHour: () =>
@@ -1944,6 +1963,7 @@ class _NoCreditPanel extends StatelessWidget {
   const _NoCreditPanel({
     required this.advisorName,
     required this.quota,
+    this.distress = false,
     required this.onClose,
     required this.onPremium,
     required this.onExtraHour,
@@ -1953,6 +1973,10 @@ class _NoCreditPanel extends StatelessWidget {
 
   final String advisorName;
   final QuotaDto? quota;
+
+  /// Détresse signalée par le serveur : aucune offre ni prix barré, une
+  /// ligne d'aide (3114 / 112) à la place.
+  final bool distress;
   final VoidCallback onClose;
   final VoidCallback onPremium;
   final VoidCallback onExtraHour;
@@ -1961,6 +1985,7 @@ class _NoCreditPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final product = PurchaseScope.maybeOf(context)?.premiumProduct;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
@@ -1997,37 +2022,49 @@ class _NoCreditPanel extends StatelessWidget {
               onTap: onPremium,
             ),
             const SizedBox(height: 8),
-            Text.rich(
-              key: const Key('no-credit-offer'),
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: 'Offre exceptionnelle · ',
-                    style: AuryelText.body(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AuryelColors.goldLight,
+            if (distress)
+              Text(
+                // Même repère que l'écran Aide (support_screen.dart).
+                'Si ça ne va pas, appelle le 3114 (prévention du suicide, '
+                'gratuit, 24 h/24) ou le 112 en cas de danger immédiat.',
+                key: const Key('no-credit-help-3114'),
+                style: AuryelText.body(
+                  fontSize: 12.5,
+                  height: 1.4,
+                  color: AuryelColors.textSecondary,
+                ),
+              )
+            else
+              Text.rich(
+                key: const Key('no-credit-offer'),
+                TextSpan(
+                  children: [
+                    TextSpan(
+                      text: 'Offre exceptionnelle · ',
+                      style: AuryelText.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AuryelColors.goldLight,
+                      ),
                     ),
-                  ),
-                  TextSpan(
-                    text: kPremiumStrikePriceLabel,
-                    style: AuryelText.body(
-                      fontSize: 12.5,
-                      color: AuryelColors.textMuted,
-                    ).copyWith(decoration: TextDecoration.lineThrough),
-                  ),
-                  TextSpan(
-                    text:
-                        '  ${premiumPriceLabel(PurchaseScope.maybeOf(context)?.premiumProduct)}',
-                    style: AuryelText.body(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: AuryelColors.goldLight,
+                    TextSpan(
+                      text: kPremiumStrikePriceLabel,
+                      style: AuryelText.body(
+                        fontSize: 12.5,
+                        color: AuryelColors.textMuted,
+                      ).copyWith(decoration: TextDecoration.lineThrough),
                     ),
-                  ),
-                ],
+                    TextSpan(
+                      text: '  ${premiumPriceLabel(product)}',
+                      style: AuryelText.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 4),
             Text(
               '4 h par mois avec $advisorName • Sans publicité',

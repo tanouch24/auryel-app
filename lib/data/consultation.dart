@@ -311,6 +311,7 @@ class QuotaDto {
     required this.periodStart,
     required this.periodEnd,
     this.firstFreeAvailable = false,
+    this.distress = false,
   });
 
   final bool isPremium;
@@ -326,6 +327,12 @@ class QuotaDto {
   /// offerte (1×/compte, à vie) n'a pas été consommée. Absent des anciennes
   /// réponses / fixtures -> `false` (comportement sûr : pas de gratuite).
   final bool firstFreeAvailable;
+
+  /// `distress` du backend : `true` quand l'utilisateur est en détresse.
+  /// Lu de façon tolérante (absent -> `false`). Quand il vaut `true`, l'app
+  /// masque toute promotion (offre exceptionnelle, prix barré, badge) et
+  /// affiche une ligne d'aide (3114).
+  final bool distress;
 
   /// SHIM DE COMPAT UI. `monthlyLimit` vaut 8 = HEURES Premium / mois, PAS un
   /// nombre de consultations. `monthlyRemaining` / `monthlyUsed` ne pilotent
@@ -357,6 +364,7 @@ class QuotaDto {
     periodStart: _date(json['period_start']),
     periodEnd: _date(json['period_end']),
     firstFreeAvailable: json['first_free_available'] == true,
+    distress: json['distress'] == true,
   );
 
   Map<String, dynamic> toJson() => {
@@ -369,6 +377,7 @@ class QuotaDto {
     'period_start': periodStart?.toIso8601String(),
     'period_end': periodEnd?.toIso8601String(),
     'first_free_available': firstFreeAvailable,
+    'distress': distress,
   };
 }
 

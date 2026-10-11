@@ -16,11 +16,14 @@ import 'package:auryel/api/profile_api.dart';
 import 'package:auryel/api/structured_explorer_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
+import 'package:auryel/data/consultation.dart';
 import 'package:auryel/data/iap_gateway.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
+import 'package:auryel/data/purchase.dart';
 import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/chat_screen.dart';
+import 'package:auryel/screens/premium_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
@@ -58,12 +61,38 @@ class _Gateway implements IapGateway {
   Future<void> restorePurchases() async {}
 }
 
+ProductDetails _monthly({String price = '4,99 €', String currency = 'EUR'}) =>
+    ProductDetails(
+      id: kPremiumMonthlyProductId,
+      title: 'Auryel Premium',
+      description: 'desc',
+      price: price,
+      rawPrice: 4.99,
+      currencyCode: currency,
+      currencySymbol: currency == 'EUR' ? '€' : r'$',
+    );
+
 http.Response _json(Map<String, dynamic> body, [int status = 200]) =>
     http.Response(
       jsonEncode(body),
       status,
       headers: {'content-type': 'application/json'},
     );
+
+Map<String, dynamic> _exhausted({bool? distress}) => {
+  'error': 'time_exhausted',
+  'consultation': null,
+  'time': {
+    'first_free_remaining_seconds': 0,
+    'premium_remaining_seconds': 0,
+    'purchased_remaining_seconds': 0,
+    'total_remaining_seconds': 0,
+    'window_active': false,
+    'window_expires_at': null,
+  },
+  'quota': {'is_premium': false, 'monthly_limit': 8, 'monthly_used': 8},
+  if (distress != null) 'distress': distress,
+};
 
 typedef _Env = ({
   AuthController auth,
@@ -144,6 +173,16 @@ Future<void> _sendFirstMessage(WidgetTester t) async {
   await t.pumpAndSettle();
   await t.tap(find.text('Commencer'));
 }
+
+Future<void> _pumpPremium(WidgetTester t, _Env e) => t.pumpWidget(
+  ConsultationScope(
+    controller: e.consultation,
+    child: PurchaseScope(
+      controller: e.purchase,
+      child: const MaterialApp(home: PremiumScreen()),
+    ),
+  ),
+);
 
 Future<http.Response> _noRoute(http.Request _) async => _json({}, 404);
 
@@ -227,5 +266,84 @@ void main() {
     await t.pump(const Duration(seconds: 10));
     expect(find.byKey(const Key('chat-typing-slow-hint')), findsNothing);
     expect(find.text('Je suis là.'), findsOneWidget);
+  });
+
+  group('QuotaDto.distress', () {
+    test('absent -> false ; true -> true ; conservé en cache', () {
+      expect(QuotaDto.fromJson(const {}).distress, isFalse);
+      expect(QuotaDto.fromJson(const {'distress': 'oui'}).distress, isFalse);
+      final q = QuotaDto.fromJson(const {'distress': true});
+      expect(q.distress, isTrue);
+      expect(QuotaDto.fromJson(q.toJson()).distress, isTrue);
+    });
+  });
+
+  group('Fin de temps du chat', () {
+    testWidgets('détresse -> aucune offre, ligne 3114, Premium neutre', (
+      t,
+    ) async {
+      final e = await _env(
+        (req) async => _json(_exhausted(distress: true), 402),
+        products: [_monthly()],
+      );
+      await _pumpChat(t, e);
+      await _sendFirstMessage(t);
+      await t.pumpAndSettle();
+
+      expect(find.byKey(const Key('no-credit-premium')), findsOneWidget);
+      expect(find.byKey(const Key('no-credit-offer')), findsNothing);
+      expect(
+        find.textContaining('Offre exceptionnelle', findRichText: true),
+        findsNothing,
+      );
+      expect(find.textContaining('29,99', findRichText: true), findsNothing);
+      expect(find.byKey(const Key('no-credit-help-3114')), findsOneWidget);
+      expect(find.textContaining('3114'), findsOneWidget);
+      // L'info est propagée au quota partagé (accueil, écran Premium).
+      expect(e.consultation.distress, isTrue);
+    });
+
+    testWidgets('sans détresse + prix en euros -> offre inchangée', (t) async {
+      final e = await _env(
+        (req) async => _json(_exhausted(distress: false), 402),
+        products: [_monthly()],
+      );
+      await _pumpChat(t, e);
+      await _sendFirstMessage(t);
+      await t.pumpAndSettle();
+
+      expect(find.byKey(const Key('no-credit-offer')), findsOneWidget);
+      expect(find.textContaining('29,99', findRichText: true), findsOneWidget);
+      expect(find.byKey(const Key('no-credit-help-3114')), findsNothing);
+      expect(e.consultation.distress, isFalse);
+    });
+  });
+
+  group('Écran Premium', () {
+    testWidgets('prix Store en euros -> badge + prix barré', (t) async {
+      final e = await _env(_noRoute, products: [_monthly()]);
+      await _pumpPremium(t, e);
+      await t.pump();
+      expect(find.byKey(const Key('premium-offer-badge')), findsOneWidget);
+      expect(find.byKey(const Key('premium-strike-price')), findsOneWidget);
+      expect(find.text('29,99 €'), findsOneWidget);
+      expect(find.byKey(const Key('premium-price-compare')), findsOneWidget);
+    });
+
+    testWidgets('détresse -> ni badge, ni prix barré, ni comparaison', (
+      t,
+    ) async {
+      final e = await _env(_noRoute, products: [_monthly()]);
+      e.consultation.applyExhausted(
+        quota: QuotaDto.fromJson(const {'is_premium': false, 'distress': true}),
+      );
+      await _pumpPremium(t, e);
+      await t.pump();
+      expect(find.byKey(const Key('premium-plan')), findsOneWidget);
+      expect(find.byKey(const Key('premium-offer-badge')), findsNothing);
+      expect(find.byKey(const Key('premium-strike-price')), findsNothing);
+      expect(find.byKey(const Key('premium-price-compare')), findsNothing);
+      expect(find.text('4,99 €/mois'), findsOneWidget);
+    });
   });
 }

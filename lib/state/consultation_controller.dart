@@ -68,6 +68,10 @@ class ConsultationController extends ChangeNotifier {
   ConsultationDto? get active => _active;
   QuotaDto? get quota => _quota;
 
+  /// Dernier quota connu marqué « détresse » par le serveur : aucune
+  /// promotion ne doit alors être affichée (offre, prix barré, badge).
+  bool get distress => _quota?.distress ?? false;
+
   /// J6 — tous les fils connus, ordre backend (« le plus récemment actif
   /// d'abord »). Copie non modifiable.
   List<ConsultationSummaryDto> get consultations =>
