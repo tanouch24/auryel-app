@@ -14,6 +14,7 @@ import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/premium_screen.dart';
 import 'open_offer_sheet.dart';
+import '../data/daily_streak.dart';
 import 'question_wheel_flow.dart';
 import '../state/auryel_state.dart';
 import '../screens/dashboard_screen.dart';
@@ -198,6 +199,7 @@ class _MainNavShellState extends State<MainNavShell> {
   /// Jamais quand l'app a été ouverte par une notification.
   void _scheduleOpenOffer() {
     if (_openOfferScheduled || widget.notificationsOverride != null) return;
+    unawaited(DailyStreak.recordToday());
     if (AuthScope.maybeOf(context)?.rewardsApi == null) return;
     _openOfferScheduled = true;
     Future<void>.delayed(const Duration(seconds: 3), () {

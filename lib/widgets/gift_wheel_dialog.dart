@@ -125,7 +125,7 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
         borderRadius: BorderRadius.circular(26),
         side: const BorderSide(color: AuryelColors.hairlineGold),
       ),
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(22, 26, 22, 22),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -215,6 +215,39 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
                     : 'Fermer',
                 onTap: () => Navigator.of(context).pop(_result),
               ),
+            TextButton(
+              key: const Key('gift-wheel-rules'),
+              onPressed: () => showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Règlement'),
+                  content: Text(
+                    _question
+                        ? 'Roue « question offerte » : proposée après une '
+                              'notification, une fois par notification. Le gain '
+                              'est garanti : une question complète à ton guide. '
+                              'Gratuit, sans achat, sans valeur monétaire.'
+                        : 'Roue cadeau : proposée une seule fois par compte quand '
+                              'ton temps gratuit s’épuise. Le gain est garanti : '
+                              '3 minutes de consultation. Gratuit, sans achat, '
+                              'sans valeur monétaire.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('OK'),
+                    ),
+                  ],
+                ),
+              ),
+              child: Text(
+                'Règlement',
+                style: AuryelText.body(
+                  fontSize: 12,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+            ),
           ],
         ),
       ),

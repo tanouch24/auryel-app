@@ -5,6 +5,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/rewards_api.dart';
 import '../data/content_repository.dart';
+import '../data/daily_streak.dart';
 import '../data/daily_thought.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
@@ -14,6 +15,7 @@ import '../widgets/auryel_banner.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import 'consultation_screen.dart';
+import 'yes_no_screen.dart';
 import 'wellbeing_library_screen.dart';
 
 /// Bien-être V1 : un contenu éditorial utile aujourd'hui, puis une
@@ -28,6 +30,7 @@ class WellbeingProgramScreen extends StatefulWidget {
 class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
   DailyThought? _thought;
   SkyToday? _sky;
+  int _streak = 0;
   Object? _error;
   bool _loading = true;
   ContentRepository? _content;
@@ -56,6 +59,11 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
 
   Future<void> _loadToday() async {
     unawaited(_loadSky());
+    unawaited(
+      DailyStreak.current().then((n) {
+        if (mounted) setState(() => _streak = n);
+      }),
+    );
     try {
       final thought = _content != null
           ? await _content!.thoughtFor(DateTime.now())
@@ -115,6 +123,18 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                 style: AuryelText.displaySerif(fontSize: 36, height: 1.05),
               ),
               const SizedBox(height: 6),
+              if (_streak >= 2) ...[
+                Text(
+                  '🔥 $_streak jours de suite avec Auryel',
+                  key: const Key('wellbeing-streak'),
+                  style: AuryelText.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+                const SizedBox(height: 4),
+              ],
               Text(
                 'Une pensée pour ta journée, et de quoi prendre soin de toi.',
                 style: AuryelText.body(
@@ -149,6 +169,8 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                 const SizedBox(height: 22),
                 _skyCard(_sky!),
               ],
+              const SizedBox(height: 22),
+              _yesNoEntry(),
               const SizedBox(height: 28),
               _libraryEntry(ebooks),
             ],
@@ -198,6 +220,49 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
           ),
         ),
       ],
+    ),
+  );
+
+  Widget _yesNoEntry() => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      key: const Key('wellbeing-yesno'),
+      borderRadius: BorderRadius.circular(22),
+      onTap: () => Navigator.of(context)
+          .push(MaterialPageRoute<void>(builder: (_) => const YesNoScreen())),
+      child: Ink(
+        decoration: _glass,
+        padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+        child: Row(
+          children: [
+            const Text('🃏', style: TextStyle(fontSize: 26)),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Tirage Oui / Non',
+                    style: AuryelText.displaySerif(fontSize: 22),
+                  ),
+                  Text(
+                    'Gratuit et illimité',
+                    style: AuryelText.body(
+                      fontSize: 12.5,
+                      color: AuryelColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const PhosphorIcon(
+              PhosphorIconsLight.caretRight,
+              size: 18,
+              color: AuryelColors.goldLight,
+            ),
+          ],
+        ),
+      ),
     ),
   );
 

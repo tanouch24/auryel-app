@@ -113,6 +113,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    // 11/10/2026 : le tirage Oui / Non s'insère avant la bibliothèque.
+    await tester.ensureVisible(find.text('Bibliothèque'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Bibliothèque'));
     await tester.pumpAndSettle();
 
