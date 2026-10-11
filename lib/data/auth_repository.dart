@@ -67,6 +67,17 @@ class AuthRepository {
     return token;
   }
 
+  /// GOOGLE — configuration publique du bouton « Continuer avec Google ».
+  Future<GoogleAuthConfig> googleConfig() => _api.googleConfig();
+
+  /// GOOGLE — jeton d'identité -> session Auryel stockée. Renvoie `true` si
+  /// le compte vient d'être créé. Lève [ApiException] sans écrire de jeton.
+  Future<bool> loginWithGoogleAndStore(String idToken) async {
+    final result = await _api.loginWithGoogle(idToken);
+    await _tokens.write(result.token);
+    return result.isNewAccount;
+  }
+
   /// LEGACY (OTP) — demande d'un code à usage unique par email. Conservé pour
   /// un futur parcours « définir un mot de passe » ; hors parcours actif.
   Future<void> requestCode(String email) => _api.requestCode(email.trim());
@@ -105,9 +116,9 @@ class AuthRepository {
       // La restauration ne doit pas retenir l'écran de démarrage sur le délai
       // réseau général (15 s). Le jeton reste conservé et l'app passe en mode
       // dégradé ; les écrans resynchronisent ensuite dès que le réseau revient.
-      final account = await _api.getAccount(token).timeout(
-        const Duration(seconds: 4),
-      );
+      final account = await _api
+          .getAccount(token)
+          .timeout(const Duration(seconds: 4));
       return RestoreResult(RestoreOutcome.valid, account);
     } on ApiUnauthorizedException {
       await _tokens.clear();

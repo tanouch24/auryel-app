@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../api/account_api.dart';
 import '../api/ai_report_api.dart';
 import '../api/api_client.dart';
+import '../api/auth_api.dart';
 import '../api/consultation_api.dart';
 import '../api/memory_api.dart';
 import '../api/mini_game_api.dart';
@@ -20,6 +21,19 @@ import '../data/app_profile.dart';
 import '../data/auth_repository.dart';
 import '../data/installation_id_store.dart';
 import '../data/local_user_data.dart';
+import '../services/google_identity.dart';
+
+/// Résultat de « Continuer avec Google ».
+enum GoogleSignInOutcome {
+  /// L'utilisateur a fermé le sélecteur Google : rien n'a changé.
+  cancelled,
+
+  /// Compte Auryel créé à l'instant (aucun profil serveur encore).
+  newAccount,
+
+  /// Compte existant relié par e-mail (son profil serveur fait autorité).
+  existingAccount,
+}
 
 enum AuthStatus {
   /// Restauration pas encore tentée.
@@ -114,7 +128,9 @@ class AuthController extends ChangeNotifier {
     LocalUserData? localUserData,
     InstallationIdStore? installationIdStore,
     Future<void> Function()? pushUnregister,
+    GoogleIdentity? googleIdentity,
   }) : _repo = repository,
+       _googleIdentity = googleIdentity,
        _pushUnregister = pushUnregister,
        _profileApi = profileApi,
        _consultationApi = consultationApi,
@@ -132,6 +148,11 @@ class AuthController extends ChangeNotifier {
        _installationIdStore = installationIdStore;
 
   final AuthRepository _repo;
+
+  /// `null` (tests hérités, plateformes sans Google) -> bouton Google masqué,
+  /// aucun appel à `/api/app/auth/google/config`.
+  final GoogleIdentity? _googleIdentity;
+  GoogleAuthConfig? _googleConfig;
   final ProfileApi _profileApi;
   final ConsultationApi _consultationApi;
   final TirageApi _tirageApi;
@@ -309,6 +330,48 @@ class AuthController extends ChangeNotifier {
     } on ApiNetworkException {
       _set(AuthStatus.networkError, null);
     }
+  }
+
+  /// GOOGLE — configuration du bouton. Jamais d'exception : toute erreur
+  /// (réseau, serveur non configuré, ancienne version) -> indisponible, et le
+  /// bouton reste masqué. Une configuration disponible est mise en cache.
+  Future<GoogleAuthConfig> googleConfig() async {
+    if (_googleIdentity == null) return GoogleAuthConfig.unavailable;
+    final cached = _googleConfig;
+    if (cached != null) return cached;
+    try {
+      final config = await _repo.googleConfig();
+      if (config.available) _googleConfig = config;
+      return config;
+    } catch (_) {
+      return GoogleAuthConfig.unavailable;
+    }
+  }
+
+  /// GOOGLE — sélecteur de compte Google -> jeton d'identité -> vérification
+  /// serveur -> MÊME session que l'e-mail. Lève [ApiException] (401/409/503),
+  /// [ApiNetworkException], ou l'erreur du plugin (configuration).
+  Future<GoogleSignInOutcome> signInWithGoogle() async {
+    final identity = _googleIdentity;
+    final config = await googleConfig();
+    final clientId = config.serverClientId;
+    if (identity == null || !config.available || clientId == null) {
+      throw ApiException(
+        503,
+        code: 'google_unavailable',
+        message: 'Connexion Google indisponible',
+      );
+    }
+    final idToken = await identity.obtainIdToken(serverClientId: clientId);
+    if (idToken == null) return GoogleSignInOutcome.cancelled;
+    var isNew = false;
+    await _authWithToken(() async {
+      isNew = await _repo.loginWithGoogleAndStore(idToken);
+      return (await _repo.currentToken()) ?? '';
+    });
+    return isNew
+        ? GoogleSignInOutcome.newAccount
+        : GoogleSignInOutcome.existingAccount;
   }
 
   /// LEGACY (OTP) — étape 1. Hors parcours actif (conservé pour le futur

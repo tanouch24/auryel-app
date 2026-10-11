@@ -1,7 +1,31 @@
 import 'api_client.dart';
 import '../data/account.dart';
 
+/// Configuration « Continuer avec Google » publiée par le serveur. Le bouton
+/// n'est affiché que si [available] ET [serverClientId] sont présents.
+class GoogleAuthConfig {
+  const GoogleAuthConfig({required this.available, this.serverClientId});
+
+  static const unavailable = GoogleAuthConfig(available: false);
+
+  final bool available;
+
+  /// Identifiant OAuth « Web » : audience du jeton vérifiée par le serveur.
+  final String? serverClientId;
+
+  factory GoogleAuthConfig.fromJson(Map<String, dynamic> json) {
+    final id = json['server_client_id']?.toString().trim();
+    final ok = json['available'] == true && id != null && id.isNotEmpty;
+    return ok
+        ? GoogleAuthConfig(available: true, serverClientId: id)
+        : unavailable;
+  }
+}
+
 /// Endpoints d'authentification du backend Auryel.
+///
+/// GOOGLE — `GET /api/app/auth/google/config` -> { available, server_client_id }
+///          `POST /api/app/auth/google` {"id_token"} -> { token, is_new_account }
 ///
 /// AUTH V2 — voie officielle app (email + mot de passe, AUCUN code OTP) :
 ///   POST /api/app/auth/register   {"email": "...", "password": "..."} -> { token }
@@ -55,6 +79,28 @@ class AuthApi {
       'password': password,
     });
     return _extractToken(json);
+  }
+
+  /// GOOGLE — configuration publique (aucun jeton requis).
+  Future<GoogleAuthConfig> googleConfig() async {
+    final json = await _client.getJson('/api/app/auth/google/config');
+    return GoogleAuthConfig.fromJson(json);
+  }
+
+  /// GOOGLE — échange un jeton d'identité Google (vérifié côté serveur)
+  /// contre la MÊME session que la connexion e-mail. Erreurs : 401
+  /// `invalid_google_token` / `google_email_unverified`, 409
+  /// `account_unavailable` (compte supprimé), 503 `google_unavailable`.
+  Future<({String token, bool isNewAccount})> loginWithGoogle(
+    String idToken,
+  ) async {
+    final json = await _client.postJson('/api/app/auth/google', {
+      'id_token': idToken,
+    });
+    return (
+      token: _extractToken(json),
+      isNewAccount: json['is_new_account'] == true,
+    );
   }
 
   Future<void> requestCode(String email) async {

@@ -79,6 +79,7 @@ dependencies:
   # Lecteur PDF intégré pour les ebooks Bien-être (aucun navigateur externe).
   pdfrx: ^2.6.1
   home_widget: ^0.10.0
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:
