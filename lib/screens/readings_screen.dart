@@ -195,6 +195,12 @@ class ReadingsEntryCard extends StatelessWidget {
     if (ConsultationScope.maybeOf(context)?.distress ?? false) {
       return const SizedBox.shrink();
     }
+    // Tant qu'aucun prix Store de lecture n'est chargé (produits pas encore
+    // créés dans la console), pas d'entrée vers une offre « bientôt ».
+    // « Mes lectures » (Profil) reste accessible.
+    if (!(PurchaseScope.maybeOf(context)?.hasReadingProducts ?? false)) {
+      return const SizedBox.shrink();
+    }
     final radius = BorderRadius.circular(22);
     return Material(
       color: Colors.transparent,

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -19,6 +19,7 @@ import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/iap_gateway.dart';
 import 'package:auryel/data/reading.dart';
 import 'package:auryel/data/token_store.dart';
+import 'package:auryel/screens/readings_screen.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
 import 'package:auryel/state/purchase_controller.dart';
@@ -192,6 +193,37 @@ void main() {
         expect(s[2].paragraphs.single, 'Tout bouge. — Théa');
       },
     );
+  });
+
+  group('carte « Lectures approfondies » de l’Explorer', () {
+    Future<void> pumpCard(WidgetTester t, PurchaseController? c) async {
+      const card = MaterialApp(home: Scaffold(body: ReadingsEntryCard()));
+      await t.pumpWidget(
+        c == null ? card : PurchaseScope(controller: c, child: card),
+      );
+    }
+
+    testWidgets('sans contrôleur d’achat : carte masquée', (t) async {
+      await pumpCard(t, null);
+      expect(find.byKey(const Key('explorer-readings')), findsNothing);
+    });
+
+    testWidgets('aucun prix Store de lecture chargé : carte masquée', (
+      t,
+    ) async {
+      final rig = _rig((_) async => _json({}, 404));
+      await t.runAsync(rig.controller.initialize);
+      await pumpCard(t, rig.controller);
+      expect(find.byKey(const Key('explorer-readings')), findsNothing);
+    });
+
+    testWidgets('un prix Store de lecture chargé : carte visible', (t) async {
+      final rig = _rig((_) async => _json({}, 404));
+      rig.gateway.products = [_product(kReportYearProductId, '5,99 €')];
+      await t.runAsync(rig.controller.initialize);
+      await pumpCard(t, rig.controller);
+      expect(find.byKey(const Key('explorer-readings')), findsOneWidget);
+    });
   });
 
   group('achat d’une lecture', () {

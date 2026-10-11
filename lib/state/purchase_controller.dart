@@ -218,6 +218,9 @@ class PurchaseController extends ChangeNotifier {
 
   /// Produit de lecture chargé depuis le Store (prix inclus), ou `null`.
   ProductDetails? readingProduct(String id) => _readingProducts[id];
+
+  /// `true` dès qu'au moins un produit de lecture a un prix Store chargé.
+  bool get hasReadingProducts => _readingProducts.isNotEmpty;
   ReadingPurchaseState get readingState => _readingState;
   String? get readingError => _readingError;
 
