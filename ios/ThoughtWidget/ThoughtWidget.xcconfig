@@ -1,0 +1,3 @@
+// Extension WidgetKit « Pensée du jour » : reprend la version de l'app
+// (FLUTTER_BUILD_NAME / FLUTTER_BUILD_NUMBER) générée par Flutter.
+#include? "../Flutter/Generated.xcconfig"

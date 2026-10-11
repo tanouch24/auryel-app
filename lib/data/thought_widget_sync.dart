@@ -1,10 +1,13 @@
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:home_widget/home_widget.dart';
 
 import 'daily_streak.dart';
 import 'daily_thought.dart';
 import 'moon_phase.dart';
 
-/// Widget Android « Pensée du jour » (11/10/2026) : phrase du jour, ciel du
+/// Widget « Pensée du jour » (Android `ThoughtWidgetProvider`, iOS
+/// WidgetKit `ThoughtWidget` via l'App Group [iosAppGroupId]) (11/10/2026) : phrase du jour, ciel du
 /// jour (signe + horoscope), prénom du guide, phase de la lune et série de jours (celle du serveur, poussée par
 /// `StreakSync` ; repli local sinon). Silencieux si le widget n'est pas posé
 /// ou si la plateforme ne le gère pas (tests).
@@ -13,7 +16,26 @@ class ThoughtWidgetSync {
   static const String qualifiedAndroidName =
       'com.auryel.auryel.ThoughtWidgetProvider';
 
+  /// Extension iOS (WidgetKit) : `kind` du widget et App Group partagé.
+  static const String iOSName = 'ThoughtWidget';
+  static const String iosAppGroupId = 'group.com.auryel.auryel';
+
   static String? _guide;
+  static Future<void>? _appGroupReady;
+
+  /// iOS seulement : déclare l'App Group partagé avec l'extension (sans
+  /// effet sur Android, le web et les tests). Appelé au démarrage puis avant
+  /// chaque écriture.
+  static Future<void> ensureAppGroup() {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) {
+      return Future<void>.value();
+    }
+    return _appGroupReady ??= HomeWidget.setAppGroupId(iosAppGroupId)
+        .then((_) {}, onError: (Object _) {});
+  }
+
+  static Future<void> _reload() =>
+      HomeWidget.updateWidget(androidName: androidName, iOSName: iOSName);
   static int? _streak;
 
   /// Ligne « guide · 🔥 N jours » affichée sous la phrase.
@@ -23,6 +45,7 @@ class ThoughtWidgetSync {
   static Future<void> update(DailyThought thought, {String? guideName}) async {
     if (thought.phrase.isEmpty) return;
     try {
+      await ensureAppGroup();
       final moon = moonPhaseLabel(moonFraction(DateTime.now()));
       final streak = _streak ?? await DailyStreak.current();
       final guide = (guideName == null || guideName.isEmpty)
@@ -35,7 +58,7 @@ class ThoughtWidgetSync {
         guideLine(guide, streak),
       );
       await HomeWidget.saveWidgetData<String>('thought_moon', moon.$1);
-      await HomeWidget.updateWidget(androidName: androidName);
+      await _reload();
     } catch (_) {
       // Pas de widget / plateforme non gérée : aucune conséquence.
     }
@@ -54,9 +77,10 @@ class ThoughtWidgetSync {
     final text = horoscope?.trim() ?? '';
     if (text.isEmpty) return;
     try {
+      await ensureAppGroup();
       await HomeWidget.saveWidgetData<String>('sky_label', skyLabel(sign));
       await HomeWidget.saveWidgetData<String>('sky_text', text);
-      await HomeWidget.updateWidget(androidName: androidName);
+      await _reload();
     } catch (_) {
       // Pas de widget / plateforme non gérée : aucune conséquence.
     }
@@ -70,11 +94,12 @@ class ThoughtWidgetSync {
     final guide = _guide;
     if (guide == null) return;
     try {
+      await ensureAppGroup();
       await HomeWidget.saveWidgetData<String>(
         'thought_guide',
         guideLine(guide, streak),
       );
-      await HomeWidget.updateWidget(androidName: androidName);
+      await _reload();
     } catch (_) {}
   }
 }

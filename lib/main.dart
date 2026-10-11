@@ -32,6 +32,7 @@ import 'data/installation_id_store.dart';
 import 'data/onboarding_repository.dart';
 import 'data/shop_cart_store.dart';
 import 'data/streak_sync.dart';
+import 'data/thought_widget_sync.dart';
 import 'data/token_store.dart';
 import 'data/wake_video.dart';
 import 'notifications/fcm_notification_service.dart';
@@ -64,6 +65,8 @@ void main() async {
   StartupTrace.mark('process/main');
   WidgetsFlutterBinding.ensureInitialized();
   StartupTrace.mark('flutter/engine-ready');
+  // Widget iOS « Pensée du jour » : App Group partagé (no-op hors iOS).
+  unawaited(ThoughtWidgetSync.ensureAppGroup());
 
   final repository = LocalOnboardingRepository();
   final record = await repository.load();
