@@ -77,6 +77,34 @@ class StreakSync {
   String? _recordedDay;
   Future<StreakView>? _refreshing;
 
+  /// `true` dès que le serveur a renvoyé son `today` : il compte alors les
+  /// jours en Europe/Paris, et le téléphone suit SON jour (pas le jour local).
+  bool _serverDays = false;
+
+  /// Jour (AAAA-MM-JJ) à Europe/Paris pour un instant donné. Règle UE :
+  /// heure d'été (+2) du dernier dimanche de mars au dernier dimanche
+  /// d'octobre, à 01:00 UTC ; heure d'hiver (+1) sinon.
+  static String parisDayKey(DateTime instant) {
+    final utc = instant.toUtc();
+    DateTime lastSunday(int month) {
+      final last = DateTime.utc(utc.year, month + 1, 0, 1);
+      return last.subtract(Duration(days: last.weekday % 7));
+    }
+
+    final summer = !utc.isBefore(lastSunday(3)) && utc.isBefore(lastSunday(10));
+    final paris = utc.add(Duration(hours: summer ? 2 : 1));
+    return DailyStreak.dayKey(DateTime(paris.year, paris.month, paris.day));
+  }
+
+  /// Jour qui compte : celui du serveur (Paris) s'il l'a donné, sinon le
+  /// jour du téléphone (repli).
+  String _currentDay(DateTime now) =>
+      _serverDays ? parisDayKey(now) : DailyStreak.dayKey(now);
+
+  void _learnServerDay(StreakStatus s) {
+    if (s.today != null && s.today!.isNotEmpty) _serverDays = true;
+  }
+
   void configure({
     required RewardsApi? api,
     required Future<String?> Function() token,
@@ -94,6 +122,7 @@ class StreakSync {
     _clock = DateTime.now;
     _recordedDay = null;
     _refreshing = null;
+    _serverDays = false;
     view.value = StreakView.empty;
   }
 
@@ -107,6 +136,7 @@ class StreakSync {
     if (token != null) {
       try {
         final s = await _api!.getStreak(token);
+        _learnServerDay(s);
         final merged = await _isMerged();
         final local = merged ? 0 : await DailyStreak.current(now: now);
         // Avant la reprise, on n'affiche jamais moins que la série locale.
@@ -129,7 +159,7 @@ class StreakSync {
   /// (le serveur est idempotent) ; jamais bloquant pour l'écran appelant.
   Future<StreakView> record(StreakAction action) async {
     final now = _clock();
-    final today = DailyStreak.dayKey(now);
+    final today = _currentDay(now);
     final localBefore = await DailyStreak.current(now: now);
     final local = await DailyStreak.recordToday(now: now);
     if (_recordedDay == today && view.value.fromServer) return view.value;
@@ -145,9 +175,11 @@ class StreakSync {
           localStreak: merged ? null : (localBefore > 0 ? local : null),
           localLastDay: merged || localBefore <= 0 ? null : today,
         );
+        _learnServerDay(s);
         await _setMerged();
         await _cache(s);
-        _recordedDay = today;
+        // Clé « un envoi par jour » : le jour du serveur s'il l'a donné.
+        _recordedDay = (s.today?.isNotEmpty ?? false) ? s.today : today;
         return _publish(
           StreakView(
             current: s.current,
@@ -201,9 +233,11 @@ class StreakSync {
       final prefs = await SharedPreferences.getInstance();
       final last = prefs.getString(_kLast);
       best = prefs.getInt(_kBest) ?? 0;
-      final today = DailyStreak.dayKey(now);
+      // Cache serveur : comparé au jour du serveur (repli : jour local).
+      final today = _currentDay(now);
+      final parts = today.split('-').map(int.parse).toList();
       final yesterday = DailyStreak.dayKey(
-        DateTime(now.year, now.month, now.day - 1),
+        DateTime(parts[0], parts[1], parts[2] - 1),
       );
       if (last == today || last == yesterday) {
         cached = prefs.getInt(_kCurrent) ?? 0;

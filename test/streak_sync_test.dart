@@ -161,4 +161,99 @@ void main() {
       expect((v.current, v.best), (9, 9));
     },
   );
+
+  // Le serveur compte les jours en Europe/Paris : le téléphone (ici réglé
+  // en UTC) ne doit pas se fier à son propre jour une fois que le serveur a
+  // donné le sien (`today`).
+  group('jour du serveur (Europe/Paris)', () {
+    test(
+      'minuit à Paris passé, encore la veille au téléphone : nouvel envoi',
+      () async {
+        var now = DateTime.utc(2026, 10, 10, 21, 30); // Paris 23:30 le 10
+        var serverToday = '2026-10-10';
+        StreakSync.instance.configure(
+          api: api(
+            (_) => ok({
+              'current': 1,
+              'best': 1,
+              'active_today': true,
+              'today': serverToday,
+            }),
+          ),
+          token: () async => 'tok',
+          clock: () => now,
+        );
+        await StreakSync.instance.record(StreakAction.sky);
+        now = DateTime.utc(2026, 10, 10, 22, 30); // Paris 00:30 le 11
+        serverToday = '2026-10-11';
+        await StreakSync.instance.record(StreakAction.chat);
+        expect(calls, hasLength(2));
+        // Même jour à Paris : pas de nouvel envoi.
+        now = DateTime.utc(2026, 10, 11, 8);
+        await StreakSync.instance.record(StreakAction.tirage);
+        expect(calls, hasLength(2));
+      },
+    );
+
+    test('reprise locale : envoyée avec le jour du serveur', () async {
+      SharedPreferences.setMockInitialValues({
+        'streak_last_day': '2026-10-09',
+        'streak_count': 3,
+      });
+      final now = DateTime.utc(2026, 10, 10, 22, 30); // Paris : le 11
+      StreakSync.instance.configure(
+        api: api(
+          (_) => ok({
+            'current': 4,
+            'best': 4,
+            'active_today': false,
+            'today': '2026-10-11',
+          }),
+        ),
+        token: () async => 'tok',
+        clock: () => now,
+      );
+      await StreakSync.instance.refresh();
+      await StreakSync.instance.record(StreakAction.sky);
+      final body = jsonDecode(calls.last.body) as Map<String, dynamic>;
+      expect(body['local_last_day'], '2026-10-11');
+    });
+
+    test('jour serveur inconnu : repli sur le jour du téléphone', () async {
+      var now = DateTime.utc(2026, 10, 10, 21, 30);
+      StreakSync.instance.configure(
+        api: api((_) => ok({'current': 1, 'best': 1, 'active_today': true})),
+        token: () async => 'tok',
+        clock: () => now,
+      );
+      await StreakSync.instance.record(StreakAction.sky);
+      now = DateTime.utc(2026, 10, 10, 22, 30);
+      await StreakSync.instance.record(StreakAction.chat);
+      expect(calls, hasLength(1));
+    });
+
+    test('heure de Paris : été (+2) et hiver (+1)', () {
+      expect(
+        StreakSync.parisDayKey(DateTime.utc(2026, 7, 1, 22, 30)),
+        '2026-07-02',
+      );
+      expect(
+        StreakSync.parisDayKey(DateTime.utc(2026, 12, 1, 22, 30)),
+        '2026-12-01',
+      );
+      expect(
+        StreakSync.parisDayKey(DateTime.utc(2026, 12, 1, 23, 30)),
+        '2026-12-02',
+      );
+      // Passage à l'heure d'hiver : dimanche 25/10/2026 à 01:00 UTC.
+      expect(
+        StreakSync.parisDayKey(DateTime.utc(2026, 10, 24, 22, 30)),
+        '2026-10-25',
+      );
+      expect(
+        StreakSync.parisDayKey(DateTime.utc(2026, 10, 25, 22, 30)),
+        '2026-10-25',
+      );
+    });
+  });
 }
