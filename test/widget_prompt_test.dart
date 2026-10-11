@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:auryel/data/moon_phase.dart';
+import 'package:auryel/widgets/home_widget_banner.dart';
 import 'package:auryel/widgets/widget_install_prompt.dart';
 
 // Widget « Pensée du jour » : contenu et proposition d'installation (11/10/2026).
@@ -36,5 +37,19 @@ void main() {
     );
     expect(find.byKey(const Key('widget-pin')), findsNothing);
     expect(find.byKey(const Key('widget-howto')), findsOneWidget);
+  });
+
+  testWidgets('bandeau d’accueil : bouton « Ajouter » clair, fermable', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: HomeWidgetBanner(forceVisible: true)),
+      ),
+    );
+    expect(find.text('Ajouter'), findsOneWidget);
+    await t.tap(find.byKey(const Key('home-widget-dismiss')));
+    await t.pump();
+    expect(find.byKey(const Key('home-widget-banner')), findsNothing);
   });
 }
