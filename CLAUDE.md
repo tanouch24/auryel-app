@@ -137,3 +137,12 @@ ebook_reader, photo_explorer (à reprendre).
 5. Plus tard : voix du guide (Premium+), parrainage en minutes, niveau de lien,
    reconquête des anciens abonnés, thème natal complet, R8/minify (tester une
    release à part), « Définir mon mot de passe » pour les comptes Google.
+
+## iOS (après Android)
+
+Compte **Apple Developer actif** (équipe `9V86NB3WT4`, 3E technology ltd,
+certificat « Apple Development: Nathanyel Benchimol »). Restent à faire : IAP,
+TestFlight, fiche App Store. Widget iOS en cours (App Group
+`group.com.auryel.auryel`). Règle 4.3(b) : présenter Auryel comme guide
+personnel / bien-être avec mémoire, pas comme appli de voyance. Compte de
+revue prévu : `review@auryelvoyance.com`.
