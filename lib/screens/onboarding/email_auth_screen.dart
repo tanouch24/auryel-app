@@ -122,7 +122,9 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
           (route) => false,
         );
       case PostLoginOutcome.guideMissing:
-        _fail('Le guide de ton compte n’a pas pu être confirmé. Réessaie.');
+        // Compte créé puis abandonné (aucun guide) : session gardée, retour à
+        // l'étape compte qui relance la synchro du profil d'inscription.
+        Navigator.of(context).pop(false);
       case PostLoginOutcome.ready:
         if (widget.returnToOnboarding) {
           Navigator.of(context).pop(true);

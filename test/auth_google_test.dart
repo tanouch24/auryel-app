@@ -155,9 +155,8 @@ Widget _host(
         builder: (context) => Scaffold(
           body: TextButton(
             onPressed: () async {
-              final r = await Navigator.of(
-                context,
-              ).push(MaterialPageRoute<Object?>(builder: (_) => screen));
+              final r = await Navigator.of(context)
+                  .push(MaterialPageRoute<Object?>(builder: (_) => screen));
               results.add(r);
             },
             child: const Text('ouvrir'),
@@ -192,10 +191,7 @@ void main() {
       });
       expect(ok.available, isTrue);
       expect(ok.serverClientId, _webId);
-      expect(
-        GoogleAuthConfig.fromJson({'available': true}).available,
-        isFalse,
-      );
+      expect(GoogleAuthConfig.fromJson({'available': true}).available, isFalse);
       expect(
         GoogleAuthConfig.fromJson({
           'available': false,
@@ -342,11 +338,7 @@ void main() {
 
     testWidgets('session déjà ouverte (Google depuis la connexion) -> '
         'synchro automatique, sans formulaire', (t) async {
-      final b = _build(
-        _server(),
-        google: _FakeGoogle('t'),
-        token: 'tk-google',
-      );
+      final b = _build(_server(), google: _FakeGoogle('t'), token: 'tk-google');
       await b.auth.restore();
       expect(b.auth.isSignedIn, isTrue);
       final state = _state();
@@ -377,6 +369,43 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byType(FirstNameScreen), findsOneWidget);
       expect(await b.tokens.read(), 'tk-google');
+    });
+
+    testWidgets('compte Google créé puis abandonné (sans guide) depuis '
+        '« J\'ai déjà un compte » -> retour à l\'étape compte, pas '
+        'd\'erreur de guide', (t) async {
+      final b = _build(_server(isNew: false), google: _FakeGoogle('t'));
+      final results = <Object?>[];
+      await t.pumpWidget(
+        _host(
+          b,
+          _state(),
+          const EmailAuthScreen(returnToOnboarding: true),
+          results,
+        ),
+      );
+      await _open(t);
+      await t.tap(_googleButton);
+      await t.pumpAndSettle();
+      expect(find.textContaining('n’a pas pu être confirmé'), findsNothing);
+      expect(results, [false]);
+      expect(b.auth.isSignedIn, isTrue);
+    });
+
+    testWidgets('même cas via l\'étape compte -> synchro relancée (PATCH), '
+        'inscription terminée', (t) async {
+      final b = _build(_server(isNew: false), google: _FakeGoogle('t'));
+      final state = _state();
+      final results = <Object?>[];
+      await t.pumpWidget(_host(b, state, _accountScreen, results));
+      await _open(t);
+      await t.tap(find.textContaining('déjà un compte'));
+      await t.pumpAndSettle();
+      await t.tap(_googleButton);
+      await t.pumpAndSettle();
+      expect(b.hits, contains('PATCH /api/app/profile'));
+      expect(state.onboardingCompleted, isTrue);
+      expect(results, [AccountCreationResult.created]);
     });
   });
 }
