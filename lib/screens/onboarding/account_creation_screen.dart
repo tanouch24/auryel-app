@@ -8,6 +8,9 @@ import '../../state/consultation_controller.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/advisors_carousel.dart';
 import '../../widgets/auth_fields.dart';
+import '../../widgets/google_sign_in_button.dart';
+import '../../state/post_login.dart';
+import '../adult_gate.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import 'wake_onboarding_screen.dart';
 import 'email_auth_screen.dart';
@@ -20,7 +23,9 @@ import '../wake_after_screen.dart';
 /// -> clôture locale puis première consultation. Aucun guide de repli n'est
 /// choisi si l'attribution révélée manque.
 ///
-/// Apple / Google : traités dans un lot séparé (non affichés ici).
+/// Google : bouton « Continuer avec Google » au-dessus du formulaire, affiché
+/// seulement si le serveur l'annonce (cf. docs/auth/GOOGLE_SIGN_IN_SETUP.md).
+/// Apple : lot séparé.
 class AccountCreationScreen extends StatefulWidget {
   const AccountCreationScreen({super.key, this.returnToAssignment = false});
 
@@ -56,6 +61,20 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
   bool get _formValid =>
       _emailRe.hasMatch(_emailCtrl.text.trim()) &&
       _passwordCtrl.text.length >= _minPassword;
+
+  @override
+  void initState() {
+    super.initState();
+    // Session déjà ouverte (ex. « Continuer avec Google » depuis l'écran de
+    // connexion, compte neuf) : pas de formulaire, on envoie directement le
+    // profil de l'inscription à ce compte.
+    if (widget.returnToAssignment) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (AuthScope.maybeOf(context)?.isSignedIn ?? false) _runSync();
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -244,8 +263,51 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
         builder: (_) => const EmailAuthScreen(returnToOnboarding: true),
       ),
     );
-    if (!mounted || result != true || !widget.returnToAssignment) return;
-    Navigator.of(context).pop(AccountCreationResult.existingAccount);
+    if (!mounted || !widget.returnToAssignment) return;
+    if (result == true) {
+      Navigator.of(context).pop(AccountCreationResult.existingAccount);
+      return;
+    }
+    // Compte Google NEUF ouvert depuis « J'ai déjà un compte » : on envoie
+    // le profil de l'inscription.
+    if (AuthScope.of(context).isSignedIn) await _runSync();
+  }
+
+  /// « Continuer avec Google ». Compte neuf -> même synchro que l'e-mail
+  /// (profil d'inscription, garde-fou 18+). Compte existant -> son profil
+  /// serveur fait autorité ; s'il n'a pas encore de guide, on lui envoie le
+  /// profil de l'inscription.
+  Future<void> _onGoogleSignedIn(GoogleSignInOutcome outcome) async {
+    if (outcome == GoogleSignInOutcome.newAccount) {
+      await _runSync();
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await finishExistingAccountLogin(
+      auth: AuthScope.of(context),
+      state: AuryelStateScope.of(context),
+      consultation: ConsultationScope.maybeOf(context),
+      forOnboarding: true,
+    );
+    if (!mounted) return;
+    switch (result) {
+      case PostLoginOutcome.ready:
+        if (widget.returnToAssignment) {
+          Navigator.of(context).pop(AccountCreationResult.existingAccount);
+        } else {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const AdultGate()),
+            (route) => false,
+          );
+        }
+      case PostLoginOutcome.guideMissing:
+        await _runSync();
+      case PostLoginOutcome.unauthorized:
+        _failForm('Une erreur est survenue. Réessaie.');
+    }
   }
 
   // --- CTA selon la phase ------------------------------------------------
@@ -320,6 +382,11 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        GoogleSignInButton(
+          enabled: !_busy,
+          onSignedIn: _onGoogleSignedIn,
+          onError: (m) => _failForm(m),
+        ),
         AuthEmailField(
           controller: _emailCtrl,
           enabled: !_busy,

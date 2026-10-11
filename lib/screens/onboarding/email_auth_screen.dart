@@ -6,10 +6,11 @@ import '../../api/api_client.dart';
 import '../../state/auryel_state.dart';
 import '../../state/auth_controller.dart';
 import '../../state/consultation_controller.dart';
-import '../../state/profile_restore.dart';
+import '../../state/post_login.dart';
 import '../../state/session_profile_gate.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/auth_fields.dart';
+import '../../widgets/google_sign_in_button.dart';
 import '../adult_gate.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import 'first_name_screen.dart';
@@ -63,7 +64,6 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     if (!_formValid || _loading) return;
     FocusScope.of(context).unfocus();
     final auth = AuthScope.of(context);
-    final state = AuryelStateScope.of(context);
     setState(() {
       _loading = true;
       _error = null;
@@ -73,68 +73,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
       await auth.loginWithPassword(_emailCtrl.text.trim(), _passwordCtrl.text);
       _passwordCtrl.clear(); // le mot de passe n'est plus nécessaire
       if (!mounted) return;
-      // CHANGEMENT DE COMPTE : si un AUTRE utilisateur se connecte sur cet
-      // appareil (userId authentifié ≠ userId local), on efface l'identité
-      // locale de l'utilisateur précédent (prénom / conseiller / DOB) — jamais
-      // affichée au nouvel utilisateur. Même utilisateur -> on conserve.
-      final newUserId = auth.account?.userId;
-      final accountChanged = SessionProfileGate.mustForgetLocalIdentity(
-        accountUserId: newUserId ?? '',
-        localUserId: state.userId,
-      );
-      if (accountChanged) {
-        await state.forgetLocalIdentity();
-        if (!mounted) return;
-      }
-
-      // AUDIT ABONNEMENT — un statut Premium/quota d'un compte PRÉCÉDENT ne
-      // doit jamais fuiter vers celui qui vient de se connecter. Un vrai
-      // changement de compte vide d'abord tout état connu (comme
-      // `forgetLocalIdentity` le fait déjà pour le profil) ; dans tous les
-      // cas, on relance un resync pour le compte qui vient de s'authentifier
-      // — même logique que `SplashScreen._boot` (lecture seule, non bloquant :
-      // ne retarde jamais l'entrée dans l'app, les écrans consommateurs sont
-      // tous réactifs à `ConsultationController`).
-      final consultation = ConsultationScope.maybeOf(context);
-      if (accountChanged) consultation?.reset();
-      unawaited(consultation?.refreshAll());
-
-      // MULTI-APPAREIL — récupère le profil serveur réel (prénom / date de
-      // naissance / conseiller). Sur 401 : session déjà purgée -> retour login.
-      // Sur réseau KO / 5xx / 404 : session CONSERVÉE, on garde ce qu'on a
-      // (profil local du même compte, ou vide honnête après un changement de
-      // compte) — jamais les données de l'ancien compte.
-      final restore = await auth.fetchServerProfile();
-      if (!mounted) return;
-      if (restore.outcome == ProfileRestoreOutcome.unauthorized) {
-        Navigator.of(context).pushAndRemoveUntil(
-          MaterialPageRoute(builder: (_) => const EmailAuthScreen()),
-          (route) => false,
-        );
-        return;
-      }
-      final profile = restore.profile;
-      if (widget.returnToOnboarding) {
-        if (profile == null ||
-            !await applyExistingAccountForOnboarding(state, profile)) {
-          _fail('Le guide de ton compte n’a pas pu être confirmé. Réessaie.');
-          return;
-        }
-      } else if (profile != null) {
-        await applyServerProfileToState(state, profile);
-        if (!mounted) return;
-      }
-
-      await state.completeOnboarding(userId: newUserId);
-      if (!mounted) return;
-      if (widget.returnToOnboarding) {
-        Navigator.of(context).pop(true);
-        return;
-      }
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const AdultGate()),
-        (route) => false,
-      );
+      await _afterExistingAccountLogin();
     } on ApiUnauthorizedException {
       _fail('Email ou mot de passe incorrect.');
     } on ApiException catch (e) {
@@ -162,6 +101,69 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     } catch (_) {
       _fail('Une erreur est survenue. Réessaie.');
     }
+  }
+
+  /// Suite commune e-mail / Google pour un compte EXISTANT : changement de
+  /// compte, resynchro, profil serveur réel (multi-appareil), clôture locale.
+  /// Sur 401 : session déjà purgée -> retour connexion. Réseau KO / 5xx :
+  /// session CONSERVÉE, jamais les données de l'ancien compte.
+  Future<void> _afterExistingAccountLogin() async {
+    final outcome = await finishExistingAccountLogin(
+      auth: AuthScope.of(context),
+      state: AuryelStateScope.of(context),
+      consultation: ConsultationScope.maybeOf(context),
+      forOnboarding: widget.returnToOnboarding,
+    );
+    if (!mounted) return;
+    switch (outcome) {
+      case PostLoginOutcome.unauthorized:
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const EmailAuthScreen()),
+          (route) => false,
+        );
+      case PostLoginOutcome.guideMissing:
+        _fail('Le guide de ton compte n’a pas pu être confirmé. Réessaie.');
+      case PostLoginOutcome.ready:
+        if (widget.returnToOnboarding) {
+          Navigator.of(context).pop(true);
+          return;
+        }
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const AdultGate()),
+          (route) => false,
+        );
+    }
+  }
+
+  /// « Continuer avec Google » depuis la connexion. Compte existant -> même
+  /// suite que l'e-mail. Compte NEUF (aucun profil) -> l'inscription courte
+  /// (prénom + date, 18+, accord IA) ; la session est gardée et le profil est
+  /// envoyé à l'étape compte.
+  Future<void> _onGoogleSignedIn(GoogleSignInOutcome outcome) async {
+    if (outcome == GoogleSignInOutcome.existingAccount) {
+      setState(() => _loading = true);
+      await _afterExistingAccountLogin();
+      return;
+    }
+    final auth = AuthScope.of(context);
+    final state = AuryelStateScope.of(context);
+    if (SessionProfileGate.mustForgetLocalIdentity(
+      accountUserId: auth.account?.userId ?? '',
+      localUserId: state.userId,
+    )) {
+      await state.forgetLocalIdentity();
+    }
+    if (!mounted) return;
+    ConsultationScope.maybeOf(context)?.reset();
+    if (widget.returnToOnboarding) {
+      // Déjà dans l'inscription : l'étape compte enverra le profil local.
+      Navigator.of(context).pop(false);
+      return;
+    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const FirstNameScreen()),
+      (route) => false,
+    );
   }
 
   void _fail(String message, {bool needsPasswordSetup = false}) {
@@ -204,6 +206,11 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          GoogleSignInButton(
+            enabled: !_loading,
+            onSignedIn: _onGoogleSignedIn,
+            onError: (m) => _fail(m),
+          ),
           AuthEmailField(
             controller: _emailCtrl,
             enabled: !_loading,

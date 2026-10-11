@@ -51,6 +51,12 @@ class _GuideAssignmentEntryScreenState
             auth.status == AuthStatus.networkError);
   }
 
+  /// Compte prêt = session ouverte ET profil d'inscription envoyé (clôture
+  /// locale faite par l'étape compte). Une session Google ouverte depuis la
+  /// connexion, sans profil encore, repasse par l'étape compte (synchro auto).
+  bool get _accountReady =>
+      _signedIn && AuryelStateScope.of(context).onboardingCompleted;
+
   Future<void> _prepare() async {
     if (!mounted) return;
     final state = AuryelStateScope.of(context);
@@ -66,7 +72,7 @@ class _GuideAssignmentEntryScreenState
         portraitVariantId: savedVariant,
         reason: 'resumed_revealed_assignment',
       );
-      if (_signedIn) {
+      if (_accountReady) {
         _openGuideWelcome();
       } else {
         setState(() => _phase = _AssignmentPhase.needsAccount);
@@ -110,7 +116,7 @@ class _GuideAssignmentEntryScreenState
     await state.setOnboardingStep('assignment');
     unawaited(analytics?.log('advisor_assignment_started'));
     if (!mounted) return;
-    if (!_signedIn) {
+    if (!_accountReady) {
       setState(() => _phase = _AssignmentPhase.needsAccount);
       await _openAccount();
       return;

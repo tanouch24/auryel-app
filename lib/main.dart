@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -44,6 +46,7 @@ import 'state/meta_consent_controller.dart';
 import 'screens/splash_screen.dart';
 import 'screens/onboarding/email_auth_screen.dart';
 import 'screens/wake_ringing_screen.dart';
+import 'services/google_identity.dart';
 import 'services/launcher_badge_channel.dart';
 import 'state/auryel_state.dart';
 import 'state/auth_controller.dart';
@@ -121,6 +124,12 @@ void main() async {
     // compte). Généré LAZY au 1er `auth.installationId()` ; rien n'est envoyé
     // au backend tant que le contrat ne l'accepte pas (cf. rapport / doc).
     installationIdStore: SecureInstallationIdStore(),
+    // « Continuer avec Google » : Android uniquement pour l'instant (iOS
+    // demande sa propre configuration). Le bouton reste masqué tant que le
+    // serveur ne l'annonce pas (GOOGLE_OAUTH_CLIENT_IDS non défini).
+    googleIdentity: !kIsWeb && defaultTargetPlatform == TargetPlatform.android
+        ? PluginGoogleIdentity()
+        : null,
   );
   StartupTrace.mark('controllers/auth-ready');
   final firstPartyAnalytics = FirstPartyAnalytics(
