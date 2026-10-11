@@ -290,6 +290,47 @@ class PurchaseController extends ChangeNotifier {
       onError: _onStreamError,
     );
     await loadProducts();
+    await recoverUnconsumedPurchases();
+  }
+
+  /// Achats consommables payés mais jamais consommés (ex. réseau coupé puis
+  /// appli fermée avant la réponse du serveur) : renvoyés au serveur
+  /// (idempotent), puis consommés seulement si le serveur répond OK.
+  /// Les abonnements ne sont PAS concernés (circuit Premium inchangé).
+  Future<void> recoverUnconsumedPurchases() async {
+    if (_disposed) return;
+    List<PurchaseDetails> pending;
+    try {
+      pending = await _gateway.queryUnconsumedPurchases();
+    } on Object {
+      return;
+    }
+    for (final pd in pending) {
+      if (_disposed) return;
+      final isConsumable =
+          kConsumableProductIds.contains(pd.productID) ||
+          kReadingProductIds.contains(pd.productID);
+      final delivered =
+          pd.status == PurchaseStatus.purchased ||
+          pd.status == PurchaseStatus.restored;
+      if (!isConsumable || !delivered) continue;
+      try {
+        await _handleOne(pd);
+      } on Object {
+        // Un achat fautif n'empêche pas les suivants.
+      }
+    }
+  }
+
+  /// Consommation APRÈS réponse OK du serveur. Un échec ici n'est pas
+  /// bloquant : le crédit est acquis côté serveur, et l'achat non consommé
+  /// sera renvoyé (idempotent) puis consommé au prochain démarrage.
+  Future<void> _consume(PurchaseDetails pd) async {
+    try {
+      await _gateway.consumePurchase(pd);
+    } on Object {
+      // Rien : reprise au prochain démarrage.
+    }
   }
 
   @override
@@ -704,6 +745,12 @@ class PurchaseController extends ChangeNotifier {
         await _verifyAndCompleteExtraHour(pd);
         return;
       case PurchaseStatus.restored:
+        // Android : un consommable « restauré » est un achat payé mais pas
+        // encore consommé -> renvoyé au serveur (idempotent), puis consommé.
+        if (_platform == TargetPlatform.android) {
+          await _verifyAndCompleteExtraHour(pd);
+          return;
+        }
         // Apple ne restaure pas les consommables. Même si un plugin ou un
         // StoreKit local émet un événement inattendu, il ne doit jamais
         // recréditer une ancienne transaction.
@@ -779,17 +826,15 @@ class PurchaseController extends ChangeNotifier {
             );
       if (_disposed) return;
 
-      // ORDRE STRICT : verify 200 -> refresh wallet -> completePurchase.
+      // ORDRE STRICT : verify 200 -> refresh wallet -> consommation.
       // Jamais d'ajout local de 3600 s : le serveur a déjà crédité le bucket
       // `purchased`, `refresh()` relit le portefeuille (bloc `time`).
       await _consultation.refresh();
       if (_disposed) return;
 
-      if (pd.pendingCompletePurchase) {
-        // autoConsume:true -> le plugin consomme ici -> l'heure redevient
-        // ré-achetable côté Play Billing.
-        await _gateway.completePurchase(pd);
-      }
+      // autoConsume:false -> consommation explicite ICI seulement, après le
+      // serveur : l'heure redevient ré-achetable côté Play Billing.
+      await _consume(pd);
       _extraHourPendingRetry = null;
       _setExtra(
         resp.purchase.alreadyCredited
@@ -850,7 +895,11 @@ class PurchaseController extends ChangeNotifier {
         await _verifyAndCompleteReading(pd);
         return;
       case PurchaseStatus.restored:
-        // Consommable : jamais « restauré ».
+        // Android : lecture payée mais pas encore consommée -> renvoyée au
+        // serveur (idempotent). Ailleurs : jamais « restaurée ».
+        if (_platform == TargetPlatform.android) {
+          await _verifyAndCompleteReading(pd);
+        }
         return;
     }
   }
@@ -902,11 +951,9 @@ class PurchaseController extends ChangeNotifier {
         relativeId: _readingRelative[pd.productID],
       );
       if (_disposed) return;
-      // ORDRE STRICT : enregistrement serveur 200 -> completePurchase
-      // (consommation Play Billing : la lecture redevient achetable).
-      if (pd.pendingCompletePurchase) {
-        await _gateway.completePurchase(pd);
-      }
+      // ORDRE STRICT : enregistrement serveur 200 -> consommation
+      // (Play Billing : la lecture redevient achetable).
+      await _consume(pd);
       _readingPendingRetry = null;
       _readingRelative.remove(pd.productID);
       _deliveredReading = reading;

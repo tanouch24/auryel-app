@@ -72,6 +72,11 @@ class _FakeGateway implements IapGateway {
   Future<void> completePurchase(PurchaseDetails p) async => completed.add(p);
   @override
   Future<void> restorePurchases() async => restoreCalls++;
+  @override
+  Future<void> consumePurchase(PurchaseDetails p) async {}
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async =>
+      const <PurchaseDetails>[];
 }
 
 class _FakeSubscriptionManager implements SubscriptionManager {

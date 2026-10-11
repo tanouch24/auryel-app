@@ -51,6 +51,11 @@ class _NullGateway implements IapGateway {
   Future<void> completePurchase(PurchaseDetails p) async {}
   @override
   Future<void> restorePurchases() async {}
+  @override
+  Future<void> consumePurchase(PurchaseDetails p) async {}
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async =>
+      const <PurchaseDetails>[];
 }
 
 PurchaseController _stubPurchase(AuthController auth) {

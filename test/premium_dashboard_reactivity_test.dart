@@ -84,6 +84,11 @@ class _NoopGateway implements IapGateway {
   Future<void> completePurchase(PurchaseDetails purchase) async {}
   @override
   Future<void> restorePurchases() async {}
+  @override
+  Future<void> consumePurchase(PurchaseDetails p) async {}
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async =>
+      const <PurchaseDetails>[];
 }
 
 typedef _Rig = ({

@@ -59,6 +59,15 @@ class _Gateway implements IapGateway {
 
   @override
   Future<void> restorePurchases() async {}
+
+  @override
+  Future<void> consumePurchase(PurchaseDetails purchase) async =>
+      log.add('consume:${purchase.productID}');
+
+  List<PurchaseDetails> unconsumed = [];
+
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async => unconsumed;
 }
 
 ProductDetails _product(String id, String price) => ProductDetails(
@@ -230,7 +239,8 @@ void main() {
           'purchase_token': 'gp-tok',
           'relative_id': 'rel-1',
         });
-        expect(rig.gateway.log.last, 'complete:$kReportCoupleProductId');
+        expect(rig.gateway.log.last, 'consume:$kReportCoupleProductId');
+        expect(rig.gateway.log.any((l) => l.startsWith('complete')), isFalse);
         expect(rig.controller.readingState, ReadingPurchaseState.delivered);
         expect(rig.controller.deliveredReading?.id, 'r1');
         // Aucune vérification « temps » : ce n'est pas un pack de minutes.
@@ -259,11 +269,50 @@ void main() {
           rig.controller.readingState,
           ReadingPurchaseState.verifyRetryable,
         );
-        expect(rig.gateway.log.where((l) => l.startsWith('complete')), isEmpty);
+        expect(
+          rig.gateway.log.where(
+            (l) => l.startsWith('complete') || l.startsWith('consume'),
+          ),
+          isEmpty,
+        );
         fail = false;
         await rig.controller.retryReadingVerification();
         expect(rig.controller.readingState, ReadingPurchaseState.delivered);
         expect(rig.gateway.log.where((l) => l.startsWith('buy')).length, 1);
+      },
+    );
+
+    test(
+      'lecture restored (non consommée) -> enregistrée puis consommée',
+      () async {
+        final rig = _rig(
+          (_) async =>
+              _json({'reading': _readingJson(), 'already_recorded': true}),
+        );
+        rig.gateway.products = [_product(kReportYearProductId, '5,99 €')];
+        await rig.controller.initialize();
+        rig.gateway.emit([
+          _pd(kReportYearProductId)..status = PurchaseStatus.restored,
+        ]);
+        await _settle();
+        expect(rig.requests.single.url.path, '/api/app/readings/purchase');
+        expect(rig.gateway.log.last, 'consume:$kReportYearProductId');
+      },
+    );
+
+    test(
+      'démarrage : lecture payée non consommée -> renvoyée au serveur',
+      () async {
+        final rig = _rig(
+          (_) async =>
+              _json({'reading': _readingJson(), 'already_recorded': false}),
+        );
+        rig.gateway.products = [_product(kReportYearProductId, '5,99 €')];
+        rig.gateway.unconsumed = [_pd(kReportYearProductId)];
+        await rig.controller.initialize();
+        await _settle();
+        expect(rig.requests.single.url.path, '/api/app/readings/purchase');
+        expect(rig.gateway.log.last, 'consume:$kReportYearProductId');
       },
     );
 
@@ -278,7 +327,12 @@ void main() {
       await _settle();
       expect(rig.controller.readingState, ReadingPurchaseState.verifyFatal);
       expect(rig.controller.readingError, 'invalid_store_receipt');
-      expect(rig.gateway.log.where((l) => l.startsWith('complete')), isEmpty);
+      expect(
+        rig.gateway.log.where(
+          (l) => l.startsWith('complete') || l.startsWith('consume'),
+        ),
+        isEmpty,
+      );
     });
   });
 

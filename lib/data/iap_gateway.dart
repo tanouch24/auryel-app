@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/billing_client_wrappers.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 /// Abstraction TESTABLE du plugin `in_app_purchase`. Le [PurchaseController]
 /// dépend UNIQUEMENT de cette interface — jamais de `InAppPurchase.instance`
@@ -29,13 +32,23 @@ abstract class IapGateway {
   /// seulement si la demande a bien été envoyée).
   Future<bool> buyNonConsumable(ProductDetails product);
 
-  /// Lance l'achat d'un produit CONSOMMABLE, RÉPÉTABLE (« 1 heure
-  /// supplémentaire »). `autoConsume: true` (défaut du plugin sur Android) :
-  /// après [completePurchase], le plugin consomme l'achat côté Play Billing,
-  /// ce qui le rend RE-ACHETABLE et l'acquitte implicitement. Le crédit reste
-  /// décidé par le backend (`POST /api/billing/purchase`), jamais ici.
+  /// Lance l'achat d'un produit CONSOMMABLE, RÉPÉTABLE (heure
+  /// supplémentaire, packs, lectures). `autoConsume: false` : le plugin ne
+  /// consomme RIEN tout seul (sinon l'achat serait consommé avant que le
+  /// serveur l'ait vu, et perdu si le réseau coupe). La consommation se fait
+  /// via [consumePurchase], UNIQUEMENT après réponse OK du serveur.
   /// Le résultat arrive via [purchaseStream].
   Future<bool> buyConsumable(ProductDetails product);
+
+  /// Consomme un achat consommable LIVRÉ (serveur OK) : Android ->
+  /// `consumePurchase` (le produit redevient achetable) ; iOS ->
+  /// `completePurchase` (finishTransaction) si en attente.
+  Future<void> consumePurchase(PurchaseDetails purchase);
+
+  /// Achats encore non consommés côté store (Android : Play Billing les garde
+  /// tant qu'ils ne sont pas consommés). Liste vide ailleurs : StoreKit
+  /// redélivre lui-même les transactions non finies sur [purchaseStream].
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases();
 
   /// Finalise un achat livré (`purchased` / `restored`). À appeler UNIQUEMENT
   /// après livraison effective du contenu (ici : après un verify backend 200).
@@ -69,9 +82,36 @@ class InAppPurchaseGateway implements IapGateway {
 
   @override
   Future<bool> buyConsumable(ProductDetails product) => _iap.buyConsumable(
-        purchaseParam: PurchaseParam(productDetails: product),
-        autoConsume: true,
-      );
+    purchaseParam: PurchaseParam(productDetails: product),
+    autoConsume: false,
+  );
+
+  @override
+  Future<void> consumePurchase(PurchaseDetails purchase) async {
+    if (purchase is GooglePlayPurchaseDetails) {
+      final result = await _iap
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+          .consumePurchase(purchase);
+      if (result.responseCode != BillingResponse.ok) {
+        throw StateError('consume_failed:${result.responseCode}');
+      }
+      return;
+    }
+    if (purchase.pendingCompletePurchase) {
+      await _iap.completePurchase(purchase);
+    }
+  }
+
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async {
+    if (defaultTargetPlatform != TargetPlatform.android) {
+      return const <PurchaseDetails>[];
+    }
+    final resp = await _iap
+        .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+        .queryPastPurchases();
+    return List<PurchaseDetails>.of(resp.pastPurchases);
+  }
 
   @override
   Future<void> completePurchase(PurchaseDetails purchase) =>

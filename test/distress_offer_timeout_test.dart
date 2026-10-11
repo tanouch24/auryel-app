@@ -59,6 +59,11 @@ class _Gateway implements IapGateway {
   Future<void> completePurchase(PurchaseDetails p) async {}
   @override
   Future<void> restorePurchases() async {}
+  @override
+  Future<void> consumePurchase(PurchaseDetails p) async {}
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async =>
+      const <PurchaseDetails>[];
 }
 
 ProductDetails _monthly({String price = '4,99 €', String currency = 'EUR'}) =>

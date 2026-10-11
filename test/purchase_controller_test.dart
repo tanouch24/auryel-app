@@ -95,6 +95,27 @@ class FakeIapGateway implements IapGateway {
     restoreCalls++;
     log.add('restore');
   }
+
+  /// Consommables consommés (après réponse serveur uniquement).
+  final List<PurchaseDetails> consumed = <PurchaseDetails>[];
+  Object? consumeError;
+
+  @override
+  Future<void> consumePurchase(PurchaseDetails purchase) async {
+    if (consumeError != null) throw consumeError!;
+    log.add('consume');
+    consumed.add(purchase);
+  }
+
+  /// Achats non consommés renvoyés au démarrage.
+  List<PurchaseDetails> unconsumed = <PurchaseDetails>[];
+  int unconsumedQueries = 0;
+
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async {
+    unconsumedQueries++;
+    return unconsumed;
+  }
 }
 
 // ===========================================================================
@@ -815,11 +836,11 @@ void main() {
       expect(rig.controller.extraHourState, ExtraHourPurchaseState.credited);
       final purchaseIdx = rig.log.indexOf('POST /api/billing/purchase');
       final stateIdx = rig.log.indexOf('GET /api/consultation/state');
-      final completeIdx = rig.log.indexOf('complete');
+      final completeIdx = rig.log.indexOf('consume');
       expect(purchaseIdx, greaterThanOrEqualTo(0));
       expect(purchaseIdx < stateIdx, isTrue);
       expect(stateIdx < completeIdx, isTrue);
-      expect(rig.gateway.completed.single.productID, kExtraHourProductId);
+      expect(rig.gateway.consumed.single.productID, kExtraHourProductId);
       // Premium jamais touché.
       expect(rig.controller.state, PurchaseState.idle);
     });
@@ -845,7 +866,7 @@ void main() {
         rig.controller.extraHourState,
         ExtraHourPurchaseState.alreadyCredited,
       );
-      expect(rig.gateway.completed, hasLength(1));
+      expect(rig.gateway.consumed, hasLength(1));
     });
 
     test('pending -> pendingStore, aucun POST', () async {
@@ -869,7 +890,7 @@ void main() {
       rig.gateway.emit([pdExtra(status: PurchaseStatus.canceled)]);
       await pumpEventQueue();
       expect(rig.controller.extraHourState, ExtraHourPurchaseState.canceled);
-      expect(rig.gateway.completed, isEmpty);
+      expect(rig.gateway.consumed, isEmpty);
     });
 
     test('503 -> verifyRetryable + pending retry; retry re-poste', () async {
@@ -896,12 +917,12 @@ void main() {
         ExtraHourPurchaseState.verifyRetryable,
       );
       expect(rig.controller.hasExtraHourPendingRetry, isTrue);
-      expect(rig.gateway.completed, isEmpty);
+      expect(rig.gateway.consumed, isEmpty);
 
       await rig.controller.retryExtraHourVerification();
       await pumpEventQueue();
       expect(rig.controller.extraHourState, ExtraHourPurchaseState.credited);
-      expect(rig.gateway.completed, hasLength(1));
+      expect(rig.gateway.consumed, hasLength(1));
       expect(rig.controller.hasExtraHourPendingRetry, isFalse);
     });
 
@@ -922,7 +943,7 @@ void main() {
       rig.gateway.emit([pdExtra()]);
       await pumpEventQueue();
       expect(rig.controller.extraHourState, ExtraHourPurchaseState.verifyFatal);
-      expect(rig.gateway.completed, isEmpty);
+      expect(rig.gateway.consumed, isEmpty);
       expect(rig.controller.hasExtraHourPendingRetry, isFalse);
     });
 
@@ -940,7 +961,7 @@ void main() {
           ExtraHourPurchaseState.requiresAuthentication,
         );
         expect(rig.log.contains('POST /api/billing/purchase'), isFalse);
-        expect(rig.gateway.completed, isEmpty);
+        expect(rig.gateway.consumed, isEmpty);
         expect(rig.controller.hasExtraHourPendingRetry, isTrue);
       },
     );
@@ -965,7 +986,7 @@ void main() {
       await pumpEventQueue();
       expect(rig.controller.extraHourState, ExtraHourPurchaseState.credited);
       expect(rig.log.contains('POST /api/billing/purchase'), isTrue);
-      expect(rig.gateway.completed, hasLength(1));
+      expect(rig.gateway.consumed, hasLength(1));
     });
 
     test(
@@ -983,7 +1004,90 @@ void main() {
         );
         expect(rig.controller.extraHourError, 'consumable_not_restorable');
         expect(rig.log.contains('POST /api/billing/purchase'), isFalse);
+        expect(rig.gateway.consumed, isEmpty);
+      },
+    );
+
+    test(
+      'Android : jamais consommé avant la réponse serveur (réseau coupé)',
+      () async {
+        final rig = _rig(
+          handler: (req) async {
+            if (req.url.path == '/api/billing/purchase') {
+              throw http.ClientException('offline');
+            }
+            return _json(_stateBody());
+          },
+        );
+        rig.gateway.products = [_product(), extraProduct()];
+        await rig.controller.initialize();
+        rig.gateway.emit([pdExtra()]);
+        await pumpEventQueue();
+        expect(rig.gateway.consumed, isEmpty);
         expect(rig.gateway.completed, isEmpty);
+        expect(rig.controller.hasExtraHourPendingRetry, isTrue);
+      },
+    );
+
+    test('Android : consommable passe par consumePurchase, pas '
+        'completePurchase', () async {
+      final rig = _rig(handler: happyExtra);
+      rig.gateway.products = [_product(), extraProduct()];
+      await rig.controller.initialize();
+      rig.gateway.emit([pdExtra()]);
+      await pumpEventQueue();
+      expect(rig.gateway.consumed, hasLength(1));
+      expect(rig.gateway.completed, isEmpty);
+    });
+
+    test('Android : consommable restored (non consommé) -> renvoyé au '
+        'serveur puis consommé', () async {
+      final rig = _rig(handler: happyExtra);
+      rig.gateway.products = [_product(), extraProduct()];
+      await rig.controller.initialize();
+      rig.log.clear();
+      rig.gateway.emit([pdExtra(status: PurchaseStatus.restored)]);
+      await pumpEventQueue();
+      expect(rig.log.contains('POST /api/billing/purchase'), isTrue);
+      expect(rig.gateway.consumed, hasLength(1));
+      expect(rig.controller.extraHourState, ExtraHourPurchaseState.credited);
+    });
+
+    test('démarrage : achats consommables non consommés renvoyés au serveur '
+        'puis consommés ; abonnement ignoré', () async {
+      final rig = _rig(handler: happyExtra);
+      rig.gateway.products = [_product(), extraProduct()];
+      rig.gateway.unconsumed = [
+        pdExtra(serverData: 'tok-oublie'),
+        _pd(serverData: 'tok-abo'),
+        pdExtra(serverData: 'tok-attente', status: PurchaseStatus.pending),
+      ];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(rig.gateway.unconsumedQueries, 1);
+      expect(
+        rig.gateway.consumed.map(
+          (p) => p.verificationData.serverVerificationData,
+        ),
+        ['tok-oublie'],
+      );
+      expect(rig.log.contains('POST /api/billing/verify'), isFalse);
+      expect(
+        rig.log.where((l) => l == 'POST /api/billing/purchase'),
+        hasLength(1),
+      );
+    });
+
+    test(
+      'échec de consommation après crédit -> pas d\'erreur affichée',
+      () async {
+        final rig = _rig(handler: happyExtra);
+        rig.gateway.products = [_product(), extraProduct()];
+        rig.gateway.consumeError = StateError('consume_failed');
+        await rig.controller.initialize();
+        rig.gateway.emit([pdExtra()]);
+        await pumpEventQueue();
+        expect(rig.controller.extraHourState, ExtraHourPurchaseState.credited);
       },
     );
 
