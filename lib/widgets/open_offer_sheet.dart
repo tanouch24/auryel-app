@@ -20,30 +20,33 @@ class OpenOfferSheet extends StatelessWidget {
 
   /// Vérifie la fréquence locale puis l'éligibilité serveur, et affiche la
   /// feuille. Silencieux en cas d'erreur.
-  static Future<void> maybeShow(
+  static Future<bool> maybeShow(
     BuildContext context, {
     String? guideName,
   }) async {
     final auth = AuthScope.maybeOf(context);
     final api = auth?.rewardsApi;
-    if (auth == null || api == null || !auth.isSignedIn) return;
+    if (auth == null || api == null || !auth.isSignedIn) return false;
     try {
       final prefs = await SharedPreferences.getInstance();
       final today = DateTime.now().toIso8601String().substring(0, 10);
-      if (prefs.getString(_prefsKey) == today) return;
+      if (prefs.getString(_prefsKey) == today) return false;
       final token = await auth.currentToken();
-      if (token == null || token.isEmpty) return;
+      if (token == null || token.isEmpty) return false;
       final ok = await api.checkOpenOffer(token);
-      if (!ok || !context.mounted) return;
+      if (!ok || !context.mounted) return false;
       await prefs.setString(_prefsKey, today);
-      if (!context.mounted) return;
+      if (!context.mounted) return false;
       await showModalBottomSheet<void>(
         context: context,
         backgroundColor: Colors.transparent,
         isScrollControlled: true,
         builder: (_) => OpenOfferSheet(guideName: guideName),
       );
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override

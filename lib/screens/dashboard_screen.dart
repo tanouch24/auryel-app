@@ -2,6 +2,7 @@
 // Legacy private widgets remain below for compatibility with older test hosts.
 // ignore_for_file: unused_element, unused_field, unused_element_parameter
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -37,6 +38,7 @@ import 'wellbeing_program_screen.dart';
 import 'legal_document_screen.dart';
 import 'notification_settings_screen.dart';
 import 'relatives_screen.dart';
+import '../widgets/widget_install_prompt.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'premium_screen.dart';
 import 'rewards_wallet_screen.dart';
@@ -467,6 +469,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (defaultTargetPlatform ==
+                              TargetPlatform.android) ...[
+                            _LinkRow(
+                              label: 'Ajouter le widget à mon écran d’accueil',
+                              icon: PhosphorIconsRegular.squaresFour,
+                              onTap: () => WidgetInstallPrompt.show(
+                                context,
+                                guideName: AuryelStateScope.of(context)
+                                    .selectedAdvisor,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                          ],
                           _LinkRow(
                             label: 'Mes proches',
                             icon: PhosphorIconsRegular.usersThree,

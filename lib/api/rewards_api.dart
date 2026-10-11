@@ -1,3 +1,4 @@
+import '../data/moon_phase.dart';
 import 'api_client.dart';
 
 /// Progression de la récompense « 30 jours de partage = 1 h de consultation ».
@@ -431,14 +432,7 @@ class SkyToday {
     if (f == null) return null;
     if (moonEvent == 'full') return ('🌕', 'Pleine lune ce soir');
     if (moonEvent == 'new') return ('🌑', 'Nouvelle lune aujourd’hui');
-    if (f < 0.03 || f >= 0.97) return ('🌑', 'Nouvelle lune');
-    if (f < 0.22) return ('🌒', 'Premier croissant');
-    if (f < 0.28) return ('🌓', 'Premier quartier');
-    if (f < 0.47) return ('🌔', 'Lune gibbeuse croissante');
-    if (f < 0.53) return ('🌕', 'Pleine lune');
-    if (f < 0.72) return ('🌖', 'Lune gibbeuse décroissante');
-    if (f < 0.78) return ('🌗', 'Dernier quartier');
-    return ('🌘', 'Dernier croissant');
+    return moonPhaseLabel(f);
   }
 }
 

@@ -26,6 +26,10 @@ class ThoughtWidgetProvider : HomeWidgetProvider() {
                         ?: "Ouvre Auryel pour découvrir ta pensée du jour.",
                 )
                 setTextViewText(
+                    R.id.thought_moon,
+                    widgetData.getString("thought_moon", null) ?: "",
+                )
+                setTextViewText(
                     R.id.thought_guide,
                     widgetData.getString("thought_guide", null) ?: "Auryel",
                 )

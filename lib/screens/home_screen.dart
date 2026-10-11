@@ -365,7 +365,15 @@ class _DailyPhraseCardState extends State<_DailyPhraseCard>
         _thought = t;
         _loadedDay = _today;
       });
-      unawaited(ThoughtWidgetSync.update(t));
+      unawaited(
+        ThoughtWidgetSync.update(
+          t,
+          guideName: context
+              .findAncestorWidgetOfExactType<AuryelStateScope>()
+              ?.notifier
+              ?.selectedAdvisor,
+        ),
+      );
     } catch (_) {
       // Garde la phrase précédente : jamais d'erreur affichée pour un décor.
     }

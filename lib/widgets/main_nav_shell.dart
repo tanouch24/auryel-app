@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -16,6 +17,7 @@ import '../screens/premium_screen.dart';
 import 'open_offer_sheet.dart';
 import '../data/daily_streak.dart';
 import 'question_wheel_flow.dart';
+import 'widget_install_prompt.dart';
 import '../state/auryel_state.dart';
 import '../screens/dashboard_screen.dart';
 import '../screens/wake_settings_screen.dart';
@@ -208,7 +210,20 @@ class _MainNavShellState extends State<MainNavShell> {
         // Un cadeau en attente passe avant l'offre : jamais les deux.
         if (await _runQuestionWheel()) return;
         if (!mounted) return;
-        await OpenOfferSheet.maybeShow(context, guideName: _guideName());
+        if (await OpenOfferSheet.maybeShow(context, guideName: _guideName())) {
+          return;
+        }
+        // Widget « Pensée du jour » : proposé une fois, sur Android, jamais
+        // par-dessus une conversation ou un autre écran.
+        if (!mounted ||
+            defaultTargetPlatform != TargetPlatform.android ||
+            !(ModalRoute.of(context)?.isCurrent ?? true)) {
+          return;
+        }
+        await WidgetInstallPrompt.maybeShowOnce(
+          context,
+          guideName: _guideName(),
+        );
       }());
     });
   }
