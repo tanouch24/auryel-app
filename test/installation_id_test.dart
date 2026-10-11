@@ -332,7 +332,12 @@ void main() {
         r'<uses-permission android:name="com\.google\.android\.gms\.permission\.AD_ID"\s+tools:node="remove"\s*/>',
       );
       expect(removal.hasMatch(raw), isTrue);
-      final manifest = raw.replaceAll(removal, '');
+      final adServicesRemoval = RegExp(
+        r'<uses-permission android:name="android\.permission\.ACCESS_ADSERVICES_[A-Z_]+"\s+tools:node="remove"\s*/>',
+      );
+      final manifest = raw
+          .replaceAll(removal, '')
+          .replaceAll(adServicesRemoval, '');
       expect(manifest.contains('AD_ID'), isFalse);
       expect(
         manifest.contains('com.google.android.gms.permission.AD_ID'),
