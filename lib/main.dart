@@ -228,8 +228,11 @@ void main() async {
   auth.attachPushUnregister(notifications.unregisterCurrent);
   // Série de jours (11/10/2026) : le serveur fait foi, repli local hors ligne.
   StreakSync.instance.configure(api: auth.rewardsApi, token: auth.currentToken);
+  // `true` au départ : un compte expiré au démarrage vide aussi le widget.
+  var widgetOwnedByAccount = true;
   auth.addListener(() {
     if (auth.isSignedIn) {
+      widgetOwnedByAccount = true;
       unawaited(firstPartyAnalytics.logSessionStarted());
       unawaited(notifications.onSignedIn());
       unawaited(wellbeingProgram.refresh());
@@ -240,6 +243,12 @@ void main() async {
       consultation.reset();
       unread.clear();
       unawaited(StreakSync.instance.clearAccountCache());
+      // Déconnexion / suppression du compte : widget vidé (une fois, au
+      // passage connecté -> déconnecté).
+      if (widgetOwnedByAccount) {
+        widgetOwnedByAccount = false;
+        unawaited(ThoughtWidgetSync.clear());
+      }
     }
   });
   unawaited(notifications.start());

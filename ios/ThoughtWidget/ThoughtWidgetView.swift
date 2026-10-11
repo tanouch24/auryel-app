@@ -13,7 +13,10 @@ struct ThoughtContent {
 
     /// Lit les données écrites par l'app (`HomeWidget.saveWidgetData`) dans
     /// l'App Group partagé. Textes de repli identiques à l'Android.
-    static func load(suiteName: String = "group.com.auryel.auryel") -> ThoughtContent {
+    static func load(
+        suiteName: String = "group.com.auryel.auryel",
+        now: Date = Date()
+    ) -> ThoughtContent {
         let defaults = UserDefaults(suiteName: suiteName)
         func value(_ key: String) -> String? {
             guard let raw = defaults?.string(forKey: key)?
@@ -27,7 +30,17 @@ struct ThoughtContent {
         content.moon = value("thought_moon") ?? ""
         content.guide = value("thought_guide") ?? "Auryel"
         content.skyLabel = value("sky_label") ?? "TON CIEL DU JOUR"
-        content.skyText = value("sky_text") ?? ""
+        // Horoscope daté (`sky_day`, AAAA-MM-JJ) : masqué s'il n'est pas du jour.
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone.current
+        formatter.dateFormat = "yyyy-MM-dd"
+        if value("sky_day") == formatter.string(from: now) {
+            content.skyText = value("sky_text") ?? ""
+        } else {
+            content.skyText = ""
+        }
         return content
     }
 

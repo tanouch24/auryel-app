@@ -7,6 +7,9 @@ import android.view.View
 import android.widget.RemoteViews
 import es.antonborri.home_widget.HomeWidgetLaunchIntent
 import es.antonborri.home_widget.HomeWidgetProvider
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Widget « Pensée du jour » (11/10/2026) : pensée + ciel du jour. Le texte est écrit par l'app
@@ -34,7 +37,10 @@ class ThoughtWidgetProvider : HomeWidgetProvider() {
                     R.id.thought_guide,
                     widgetData.getString("thought_guide", null) ?: "Auryel",
                 )
+                // Horoscope daté (`sky_day`, AAAA-MM-JJ) : masqué s'il n'est pas du jour.
+                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
                 val skyText = widgetData.getString("sky_text", null)
+                    ?.takeIf { widgetData.getString("sky_day", null) == today }
                 if (skyText.isNullOrBlank()) {
                     setViewVisibility(R.id.sky_block, View.GONE)
                 } else {

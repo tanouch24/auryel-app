@@ -73,13 +73,50 @@ class ThoughtWidgetSync {
   }
 
   /// Horoscope du jour (chargé par la carte « Ton ciel du jour » de l'accueil).
-  static Future<void> updateSky({String? sign, String? horoscope}) async {
+  /// `sky_day` (AAAA-MM-JJ) date l'horoscope : le widget natif masque la
+  /// rubrique ciel si ce n'est plus le jour même.
+  static Future<void> updateSky({
+    String? sign,
+    String? horoscope,
+    DateTime? now,
+  }) async {
     final text = horoscope?.trim() ?? '';
     if (text.isEmpty) return;
     try {
       await ensureAppGroup();
       await HomeWidget.saveWidgetData<String>('sky_label', skyLabel(sign));
       await HomeWidget.saveWidgetData<String>('sky_text', text);
+      await HomeWidget.saveWidgetData<String>(
+        'sky_day',
+        DailyStreak.dayKey(now ?? DateTime.now()),
+      );
+      await _reload();
+    } catch (_) {
+      // Pas de widget / plateforme non gérée : aucune conséquence.
+    }
+  }
+
+  /// Clés écrites pour le widget (effacées à la déconnexion).
+  static const List<String> keys = <String>[
+    'thought_text',
+    'thought_guide',
+    'thought_moon',
+    'sky_label',
+    'sky_text',
+    'sky_day',
+  ];
+
+  /// Déconnexion / suppression du compte : plus rien du compte sur l'écran
+  /// d'accueil (phrase, guide, ciel). Le widget retombe sur son texte par
+  /// défaut.
+  static Future<void> clear() async {
+    _guide = null;
+    _streak = null;
+    try {
+      await ensureAppGroup();
+      for (final k in keys) {
+        await HomeWidget.saveWidgetData<String>(k, null);
+      }
       await _reload();
     } catch (_) {
       // Pas de widget / plateforme non gérée : aucune conséquence.
