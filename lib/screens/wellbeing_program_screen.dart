@@ -5,8 +5,8 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/rewards_api.dart';
 import '../data/content_repository.dart';
-import '../data/daily_streak.dart';
 import '../data/daily_thought.dart';
+import '../data/streak_sync.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/wellbeing_ebooks_controller.dart';
@@ -30,7 +30,6 @@ class WellbeingProgramScreen extends StatefulWidget {
 class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
   DailyThought? _thought;
   SkyToday? _sky;
-  int _streak = 0;
   Object? _error;
   bool _loading = true;
   ContentRepository? _content;
@@ -59,11 +58,7 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
 
   Future<void> _loadToday() async {
     unawaited(_loadSky());
-    unawaited(
-      DailyStreak.current().then((n) {
-        if (mounted) setState(() => _streak = n);
-      }),
-    );
+    unawaited(StreakSync.instance.refresh());
     try {
       final thought = _content != null
           ? await _content!.thoughtFor(DateTime.now())
@@ -123,18 +118,23 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                 style: AuryelText.displaySerif(fontSize: 36, height: 1.05),
               ),
               const SizedBox(height: 6),
-              if (_streak >= 2) ...[
-                Text(
-                  '🔥 $_streak jours de suite avec Auryel',
-                  key: const Key('wellbeing-streak'),
-                  style: AuryelText.body(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AuryelColors.goldLight,
-                  ),
-                ),
-                const SizedBox(height: 4),
-              ],
+              ValueListenableBuilder<StreakView>(
+                valueListenable: StreakSync.instance.view,
+                builder: (context, streak, _) => streak.current < 2
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          '🔥 ${streak.current} jours de suite avec Auryel',
+                          key: const Key('wellbeing-streak'),
+                          style: AuryelText.body(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AuryelColors.goldLight,
+                          ),
+                        ),
+                      ),
+              ),
               Text(
                 'Une pensée pour ta journée, et de quoi prendre soin de toi.',
                 style: AuryelText.body(

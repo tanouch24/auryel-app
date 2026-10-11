@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
+import '../data/streak_sync.dart';
+
 const Map<String, String> explorerVideoAssets = {
   'tarot': 'assets/videos/explorer/tarot.mp4',
   'crystal_ball': 'assets/videos/explorer/crystal_ball.mp4',
@@ -74,6 +76,8 @@ class _ExplorerGenerationTransitionState<T>
       );
       if (!mounted || _callbackDelivered) return;
       _callbackDelivered = true;
+      // Série de jours : une lecture Explorer réussie valide la journée.
+      unawaited(StreakSync.instance.record(StreakAction.explorer));
       widget.onSuccess(result);
     } catch (error) {
       if (!mounted || _callbackDelivered) return;

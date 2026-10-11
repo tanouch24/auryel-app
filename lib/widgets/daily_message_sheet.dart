@@ -9,6 +9,7 @@ import '../api/wellbeing_api.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
 import '../data/share_reward_repository.dart';
+import '../data/streak_sync.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/wellbeing_controller.dart';
@@ -77,6 +78,8 @@ Future<void> showDailyThoughtSheet(
   // est disponible : sa notification propage IMMÉDIATEMENT vers Accueil ET
   // « Mon parcours bien-être ». Repli sur l'appel direct à [WellbeingApi]
   // (comportement historique) si aucun scope n'est câblé.
+  // Série de jours : lire la pensée du jour valide la journée.
+  unawaited(StreakSync.instance.record(StreakAction.thought));
   final sharedWellbeing = WellbeingScope.maybeReadOf(context);
   if (sharedWellbeing != null) {
     unawaited(sharedWellbeing.recordMission('pensee'));

@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../data/streak_sync.dart';
 import '../data/tarot_deck.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
@@ -138,6 +140,8 @@ class _YesNoScreenState extends State<YesNoScreen> {
         .where((a) => kYesNoReadings.containsKey(a.key))
         .toList();
     setState(() => _card = deck[_rng.nextInt(deck.length)]);
+    // Série de jours : un tirage Oui / Non valide la journée.
+    unawaited(StreakSync.instance.record(StreakAction.tirage));
   }
 
   void _talk() {

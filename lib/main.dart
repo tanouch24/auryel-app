@@ -28,6 +28,7 @@ import 'data/iap_gateway.dart';
 import 'data/installation_id_store.dart';
 import 'data/onboarding_repository.dart';
 import 'data/shop_cart_store.dart';
+import 'data/streak_sync.dart';
 import 'data/token_store.dart';
 import 'data/wake_video.dart';
 import 'notifications/fcm_notification_service.dart';
@@ -209,6 +210,8 @@ void main() async {
     isSignedIn: () => auth.isSignedIn,
   );
   auth.attachPushUnregister(notifications.unregisterCurrent);
+  // Série de jours (11/10/2026) : le serveur fait foi, repli local hors ligne.
+  StreakSync.instance.configure(api: auth.rewardsApi, token: auth.currentToken);
   auth.addListener(() {
     if (auth.isSignedIn) {
       unawaited(firstPartyAnalytics.logSessionStarted());
@@ -216,9 +219,11 @@ void main() async {
       unawaited(wellbeingProgram.refresh());
       unawaited(wellbeingEbooks.refresh());
       unawaited(unread.refresh());
+      unawaited(StreakSync.instance.refresh());
     } else {
       consultation.reset();
       unread.clear();
+      unawaited(StreakSync.instance.clearAccountCache());
     }
   });
   unawaited(notifications.start());

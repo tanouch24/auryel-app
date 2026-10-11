@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -15,6 +16,7 @@ import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
 import '../data/explorer_context.dart';
 import '../data/portrait_variant.dart';
+import '../data/streak_sync.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/content_recommendation.dart';
 import '../state/auth_controller.dart';
@@ -163,6 +165,7 @@ class _ChatMessage {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _input = TextEditingController();
+  final _inputFocus = FocusNode();
   final _scroll = ScrollController();
 
   final List<_ChatMessage> _messages = [];
@@ -487,6 +490,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _replyDelayTimer?.cancel();
     _replyDelayCompleter?.complete();
     _input.dispose();
+    _inputFocus.dispose();
     _scroll.dispose();
     unawaited(_introAudio?.stop());
     _introAudio?.dispose();
@@ -507,6 +511,16 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _teaserTried = false;
   String? _teaserId;
   String? _teaserSentence;
+
+  /// Amorce du premier message : pré-remplit le champ, sans envoyer.
+  void _useStarter(String text) {
+    _input.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() {});
+    _inputFocus.requestFocus();
+  }
 
   bool get _canSend {
     if (_sending || _noCredit) return false;
@@ -594,6 +608,8 @@ class _ChatScreenState extends State<ChatScreen> {
         _pendingTirageId = null;
         _pendingExplorerContextId = null;
       });
+      // Série de jours : un message au guide valide la journée.
+      unawaited(StreakSync.instance.record(StreakAction.chat));
       if (!_firstRealUserMessageTracked) {
         _firstRealUserMessageTracked = true;
         unawaited(
@@ -1079,6 +1095,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                 _InputBar(
                   controller: _input,
+                  focusNode: _inputFocus,
                   enabled: _pending == null && !_sending,
                   canSend: _canSend,
                   sending: _sending,
@@ -1265,12 +1282,24 @@ class _ChatScreenState extends State<ChatScreen> {
     ];
     if (items.isEmpty) {
       return Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 40),
-          child: Text(
-            'Écris ton premier message pour commencer.',
-            textAlign: TextAlign.center,
-            style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Écris ton premier message pour commencer.',
+                textAlign: TextAlign.center,
+                style: AuryelText.body(
+                  fontSize: 13,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+              if (!_noCredit) ...[
+                const SizedBox(height: 18),
+                _FirstMessageStarters(onPick: _useStarter),
+              ],
+            ],
           ),
         ),
       );
@@ -1282,6 +1311,97 @@ class _ChatScreenState extends State<ChatScreen> {
       children: items.reversed.toList(growable: false),
     );
   }
+}
+
+/// Amorces du premier message (11/10/2026) : Amour, Travail, Argent, Famille.
+/// Un appui pré-remplit le champ avec une phrase naturelle, jamais d'envoi
+/// automatique. Visibles seulement tant que le fil est vide.
+const List<(String, IconData, String)> kFirstMessageStarters = [
+  (
+    'Amour',
+    PhosphorIconsRegular.heart,
+    'J’aimerais que tu regardes ma situation amoureuse… ',
+  ),
+  (
+    'Travail',
+    PhosphorIconsRegular.briefcase,
+    'J’aimerais que tu regardes ma situation au travail… ',
+  ),
+  (
+    'Argent',
+    PhosphorIconsRegular.coins,
+    'J’aimerais que tu regardes ma situation financière… ',
+  ),
+  (
+    'Famille',
+    PhosphorIconsRegular.usersThree,
+    'J’aimerais que tu regardes ce qui se passe dans ma famille… ',
+  ),
+];
+
+class _FirstMessageStarters extends StatelessWidget {
+  const _FirstMessageStarters({required this.onPick});
+
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    key: const Key('chat-first-starters'),
+    children: [
+      Text(
+        'OU COMMENCE PAR',
+        style: AuryelText.overline(color: AuryelColors.goldLight)
+            .copyWith(fontSize: 9.5, letterSpacing: 2.2),
+      ),
+      const SizedBox(height: 12),
+      Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final (label, icon, phrase) in kFirstMessageStarters)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: Key('chat-starter-$label'),
+                borderRadius: BorderRadius.circular(999),
+                onTap: () => onPick(phrase),
+                child: Ink(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AuryelColors.glassSurface,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AuryelColors.hairlineGold),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      PhosphorIcon(
+                        icon,
+                        size: 16,
+                        color: AuryelColors.goldLight,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        label,
+                        style: AuryelText.body(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: AuryelColors.textCream,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -1794,6 +1914,7 @@ class _TypingIndicatorState extends State<_TypingIndicator>
 class _InputBar extends StatelessWidget {
   const _InputBar({
     required this.controller,
+    this.focusNode,
     required this.enabled,
     required this.canSend,
     required this.sending,
@@ -1803,6 +1924,7 @@ class _InputBar extends StatelessWidget {
   });
 
   final TextEditingController controller;
+  final FocusNode? focusNode;
   final bool enabled;
   final bool canSend;
   final bool sending;
@@ -1857,6 +1979,7 @@ class _InputBar extends StatelessWidget {
                 Expanded(
                   child: TextField(
                     controller: controller,
+                    focusNode: focusNode,
                     enabled: enabled,
                     minLines: 1,
                     maxLines: 4,
