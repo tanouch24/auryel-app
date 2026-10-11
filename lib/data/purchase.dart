@@ -13,6 +13,9 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 /// [kExtraHourProductId] et son propre endpoint (`POST /api/billing/purchase`).
 const String kPremiumMonthlyProductId = 'auryel_premium_monthly';
 
+/// Abonnement annuel (11/10/2026) : 4 h rechargées chaque mois pendant un an.
+const String kPremiumYearlyProductId = 'auryel_premium_yearly';
+
 const String kPremiumFallbackPriceLabel = '4,99 €/mois';
 
 /// Prix barré de l'« offre exceptionnelle » (décision de Nathanyel, 09/10/2026) :
@@ -43,6 +46,27 @@ String premiumPriceLabel(ProductDetails? product) {
 /// `ProductDetails.price` (résolu par le store selon la région) ; « 1,99 € »
 /// n'est qu'un repli. AUCUN lien avec l'abonnement Premium.
 const String kExtraHourProductId = 'auryel_extra_hour';
+
+/// Packs de minutes (11/10/2026), consommables comme l'heure supplémentaire.
+const String kPack3hProductId = 'auryel_pack_3h';
+const String kPack10hProductId = 'auryel_pack_10h';
+
+/// Tous les consommables : même pipeline (`POST /api/billing/purchase`), la
+/// durée créditée est décidée par le serveur.
+const Set<String> kConsumableProductIds = {
+  kExtraHourProductId,
+  kPack3hProductId,
+  kPack10hProductId,
+};
+
+/// Libellé d'un abonnement annuel ramené au mois (« soit 3,33 €/mois »).
+String? yearlyMonthlyEquivalent(ProductDetails? yearly) {
+  if (yearly == null || yearly.rawPrice <= 0) return null;
+  final perMonth = yearly.rawPrice / 12;
+  final txt = perMonth.toStringAsFixed(2).replaceAll('.', ',');
+  final symbol = yearly.currencySymbol.isEmpty ? '€' : yearly.currencySymbol;
+  return '$txt $symbol/mois';
+}
 
 /// Secondes créditées par un achat `auryel_extra_hour` validé (écho du
 /// mapping SERVEUR figé — jamais utilisé pour créditer localement).

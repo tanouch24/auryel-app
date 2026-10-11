@@ -148,6 +148,10 @@ class PurchaseController extends ChangeNotifier {
 
   PurchaseState _state = PurchaseState.idle;
   ProductDetails? _premiumProduct;
+  ProductDetails? _yearlyProduct;
+
+  /// Packs de minutes chargés (id -> produit).
+  final Map<String, ProductDetails> _packs = <String, ProductDetails>{};
   String? _errorCode;
 
   ExtraHourPurchaseState _extraHourState = ExtraHourPurchaseState.idle;
@@ -168,6 +172,12 @@ class PurchaseController extends ChangeNotifier {
 
   PurchaseState get state => _state;
   ProductDetails? get premiumProduct => _premiumProduct;
+
+  /// Abonnement annuel, `null` tant qu'il n'est pas configuré dans le Store.
+  ProductDetails? get yearlyProduct => _yearlyProduct;
+
+  /// Pack de minutes chargé, ou `null`.
+  ProductDetails? packProduct(String id) => _packs[id];
   String? get errorCode => _errorCode;
 
   // --- « 1 heure supplémentaire » (consommable, répétable) ------------------
@@ -258,17 +268,24 @@ class PurchaseController extends ChangeNotifier {
       }
       final resp = await _gateway.queryProductDetails({
         kPremiumMonthlyProductId,
-        kExtraHourProductId,
+        kPremiumYearlyProductId,
+        ...kConsumableProductIds,
       });
       if (_disposed) return;
 
       ProductDetails? premium;
       ProductDetails? extraHour;
+      _yearlyProduct = null;
+      _packs.clear();
       for (final p in resp.productDetails) {
         if (p.id == kPremiumMonthlyProductId) {
           premium = p;
+        } else if (p.id == kPremiumYearlyProductId) {
+          _yearlyProduct = p;
         } else if (p.id == kExtraHourProductId) {
           extraHour = p;
+        } else if (kConsumableProductIds.contains(p.id)) {
+          _packs[p.id] = p;
         }
       }
 
@@ -310,9 +327,11 @@ class PurchaseController extends ChangeNotifier {
   /// Lance l'achat de l'abonnement Premium. Le résultat arrive via
   /// `purchaseStream` (pas via le retour). No-op si le produit n'est pas
   /// chargé ou si un achat/vérif est déjà en cours.
-  Future<void> buyPremium() async {
+  Future<void> buyPremium({bool yearly = false}) async {
     if (_disposed) return;
-    final product = _premiumProduct;
+    final product = yearly
+        ? (_yearlyProduct ?? _premiumProduct)
+        : _premiumProduct;
     if (product == null || !canBuy) return;
     _set(PurchaseState.purchasing);
     try {
@@ -347,10 +366,20 @@ class PurchaseController extends ChangeNotifier {
   /// Lance l'achat CONSOMMABLE « 1 heure supplémentaire » (répétable). Le
   /// résultat arrive via `purchaseStream`. Ne touche JAMAIS l'état Premium.
   /// Aucun ajout local de 3600 s : le crédit est décidé par le backend.
-  Future<void> buyExtraHour() async {
+  Future<void> buyExtraHour() => buyConsumable(kExtraHourProductId);
+
+  /// Achat d'un consommable (heure supplémentaire ou pack de minutes). Même
+  /// état et même pipeline que l'heure supplémentaire.
+  Future<void> buyConsumable(String productId) async {
     if (_disposed) return;
-    final product = _extraHourProduct;
-    if (product == null || !canBuyExtraHour) return;
+    final product = productId == kExtraHourProductId
+        ? _extraHourProduct
+        : _packs[productId];
+    final busy =
+        _extraHourState == ExtraHourPurchaseState.purchasing ||
+        _extraHourState == ExtraHourPurchaseState.pendingStore ||
+        _extraHourState == ExtraHourPurchaseState.verifying;
+    if (product == null || busy) return;
     _setExtra(ExtraHourPurchaseState.purchasing);
     try {
       await _gateway.buyConsumable(product);
@@ -390,7 +419,7 @@ class PurchaseController extends ChangeNotifier {
 
   Future<void> _handleOne(PurchaseDetails pd) async {
     // Le produit consommable « +1 h » a son propre pipeline / son propre état.
-    if (pd.productID == kExtraHourProductId) {
+    if (kConsumableProductIds.contains(pd.productID)) {
       await _handleExtraHourOne(pd);
       return;
     }

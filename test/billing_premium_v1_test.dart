@@ -260,7 +260,14 @@ void main() {
     await rig.controller.initialize();
     expect(rig.gateway.queriedIds, isNotEmpty);
     for (final ids in rig.gateway.queriedIds) {
-      expect(ids, {'auryel_premium_monthly', 'auryel_extra_hour'});
+      // 11/10/2026 : + abonnement annuel et packs de minutes.
+      expect(ids, {
+        'auryel_premium_monthly',
+        'auryel_premium_yearly',
+        'auryel_extra_hour',
+        'auryel_pack_3h',
+        'auryel_pack_10h',
+      });
       expect(ids.contains('auryel_consultation_extra'), isFalse);
     }
   });

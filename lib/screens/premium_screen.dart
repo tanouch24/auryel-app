@@ -47,7 +47,12 @@ class ExtraHourPurchaseScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: ListenableBuilder(
           listenable: controller,
-          builder: (context, _) => _ExtraHourBlock(controller: controller),
+          builder: (context, _) => ListView(
+            children: [
+              _ExtraHourBlock(controller: controller),
+              _PacksBlock(controller: controller),
+            ],
+          ),
         ),
       ),
     );
@@ -609,6 +614,9 @@ class _OfferBlock extends StatelessWidget {
           _StatusArea(state: s, errorCode: controller.errorCode),
           const SizedBox(height: 6),
           _PrimaryAction(controller: controller),
+          if (controller.yearlyProduct != null &&
+              controller.state != PurchaseState.active)
+            _YearlyOption(controller: controller),
           TextButton(
             onPressed: controller.canRestore
                 ? controller.restorePurchases
@@ -772,7 +780,7 @@ class _ExtraHourBlock extends StatelessWidget {
       busy: true,
     ),
     ExtraHourPurchaseState.credited => (
-      message: '1 heure supplémentaire ajoutée à ton temps de consultation.',
+      message: 'Ton temps de consultation a bien été ajouté.',
       busy: false,
     ),
     ExtraHourPurchaseState.alreadyCredited => (
@@ -921,6 +929,169 @@ class _PrimaryAction extends StatelessWidget {
       label: 'S’abonner',
       enabled: controller.canBuy,
       onTap: controller.buyPremium,
+    );
+  }
+}
+
+/// Option annuelle (11/10/2026) : prix Store, équivalent mensuel et remise
+/// calculée sur le prix mensuel réel.
+class _YearlyOption extends StatelessWidget {
+  const _YearlyOption({required this.controller});
+
+  final PurchaseController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final yearly = controller.yearlyProduct!;
+    final monthly = controller.premiumProduct;
+    final perMonth = yearlyMonthlyEquivalent(yearly);
+    int? saving;
+    if (monthly != null && monthly.rawPrice > 0 && yearly.rawPrice > 0) {
+      final pct = 100 - (yearly.rawPrice / (monthly.rawPrice * 12) * 100);
+      if (pct >= 5) saving = pct.round();
+    }
+    return Container(
+      key: const Key('premium-yearly'),
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: AuryelColors.glassSurface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AuryelColors.hairlineGold),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Annuel · ${yearly.price}/an',
+                  style: AuryelText.body(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: AuryelColors.textCream,
+                  ),
+                ),
+              ),
+              if (saving != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: AuryelColors.goldMetalGradient,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '-$saving %',
+                    style: AuryelText.body(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AuryelColors.backgroundDeep,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 3),
+          Text(
+            [
+              if (perMonth != null) 'soit $perMonth',
+              '4 h chaque mois pendant 12 mois',
+            ].join(' · '),
+            style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            key: const Key('premium-yearly-buy'),
+            onPressed: controller.canBuy
+                ? () => controller.buyPremium(yearly: true)
+                : null,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AuryelColors.goldLight,
+              side: const BorderSide(color: AuryelColors.gold),
+              shape: const StadiumBorder(),
+            ),
+            child: const Text('Choisir l’annuel'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Packs de minutes (11/10/2026), affichés seulement s'ils existent dans le
+/// Store. Même suivi d'état que l'heure supplémentaire.
+class _PacksBlock extends StatelessWidget {
+  const _PacksBlock({required this.controller});
+
+  final PurchaseController controller;
+
+  static const _packs = [
+    (kPack3hProductId, '3 heures de consultation'),
+    (kPack10hProductId, '10 heures de consultation'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final available = [
+      for (final (id, label) in _packs)
+        if (controller.packProduct(id) != null)
+          (id, label, controller.packProduct(id)!),
+    ];
+    if (available.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (id, label, product) in available)
+          Container(
+            key: Key('pack-$id'),
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+            decoration: BoxDecoration(
+              border: Border.all(color: AuryelColors.warmBorder),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: AuryelText.body(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: AuryelColors.goldLight,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        product.price,
+                        style: AuryelText.body(
+                          fontSize: 13,
+                          color: AuryelColors.textCream,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                OutlinedButton(
+                  onPressed: () => controller.buyConsumable(id),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AuryelColors.goldLight,
+                    side: const BorderSide(color: AuryelColors.gold),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text('Acheter'),
+                ),
+              ],
+            ),
+          ),
+      ],
     );
   }
 }
