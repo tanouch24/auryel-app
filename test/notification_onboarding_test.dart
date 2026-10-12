@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/notifications/notification_payload.dart';
 import 'package:auryel/notifications/notification_service.dart';
@@ -73,5 +75,62 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(service.permissionRequests, 1);
+  });
+
+  testWidgets('après la réponse : widget proposé une fois, puis onDone', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('home_widget'),
+      (_) async => false,
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        const MethodChannel('home_widget'),
+        null,
+      ),
+    );
+    final service = _FakeService(NotificationPermissionStatus.notDetermined);
+    var done = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationOnboardingScreen(
+          serviceOverride: service,
+          onDone: () => done++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Plus tard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ta pensée du jour, sans ouvrir l’app'), findsOneWidget);
+    expect(done, 0);
+
+    await tester.tap(find.byKey(const Key('widget-later')));
+    await tester.pumpAndSettle();
+    expect(done, 1);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(NotificationOnboardingScreen.shownPrefsKey), isTrue);
+    expect(prefs.getBool('widget_prompt_shown'), isTrue);
+  });
+
+  testWidgets('widget déjà proposé : onDone directement', (tester) async {
+    SharedPreferences.setMockInitialValues({'widget_prompt_shown': true});
+    final service = _FakeService(NotificationPermissionStatus.authorized);
+    var done = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: NotificationOnboardingScreen(
+          serviceOverride: service,
+          onDone: () => done++,
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Activer les notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ta pensée du jour, sans ouvrir l’app'), findsNothing);
+    expect(done, 1);
   });
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -171,7 +172,10 @@ class WidgetInstallPrompt extends StatelessWidget {
               )
             else
               Text(
-                'Appui long sur ton écran d’accueil → Widgets → Auryel.',
+                defaultTargetPlatform == TargetPlatform.iOS
+                    ? 'Appui long sur ton écran d’accueil → « + » en haut → '
+                          'cherche Auryel.'
+                    : 'Appui long sur ton écran d’accueil → Widgets → Auryel.',
                 key: const Key('widget-howto'),
                 textAlign: TextAlign.center,
                 style: AuryelText.body(

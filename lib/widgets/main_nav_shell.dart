@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../notifications/notification_coordinator.dart';
 import '../notifications/notification_payload.dart';
@@ -13,6 +13,7 @@ import '../ads/ad_service.dart';
 import '../screens/consultation_screen.dart';
 import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/onboarding/notification_onboarding_screen.dart';
 import '../screens/premium_screen.dart';
 import 'open_offer_sheet.dart';
 import '../data/streak_sync.dart';
@@ -214,17 +215,19 @@ class _MainNavShellState extends State<MainNavShell> {
       if (!mounted || _launchedFromNotification || _index != kTabHome) return;
       unawaited(() async {
         if (await _updateAlertShown || !mounted) return;
+        // Connexion sur un nouveau téléphone : l'étape notifications (puis
+        // widget) de l'inscription n'a pas eu lieu. Rien d'autre ce jour-là.
+        if (await _askNotificationsOnce()) return;
+        if (!mounted) return;
         // Un cadeau en attente passe avant l'offre : jamais les deux.
         if (await _runQuestionWheel()) return;
         if (!mounted) return;
         if (await OpenOfferSheet.maybeShow(context, guideName: _guideName())) {
           return;
         }
-        // Widget « Pensée du jour » : proposé une fois, sur Android, jamais
-        // par-dessus une conversation ou un autre écran.
-        if (!mounted ||
-            defaultTargetPlatform != TargetPlatform.android ||
-            !(ModalRoute.of(context)?.isCurrent ?? true)) {
+        // Widget « Pensée du jour » : proposé une fois (Android et iPhone),
+        // jamais par-dessus une conversation ou un autre écran.
+        if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) {
           return;
         }
         await WidgetInstallPrompt.maybeShowOnce(
@@ -233,6 +236,32 @@ class _MainNavShellState extends State<MainNavShell> {
         );
       }());
     });
+  }
+
+  /// Écran notifications, une fois par appareil, seulement si l'autorisation
+  /// n'a jamais été demandée. `true` s'il s'est affiché.
+  Future<bool> _askNotificationsOnce() async {
+    final service = NotificationScope.maybeOf(context)?.service;
+    if (service == null) return false;
+    try {
+      final status = await service.permissionStatus();
+      if (status != NotificationPermissionStatus.notDetermined) return false;
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(NotificationOnboardingScreen.shownPrefsKey) ?? false) {
+        return false;
+      }
+    } catch (_) {
+      return false;
+    }
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (routeContext) => NotificationOnboardingScreen(
+          onDone: () => Navigator.of(routeContext).pop(),
+        ),
+      ),
+    );
+    return true;
   }
 
   String? _guideName() => context

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -373,7 +374,21 @@ void main() {
         await t.tap(find.byKey(const Key('wake-onboarding-later')));
         await t.pumpAndSettle();
         expect(find.byType(NotificationOnboardingScreen), findsOneWidget);
+        t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          const MethodChannel('home_widget'),
+          (_) async => false,
+        );
+        addTearDown(
+          () => t.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+            const MethodChannel('home_widget'),
+            null,
+          ),
+        );
         await t.tap(find.text('Plus tard'));
+        await t.pumpAndSettle();
+        // Puis le widget « Pensée du jour », proposé une fois.
+        expect(find.byKey(const Key('widget-howto')), findsOneWidget);
+        await t.tap(find.byKey(const Key('widget-later')));
         await t.pumpAndSettle();
         expect(find.byType(AuryelExperienceScreen), findsOneWidget);
         await t.tap(find.text('Découvrir Auryel'));

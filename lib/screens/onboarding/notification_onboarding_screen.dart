@@ -1,19 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../notifications/notification_coordinator.dart';
 import '../../notifications/notification_service.dart';
+import '../../state/auryel_state.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/gold_button.dart';
+import '../../widgets/widget_install_prompt.dart';
 import '../auryel_experience_screen.dart';
 import '../../widgets/premium_decor.dart';
 
-/// Étape 5/6 : demande explicite de permission Push. Un refus ne bloque
-/// jamais la découverte ni l'entrée dans l'application.
+/// Étape 5/6 : demande explicite de permission Push, puis proposition du
+/// widget « Pensée du jour » (une fois). Un refus ne bloque jamais la
+/// découverte ni l'entrée dans l'application. `onDone` : écran ouvert
+/// par-dessus l'accueil (connexion sur un nouveau téléphone) -> on le ferme
+/// au lieu de reconstruire l'accueil.
 class NotificationOnboardingScreen extends StatefulWidget {
-  const NotificationOnboardingScreen({super.key, this.serviceOverride});
+  const NotificationOnboardingScreen({
+    super.key,
+    this.serviceOverride,
+    this.onDone,
+  });
 
   final AuryelNotificationService? serviceOverride;
+  final VoidCallback? onDone;
+
+  /// Repère « écran déjà montré sur cet appareil » : l'accueil ne le
+  /// repropose jamais après l'inscription, même si « Plus tard ».
+  static const String shownPrefsKey = 'notification_onboarding_shown';
 
   @override
   State<NotificationOnboardingScreen> createState() =>
@@ -38,11 +53,30 @@ class _NotificationOnboardingScreenState
       }
     }
     if (!mounted) return;
-    _continue();
+    await _continue();
   }
 
-  void _continue() {
+  Future<void> _continue() async {
     if (!mounted) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(NotificationOnboardingScreen.shownPrefsKey, true);
+    } catch (_) {
+      /* jamais bloquant */
+    }
+    if (!mounted) return;
+    await WidgetInstallPrompt.maybeShowOnce(
+      context,
+      guideName: context
+          .findAncestorWidgetOfExactType<AuryelStateScope>()
+          ?.notifier
+          ?.selectedAdvisor,
+    );
+    if (!mounted) return;
+    if (widget.onDone != null) {
+      widget.onDone!.call();
+      return;
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const AuryelExperienceScreen()),
       (route) => false,
