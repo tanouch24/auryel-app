@@ -39,8 +39,9 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   `~/Developer/auryel-1-crystal-global` (`feat/report-explorer`) est PÉRIMÉ.
 - **Coûts IA** (gpt-4.1-mini) : ≈ 0,0025 €/message, ≈ 0,15 €/h de chat,
   ≈ 1,10 €/mois pour un Premium qui utilise tout. Horoscope : 12 textes/jour
-  partagés. Pensée du jour et pushes : 0 €. `ai_usage` en prod est incomplet
-  (n'enregistre pas les chats) : à corriger pour mesurer le réel.
+  partagés. Pensée du jour et pushes : 0 €. `ai_usage` : chats bien comptés ;
+  compte + fonction (`feature`) + prix ajoutés dans `fe845f0` (migration v87),
+  commité, pas encore poussé.
 - API prod : `https://web-production-93330.up.railway.app` (`/health`).
 - Release : `~/Developer/auryel-release/` (AAB, `DATA_SAFETY_PLAY_CONSOLE.md`).
 - Site : `~/Developer/auryel-site-premium`, branche `site/conformite-premium`,
@@ -181,8 +182,9 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
    mettre la nouvelle dans Railway.
 6. **Connexion Google** : configuration par Nathanyel
    (`docs/auth/GOOGLE_SIGN_IN_SETUP.md`, variable `GOOGLE_OAUTH_CLIENT_IDS`).
-7. Vérifier en prod : pushes, `moon_phase` (≈ 26/10), coût réel ; corriger le
-   suivi `ai_usage` (rattacher compte et fonction).
+7. Vérifier en prod : pushes, `moon_phase` (≈ 26/10), coût réel (après
+   déploiement de `fe845f0` : `SELECT feature, count(*), sum(estimated_cost)
+   FROM ai_usage GROUP BY 1`, coûts en USD).
 8. Plus tard : voix du guide (Premium+), parrainage en minutes, niveau de lien,
    reconquête des anciens abonnés, thème natal complet, R8/minify (tester une
    release à part), « Définir mon mot de passe » pour les comptes Google.
