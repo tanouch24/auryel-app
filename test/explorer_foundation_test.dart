@@ -75,7 +75,8 @@ void main() {
       sourceId: 'tir-123',
       userId: 'user-a',
       advisorId: 'luna',
-      createdAt: DateTime.utc(2026, 10, 5),
+      // Date du jour : un contexte expire au bout de 7 jours.
+      createdAt: DateTime.now().toUtc(),
       title: 'Ton tirage',
       summary: 'Résumé structuré',
       payload: const {'tirage_id': 'tir-123'},

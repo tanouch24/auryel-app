@@ -118,7 +118,9 @@ class _MainNavShellState extends State<MainNavShell> {
       const DashboardScreen(showBackButton: false),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) unawaited(AppUpdateAlertService().showIfNeeded(context));
+      if (mounted) {
+        _updateAlertShown = AppUpdateAlertService().showIfNeeded(context);
+      }
     });
   }
 
@@ -197,6 +199,10 @@ class _MainNavShellState extends State<MainNavShell> {
   bool _launchedFromNotification = false;
   bool _openOfferScheduled = false;
 
+  /// Fenêtre « mis à jour » de ce lancement : si elle s'affiche, aucune autre
+  /// fenêtre (cadeau, offre, widget) n'est empilée par-dessus ce jour-là.
+  Future<bool> _updateAlertShown = Future.value(false);
+
   /// Offre exceptionnelle à l'ouverture (1 fois/jour, serveur décideur).
   /// Jamais quand l'app a été ouverte par une notification.
   void _scheduleOpenOffer() {
@@ -207,6 +213,7 @@ class _MainNavShellState extends State<MainNavShell> {
     Future<void>.delayed(const Duration(seconds: 3), () {
       if (!mounted || _launchedFromNotification || _index != kTabHome) return;
       unawaited(() async {
+        if (await _updateAlertShown || !mounted) return;
         // Un cadeau en attente passe avant l'offre : jamais les deux.
         if (await _runQuestionWheel()) return;
         if (!mounted) return;
