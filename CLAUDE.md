@@ -25,7 +25,9 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
 ## Emplacements
 
 - **App** : `~/Developer/auryel-app`, branche `release/premium-sortie`
-  (jamais poussée sur GitHub : seule copie locale).
+  (jamais poussée sur GitHub : seule copie locale). Version `1.1.0+14`.
+  Les copies de travail `~/Developer/auryel-wt/*` (branches `lot/*`,
+  `integration/lots`) sont déjà fusionnées : supprimables.
 - **Serveur (prod)** : `~/Developer/auryel-deploy`, branche
   **`ebook-covers-on-main`** = ce que Railway (service `web`) déploie tout seul
   au push. Dernier déployé : `54fb0bd` (12/10 00:05 : lots du 11/10, migrations
@@ -35,12 +37,18 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   l'aveugle, 6× moins cher). Bancs de test de discussion : `reports/Tests de
   discussion 11-10-2026.md` (refaire avant tout changement de prompt).
   `~/Developer/auryel-1-crystal-global` (`feat/report-explorer`) est PÉRIMÉ.
+- **Coûts IA** (gpt-4.1-mini) : ≈ 0,0025 €/message, ≈ 0,15 €/h de chat,
+  ≈ 1,10 €/mois pour un Premium qui utilise tout. Horoscope : 12 textes/jour
+  partagés. Pensée du jour et pushes : 0 €. `ai_usage` en prod est incomplet
+  (n'enregistre pas les chats) : à corriger pour mesurer le réel.
 - API prod : `https://web-production-93330.up.railway.app` (`/health`).
 - Release : `~/Developer/auryel-release/` (AAB, `DATA_SAFETY_PLAY_CONSOLE.md`).
 - Site : `~/Developer/auryel-site-premium`, branche `site/conformite-premium`,
   géré par la session « Auryel site audit » (c'est elle qui pousse le site ;
   `offer-banner.js` y est commité).
-- Comparatif concurrents : `reports/Comparatif apps voyance bien être.md`.
+- Rapports du 11/10 (`reports/`) : comparatif concurrents, `Audit Auryel
+  11-10-2026.md`, `Comparatif modèles IA 11-10-2026.md`, `Tests de discussion
+  11-10-2026.md`. Bancs de test (scripts) : refaits à la main, cf. historique.
 
 ## Compiler / installer / tester
 
@@ -73,22 +81,39 @@ adb -s R9ZL304ZVLK install -r build/app/outputs/flutter-apk/app-profile.apk
 Tokens `lib/theme/auryel_theme.dart` (aucune couleur en dur), Inter + Cormorant
 Garamond (affichage), décor `lib/widgets/premium_decor.dart`
 (NightSkyBackground, StarOrnament), icônes Phosphor, bouton `AuryelGoldButton`.
-Écrans encore en Material par défaut : exercise_detail, wellbeing_library,
-ebook_reader, photo_explorer (à reprendre).
+Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
+`PremiumPageHeading`). Tous les écrans visibles sont passés en premium au 12/10
+(chat, consultations, Premium, bibliothèque, exercice, ebook, photo, fenêtre
+« mis à jour »). Libellé unique « En parler à mon guide » dans l'Explorer.
 
 ## Ce qui est en place (app + serveur)
 
 - **Guide** : prompts « une lecture / voyance / piste à chaque message, 2
   questions max puis trancher » (`get_system_prompt`, `_FICHES_GUIDES`),
   esquisse de personnalité au 1er message, mémoire par guide, bloc
-  « Proches » dans le prompt.
+  « Proches » dans le prompt. Ajouts 11/10 : ciel du jour injecté, débuts de
+  réponse variés, mémoire en 3 rubriques (faits / fil / « ce que je lui ai
+  annoncé »), règle « FAITS DU MONDE RÉEL » (aucun chiffre/date réel inventé),
+  **dans l'app le guide ne tire jamais de carte** : il invite à l'Explorer et
+  au bouton « En parler à mon guide ». La refonte « fiche en tête + outil
+  signature » a PERDU 10-4 en test à l'aveugle : écartée (garder l'ancien
+  `get_system_prompt` avec exemples de bonnes réponses).
 - **Temps** : 20 min offertes ; Premium **6,99 €/mois** (décision du 12/10, avant : 4,99 €) = 4 h/mois ; **annuel**
   `auryel_premium_yearly` (4 h rechargées chaque mois, tranches mensuelles
   `_annual_monthly_slice`) ; consommables `auryel_extra_hour`,
   `auryel_pack_3h`, `auryel_pack_10h` (secondes fixées serveur).
 - **Pubs coupées** (12/10) : `kAdsEnabled = false` (`lib/config/ads_config.dart`), AdMob
   ne démarre plus, `AD_ID` retirée du manifeste, textes légaux sans pub. Code gardé.
-- **Explorer** : gratuit 1 lecture/jour au total ; Premium 1 par expérience/jour.
+- **Explorer** : gratuit 1 lecture/jour au total ; Premium 1 par expérience/jour
+  (migration v86).
+- **Lectures approfondies** (achats à l'unité) : `auryel_report_year`,
+  `auryel_report_couple`, rédigées par le guide (migration v85, `app_readings`).
+  Carte Explorer cachée tant que les produits n'existent pas dans Play Console.
+- **Inscription** : 5 écrans (prénom + date sur un écran), 18+ et accord IA
+  obligatoires ; bouton « Continuer avec Google » prêt mais caché tant que
+  `GOOGLE_OAUTH_CLIENT_IDS` n'est pas défini.
+- **Achats** : consommables consommés seulement après OK du serveur, repris au
+  démarrage si le réseau a coupé.
 - **Marketing** : roue cadeau +3 min (1×/compte), roue « question offerte »
   (après push `gift_question`), offre exceptionnelle 29,99 € barré → prix
   Store (Premium, fin de temps, accueil, fenêtre à l'ouverture 1×/jour),
@@ -96,10 +121,13 @@ ebook_reader, photo_explorer (à reprendre).
   Premium), règlement des roues, interrupteur « Offres et cadeaux ».
 - **Rétention** : pensée du jour (carte partageable), Ton ciel du jour
   (horoscope par signe 1×/jour + lune, `/api/app/sky/today`), tirage Oui/Non
-  gratuit, série de jours (locale), Mes proches (Profil, `/api/app/relatives`),
-  widget Android « Pensée du jour » (`ThoughtWidgetProvider` + `home_widget` :
-  phrase, guide, lune, série) + bandeau « Ajouter » sur l'accueil + fenêtre
-  après l'onboarding + entrée Profil.
+  gratuit, Mes proches (Profil, `/api/app/relatives`). Carte « Ton ciel du
+  jour » + série en haut de l'accueil. **Série de jours côté serveur**
+  (migration v84, `/api/app/streak`, jour de Paris, validée par une vraie
+  action). 4 amorces (Amour/Travail/Argent/Famille) au premier message.
+  Widget « Pensée du jour » : pensée + **horoscope du jour** + guide + série,
+  vidé à la déconnexion ; Android (`ThoughtWidgetProvider`) et **iOS**
+  (`ios/ThoughtWidget`, WidgetKit, App Group `group.com.auryel.auryel`).
 - **Push** (`push_scheduler.py`, cron Railway toutes les 15 min) : pensée du
   matin 8:30 signée du guide ; relances guide J+3/J+10/J+17 avec **petit mot
   écrit dans le fil avant l'envoi** (`compose_guide_note`) ; offres
@@ -107,8 +135,13 @@ ebook_reader, photo_explorer (à reprendre).
   `moon_phase` 20:30 les jours de pleine/nouvelle lune. Plafond 1 push
   éditorial/jour (offres, cadeau, lune, bien-être hors plafond). Chaque
   catégorie est isolée (`_jobs_for`) : une panne n'arrête plus les autres.
-- **Conformité** : confidentialité in-app à jour (AdMob, photos Explorer,
-  OpenRouter, achats Meta, offres par push, Mes proches), rubrique « Cadeaux et
+  **Rien entre 22:00 et 08:00** (Paris) ; sommeil du dimanche à 21:30.
+- **Serveur** : 1 worker × 32 threads, budget IA 45 s par réponse, limite de
+  débit par compte, mémoire du guide rafraîchie en tâche de fond, secrets
+  cron vides refusés, signal `distress` envoyé à l'app (aucune promo en
+  détresse, ligne 3114).
+- **Conformité** : confidentialité in-app à jour (sans pub, photos Explorer,
+  OpenRouter, achats Meta, offres par push, Mes proches, lectures), rubrique « Cadeaux et
   offres » dans les conditions Premium, 3114/112 dans l'Aide, mention IA
   permanente, « Signaler », contrôle 18+, suppression de compte (inclut
   teasers, roues, proches).
@@ -121,23 +154,36 @@ ebook_reader, photo_explorer (à reprendre).
 - « Encadrement humain » gardé (il répond encore parfois), comparaison
   « voyant 40 € » gardée.
 - Plus de WhatsApp / Telegram ; pas d'« âme sœur » entre utilisateurs.
+- 12/10 : **6,99 €/mois**, annuel **49,99 €/an**. **Pas de pub** (code gardé,
+  `kAdsEnabled`). **Jamais « voyance » dans le titre** des stores (refus Apple).
+- La réponse du guide à « tu es une IA ? » (« une partie de nos échanges est
+  gérée par une IA ») ne se touche pas.
+- La voix du guide : plus tard (Premium+ ~9,99 €).
 
-## Reste à faire
+## Reste à faire (dans l'ordre)
 
-1. Envoyer l'AAB `1.1.0+14` (prix 6,99 €, sans pubs) quand Nathanyel le décide ;
-   faire corriger d'abord la page confidentialité du site (parle encore d'AdMob).
-2. **Play Console** : passer le mensuel à **6,99 €** et créer `auryel_premium_yearly` (**49,99 €/an**),
-   `auryel_pack_3h`, `auryel_pack_10h`, `auryel_report_year` (~5,99 €),
-   `auryel_report_couple` (~4,99 €) (`docs/store/android/RAPPORTS_PLAY_CONSOLE.md`) ;
-   Sécurité des données (`DATA_SAFETY_PLAY_CONSOLE.md`) ; alarme plein écran ;
-   fiche : `docs/store/android/FICHE_PLAY_OPTIMISEE.md` (**jamais « voyance »
-   dans le titre**, refus Apple) ; « Contient des annonces » = Non ; captures légendées.
-3. **Connexion Google** : configuration à faire par Nathanyel
-   (`docs/auth/GOOGLE_SIGN_IN_SETUP.md`, variable Railway
-   `GOOGLE_OAUTH_CLIENT_IDS`) ; bouton caché tant que non configuré.
-4. Vérifier en prod : pushes (plus rien entre 22 h et 8 h, sommeil du dimanche
-   21:30), `moon_phase` (≈ 26/10), coût réel `ai_usage` en gpt-4.1-mini.
-5. Plus tard : voix du guide (Premium+), parrainage en minutes, niveau de lien,
+1. **Play Console** (Nathanyel) : mensuel à **6,99 €** ; créer
+   `auryel_premium_yearly` (**49,99 €/an**), `auryel_pack_3h`, `auryel_pack_10h`,
+   `auryel_report_year` (~5,99 €), `auryel_report_couple` (~4,99 €)
+   (`docs/store/android/RAPPORTS_PLAY_CONSOLE.md`) ; « Contient des annonces » =
+   Non ; Sécurité des données = `~/Developer/auryel-release/DATA_SAFETY_PLAY_CONSOLE.md`
+   (version sans pub) ; alarme plein écran ; fiche
+   `docs/store/android/FICHE_PLAY_OPTIMISEE.md` (titre « Auryel : Guide &
+   Horoscope IA ») ; captures légendées.
+2. **Site** : retirer AdMob de la page confidentialité (session « site »).
+3. **Serveur** : pousser `bf2fdba` (pushes d'offre à 6,99 €) APRÈS le
+   changement de prix Play Console, puis vérifier le déploiement.
+4. **Envoyer l'AAB** `~/Developer/auryel-release/auryel-1.1.0+14.aab` (signé,
+   vérifié sur le Samsung).
+5. **Sécurité** : la clé privée du compte de service Google Play
+   (`auryel-play-billing`, variable Railway JSON) a été affichée par erreur
+   dans une session le 12/10 : la régénérer (Google Cloud › IAM › Clés) et
+   mettre la nouvelle dans Railway.
+6. **Connexion Google** : configuration par Nathanyel
+   (`docs/auth/GOOGLE_SIGN_IN_SETUP.md`, variable `GOOGLE_OAUTH_CLIENT_IDS`).
+7. Vérifier en prod : pushes, `moon_phase` (≈ 26/10), coût réel ; corriger le
+   suivi `ai_usage` (rattacher compte et fonction).
+8. Plus tard : voix du guide (Premium+), parrainage en minutes, niveau de lien,
    reconquête des anciens abonnés, thème natal complet, R8/minify (tester une
    release à part), « Définir mon mot de passe » pour les comptes Google.
 
@@ -145,7 +191,9 @@ ebook_reader, photo_explorer (à reprendre).
 
 Compte **Apple Developer actif** (équipe `9V86NB3WT4`, 3E technology ltd,
 certificat « Apple Development: Nathanyel Benchimol »). Restent à faire : IAP,
-TestFlight, fiche App Store. Widget iOS en cours (App Group
-`group.com.auryel.auryel`). Règle 4.3(b) : présenter Auryel comme guide
+TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
+simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
+`ios/Runner.xcworkspace` dans Xcode une fois pour enregistrer l'App Group
+`group.com.auryel.auryel` (signature automatique). Règle 4.3(b) : présenter Auryel comme guide
 personnel / bien-être avec mémoire, pas comme appli de voyance. Compte de
 revue prévu : `review@auryelvoyance.com`.
