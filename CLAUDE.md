@@ -14,7 +14,7 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   (jamais `-A`). Le `git push` est bloqué pour Claude : donner la commande à
   Nathanyel dans un bloc `bash`, puis vérifier le déploiement Railway.
 - Avant chaque commit : `flutter analyze lib` (0 erreur/warning hors
-  `_OutlineButton` ancien) + `flutter test` complet vert (**1 433 tests**).
+  `_OutlineButton` ancien) + `flutter test` complet vert (**1 435 tests**).
 - ⚠️ Ne jamais lancer `dart format lib` en entier (reformate des dizaines de
   fichiers) : formater seulement les fichiers touchés.
 - Ne jamais contourner le garde-fou détresse (`_detresse_bloque_marketing`) :
@@ -126,6 +126,9 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
   jour » + série en haut de l'accueil. **Série de jours côté serveur**
   (migration v84, `/api/app/streak`, jour de Paris, validée par une vraie
   action). 4 amorces (Amour/Travail/Argent/Famille) au premier message.
+  Inscription : notifications puis widget (1×) ; connexion sur un nouveau
+  téléphone : même écran une fois par appareil depuis l'accueil
+  (`notification_onboarding_shown`).
   Widget « Pensée du jour » : pensée + **horoscope du jour** + guide + série,
   vidé à la déconnexion ; Android (`ThoughtWidgetProvider`) et **iOS**
   (`ios/ThoughtWidget`, WidgetKit, App Group `group.com.auryel.auryel`).
@@ -192,7 +195,16 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
 ## iOS (après Android)
 
 Compte **Apple Developer actif** (équipe `9V86NB3WT4`, 3E technology ltd,
-certificat « Apple Development: Nathanyel Benchimol »). Restent à faire : IAP,
+certificat « Apple Development: Nathanyel Benchimol »). Xcode connecté au compte
+(12/10). Installation sur l'iPhone 15 Pro Max « Tanouch » (sans fil) :
+`flutter build ios --release --dart-define=AURYEL_API_BASE_URL=…` puis
+`xcrun devicectl device install app --device 00008130-000C69DE2140001C
+build/ios/iphoneos/Runner.app` (expire au bout de ~7 jours). ⚠️ Refuser
+« Update to recommended settings » d'Xcode (casse `pod install`). Push iOS :
+`aps-environment` + `remote-notification` posés le 12/10 ; reste la **clé APNs
+(.p8) à téléverser dans Firebase** (Paramètres du projet › Cloud Messaging ›
+app iOS). Achats iOS : produits App Store Connect + variables `APPLE_ASC_*`
+dans Railway (aucune définie au 12/10). Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
 simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
 `ios/Runner.xcworkspace` dans Xcode une fois pour enregistrer l'App Group
