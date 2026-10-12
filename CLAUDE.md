@@ -14,7 +14,7 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   (jamais `-A`). Le `git push` est bloqué pour Claude : donner la commande à
   Nathanyel dans un bloc `bash`, puis vérifier le déploiement Railway.
 - Avant chaque commit : `flutter analyze lib` (0 erreur/warning hors
-  `_OutlineButton` ancien) + `flutter test` complet vert (**1 432 tests**).
+  `_OutlineButton` ancien) + `flutter test` complet vert (**1 433 tests**).
 - ⚠️ Ne jamais lancer `dart format lib` en entier (reformate des dizaines de
   fichiers) : formater seulement les fichiers touchés.
 - Ne jamais contourner le garde-fou détresse (`_detresse_bloque_marketing`) :
