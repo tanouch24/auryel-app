@@ -41,7 +41,7 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
   ≈ 1,10 €/mois pour un Premium qui utilise tout. Horoscope : 12 textes/jour
   partagés. Pensée du jour et pushes : 0 €. `ai_usage` : chats bien comptés ;
   compte + fonction (`feature`) + prix ajoutés dans `fe845f0` (migration v87),
-  commité, pas encore poussé.
+  déployé le 12/10.
 - API prod : `https://web-production-93330.up.railway.app` (`/health`).
 - Release : `~/Developer/auryel-release/` (AAB, `DATA_SAFETY_PLAY_CONSOLE.md`).
 - Site : `~/Developer/auryel-site-premium`, branche `site/conformite-premium`,
@@ -172,8 +172,8 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
    `docs/store/android/FICHE_PLAY_OPTIMISEE.md` (titre « Auryel : Guide &
    Horoscope IA ») ; captures légendées.
 2. **Site** : retirer AdMob de la page confidentialité (session « site »).
-3. **Serveur** : pousser `bf2fdba` (pushes d'offre à 6,99 €) APRÈS le
-   changement de prix Play Console, puis vérifier le déploiement.
+3. **Serveur** : `bf2fdba` (pushes d'offre à 6,99 €) + `fe845f0` poussés et
+   déployés le 12/10 (vérifier que le prix Play Console est bien à 6,99 €).
 4. **Envoyer l'AAB** `~/Developer/auryel-release/auryel-1.1.0+14.aab` (signé,
    vérifié sur le Samsung).
 5. **Sécurité** : la clé privée du compte de service Google Play
