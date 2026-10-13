@@ -169,19 +169,21 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
 
 ## Reste à faire (dans l'ordre)
 
-1. **Play Console** (Nathanyel) : mensuel à **6,99 €** ; créer
-   `auryel_premium_yearly` (**49,99 €/an**), `auryel_pack_3h`, `auryel_pack_10h`,
-   `auryel_report_year` (~5,99 €), `auryel_report_couple` (~4,99 €)
-   (`docs/store/android/RAPPORTS_PLAY_CONSOLE.md`) ; « Contient des annonces » =
-   Non ; Sécurité des données = `~/Developer/auryel-release/DATA_SAFETY_PLAY_CONSOLE.md`
-   (version sans pub) ; alarme plein écran ; fiche
-   `docs/store/android/FICHE_PLAY_OPTIMISEE.md` (titre « Auryel : Guide &
-   Horoscope IA ») ; captures légendées.
+1. **Play Console** (fait le 13/10 via Chrome) : mensuel 6,99 € (anciens
+   abonnés gardent 4,99 €), `auryel_premium_yearly` 49,99 € (forfait `yearly`),
+   `auryel_pack_3h` 4,99 €, `auryel_pack_10h` 14,99 €, `auryel_report_year`
+   5,99 €, `auryel_report_couple` 4,99 € (option d'achat `buy`, rétrocompatible),
+   tous actifs ; annonces = Non ; identifiant publicitaire = Non ; sécurité des
+   données conforme à `DATA_SAFETY_PLAY_CONSOLE.md` (achats + interactions
+   partagés avec Meta). Release production 15 (1.1.0) en brouillon avec notes
+   FR. Reste : Nathanyel clique Suivant > Enregistrer puis « Envoyer pour
+   examen » (Claude bloqué sur la publication). Fiche Play / captures : à revoir.
+   Compte Play Console = `benchimolnathanyel8@gmail.com` (u/2 dans Chrome).
 2. **Site** : retirer AdMob de la page confidentialité (session « site »).
 3. **Serveur** : `bf2fdba` (pushes d'offre à 6,99 €) + `fe845f0` poussés et
    déployés le 12/10 (vérifier que le prix Play Console est bien à 6,99 €).
-4. **Envoyer l'AAB** `~/Developer/auryel-release/auryel-1.1.0+15.aab` (signé
-   3E Technology, 13/10 : + notifications/widget dans l'onboarding, push iOS).
+4. AAB `~/Developer/auryel-release/auryel-1.1.0+15.aab` déposé dans la
+   release de production (13/10).
 5. **Sécurité** : la clé privée du compte de service Google Play
    (`auryel-play-billing`, variable Railway JSON) a été affichée par erreur
    dans une session le 12/10 : la régénérer (Google Cloud › IAM › Clés) et
