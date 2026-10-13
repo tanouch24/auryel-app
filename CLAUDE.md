@@ -211,11 +211,15 @@ de bandeau (aucune option d'affichage au premier plan sur iOS). Achats iOS (13/1
 identifiant Apple **6822256060**. Créés : groupe « Auryel Premium » (22471415)
 avec `auryel_premium_monthly` 6,99 € et `auryel_premium_yearly` 49,99 € ;
 consommables `auryel_extra_hour` 1,99 €, `auryel_report_year` 5,99 €,
-`auryel_report_couple` 4,99 € (fiches FR). Restent : packs 3 h / 10 h (prix à
-fixer), contrat « Applications payantes » (entité juridique en validation au
-13/10, puis banque + W-8BEN-E), clé API « Achat intégré » + variables
-`APPLE_ASC_*` / `APPLE_APP_APPLE_ID` / `APPLE_ROOT_CA_DIR` dans Railway (aucune
-au 13/10), compte sandbox, captures d'écran de vérification par produit. Restent à faire : IAP,
+`auryel_report_couple` 4,99 €, `auryel_pack_3h` 4,99 €, `auryel_pack_10h`
+14,99 € (fiches FR). Clé API « Achat intégré » `G689TMKRPK` ; variables Railway
+`APPLE_ASC_ISSUER_ID`, `APPLE_ASC_KEY_ID`, `APPLE_BUNDLE_ID`,
+`APPLE_ENVIRONMENT=production` (repli sandbox auto), `APPLE_APP_APPLE_ID`,
+`APPLE_ROOT_CA_DIR=/app/certs/apple` posées le 13/10 ; certificats commités
+`ed3febd` (serveur, à pousser). Restent : `APPLE_ASC_PRIVATE_KEY` (.p8, collé
+par Nathanyel), contrat « Applications payantes » (entité juridique en
+validation au 13/10, puis banque + W-8BEN-E), captures d'écran de
+vérification par produit. Compte sandbox créé. Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
 simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
 `ios/Runner.xcworkspace` dans Xcode une fois pour enregistrer l'App Group
