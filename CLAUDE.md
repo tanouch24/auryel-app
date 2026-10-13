@@ -25,7 +25,7 @@ Société : 3E Technology Ltd. Android d'abord (`com.auryel.auryel`), iOS ensuit
 ## Emplacements
 
 - **App** : `~/Developer/auryel-app`, branche `release/premium-sortie`
-  (jamais poussée sur GitHub : seule copie locale). Version `1.1.0+14`.
+  (jamais poussée sur GitHub : seule copie locale). Version `1.1.0+15`.
   Les copies de travail `~/Developer/auryel-wt/*` (branches `lot/*`,
   `integration/lots`) sont déjà fusionnées : supprimables.
 - **Serveur (prod)** : `~/Developer/auryel-deploy`, branche
@@ -180,8 +180,8 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
 2. **Site** : retirer AdMob de la page confidentialité (session « site »).
 3. **Serveur** : `bf2fdba` (pushes d'offre à 6,99 €) + `fe845f0` poussés et
    déployés le 12/10 (vérifier que le prix Play Console est bien à 6,99 €).
-4. **Envoyer l'AAB** `~/Developer/auryel-release/auryel-1.1.0+14.aab` (signé,
-   vérifié sur le Samsung).
+4. **Envoyer l'AAB** `~/Developer/auryel-release/auryel-1.1.0+15.aab` (signé
+   3E Technology, 13/10 : + notifications/widget dans l'onboarding, push iOS).
 5. **Sécurité** : la clé privée du compte de service Google Play
    (`auryel-play-billing`, variable Railway JSON) a été affichée par erreur
    dans une session le 12/10 : la régénérer (Google Cloud › IAM › Clés) et
