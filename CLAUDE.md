@@ -179,7 +179,7 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
    FR. **1.1.0 (15) PUBLIÉE en production le 13/10** (100 %). Fiche Play :
    nouveaux titre « Auryel : Guide & Horoscope IA », descriptions et 7 captures
    légendées (`docs/store/android/captures_1.1.0/`, script `compose.py`)
-   enregistrés en BROUILLON le 13/10 : reste à les envoyer en examen. Pas de
+   envoyés en examen le 13/10 (en attente de Google). Pas de
    capture Premium (prix barré interdit dans les visuels Play).
    Compte Play Console = `benchimolnathanyel8@gmail.com` (u/2 dans Chrome).
 2. **Site** : retirer AdMob de la page confidentialité (session « site »).
