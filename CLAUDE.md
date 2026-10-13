@@ -201,9 +201,10 @@ certificat « Apple Development: Nathanyel Benchimol »). Xcode connecté au com
 `xcrun devicectl device install app --device 00008130-000C69DE2140001C
 build/ios/iphoneos/Runner.app` (expire au bout de ~7 jours). ⚠️ Refuser
 « Update to recommended settings » d'Xcode (casse `pod install`). Push iOS :
-`aps-environment` + `remote-notification` posés le 12/10 ; reste la **clé APNs
-(.p8) à téléverser dans Firebase** (Paramètres du projet › Cloud Messaging ›
-app iOS). Achats iOS : produits App Store Connect + variables `APPLE_ASC_*`
+`aps-environment` + `remote-notification` posés le 12/10 ; clé APNs
+`6893NQUU7C` (Sandbox & Production) importée dans Firebase (dev + prod) le
+13/10 : push de test reçu sur l'iPhone (`/cron/push-test`). App ouverte = pas
+de bandeau (aucune option d'affichage au premier plan sur iOS). Achats iOS : produits App Store Connect + variables `APPLE_ASC_*`
 dans Railway (aucune définie au 12/10). Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
 simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
