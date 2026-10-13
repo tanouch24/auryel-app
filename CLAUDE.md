@@ -207,8 +207,15 @@ build/ios/iphoneos/Runner.app` (expire au bout de ~7 jours). ⚠️ Refuser
 `aps-environment` + `remote-notification` posés le 12/10 ; clé APNs
 `6893NQUU7C` (Sandbox & Production) importée dans Firebase (dev + prod) le
 13/10 : push de test reçu sur l'iPhone (`/cron/push-test`). App ouverte = pas
-de bandeau (aucune option d'affichage au premier plan sur iOS). Achats iOS : produits App Store Connect + variables `APPLE_ASC_*`
-dans Railway (aucune définie au 12/10). Restent à faire : IAP,
+de bandeau (aucune option d'affichage au premier plan sur iOS). Achats iOS (13/10) : app App Store Connect « Auryel : Guide & Horoscope »,
+identifiant Apple **6822256060**. Créés : groupe « Auryel Premium » (22471415)
+avec `auryel_premium_monthly` 6,99 € et `auryel_premium_yearly` 49,99 € ;
+consommables `auryel_extra_hour` 1,99 €, `auryel_report_year` 5,99 €,
+`auryel_report_couple` 4,99 € (fiches FR). Restent : packs 3 h / 10 h (prix à
+fixer), contrat « Applications payantes » (entité juridique en validation au
+13/10, puis banque + W-8BEN-E), clé API « Achat intégré » + variables
+`APPLE_ASC_*` / `APPLE_APP_APPLE_ID` / `APPLE_ROOT_CA_DIR` dans Railway (aucune
+au 13/10), compte sandbox, captures d'écran de vérification par produit. Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
 simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
 `ios/Runner.xcworkspace` dans Xcode une fois pour enregistrer l'App Group
