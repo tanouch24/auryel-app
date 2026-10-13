@@ -185,10 +185,12 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
 3. **Serveur** : `bf2fdba` (pushes d'offre à 6,99 €) + `fe845f0` poussés et
    déployés le 12/10 (vérifier que le prix Play Console est bien à 6,99 €).
 4. AAB `~/Developer/auryel-release/auryel-1.1.0+15.aab` publié (13/10).
-5. **Sécurité** : la clé privée du compte de service Google Play
-   (`auryel-play-billing`, variable Railway JSON) a été affichée par erreur
-   dans une session le 12/10 : la régénérer (Google Cloud › IAM › Clés) et
-   mettre la nouvelle dans Railway.
+5. ~~Sécurité : clé Google Play exposée~~ **fait le 13/10** : nouvelle clé
+   `1219e40b…` dans `GOOGLE_SERVICE_ACCOUNT_JSON` (testée sur l'API Play),
+   ancienne `324de848…` supprimée. La création de clés est bloquée par la règle
+   d'organisation `iam.disableServiceAccountKeyCreation` (projet auryel-507209) :
+   la lever temporairement (« Ignorer la règle parente » › Désactivé) pour une
+   future rotation, puis la remettre.
 6. **Connexion Google** : configuration par Nathanyel
    (`docs/auth/GOOGLE_SIGN_IN_SETUP.md`, variable `GOOGLE_OAUTH_CLIENT_IDS`).
 7. Vérifier en prod : pushes, `moon_phase` (≈ 26/10), coût réel (après
