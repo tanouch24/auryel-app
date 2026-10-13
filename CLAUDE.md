@@ -176,16 +176,15 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
    tous actifs ; annonces = Non ; identifiant publicitaire = Non ; sécurité des
    données conforme à `DATA_SAFETY_PLAY_CONSOLE.md` (achats + interactions
    partagés avec Meta). Release production 15 (1.1.0) en brouillon avec notes
-   FR. **Envoyée en examen le 13/10** (production 15 + sécurité des données ;
-   test interne passé de 9 à 15 pour lever le blocage AD_ID). Publication gérée
-   désactivée : mise en ligne automatique dès l'accord de Google. Fiche Play /
-   captures : à revoir.
+   FR. **1.1.0 (15) PUBLIÉE en production le 13/10** (100 %). Fiche Play :
+   nouveaux titre « Auryel : Guide & Horoscope IA », description courte et
+   complète enregistrés en BROUILLON (pas encore envoyés) ; captures = celles
+   de la 1.0.0, à refaire (8 légendées, Samsung).
    Compte Play Console = `benchimolnathanyel8@gmail.com` (u/2 dans Chrome).
 2. **Site** : retirer AdMob de la page confidentialité (session « site »).
 3. **Serveur** : `bf2fdba` (pushes d'offre à 6,99 €) + `fe845f0` poussés et
    déployés le 12/10 (vérifier que le prix Play Console est bien à 6,99 €).
-4. AAB `~/Developer/auryel-release/auryel-1.1.0+15.aab` déposé dans la
-   release de production (13/10).
+4. AAB `~/Developer/auryel-release/auryel-1.1.0+15.aab` publié (13/10).
 5. **Sécurité** : la clé privée du compte de service Google Play
    (`auryel-play-billing`, variable Railway JSON) a été affichée par erreur
    dans une session le 12/10 : la régénérer (Google Cloud › IAM › Clés) et
