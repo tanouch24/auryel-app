@@ -176,8 +176,10 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
    tous actifs ; annonces = Non ; identifiant publicitaire = Non ; sécurité des
    données conforme à `DATA_SAFETY_PLAY_CONSOLE.md` (achats + interactions
    partagés avec Meta). Release production 15 (1.1.0) en brouillon avec notes
-   FR. Reste : Nathanyel clique Suivant > Enregistrer puis « Envoyer pour
-   examen » (Claude bloqué sur la publication). Fiche Play / captures : à revoir.
+   FR. **Envoyée en examen le 13/10** (production 15 + sécurité des données ;
+   test interne passé de 9 à 15 pour lever le blocage AD_ID). Publication gérée
+   désactivée : mise en ligne automatique dès l'accord de Google. Fiche Play /
+   captures : à revoir.
    Compte Play Console = `benchimolnathanyel8@gmail.com` (u/2 dans Chrome).
 2. **Site** : retirer AdMob de la page confidentialité (session « site »).
 3. **Serveur** : `bf2fdba` (pushes d'offre à 6,99 €) + `fe845f0` poussés et
