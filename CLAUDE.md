@@ -163,6 +163,9 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
 - La réponse du guide à « tu es une IA ? » (« une partie de nos échanges est
   gérée par une IA ») ne se touche pas.
 - La voix du guide : plus tard (Premium+ ~9,99 €).
+- 13/10 : **1 notification éditoriale par jour suffit** (plafond gardé). Conséquence
+  assumée : méditation du soir, séance Bien-être, sommeil du dimanche et ebook
+  du mois ne partent quasiment jamais (la pensée de 8:30 prend la place).
 
 ## Reste à faire (dans l'ordre)
 
