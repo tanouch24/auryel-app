@@ -214,10 +214,13 @@ consommables `auryel_extra_hour` 1,99 €, `auryel_report_year` 5,99 €,
 `auryel_report_couple` 4,99 €, `auryel_pack_3h` 4,99 €, `auryel_pack_10h`
 14,99 € (fiches FR). Clé API « Achat intégré » `G689TMKRPK` ; variables Railway
 `APPLE_ASC_ISSUER_ID`, `APPLE_ASC_KEY_ID`, `APPLE_BUNDLE_ID`,
-`APPLE_ENVIRONMENT=production` (repli sandbox auto), `APPLE_APP_APPLE_ID`,
-`APPLE_ROOT_CA_DIR=/app/certs/apple` posées le 13/10 ; certificats commités
-`ed3febd` (serveur, à pousser). Restent : `APPLE_ASC_PRIVATE_KEY` (.p8, collé
-par Nathanyel), contrat « Applications payantes » (entité juridique en
+`APPLE_APP_APPLE_ID`, `APPLE_ROOT_CA_DIR=/app/certs/apple`,
+`APPLE_ASC_PRIVATE_KEY` posées le 13/10 ; certificats `ed3febd` déployés ; clé
+vérifiée (sandbox OK). ⚠️ **`APPLE_ENVIRONMENT=sandbox` pendant les tests** :
+en `production`, Apple répond 401 tant que l'app n'est pas publiée et le
+serveur ne bascule PAS sur sandbox sur un 401 (seulement sur 404) -> tous les
+achats test échoueraient. **Remettre `production` à la sortie App Store.**
+Restent : contrat « Applications payantes » (entité juridique en
 validation au 13/10, puis banque + W-8BEN-E), captures d'écran de
 vérification par produit. Compte sandbox créé. Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
