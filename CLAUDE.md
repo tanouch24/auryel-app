@@ -256,7 +256,16 @@ infos d'examen (compte `review@auryelvoyance.com`, mot de passe à taper par
 Nathanyel), confidentialité de l'app, captures des 7 achats, puis
 soumission. Android : AAB `auryel-release/auryel-1.1.1+17.aab` à glisser par
 Nathanyel dans la version brouillon de production (le compte de service n'a
-pas le droit de publier ; ajout du droit refusé par la sécurité de session). Compte sandbox créé. Restent à faire : IAP,
+pas le droit de publier ; ajout du droit refusé par la sécurité de session).
+**14/10 17:05 : iOS 1.1.1 (17) SOUMIS à Apple** (« En attente d'examen ») avec
+les 7 achats + groupe « Auryel Premium ». Sortie **MANUELLE** : avant de
+publier, passer `APPLE_ENVIRONMENT=production` sur Railway, puis « Publier ».
+Fiche : 6 captures 6,9" + 6 iPad (`docs/store/ios/captures_*`, composées
+depuis les captures Android), confidentialité publiée (données liées, aucun
+suivi), dispositif médical = Non, contact examen +33 7 67 37 82 02, pas de
+compte démo (inscription libre). Meta sur iPhone : à faire dans une prochaine
+version (SDK Facebook iOS + fenêtre ATT + mise à jour de la déclaration
+« suivi »), décision de Nathanyel : on garde Meta pour la pub. Compte sandbox créé. Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
 simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
 `ios/Runner.xcworkspace` dans Xcode une fois pour enregistrer l'App Group
