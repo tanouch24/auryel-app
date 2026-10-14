@@ -21,7 +21,6 @@ import 'question_wheel_flow.dart';
 import 'widget_install_prompt.dart';
 import '../state/auryel_state.dart';
 import '../screens/dashboard_screen.dart';
-import '../screens/wake_settings_screen.dart';
 import '../services/app_update_alert.dart';
 import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
@@ -38,10 +37,10 @@ export 'main_nav_scope.dart'
         kTabExplorer,
         kTabBienEtre,
         kTabConsultation,
-        kTabReveil;
+        kTabTarifs;
 
 /// Coquille de navigation produit : Accueil · Explorer · Consultation ·
-/// Réveil · Profil. Les destinations historiques restent dans le code, mais
+/// Tarifs · Profil. Les destinations historiques restent dans le code, mais
 /// ne sont plus des onglets principaux.
 class MainNavShell extends StatefulWidget {
   const MainNavShell({
@@ -78,6 +77,7 @@ class _MainNavShellState extends State<MainNavShell> {
 
   late final ValueNotifier<String?> _pendingAdvisorId;
   late final List<Widget> _screens;
+  bool _tarifsOpened = false;
 
   // Chaque shell possède ses propres instances d'écran. Une liste statique
   // partageait les mêmes widgets Stateful entre deux montages successifs
@@ -97,6 +97,7 @@ class _MainNavShellState extends State<MainNavShell> {
   void initState() {
     super.initState();
     _index = widget.initialTabIndex.clamp(0, 4);
+    _tarifsOpened = _index == kTabTarifs;
     AuryelAds.instance.setPrimaryDestinationProtected(
       _index == kTabHome ? false : true,
     );
@@ -115,12 +116,20 @@ class _MainNavShellState extends State<MainNavShell> {
         playIntroAudio: widget.initialConsultationPlayIntroAudio,
         onFirstConsultationExitToHome: () => _goToTab(kTabHome),
       ),
-      const WakeSettingsScreen(),
+      const PremiumScreen(embedded: true),
       const DashboardScreen(showBackButton: false),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
         _updateAlertShown = AppUpdateAlertService().showIfNeeded(context);
+        // Connexion sur un nouveau téléphone : écran notifications (puis
+        // widget) dès l'arrivée, avant toute autre fenêtre, quel que soit
+        // l'onglet affiché.
+        _notificationStepShown = _updateAlertShown.then(
+          (updateShown) => updateShown || !mounted || !_isSignedIn
+              ? false
+              : _askNotificationsOnce(),
+        );
       }
     });
   }
@@ -128,7 +137,12 @@ class _MainNavShellState extends State<MainNavShell> {
   void _goToTab(int i) {
     if (i < 0 || i >= _screens.length) return;
     final changed = _index != i;
-    if (changed) setState(() => _index = i);
+    if (changed) {
+      setState(() {
+        _index = i;
+        if (i == kTabTarifs) _tarifsOpened = true;
+      });
+    }
     AuryelAds.instance.setPrimaryDestinationProtected(i != kTabHome);
     // La mission « Moment » n'est PLUS cochée à l'ouverture de l'onglet : elle
     // l'est uniquement sur une écoute réellement aboutie (cf. MeditationScreen).
@@ -204,6 +218,10 @@ class _MainNavShellState extends State<MainNavShell> {
   /// fenêtre (cadeau, offre, widget) n'est empilée par-dessus ce jour-là.
   Future<bool> _updateAlertShown = Future.value(false);
 
+  /// Écran notifications de ce lancement (connexion sur un nouvel appareil) :
+  /// s'il s'affiche, l'offre et le cadeau attendent le lancement suivant.
+  Future<bool> _notificationStepShown = Future.value(false);
+
   /// Offre exceptionnelle à l'ouverture (1 fois/jour, serveur décideur).
   /// Jamais quand l'app a été ouverte par une notification.
   void _scheduleOpenOffer() {
@@ -217,7 +235,7 @@ class _MainNavShellState extends State<MainNavShell> {
         if (await _updateAlertShown || !mounted) return;
         // Connexion sur un nouveau téléphone : l'étape notifications (puis
         // widget) de l'inscription n'a pas eu lieu. Rien d'autre ce jour-là.
-        if (await _askNotificationsOnce()) return;
+        if (await _notificationStepShown) return;
         if (!mounted) return;
         // Un cadeau en attente passe avant l'offre : jamais les deux.
         if (await _runQuestionWheel()) return;
@@ -366,7 +384,11 @@ class _MainNavShellState extends State<MainNavShell> {
             for (var i = 0; i < _screens.length; i++)
               TickerMode(
                 enabled: routeVisible && i == _index,
-                child: _screens[i],
+                // Tarifs : construit à la première ouverture seulement
+                // (pas de paywall monté ni compté au lancement).
+                child: i == kTabTarifs && !_tarifsOpened
+                    ? const SizedBox.shrink()
+                    : _screens[i],
               ),
           ],
         ),
@@ -408,9 +430,9 @@ class _AuryelTabBar extends StatelessWidget {
       activeIcon: PhosphorIconsFill.sparkle,
     ),
     (
-      label: 'Réveil',
-      icon: PhosphorIconsRegular.alarm,
-      activeIcon: PhosphorIconsFill.alarm,
+      label: 'Tarifs',
+      icon: PhosphorIconsRegular.tag,
+      activeIcon: PhosphorIconsFill.tag,
     ),
     (
       label: 'Profil',

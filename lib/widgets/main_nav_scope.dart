@@ -1,11 +1,12 @@
 import 'package:flutter/widgets.dart';
 
 /// Index des destinations principales de [MainNavShell]. Navigation produit :
-/// Accueil · Explorer · Consultation · Réveil · Profil.
+/// Accueil · Explorer · Consultation · Tarifs · Profil (Tarifs remplace
+/// l'onglet Réveil le 14/10/2026 ; le Réveil s'ouvre depuis le Profil).
 const int kTabHome = 0;
 const int kTabExplorer = 1;
 const int kTabConsultation = 2;
-const int kTabReveil = 3;
+const int kTabTarifs = 3;
 const int kTabProfil = 4;
 
 /// Alias de compatibilité : les anciens contenus restent dans le code et leurs

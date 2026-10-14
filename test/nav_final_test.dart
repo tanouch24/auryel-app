@@ -111,7 +111,7 @@ void main() {
       expect(_tab('Accueil'), findsOneWidget);
       expect(_tab('Explorer'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
-      expect(_tab('Réveil'), findsOneWidget);
+      expect(_tab('Tarifs'), findsOneWidget);
       expect(_tab('Profil'), findsOneWidget);
       expect(_tab('Bien-être'), findsNothing);
       expect(_tab('Boutique'), findsNothing);
@@ -128,7 +128,7 @@ void main() {
         t.getCenter(_tab('Accueil')).dx,
         t.getCenter(_tab('Explorer')).dx,
         t.getCenter(_tab('Consultation')).dx,
-        t.getCenter(_tab('Réveil')).dx,
+        t.getCenter(_tab('Tarifs')).dx,
         t.getCenter(_tab('Profil')).dx,
       ];
       final sorted = [...xs]..sort();
@@ -224,7 +224,7 @@ void main() {
       expect(find.byKey(const Key('auryel-bottom-tab-bar')), findsOneWidget);
       expect(find.text('Consultation'), findsOneWidget);
       expect(find.text('Explorer'), findsAtLeastNWidgets(1));
-      expect(find.text('Réveil'), findsAtLeastNWidgets(1));
+      expect(find.text('Tarifs'), findsAtLeastNWidgets(1));
       expect(find.text('Profil'), findsAtLeastNWidgets(1));
       expect(find.text('Bien-être'), findsNothing);
       expect(find.text('Boutique'), findsNothing);
@@ -296,7 +296,7 @@ void main() {
 
         // Libellés longs lisibles / présents.
         expect(_tab('Explorer'), findsOneWidget);
-        expect(_tab('Réveil'), findsOneWidget);
+        expect(_tab('Tarifs'), findsOneWidget);
 
         await t.tap(_tab('Explorer'));
         await t.pumpAndSettle();

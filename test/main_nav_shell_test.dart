@@ -18,7 +18,7 @@ import 'package:auryel/screens/consultation_screen.dart';
 import 'package:auryel/screens/dashboard_screen.dart';
 import 'package:auryel/screens/home_screen.dart';
 import 'package:auryel/screens/tirage_screen.dart';
-import 'package:auryel/screens/wake_settings_screen.dart';
+import 'package:auryel/screens/premium_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/widgets/main_nav_shell.dart';
@@ -93,7 +93,7 @@ void main() {
       expect(_tab('Accueil'), findsOneWidget);
       expect(_tab('Explorer'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
-      expect(_tab('Réveil'), findsOneWidget);
+      expect(_tab('Tarifs'), findsOneWidget);
       expect(_tab('Profil'), findsOneWidget);
       expect(_tab('Bien-être'), findsNothing);
       expect(_tab('Boutique'), findsNothing);
@@ -106,7 +106,7 @@ void main() {
       // Ordre visuel : Consultation au centre (index 2), Réveil en dernier.
       final tirageX = tester.getCenter(_tab('Explorer')).dx;
       final consultX = tester.getCenter(_tab('Consultation')).dx;
-      final reveilX = tester.getCenter(_tab('Réveil')).dx;
+      final reveilX = tester.getCenter(_tab('Tarifs')).dx;
       final profilX = tester.getCenter(_tab('Profil')).dx;
       expect(consultX, greaterThan(tirageX));
       expect(reveilX, greaterThan(consultX));
@@ -180,10 +180,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(DashboardScreen), findsOneWidget);
 
-      await tester.tap(_tab('Réveil'));
-      await tester.pumpAndSettle();
-      expect(find.byType(WakeSettingsScreen), findsOneWidget);
-      expect(find.textContaining('Réveille-toi avec'), findsOneWidget);
+      // Tarifs remplace Réveil (14/10/2026) : accès direct aux achats.
+      // (écran construit à la 1re ouverture : testé dans premium_screen_test).
+      expect(_tab('Tarifs'), findsOneWidget);
+      expect(find.byType(PremiumScreen), findsNothing);
+      expect(find.text('Réveil'), findsNothing);
 
       // Retour Accueil.
       await tester.tap(_tab('Accueil'));

@@ -11,6 +11,7 @@ import '../state/meta_consent_controller.dart';
 import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart';
 import 'legal_document_screen.dart';
@@ -27,7 +28,15 @@ import 'legal_document_screen.dart';
 /// L'app ne résilie jamais elle-même : « Gérer mon abonnement » ouvre la page
 /// officielle Google Play via [SubscriptionManager].
 class PremiumScreen extends StatefulWidget {
-  const PremiumScreen({super.key, this.subscriptionManager});
+  const PremiumScreen({
+    super.key,
+    this.subscriptionManager,
+    this.embedded = false,
+  });
+
+  /// Onglet « Tarifs » de la barre du bas (14/10/2026) : pas de flèche
+  /// retour, et le « paywall vu » n'est compté qu'à l'ouverture de l'onglet.
+  final bool embedded;
 
   /// Test uniquement : sinon [defaultSubscriptionManager].
   final SubscriptionManager? subscriptionManager;
@@ -70,6 +79,10 @@ class _PremiumScreenState extends State<PremiumScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_paywallLogged) return;
+    if (widget.embedded &&
+        MainNavScope.maybeOf(context)?.currentIndex != kTabTarifs) {
+      return;
+    }
     _paywallLogged = true;
     // Meta : « paywall vu » (une fois par ouverture d'écran). No-op sans
     // consentement. Aucune donnée personnelle.
@@ -99,6 +112,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
               listenable: Listenable.merge([controller, consultation]),
               builder: (context, _) => _Body(
                 controller: controller,
+                embedded: widget.embedded,
                 isPremium: consultation?.quota?.isPremium ?? false,
                 distress: consultation?.distress ?? false,
                 timeLabel: consultation?.availableTimeLabel,
@@ -116,6 +130,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
 class _Body extends StatelessWidget {
   const _Body({
     required this.controller,
+    this.embedded = false,
     required this.isPremium,
     this.distress = false,
     required this.timeLabel,
@@ -123,6 +138,7 @@ class _Body extends StatelessWidget {
   });
 
   final PurchaseController controller;
+  final bool embedded;
   final bool isPremium;
 
   /// Dernier quota connu en détresse : offre sans badge, sans prix barré ni
@@ -162,19 +178,20 @@ class _Body extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: IconButton(
-              tooltip: 'Retour',
-              onPressed: () => Navigator.of(context).maybePop(),
-              icon: const PhosphorIcon(
-                PhosphorIconsRegular.arrowLeft,
-                size: 21,
-                color: AuryelColors.textSecondary,
+          if (!embedded)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                tooltip: 'Retour',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const PhosphorIcon(
+                  PhosphorIconsRegular.arrowLeft,
+                  size: 21,
+                  color: AuryelColors.textSecondary,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
+          SizedBox(height: embedded ? 16 : 10),
           PremiumPageHeading(
             eyebrow: 'Auryel · Premium',
             title: isPremium || guideName == null
@@ -209,7 +226,7 @@ class _Body extends StatelessWidget {
               distress: distress,
             ),
             const SizedBox(height: 6),
-            const _FreeOfferBlock(),
+            if (!embedded) const _FreeOfferBlock(),
           ],
           const SizedBox(height: 24),
           _ExtraHourBlock(controller: controller),

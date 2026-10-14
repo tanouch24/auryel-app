@@ -63,7 +63,7 @@ void main() {
     expect(_tab('Accueil'), findsOneWidget);
     expect(_tab('Explorer'), findsOneWidget);
     expect(_tab('Consultation'), findsOneWidget);
-    expect(_tab('Réveil'), findsOneWidget);
+    expect(_tab('Tarifs'), findsOneWidget);
     expect(_tab('Profil'), findsOneWidget);
     expect(_tab('Bien-être'), findsNothing);
     expect(_tab('Boutique'), findsNothing);

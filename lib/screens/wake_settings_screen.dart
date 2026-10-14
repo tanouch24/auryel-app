@@ -17,7 +17,6 @@ import '../services/wake_alarm_channel.dart';
 import '../state/auryel_state.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show advisorByNameOrNull;
-import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/wake_video_stage.dart';
 import 'wake_ringing_screen.dart';
@@ -70,7 +69,6 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
   WakeAlarmSettings _settings = WakeAlarmSettings.defaults;
   bool _loading = true;
   bool _awaitingPermission = false;
-  int? _lastNavIndex;
   WakeVideo _dailyVideo = WakeVideoCatalog.pilot;
   bool _dailyVideoLoaded = false;
   final _previewStageKey = GlobalKey<WakeVideoStageState>();
@@ -120,11 +118,9 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
     }
   }
 
-  /// `true` si l'écran Réveil est celui affiché (hors onglets : toujours).
-  bool get _wakeVisible {
-    final nav = MainNavScope.maybeOf(context);
-    return nav == null || nav.currentIndex == kTabReveil;
-  }
+  /// `true` si l'écran Réveil est celui affiché (plus d'onglet Réveil depuis
+  /// le 14/10/2026 : ouvert depuis Profil ou l'onboarding).
+  bool get _wakeVisible => ModalRoute.of(context)?.isCurrent ?? true;
 
   /// Lance l'aperçu AVEC le son dès qu'on arrive sur la page (décision du
   /// 08/10/2026), uniquement si la vidéo est prête et la page visible.
@@ -149,18 +145,6 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
     if (!_loading && !_dailyVideoLoaded) {
       unawaited(_resolveDailyVideo(_nextWakeDate));
     }
-    final nav = MainNavScope.maybeOf(context);
-    if (nav != null && nav.currentIndex != _lastNavIndex) {
-      if (nav.currentIndex == kTabReveil) {
-        // Arrivée sur l'onglet : la vidéo démarre (avec le son).
-        WidgetsBinding.instance.addPostFrameCallback(
-          (_) => unawaited(_autoplayPreview()),
-        );
-      } else {
-        unawaited(_stopPreview());
-      }
-    }
-    _lastNavIndex = nav?.currentIndex;
   }
 
   Future<void> _stopPreview() async {
@@ -509,6 +493,18 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
                 children: [
                   Row(
                     children: [
+                      if (widget.onSkip == null &&
+                          (Navigator.maybeOf(context)?.canPop() ?? false))
+                        IconButton(
+                          key: const Key('wake-back'),
+                          tooltip: 'Retour',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: const PhosphorIcon(
+                            PhosphorIconsRegular.arrowLeft,
+                            size: 21,
+                            color: AuryelColors.textSecondary,
+                          ),
+                        ),
                       Expanded(
                         child: Text(
                           'AURYEL · RÉVEIL',

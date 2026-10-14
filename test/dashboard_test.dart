@@ -503,7 +503,7 @@ void main() {
         'Accueil',
         'Explorer',
         'Consultation',
-        'Réveil',
+        'Tarifs',
         'Profil',
       ]) {
         expect(tab(label), findsOneWidget);

@@ -36,6 +36,7 @@ import '../widgets/premium_decor.dart';
 import 'advisor_chooser_screen.dart';
 import 'bibliotheque_screen.dart';
 import 'wellbeing_program_screen.dart';
+import 'wake_settings_screen.dart';
 import 'legal_document_screen.dart';
 import 'notification_settings_screen.dart';
 import 'readings_screen.dart';
@@ -471,8 +472,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          if (defaultTargetPlatform ==
-                              TargetPlatform.android) ...[
+                          // Le Réveil n'est plus un onglet (14/10/2026).
+                          _LinkRow(
+                            label: 'Réveil Auryel',
+                            icon: PhosphorIconsRegular.alarm,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    const Scaffold(body: WakeSettingsScreen()),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          if (defaultTargetPlatform == TargetPlatform.android ||
+                              defaultTargetPlatform == TargetPlatform.iOS) ...[
                             _LinkRow(
                               label: 'Ajouter le widget à mon écran d’accueil',
                               icon: PhosphorIconsRegular.squaresFour,
