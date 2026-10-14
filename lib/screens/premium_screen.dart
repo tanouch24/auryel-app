@@ -15,6 +15,7 @@ import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart';
 import 'legal_document_screen.dart';
+import 'readings_screen.dart' show ReadingsEntryCard;
 
 /// Écran d'abonnement Premium (F5-C).
 ///
@@ -230,6 +231,10 @@ class _Body extends StatelessWidget {
           ],
           const SizedBox(height: 24),
           _ExtraHourBlock(controller: controller),
+          // Tous les tarifs au même endroit (onglet Tarifs, 14/10/2026).
+          _PacksBlock(controller: controller),
+          const SizedBox(height: 16),
+          const ReadingsEntryCard(),
           const SizedBox(height: 20),
           const _LegalFooter(),
         ],
