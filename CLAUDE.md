@@ -114,6 +114,10 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
   v88) ; banc 3,3-5,2 -> 7,8-8,1/10 (`reports/Audit discussions et Explorer
   14-10-2026.md`). Déployé `b44a68d`. Aucun compte n'a de genre : rappel
   d'accords + réécriture si « · » (`_sans_ecriture_inclusive`).
+  14/10 : genre « Femme / Homme / Ne pas préciser » (inscription + Profil,
+  `4b1e43d`) ; bloc « Écrire comme un humain » (tics « je suis là »…,
+  `58f3e23`, A/B à égalité de qualité). ⚠️ Consigne à 1 999 mots pour une
+  limite de test de 2 000 (`test_prompt_guides_v3.py`).
 - **Lectures approfondies** (achats à l'unité) : `auryel_report_year`,
   `auryel_report_couple`, rédigées par le guide (migration v85, `app_readings`).
   Carte Explorer cachée tant que les produits n'existent pas dans Play Console.
