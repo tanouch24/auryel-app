@@ -257,7 +257,8 @@ Nathanyel), confidentialité de l'app, captures des 7 achats, puis
 soumission. Android : AAB `auryel-release/auryel-1.1.1+17.aab` à glisser par
 Nathanyel dans la version brouillon de production (le compte de service n'a
 pas le droit de publier ; ajout du droit refusé par la sécurité de session).
-**14/10 17:05 : iOS 1.1.1 (17) SOUMIS à Apple** (« En attente d'examen ») avec
+**14/10 17:15 : Android 1.1.1 (17) envoyé en examen Google** (production,
+déploiement complet, notes FR). **14/10 17:05 : iOS 1.1.1 (17) SOUMIS à Apple** (« En attente d'examen ») avec
 les 7 achats + groupe « Auryel Premium ». Sortie **MANUELLE** : avant de
 publier, passer `APPLE_ENVIRONMENT=production` sur Railway, puis « Publier ».
 Fiche : 6 captures 6,9" + 6 iPad (`docs/store/ios/captures_*`, composées
