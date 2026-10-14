@@ -108,7 +108,12 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
 - **Pubs coupées** (12/10) : `kAdsEnabled = false` (`lib/config/ads_config.dart`), AdMob
   ne démarre plus, `AD_ID` retirée du manifeste, textes légaux sans pub. Code gardé.
 - **Explorer** : gratuit 1 lecture/jour au total ; Premium 1 par expérience/jour
-  (migration v86).
+  (migration v86). **14/10 : toutes les lectures écrites par le guide**
+  (`_explorer_voix_guide` : prénom, signe, ciel, heure, mémoire, proches) ;
+  tarot lu par le guide (`_tirage_reading_once`, `tirages.reading`, migration
+  v88) ; banc 3,3-5,2 -> 7,8-8,1/10 (`reports/Audit discussions et Explorer
+  14-10-2026.md`). Déployé `b44a68d`. Aucun compte n'a de genre : rappel
+  d'accords + réécriture si « · » (`_sans_ecriture_inclusive`).
 - **Lectures approfondies** (achats à l'unité) : `auryel_report_year`,
   `auryel_report_couple`, rédigées par le guide (migration v85, `app_readings`).
   Carte Explorer cachée tant que les produits n'existent pas dans Play Console.
