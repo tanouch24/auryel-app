@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/account_api.dart';
 import 'api/ai_report_api.dart';
@@ -467,6 +468,11 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
           navigatorKey: _navigatorKey,
           debugShowCheckedModeBanner: false,
           theme: AuryelTheme.dark,
+          // App en français : calendrier, copier/coller, infobulles (14/10/2026,
+          // vu en anglais sur iPhone).
+          locale: const Locale('fr', 'FR'),
+          supportedLocales: const [Locale('fr', 'FR')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: const SplashScreen(),
         ),
       ),
