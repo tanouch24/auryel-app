@@ -226,9 +226,11 @@ vérifiée (sandbox OK). ⚠️ **`APPLE_ENVIRONMENT=sandbox` pendant les tests*
 en `production`, Apple répond 401 tant que l'app n'est pas publiée et le
 serveur ne bascule PAS sur sandbox sur un 401 (seulement sur 404) -> tous les
 achats test échoueraient. **Remettre `production` à la sortie App Store.**
-Restent : contrat « Applications payantes » (entité juridique en
-validation au 13/10, puis banque + W-8BEN-E), captures d'écran de
-vérification par produit. Compte sandbox créé. Restent à faire : IAP,
+Contrat « Applications payantes » **Actif le 14/10** (banque Wise GBP,
+W-8BEN-E sans convention fiscale car Nathanyel est résident français : 30 %
+retenus sur les seules ventes US, à revoir avec le comptable ; MRDP = Non).
+Restent : achat test sandbox sur l'iPhone, captures d'écran de vérification
+par produit. Compte sandbox créé. Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
 simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
 `ios/Runner.xcworkspace` dans Xcode une fois pour enregistrer l'App Group
