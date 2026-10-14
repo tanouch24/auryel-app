@@ -37,6 +37,8 @@ import 'advisor_chooser_screen.dart';
 import 'bibliotheque_screen.dart';
 import 'wellbeing_program_screen.dart';
 import 'wake_settings_screen.dart';
+import '../data/gender_prefs.dart';
+import '../widgets/gender_choice.dart';
 import 'legal_document_screen.dart';
 import 'notification_settings_screen.dart';
 import 'readings_screen.dart';
@@ -1562,6 +1564,75 @@ class _AccountSection extends StatelessWidget {
             onEdit: onEditBirthDate,
             busy: onEditBirthDate == null,
           ),
+          const _GenreRow(),
+        ],
+      ),
+    );
+  }
+}
+
+/// « Tu es » (14/10/2026) : envoyé au serveur pour que le guide accorde ses
+/// phrases ; enregistré sur l'appareil seulement après un succès serveur.
+class _GenreRow extends StatefulWidget {
+  const _GenreRow();
+
+  @override
+  State<_GenreRow> createState() => _GenreRowState();
+}
+
+class _GenreRowState extends State<_GenreRow> {
+  String? _value;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    GenderPrefs.load().then((v) {
+      if (mounted) setState(() => _value = v);
+    });
+  }
+
+  Future<void> _set(String v) async {
+    if (_saving || v == _value) return;
+    final auth = AuthScope.maybeOf(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    final outcome = auth == null
+        ? ProfileSyncOutcome.retryable
+        : await auth.syncProfileFields(genre: v);
+    if (outcome == ProfileSyncOutcome.ok) await GenderPrefs.save(v);
+    if (!mounted) return;
+    setState(() {
+      _saving = false;
+      if (outcome == ProfileSyncOutcome.ok) _value = v;
+    });
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          outcome == ProfileSyncOutcome.ok
+              ? 'C’est noté, ton guide s’en souviendra.'
+              : 'Connexion impossible, réessaie.',
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Tu es',
+            style: AuryelText.body(
+              fontSize: 12.5,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 8),
+          GenderChoice(value: _value, onChanged: _saving ? null : _set),
         ],
       ),
     );

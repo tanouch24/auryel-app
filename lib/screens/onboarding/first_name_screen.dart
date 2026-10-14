@@ -4,8 +4,10 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../../analytics/first_party_analytics.dart';
 import '../../data/ai_consent_store.dart';
 import '../../data/birth_date_parser.dart';
+import '../../data/gender_prefs.dart';
 import '../../state/auryel_state.dart';
 import '../../theme/auryel_theme.dart';
+import '../../widgets/gender_choice.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import '../ai_consent_screen.dart';
 import 'guide_assignment_entry_screen.dart';
@@ -33,6 +35,7 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
   DateTime? _parsed;
   bool _prefilled = false;
   bool _busy = false;
+  String? _genre;
 
   @override
   void didChangeDependencies() {
@@ -48,6 +51,9 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
       _dateCtrl.text = formatBirthDateFr(birth);
       _parsed = parseBirthDate(_dateCtrl.text);
     }
+    GenderPrefs.load().then((v) {
+      if (mounted && v != null && _genre == null) setState(() => _genre = v);
+    });
   }
 
   @override
@@ -104,6 +110,7 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
     final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
     await state.setFirstName(name);
     await state.setBirthDate(date);
+    if (_genre != null) await GenderPrefs.save(_genre!);
     await state.setOnboardingStep('assignment');
     analytics?.log('identity_completed');
     // Accord IA (Apple 5.1.2(i)) AVANT l'attribution du guide et toute
@@ -217,34 +224,58 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          if (_tooYoung)
-            Text(
-              kMinimumAgeMessage,
-              style: AuryelText.body(
-                fontSize: 13,
-                height: 1.4,
-                color: AuryelColors.textSecondary,
-              ),
-            )
-          else if (_parsed != null)
-            Text(
-              '${formatBirthDateFr(_parsed!)} ✓',
-              style: AuryelText.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AuryelColors.goldLight,
-              ),
-            )
-          else if (showDateError)
-            Text(
-              'Vérifie ta date de naissance',
-              style: AuryelText.body(
-                fontSize: 13,
-                color: AuryelColors.textMuted,
-              ),
+          _dateStatus(showDateError),
+          const SizedBox(height: 26),
+          Text(
+            'Tu es',
+            style: AuryelText.body(
+              fontSize: 13,
+              color: AuryelColors.textSecondary,
             ),
+          ),
+          const SizedBox(height: 10),
+          GenderChoice(
+            value: _genre,
+            onChanged: (v) => setState(() => _genre = v),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Pour que ton guide te parle au bon accord.',
+            style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _dateStatus(bool showDateError) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (_tooYoung)
+          Text(
+            kMinimumAgeMessage,
+            style: AuryelText.body(
+              fontSize: 13,
+              height: 1.4,
+              color: AuryelColors.textSecondary,
+            ),
+          )
+        else if (_parsed != null)
+          Text(
+            '${formatBirthDateFr(_parsed!)} ✓',
+            style: AuryelText.body(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.goldLight,
+            ),
+          )
+        else if (showDateError)
+          Text(
+            'Vérifie ta date de naissance',
+            style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
+          ),
+      ],
     );
   }
 }

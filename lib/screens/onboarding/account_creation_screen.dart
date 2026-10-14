@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../data/gender_prefs.dart';
+
 import '../../api/api_client.dart';
 import '../../data/birth_date_parser.dart';
 import '../../state/auryel_state.dart';
@@ -179,6 +181,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
       dateNaissance: _isoDate(birth),
       portraitVariantId: state.portraitVariantId,
       personInMind: state.profileSignals.personInMind,
+      genre: await GenderPrefs.load(),
     );
     if (!mounted) return;
 

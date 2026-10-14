@@ -4,10 +4,10 @@ import '../data/app_profile.dart';
 /// Endpoints du profil app (B4.3). Réutilise [ApiClient] et le Bearer F1.
 ///
 ///   GET   /api/app/profile   (Bearer) -> AppProfile
-///   PATCH /api/app/profile   (Bearer) { guide?, prenom?, date_naissance? } -> AppProfile
+///   PATCH /api/app/profile   (Bearer) { guide?, prenom?, date_naissance?, genre? } -> AppProfile
 ///
 /// Le backend calcule lui-même chemin_de_vie / signe_zodiaque. On n'envoie
-/// jamais user_id / phone / genre / abonnement.
+/// jamais user_id / phone / abonnement. `genre` : « f », « m » ou « ».
 class ProfileApi {
   ProfileApi(this._client);
 
@@ -26,8 +26,10 @@ class ProfileApi {
     String? dateNaissance,
     String? portraitVariantId,
     String? prenomEnTete,
+    String? genre,
   }) async {
     final body = <String, dynamic>{
+      'genre': ?genre,
       'guide': ?guide,
       'prenom': ?prenom,
       'date_naissance': ?dateNaissance,

@@ -400,6 +400,7 @@ class AuthController extends ChangeNotifier {
     required String dateNaissance,
     String? portraitVariantId,
     String? personInMind,
+    String? genre,
   }) async {
     final token = await _repo.currentToken();
     if (token == null || token.isEmpty) {
@@ -416,6 +417,7 @@ class AuthController extends ChangeNotifier {
         prenomEnTete: (personInMind?.trim().isEmpty ?? true)
             ? null
             : personInMind!.trim(),
+        genre: genre,
       );
       return ProfileSyncOutcome.ok;
     } on ApiUnauthorizedException {
@@ -439,8 +441,11 @@ class AuthController extends ChangeNotifier {
   Future<ProfileSyncOutcome> syncProfileFields({
     String? prenom,
     String? dateNaissance,
+    String? genre,
   }) async {
-    if (prenom == null && dateNaissance == null) return ProfileSyncOutcome.ok;
+    if (prenom == null && dateNaissance == null && genre == null) {
+      return ProfileSyncOutcome.ok;
+    }
     final token = await _repo.currentToken();
     if (token == null || token.isEmpty) {
       _set(AuthStatus.signedOut, null);
@@ -451,6 +456,7 @@ class AuthController extends ChangeNotifier {
         token,
         prenom: prenom,
         dateNaissance: dateNaissance,
+        genre: genre,
       );
       return ProfileSyncOutcome.ok;
     } on ApiUnauthorizedException {
