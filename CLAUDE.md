@@ -96,7 +96,9 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
   réponse variés, mémoire en 3 rubriques (faits / fil / « ce que je lui ai
   annoncé »), règle « FAITS DU MONDE RÉEL » (aucun chiffre/date réel inventé),
   **dans l'app le guide ne tire jamais de carte** : il invite à l'Explorer et
-  au bouton « En parler à mon guide ». La refonte « fiche en tête + outil
+  au bouton « En parler à mon guide ». 14/10 : **heure de Paris injectée**
+  (`moment_du_jour_ligne`, `a4a96f3` déployé) : le matin, 20/40 réponses
+  disaient « ce soir » sans elle, 0/40 avec. La refonte « fiche en tête + outil
   signature » a PERDU 10-4 en test à l'aveugle : écartée (garder l'ancien
   `get_system_prompt` avec exemples de bonnes réponses).
 - **Temps** : 20 min offertes ; Premium **6,99 €/mois** (décision du 12/10, avant : 4,99 €) = 4 h/mois ; **annuel**
@@ -128,7 +130,9 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
   action). 4 amorces (Amour/Travail/Argent/Famille) au premier message.
   Inscription : notifications puis widget (1×) ; connexion sur un nouveau
   téléphone : même écran une fois par appareil depuis l'accueil
-  (`notification_onboarding_shown`).
+  (`notification_onboarding_shown`). **14/10 : onglet « Tarifs » à la place
+  de « Réveil »** (achats en accès direct) ; Réveil et widget dans Profil ›
+  Mon quotidien (`d362a76`).
   Widget « Pensée du jour » : pensée + **horoscope du jour** + guide + série,
   vidé à la déconnexion ; Android (`ThoughtWidgetProvider`) et **iOS**
   (`ios/ThoughtWidget`, WidgetKit, App Group `group.com.auryel.auryel`).
