@@ -243,7 +243,20 @@ Contrat « Applications payantes » **Actif le 14/10** (banque Wise GBP,
 W-8BEN-E sans convention fiscale car Nathanyel est résident français : 30 %
 retenus sur les seules ventes US, à revoir avec le comptable ; MRDP = Non).
 Restent : achat test sandbox sur l'iPhone, captures d'écran de vérification
-par produit. Compte sandbox créé. Restent à faire : IAP,
+par produit.
+**14/10 (après-midi)** : 24 comptes supprimés en prod (tous ceux de
+Nathanyel). Version **1.1.1 (17)** : onglet Tarifs, Explorer par le guide,
+genre, app en français (calendrier), vraie icône iOS (avant : icône Flutter).
+iOS 17 **envoyé** à App Store Connect (envoi par `xcodebuild -exportArchive`
++ ExportOptions `destination=upload`, compte Xcode reconnecté). Fiche ASC
+remplie par l'API iris depuis Chrome : description, mots-clés, sous-titre,
+liens, catégories, version 1.1.1, âge 18+. Restent côté Apple : captures
+6,9" (simulateur iPhone 18 Pro Max ; clavier AZERTY = saisie décalée),
+infos d'examen (compte `review@auryelvoyance.com`, mot de passe à taper par
+Nathanyel), confidentialité de l'app, captures des 7 achats, puis
+soumission. Android : AAB `auryel-release/auryel-1.1.1+17.aab` à glisser par
+Nathanyel dans la version brouillon de production (le compte de service n'a
+pas le droit de publier ; ajout du droit refusé par la sécurité de session). Compte sandbox créé. Restent à faire : IAP,
 TestFlight, fiche App Store. Widget iOS prêt (compile, embarqué, vu dans le
 simulateur ; pas encore posé sur un vrai iPhone) : ouvrir
 `ios/Runner.xcworkspace` dans Xcode une fois pour enregistrer l'App Group
