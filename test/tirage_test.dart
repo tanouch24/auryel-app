@@ -890,4 +890,19 @@ void main() {
       });
     }
   });
+
+  test('lecture du guide lue depuis le serveur (14/10/2026)', () {
+    final base = {
+      'tirage_id': 't1',
+      'card_keys': ['le_fou', 'la_lune', 'le_soleil'],
+      'cards': <Map<String, dynamic>>[],
+      'combined_interpretation': 'x',
+      'created_at': '2026-10-14T08:00:00Z',
+    };
+    expect(
+      TirageResult.fromJson({...base, 'reading': 'Julien, ce tirage…'}).reading,
+      'Julien, ce tirage…',
+    );
+    expect(TirageResult.fromJson(base).reading, isNull);
+  });
 }

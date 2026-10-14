@@ -759,7 +759,9 @@ class _TirageScreenState extends State<TirageScreen> {
         .map((card) => '- ${card.name}')
         .where((line) => line != '- ')
         .join('\n');
-    final interpretation = result.combinedInterpretation.trim();
+    final interpretation = (result.reading ?? '').trim().isNotEmpty
+        ? result.reading!.trim()
+        : result.combinedInterpretation.trim();
     return 'J’aimerais parler de mon tirage avec toi.\n\n'
         'Mon tirage :\n${cards.isEmpty ? result.cardKeys.join(', ') : cards}'
         '${interpretation.isEmpty ? '' : '\n\nRésumé :\n$interpretation'}\n\n'
@@ -970,7 +972,7 @@ class _TirageScreenState extends State<TirageScreen> {
                         // champ serveur `combined_interpretation` n'étant qu'un
                         // assemblage de ces mêmes textes, on ne l'affiche plus
                         // ici (double lecture supprimée).
-                        _TirageSynthesis(cards: cards),
+                        _TirageSynthesis(cards: cards, reading: result.reading),
                         const SizedBox(height: 24),
                         AuryelGoldButton(
                           label: 'En parler à mon guide',
@@ -1289,9 +1291,15 @@ class _TirageLikeButtonState extends State<_TirageLikeButton> {
 /// conclut sur une note « piste, pas certitude » (ton évocateur Auryel). La
 /// lecture fine reliée à la situation se fait ensuite avec le conseiller.
 class _TirageSynthesis extends StatelessWidget {
-  const _TirageSynthesis({required this.cards});
+  const _TirageSynthesis({required this.cards, this.reading});
 
   final List<TirageCardDto> cards;
+
+  /// Lecture écrite par le guide : remplace le texte générique quand elle
+  /// existe.
+  final String? reading;
+
+  bool get _hasReading => (reading ?? '').trim().isNotEmpty;
 
   String _name(int i) {
     if (i < 0 || i >= cards.length) return '';
@@ -1326,7 +1334,7 @@ class _TirageSynthesis extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'LA LECTURE D’ENSEMBLE',
+            _hasReading ? 'LA LECTURE DE TON GUIDE' : 'LA LECTURE D’ENSEMBLE',
             style: AuryelText.overline(color: AuryelColors.goldLight)
                 .copyWith(fontSize: 10, letterSpacing: 2.2),
           ),
@@ -1337,8 +1345,13 @@ class _TirageSynthesis extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            _body,
-            style: AuryelText.bodyText(color: AuryelColors.textSecondary),
+            _hasReading ? reading!.trim() : _body,
+            key: const Key('tirage-synthesis-body'),
+            style: AuryelText.bodyText(
+              color: _hasReading
+                  ? AuryelColors.textCream
+                  : AuryelColors.textSecondary,
+            ),
           ),
         ],
       ),

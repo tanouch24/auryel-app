@@ -50,6 +50,7 @@ class TirageResult {
     this.advisorId,
     this.consultationId,
     required this.createdAt,
+    this.reading,
   });
 
   final String tirageId;
@@ -59,6 +60,10 @@ class TirageResult {
   final String? advisorId;
   final String? consultationId;
   final DateTime createdAt;
+
+  /// Lecture du tirage écrite par le guide (14/10/2026) ; `null` pour les
+  /// anciens tirages ou si l'IA n'a pas répondu (sens fixes des cartes).
+  final String? reading;
 
   factory TirageResult.fromJson(Map<String, dynamic> json) {
     final rawKeys = json['card_keys'];
@@ -81,6 +86,7 @@ class TirageResult {
       advisorId: _strOrNull(json['advisor_id']),
       consultationId: _strOrNull(json['consultation_id']),
       createdAt: _parseDate(json['created_at']),
+      reading: _strOrNull(json['reading']),
     );
   }
 }
