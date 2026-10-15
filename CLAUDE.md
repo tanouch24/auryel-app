@@ -195,7 +195,10 @@ Pages : `lib/widgets/premium_page_scaffold.dart` (`PremiumPageScaffold`,
    envoyés en examen le 13/10 (en attente de Google). Pas de
    capture Premium (prix barré interdit dans les visuels Play).
    Compte Play Console = `benchimolnathanyel8@gmail.com` (u/2 dans Chrome).
-2. **Site** : retirer AdMob de la page confidentialité (session « site »).
+2. ~~Site : retirer AdMob~~ fait (vérifié le 15/10 : prix, sans pub, Meta,
+   OpenRouter OK). Reste côté site : ajouter le genre dans la confidentialité,
+   puis le lien App Store quand Apple aura validé (nom Apple : « Auryel : Guide
+   & Horoscope », sans « IA »).
 3. **Serveur** : `bf2fdba` (pushes d'offre à 6,99 €) + `fe845f0` poussés et
    déployés le 12/10 (vérifier que le prix Play Console est bien à 6,99 €).
 4. AAB `~/Developer/auryel-release/auryel-1.1.0+15.aab` publié (13/10).
