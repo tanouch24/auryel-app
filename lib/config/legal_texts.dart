@@ -105,8 +105,10 @@ DONNÉES TRAITÉES
 
 Compte : adresse e-mail, mot de passe (transmis pour l'authentification,
 jamais conservé en clair par l'application), identifiant technique de compte.
-Profil : prénom, date de naissance, guide choisi et, si vous décidez de les
-indiquer, les prénoms de personnes importantes pour vous ; à partir de la
+Profil : prénom, date de naissance, genre si vous l'indiquez (femme, homme
+ou non précisé, pour que le guide accorde ses phrases), guide choisi et, si
+vous décidez de les indiquer, les prénoms de personnes importantes pour
+vous ; à partir de la
 date de naissance, des éléments d'interprétation sont calculés côté serveur.
 Consultations : messages échangés avec le guide, historique des
 consultations et des lectures de l'Explorer, temps de consultation consommé
