@@ -19,6 +19,7 @@ import 'api/profile_api.dart';
 import 'api/support_api.dart';
 import 'api/readings_api.dart';
 import 'api/rewards_api.dart';
+import 'api/stripe_billing_api.dart';
 import 'api/tirage_api.dart';
 import 'api/crystal_ball_api.dart';
 import 'api/structured_explorer_api.dart';
@@ -34,8 +35,10 @@ import 'data/onboarding_repository.dart';
 import 'data/shop_cart_store.dart';
 import 'data/streak_sync.dart';
 import 'data/thought_widget_sync.dart';
+import 'data/subscription_manager.dart';
 import 'data/token_store.dart';
 import 'data/wake_video.dart';
+import 'data/web_stripe_gateway.dart';
 import 'notifications/fcm_notification_service.dart';
 import 'notifications/local_notification_presenter.dart';
 import 'notifications/notification_coordinator.dart';
@@ -60,8 +63,10 @@ import 'state/wellbeing_controller.dart';
 import 'state/wellbeing_program_controller.dart';
 import 'state/wellbeing_ebooks_controller.dart';
 import 'state/unread_controller.dart';
+import 'state/web_payment_return.dart';
 import 'theme/auryel_theme.dart';
 import 'startup_trace.dart';
+import 'web/url_cleaner.dart';
 
 void main() async {
   StartupTrace.mark('process/main');
@@ -201,11 +206,32 @@ void main() async {
     api: contentApi,
     tokenProvider: () => auth.currentToken(),
   );
+  // Web : paiement Stripe Checkout (redirection dans le même onglet, crédit
+  // par webhook serveur). Android / iOS : achats intégrés, inchangés.
+  final stripeApi = kIsWeb ? StripeBillingApi(apiClient) : null;
+  const checkoutMemo = PrefsWebCheckoutMemoStore();
+  if (stripeApi != null) {
+    webSubscriptionManager = StripePortalSubscriptionManager(
+      api: stripeApi,
+      tokenProvider: auth.currentToken,
+    );
+  }
   final purchase = PurchaseController(
     billing: billingApi,
     readings: readingsApi,
-    // Web : pas d'achat intégré (futur paiement Stripe).
-    gateway: kIsWeb ? const WebUnavailableIapGateway() : InAppPurchaseGateway(),
+    gateway: stripeApi != null
+        ? WebStripeIapGateway(
+            api: stripeApi,
+            tokenProvider: auth.currentToken,
+            beforeRedirect: (productId) => checkoutMemo.save(
+              WebCheckoutMemo(
+                productId: productId,
+                purchasedSecondsBefore:
+                    consultation.time?.purchasedRemainingSeconds,
+              ),
+            ),
+          )
+        : InAppPurchaseGateway(),
     auth: auth,
     consultation: consultation,
     metaEvents: metaEvents,
@@ -258,6 +284,25 @@ void main() async {
     }
   });
   unawaited(notifications.start());
+
+  // Web : retour de la page Stripe (`?paiement=ok|annule`). L'adresse est
+  // nettoyée tout de suite (un rechargement ne rejoue pas le retour).
+  Future<WebPaymentOutcome?>? webPaymentOutcome;
+  if (kIsWeb) {
+    final stripeReturn = parseStripeReturn(Uri.base);
+    if (stripeReturn != StripeReturn.none) {
+      replaceBrowserUrl(stripReturnParam(Uri.base));
+      webPaymentOutcome = WebPaymentReturnHandler(
+        memoStore: checkoutMemo,
+        refresh: consultation.refresh,
+        snapshot: () => WebAccountSnapshot(
+          signedIn: auth.isSignedIn,
+          isPremium: consultation.quota?.isPremium ?? false,
+          purchasedSeconds: consultation.time?.purchasedRemainingSeconds,
+        ),
+      ).handle(stripeReturn);
+    }
+  }
   StartupTrace.mark('initializations/scheduled');
 
   runApp(
@@ -276,6 +321,7 @@ void main() async {
       metaConsent: metaConsent,
       content: content,
       unread: unread,
+      webPaymentOutcome: webPaymentOutcome,
     ),
   );
   StartupTrace.mark('runApp-called');
@@ -298,7 +344,12 @@ class AuryelApp extends StatefulWidget {
     this.metaConsent,
     this.content,
     this.unread,
+    this.webPaymentOutcome,
   });
+
+  /// Web uniquement : résultat d'un retour de paiement Stripe, affiché en
+  /// bandeau dès qu'il est connu. `null` partout ailleurs.
+  final Future<WebPaymentOutcome?>? webPaymentOutcome;
 
   final AuryelState state;
   final AuthController auth;
@@ -355,6 +406,7 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
   bool _wasBackgrounded = false;
   bool _routingToLogin = false;
   final _navigatorKey = GlobalKey<NavigatorState>();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
   static const _wakeAlarmPlatformChannel = MethodChannel('auryel/wake_alarm');
 
   @override
@@ -363,6 +415,10 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_handleAuthChanged);
     _wakeAlarmPlatformChannel.setMethodCallHandler(_handleWakeAlarmCall);
+    final paymentOutcome = widget.webPaymentOutcome;
+    if (paymentOutcome != null) {
+      unawaited(_showWebPaymentOutcome(paymentOutcome));
+    }
     final notifications = widget.notifications;
     if (notifications != null) {
       final presenter = LocalNotificationPresenter()
@@ -407,6 +463,25 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
     if (navigator == null) return;
     await navigator.push(
       MaterialPageRoute(builder: (_) => WakeRingingScreen(video: video)),
+    );
+  }
+
+  Future<void> _showWebPaymentOutcome(
+    Future<WebPaymentOutcome?> pending,
+  ) async {
+    WebPaymentOutcome? outcome;
+    try {
+      outcome = await pending;
+    } catch (_) {
+      return;
+    }
+    if (!mounted || outcome == null) return;
+    _messengerKey.currentState?.showSnackBar(
+      SnackBar(
+        key: const Key('web-payment-outcome'),
+        content: Text(outcome.message),
+        duration: const Duration(seconds: 7),
+      ),
     );
   }
 
@@ -467,6 +542,10 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
         child: MaterialApp(
           title: 'Auryel',
           navigatorKey: _navigatorKey,
+          // Web : bandeau de retour de paiement Stripe. Mobile : inchangé.
+          scaffoldMessengerKey: widget.webPaymentOutcome != null
+              ? _messengerKey
+              : null,
           debugShowCheckedModeBanner: false,
           theme: AuryelTheme.dark,
           // App en français : calendrier, copier/coller, infobulles (14/10/2026,

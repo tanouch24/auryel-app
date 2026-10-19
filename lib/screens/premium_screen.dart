@@ -158,12 +158,7 @@ class _Body extends StatelessWidget {
     final ok = await subscriptionManager.openManagement();
     if (!ok) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Ouvre l’app Google Play puis Abonnements pour gérer ou résilier '
-            'ton abonnement Auryel.',
-          ),
-        ),
+        SnackBar(content: Text(manageSubscriptionFallbackMessage)),
       );
     }
   }
@@ -207,7 +202,8 @@ class _Body extends StatelessWidget {
             _ActiveBlock(
               timeLabel: timeLabel,
               onManage: () => _manage(context),
-              onRestore: controller.canRestore
+              // Web : rien à restaurer (achats Stripe connus du serveur).
+              onRestore: !kIsWeb && controller.canRestore
                   ? controller.restorePurchases
                   : null,
             )
@@ -471,12 +467,22 @@ class _LegalFooter extends StatelessWidget {
           const Divider(height: 1, color: AuryelColors.hairlineGold),
           const SizedBox(height: 12),
           Text(
-            'Abonnement mensuel à renouvellement automatique via Google Play ou '
-            'l’App Store. Le prix est celui indiqué par le Store avant l’achat. '
-            '4 h de consultation par mois, messages illimités pendant le temps '
-            'disponible. Résiliation à tout moment depuis le Store. Restauration '
-            'des achats disponible ci-dessus. Détails dans les Conditions '
-            'Premium.',
+            kIsWeb
+                ? 'Abonnement mensuel à renouvellement automatique, payé sur '
+                      'le site. Paiement sécurisé par Stripe : le prix est '
+                      'celui indiqué sur la page de paiement avant validation. '
+                      '4 h de consultation par mois, messages illimités '
+                      'pendant le temps disponible. Résiliation à tout moment '
+                      'avec « Gérer mon abonnement » ; l’abonnement reste '
+                      'actif jusqu’à la fin de la période déjà payée. Détails '
+                      'dans les Conditions Premium.'
+                : 'Abonnement mensuel à renouvellement automatique via Google '
+                      'Play ou l’App Store. Le prix est celui indiqué par le '
+                      'Store avant l’achat. 4 h de consultation par mois, '
+                      'messages illimités pendant le temps disponible. '
+                      'Résiliation à tout moment depuis le Store. Restauration '
+                      'des achats disponible ci-dessus. Détails dans les '
+                      'Conditions Premium.',
             style: AuryelText.body(
               fontSize: 10.5,
               height: 1.5,
@@ -485,12 +491,18 @@ class _LegalFooter extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Abonnement annuel : il se renouvelle automatiquement chaque '
-            'année via Google Play, au prix indiqué par le Store. 4 h de '
-            'consultation '
-            'rechargées chaque mois pendant l’année. Résiliable à tout moment '
-            'dans Google Play → Abonnements ; il reste actif jusqu’à la fin de '
-            'l’année déjà payée.',
+            kIsWeb
+                ? 'Abonnement annuel : il se renouvelle automatiquement chaque '
+                      'année, au prix indiqué sur la page de paiement Stripe. '
+                      '4 h de consultation rechargées chaque mois pendant '
+                      'l’année. Résiliable à tout moment avec « Gérer mon '
+                      'abonnement » ; il reste actif jusqu’à la fin de '
+                      'l’année déjà payée.'
+                : 'Abonnement annuel : il se renouvelle automatiquement chaque '
+                      'année via Google Play, au prix indiqué par le Store. 4 h '
+                      'de consultation rechargées chaque mois pendant l’année. '
+                      'Résiliable à tout moment dans Google Play → Abonnements '
+                      '; il reste actif jusqu’à la fin de l’année déjà payée.',
             key: const Key('premium-legal-yearly'),
             style: AuryelText.body(
               fontSize: 10.5,
@@ -621,9 +633,13 @@ class _ActiveBlock extends StatelessWidget {
           ),
         const SizedBox(height: 12),
         Text(
-          'Ton abonnement se renouvelle automatiquement chaque mois. Tu peux '
-          'le résilier à tout moment depuis Google Play ; il reste actif '
-          'jusqu’à la fin de la période déjà payée.',
+          kIsWeb
+              ? 'Ton abonnement se renouvelle automatiquement. Tu peux le '
+                    'résilier à tout moment avec « Gérer mon abonnement » ; '
+                    'il reste actif jusqu’à la fin de la période déjà payée.'
+              : 'Ton abonnement se renouvelle automatiquement chaque mois. '
+                    'Tu peux le résilier à tout moment depuis Google Play ; il '
+                    'reste actif jusqu’à la fin de la période déjà payée.',
           style: AuryelText.body(
             fontSize: 11.5,
             height: 1.4,
@@ -669,7 +685,9 @@ class _OfferBlock extends StatelessWidget {
         'Ton guide garde le fil de ton histoire',
         // Avantage seulement s'il y a des publicités en gratuit.
         if (adsEnabled) 'Sans publicité',
-        'Résiliable à tout moment depuis Google Play',
+        kIsWeb
+            ? 'Résiliable à tout moment en un clic'
+            : 'Résiliable à tout moment depuis Google Play',
       ],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -694,11 +712,47 @@ class _OfferBlock extends StatelessWidget {
           if (controller.yearlyProduct != null &&
               controller.state != PurchaseState.active)
             _YearlyOption(controller: controller),
-          TextButton(
-            onPressed: controller.canRestore
-                ? controller.restorePurchases
-                : null,
-            child: const Text('Restaurer mes achats'),
+          if (kIsWeb)
+            const WebSecurePaymentNote()
+          else
+            TextButton(
+              onPressed: controller.canRestore
+                  ? controller.restorePurchases
+                  : null,
+              child: const Text('Restaurer mes achats'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Version web : mention du prestataire de paiement sous l'offre.
+class WebSecurePaymentNote extends StatelessWidget {
+  const WebSecurePaymentNote({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      key: const Key('web-stripe-note'),
+      padding: const EdgeInsets.only(top: 12, bottom: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const PhosphorIcon(
+            PhosphorIconsRegular.lock,
+            size: 14,
+            color: AuryelColors.textMuted,
+          ),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              'Paiement sécurisé par Stripe',
+              style: AuryelText.body(
+                fontSize: 12,
+                color: AuryelColors.textMuted,
+              ),
+            ),
           ),
         ],
       ),
@@ -786,7 +840,9 @@ class _StatusArea extends StatelessWidget {
     ),
     PurchaseState.active => (message: 'Premium est activé.', busy: false),
     PurchaseState.storeError => (
-      message: 'Une erreur est survenue avec le magasin. Réessaie.',
+      message: kIsWeb
+          ? 'Le paiement n’a pas pu s’ouvrir. Réessaie.'
+          : 'Une erreur est survenue avec le magasin. Réessaie.',
       busy: false,
     ),
     // idle / canceled : aucun message alarmant.
@@ -882,7 +938,9 @@ class _ExtraHourBlock extends StatelessWidget {
       busy: false,
     ),
     ExtraHourPurchaseState.storeError => (
-      message: 'Une erreur est survenue avec le magasin. Réessaie.',
+      message: kIsWeb
+          ? 'Le paiement n’a pas pu s’ouvrir. Réessaie.'
+          : 'Une erreur est survenue avec le magasin. Réessaie.',
       busy: false,
     ),
     ExtraHourPurchaseState.unavailable => (

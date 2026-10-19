@@ -1055,12 +1055,7 @@ class _SubscriptionSection extends StatelessWidget {
     final ok = await subscriptionManager.openManagement();
     if (!ok) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Ouvre l’app Google Play puis Abonnements pour gérer ou résilier '
-            'ton abonnement Auryel.',
-          ),
-        ),
+        SnackBar(content: Text(manageSubscriptionFallbackMessage)),
       );
     }
   }
@@ -1069,7 +1064,8 @@ class _SubscriptionSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final premium = consultation?.quota?.isPremium ?? false;
     final periodEnd = consultation?.quota?.periodEnd;
-    final canRestore = purchase?.canRestore ?? false;
+    // Web : rien à restaurer (achats Stripe connus du serveur).
+    final canRestore = !kIsWeb && (purchase?.canRestore ?? false);
     final priceLabel = premiumPriceLabel(purchase?.premiumProduct);
 
     return _Section(
@@ -1123,8 +1119,11 @@ class _SubscriptionSection extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              'Renouvellement automatique. Résiliation depuis Google Play → '
-              'Abonnements.',
+              kIsWeb
+                  ? 'Renouvellement automatique. Résiliation avec « Gérer mon '
+                        'abonnement ». Paiement sécurisé par Stripe.'
+                  : 'Renouvellement automatique. Résiliation depuis Google '
+                        'Play → Abonnements.',
               style: AuryelText.body(
                 fontSize: 10.5,
                 color: AuryelColors.textMuted,

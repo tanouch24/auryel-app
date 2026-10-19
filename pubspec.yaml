@@ -53,6 +53,9 @@ dependencies:
   # Sortie vers la gestion d'abonnement Google Play (résiliation / modification).
   # Aucun paiement web, aucun steering — uniquement l'URL OFFICIELLE du store.
   url_launcher: ^6.3.1
+  # Version web : nettoyage de l'adresse après un retour de paiement Stripe
+  # (déjà présent via url_launcher_web ; aucun effet sur Android / iOS).
+  web: ^1.1.1
   # « Noter l'appli » — boîte de notation NATIVE du store (Play In-App Review /
   # StoreKit). Déclenché UNIQUEMENT par un tap explicite de l'utilisateur,
   # jamais de pop-up automatique, aucun review gating, aucune récompense.

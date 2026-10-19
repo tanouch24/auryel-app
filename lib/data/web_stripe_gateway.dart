@@ -1,0 +1,241 @@
+// Champs privés injectés par des paramètres nommés publics.
+// ignore_for_file: prefer_initializing_formals
+
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../api/stripe_billing_api.dart';
+import 'iap_gateway.dart';
+import 'purchase.dart';
+import 'reading.dart'
+    show kReadingProductIds, kReportCoupleProductId, kReportYearProductId;
+
+/// Prix affichés sur le WEB (aucun store pour les fournir). Ce sont les prix
+/// des produits Stripe, identiques à ceux de Google Play / App Store.
+/// Le montant réellement débité est celui de la page Stripe.
+class WebPrice {
+  const WebPrice(this.title, this.amount);
+
+  final String title;
+
+  /// Montant TTC en euros.
+  final double amount;
+}
+
+const Map<String, WebPrice> kWebStripePrices = {
+  kPremiumMonthlyProductId: WebPrice('Auryel Premium', 6.99),
+  kPremiumYearlyProductId: WebPrice('Auryel Premium annuel', 49.99),
+  kExtraHourProductId: WebPrice('1 heure supplémentaire', 1.99),
+  kPack3hProductId: WebPrice('3 heures de consultation', 4.99),
+  kPack10hProductId: WebPrice('10 heures de consultation', 14.99),
+  kReportYearProductId: WebPrice('Ton année à venir', 5.99),
+  kReportCoupleProductId: WebPrice('Ta lecture de couple', 4.99),
+};
+
+/// « 6,99 € » (format français, comme Google Play).
+String formatEuro(double amount) =>
+    '${amount.toStringAsFixed(2).replaceAll('.', ',')} €';
+
+/// Fiche produit construite depuis la table locale (même type que le store :
+/// tout l'affichage existant — prix, prix barré, équivalent mensuel — marche
+/// sans changement).
+ProductDetails? webProductDetails(String id) {
+  final p = kWebStripePrices[id];
+  if (p == null) return null;
+  return ProductDetails(
+    id: id,
+    title: p.title,
+    description: p.title,
+    price: formatEuro(p.amount),
+    rawPrice: p.amount,
+    currencyCode: 'EUR',
+    currencySymbol: '€',
+  );
+}
+
+/// Produit réglé avant la redirection vers Stripe, relu au retour pour savoir
+/// quoi attendre (Premium, temps acheté, lecture).
+class WebCheckoutMemo {
+  const WebCheckoutMemo({
+    required this.productId,
+    required this.purchasedSecondsBefore,
+  });
+
+  final String productId;
+
+  /// Temps acheté AVANT le paiement (`null` si inconnu).
+  final int? purchasedSecondsBefore;
+
+  Map<String, dynamic> toJson() => {
+    'product_id': productId,
+    'purchased_seconds': purchasedSecondsBefore,
+  };
+
+  static WebCheckoutMemo? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = raw['product_id'];
+    if (id is! String || id.isEmpty) return null;
+    final s = raw['purchased_seconds'];
+    return WebCheckoutMemo(
+      productId: id,
+      purchasedSecondsBefore: s is int ? s : null,
+    );
+  }
+}
+
+/// Stockage du [WebCheckoutMemo] (localStorage sur le web).
+abstract class WebCheckoutMemoStore {
+  Future<void> save(WebCheckoutMemo memo);
+
+  /// Lit ET efface (un retour de paiement ne se traite qu'une fois).
+  Future<WebCheckoutMemo?> take();
+}
+
+class PrefsWebCheckoutMemoStore implements WebCheckoutMemoStore {
+  const PrefsWebCheckoutMemoStore();
+
+  static const String key = 'web_stripe_checkout_pending';
+
+  @override
+  Future<void> save(WebCheckoutMemo memo) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(key, jsonEncode(memo.toJson()));
+    } catch (_) {
+      // Sans stockage : le retour fera un rafraîchissement générique.
+    }
+  }
+
+  @override
+  Future<WebCheckoutMemo?> take() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(key);
+      await prefs.remove(key);
+      if (raw == null) return null;
+      return WebCheckoutMemo.fromJson(jsonDecode(raw));
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+/// Ouvre l'URL Stripe dans le MÊME onglet (Stripe renvoie ensuite vers
+/// `https://app.auryelvoyance.com/?paiement=ok|annule`).
+Future<bool> openInSameTab(Uri uri) =>
+    launchUrl(uri, webOnlyWindowName: '_self');
+
+/// Passerelle d'achat de la version WEB : Stripe Checkout.
+///
+/// - Produits : table locale [kWebStripePrices] (tous disponibles).
+/// - Achat : `POST /api/app/billing/stripe/checkout` puis redirection dans
+///   le même onglet. Aucun événement « acheté » n'est émis ici : le crédit
+///   arrive par webhook serveur, relu au retour (`?paiement=ok`).
+/// - Si la page est toujours là après [stuckDelay] (redirection bloquée,
+///   retour arrière du navigateur), un événement `canceled` débloque le
+///   bouton. Aucune vérification de reçu n'est déclenchée.
+class WebStripeIapGateway implements IapGateway {
+  WebStripeIapGateway({
+    required StripeBillingApi api,
+    required Future<String?> Function() tokenProvider,
+    Future<bool> Function(Uri uri) openUrl = openInSameTab,
+    Future<void> Function(String productId)? beforeRedirect,
+    this.stuckDelay = const Duration(seconds: 20),
+  }) : _api = api,
+       _tokenProvider = tokenProvider,
+       _openUrl = openUrl,
+       _beforeRedirect = beforeRedirect;
+
+  final StripeBillingApi _api;
+  final Future<String?> Function() _tokenProvider;
+  final Future<bool> Function(Uri uri) _openUrl;
+  final Future<void> Function(String productId)? _beforeRedirect;
+  final Duration stuckDelay;
+
+  final StreamController<List<PurchaseDetails>> _updates =
+      StreamController<List<PurchaseDetails>>.broadcast();
+  Timer? _stuckTimer;
+
+  /// Produits proposés sur le web (tous ceux de la table).
+  static Set<String> get productIds => kWebStripePrices.keys.toSet();
+
+  @override
+  Future<bool> isAvailable() async => true;
+
+  @override
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async {
+    final found = <ProductDetails>[];
+    final missing = <String>[];
+    for (final id in ids) {
+      final p = webProductDetails(id);
+      if (p == null) {
+        missing.add(id);
+      } else {
+        found.add(p);
+      }
+    }
+    return ProductDetailsResponse(productDetails: found, notFoundIDs: missing);
+  }
+
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream => _updates.stream;
+
+  @override
+  Future<bool> buyNonConsumable(ProductDetails product) => _checkout(product);
+
+  @override
+  Future<bool> buyConsumable(ProductDetails product) => _checkout(product);
+
+  /// Erreurs levées (le contrôleur les affiche comme un échec d'ouverture) :
+  /// pas de session, réponse serveur en erreur, redirection impossible.
+  Future<bool> _checkout(ProductDetails product) async {
+    final token = await _tokenProvider();
+    if (token == null || token.isEmpty) {
+      throw StateError('requires_authentication');
+    }
+    final url = await _api.createCheckout(bearer: token, productId: product.id);
+    await _beforeRedirect?.call(product.id);
+    final opened = await _openUrl(url);
+    if (!opened) throw StateError('redirect_failed');
+    _stuckTimer?.cancel();
+    _stuckTimer = Timer(stuckDelay, () => _emitCanceled(product.id));
+    return true;
+  }
+
+  void _emitCanceled(String productId) {
+    if (_updates.isClosed) return;
+    _updates.add([
+      PurchaseDetails(
+        productID: productId,
+        verificationData: PurchaseVerificationData(
+          localVerificationData: '',
+          serverVerificationData: '',
+          source: 'stripe',
+        ),
+        transactionDate: null,
+        status: PurchaseStatus.canceled,
+      ),
+    ]);
+  }
+
+  @override
+  Future<void> consumePurchase(PurchaseDetails purchase) async {}
+
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async =>
+      const <PurchaseDetails>[];
+
+  @override
+  Future<void> completePurchase(PurchaseDetails purchase) async {}
+
+  /// Rien à restaurer : le serveur connaît déjà les achats Stripe.
+  @override
+  Future<void> restorePurchases() async {}
+}
+
+/// `true` pour un produit de lecture approfondie.
+bool isReadingProduct(String id) => kReadingProductIds.contains(id);

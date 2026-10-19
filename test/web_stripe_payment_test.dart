@@ -1,0 +1,500 @@
+import 'dart:convert';
+
+import 'package:auryel/api/api_client.dart';
+import 'package:auryel/api/stripe_billing_api.dart';
+import 'package:auryel/api/auth_api.dart';
+import 'package:auryel/api/billing_api.dart';
+import 'package:auryel/api/consultation_api.dart';
+import 'package:auryel/api/profile_api.dart';
+import 'package:auryel/api/readings_api.dart';
+import 'package:auryel/api/tirage_api.dart';
+import 'package:auryel/data/auth_repository.dart';
+import 'package:auryel/data/token_store.dart';
+import 'package:auryel/state/auth_controller.dart';
+import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/state/purchase_controller.dart';
+import 'package:auryel/data/purchase.dart';
+import 'package:auryel/data/reading.dart';
+import 'package:auryel/data/subscription_manager.dart';
+import 'package:auryel/data/web_stripe_gateway.dart';
+import 'package:auryel/state/web_payment_return.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:in_app_purchase/in_app_purchase.dart';
+
+class _Http {
+  final requests = <http.Request>[];
+  int status = 200;
+  Object body = {'url': 'https://checkout.stripe.com/c/pay/cs_test_123'};
+
+  StripeBillingApi api() => StripeBillingApi(
+    ApiClient(
+      baseUrl: 'http://test.local',
+      httpClient: MockClient((req) async {
+        requests.add(req);
+        return http.Response(
+          jsonEncode(body),
+          status,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    ),
+  );
+}
+
+class _MemoStore implements WebCheckoutMemoStore {
+  WebCheckoutMemo? memo;
+
+  @override
+  Future<void> save(WebCheckoutMemo m) async => memo = m;
+
+  @override
+  Future<WebCheckoutMemo?> take() async {
+    final m = memo;
+    memo = null;
+    return m;
+  }
+}
+
+void main() {
+  group('table des prix web', () {
+    test('tous les produits des stores, en euros', () {
+      expect(kWebStripePrices.keys.toSet(), {
+        kPremiumMonthlyProductId,
+        kPremiumYearlyProductId,
+        ...kConsumableProductIds,
+        ...kReadingProductIds,
+      });
+      final monthly = webProductDetails(kPremiumMonthlyProductId)!;
+      expect(monthly.price, '6,99 €');
+      expect(monthly.currencyCode, 'EUR');
+      expect(webProductDetails(kPremiumYearlyProductId)!.rawPrice, 49.99);
+      expect(webProductDetails(kExtraHourProductId)!.price, '1,99 €');
+      expect(webProductDetails(kPack3hProductId)!.rawPrice, 4.99);
+      expect(webProductDetails(kPack10hProductId)!.rawPrice, 14.99);
+      expect(webProductDetails(kReportYearProductId)!.rawPrice, 5.99);
+      expect(webProductDetails(kReportCoupleProductId)!.rawPrice, 4.99);
+      expect(webProductDetails('inconnu'), isNull);
+    });
+
+    test('prix barré et libellé identiques à Android (prix en euros)', () {
+      final monthly = webProductDetails(kPremiumMonthlyProductId);
+      expect(showPremiumStrikePrice(monthly), isTrue);
+      expect(premiumPriceLabel(monthly), '6,99 €/mois');
+    });
+  });
+
+  group('WebStripeIapGateway', () {
+    test('produits : table locale, inconnus en notFoundIDs', () async {
+      final gw = WebStripeIapGateway(
+        api: _Http().api(),
+        tokenProvider: () async => 'tok',
+      );
+      expect(await gw.isAvailable(), isTrue);
+      final r = await gw.queryProductDetails({
+        kPremiumMonthlyProductId,
+        kReportCoupleProductId,
+        'nope',
+      });
+      expect(r.productDetails.map((p) => p.id).toSet(), {
+        kPremiumMonthlyProductId,
+        kReportCoupleProductId,
+      });
+      expect(r.notFoundIDs, ['nope']);
+    });
+
+    test('achat : checkout authentifié, mémo, redirection', () async {
+      final h = _Http();
+      final opened = <Uri>[];
+      final memos = <String>[];
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (u) async {
+          opened.add(u);
+          return true;
+        },
+        beforeRedirect: (id) async => memos.add(id),
+      );
+      final ok = await gw.buyNonConsumable(
+        webProductDetails(kPremiumYearlyProductId)!,
+      );
+      expect(ok, isTrue);
+      expect(h.requests, hasLength(1));
+      final req = h.requests.single;
+      expect(req.method, 'POST');
+      expect(req.url.path, '/api/app/billing/stripe/checkout');
+      expect(req.headers['Authorization'], 'Bearer tok');
+      expect(jsonDecode(req.body), {'product_id': kPremiumYearlyProductId});
+      expect(memos, [kPremiumYearlyProductId]);
+      expect(opened.single.toString(), startsWith('https://checkout.stripe'));
+    });
+
+    test('consommable : même route, bon identifiant', () async {
+      final h = _Http();
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (_) async => true,
+      );
+      await gw.buyConsumable(webProductDetails(kPack10hProductId)!);
+      expect(jsonDecode(h.requests.single.body), {
+        'product_id': kPack10hProductId,
+      });
+    });
+
+    test('sans session : aucune requête, erreur', () async {
+      final h = _Http();
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => null,
+        openUrl: (_) async => true,
+      );
+      await expectLater(
+        gw.buyConsumable(webProductDetails(kExtraHourProductId)!),
+        throwsStateError,
+      );
+      expect(h.requests, isEmpty);
+    });
+
+    test('erreur serveur : propagée, pas de redirection', () async {
+      final h = _Http()
+        ..status = 503
+        ..body = {'error': 'stripe_not_configured'};
+      var opened = false;
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (_) async => opened = true,
+      );
+      await expectLater(
+        gw.buyNonConsumable(webProductDetails(kPremiumMonthlyProductId)!),
+        throwsA(isA<ApiException>()),
+      );
+      expect(opened, isFalse);
+    });
+
+    test('URL non https refusée', () async {
+      final h = _Http()..body = {'url': 'http://evil.example/pay'};
+      var opened = false;
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (_) async => opened = true,
+      );
+      await expectLater(
+        gw.buyNonConsumable(webProductDetails(kPremiumMonthlyProductId)!),
+        throwsFormatException,
+      );
+      expect(opened, isFalse);
+    });
+
+    test('page restée ouverte : événement « annulé » qui débloque', () async {
+      final gw = WebStripeIapGateway(
+        api: _Http().api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (_) async => true,
+        stuckDelay: const Duration(milliseconds: 10),
+      );
+      final events = <List<PurchaseDetails>>[];
+      final sub = gw.purchaseStream.listen(events.add);
+      await gw.buyConsumable(webProductDetails(kPack3hProductId)!);
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      await sub.cancel();
+      expect(events, hasLength(1));
+      expect(events.single.single.productID, kPack3hProductId);
+      expect(events.single.single.status, PurchaseStatus.canceled);
+    });
+  });
+
+  group('portail Stripe', () {
+    test('ouvre l’URL du portail', () async {
+      final h = _Http()
+        ..body = {'url': 'https://billing.stripe.com/p/session/x'};
+      final opened = <Uri>[];
+      final m = StripePortalSubscriptionManager(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (u) async {
+          opened.add(u);
+          return true;
+        },
+      );
+      expect(await m.openManagement(), isTrue);
+      expect(h.requests.single.url.path, '/api/app/billing/stripe/portal');
+      expect(opened.single.host, 'billing.stripe.com');
+    });
+
+    test('404 (aucun abonnement Stripe) : false, jamais d’exception', () async {
+      final h = _Http()
+        ..status = 404
+        ..body = {'error': 'no_stripe_subscription'};
+      final m = StripePortalSubscriptionManager(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (_) async => true,
+      );
+      expect(await m.openManagement(), isFalse);
+    });
+  });
+
+  group('retour ?paiement=', () {
+    test('parsing', () {
+      expect(
+        parseStripeReturn(
+          Uri.parse('https://app.auryelvoyance.com/?paiement=ok'),
+        ),
+        StripeReturn.ok,
+      );
+      expect(
+        parseStripeReturn(
+          Uri.parse('https://app.auryelvoyance.com/?paiement=annule#/'),
+        ),
+        StripeReturn.canceled,
+      );
+      expect(
+        parseStripeReturn(Uri.parse('https://app.auryelvoyance.com/')),
+        StripeReturn.none,
+      );
+      expect(
+        parseStripeReturn(Uri.parse('https://app.auryelvoyance.com/?x=1')),
+        StripeReturn.none,
+      );
+      expect(
+        parseStripeReturn(Uri.parse('https://a.com/?paiement=autre')),
+        StripeReturn.none,
+      );
+    });
+
+    test('nettoyage de l’adresse', () {
+      expect(
+        stripReturnParam(
+          Uri.parse('https://app.auryelvoyance.com/?paiement=ok'),
+        ).toString(),
+        'https://app.auryelvoyance.com/',
+      );
+      expect(
+        stripReturnParam(
+          Uri.parse('https://app.auryelvoyance.com/?a=1&paiement=ok#/'),
+        ).toString(),
+        'https://app.auryelvoyance.com/?a=1#/',
+      );
+    });
+
+    WebPaymentReturnHandler handler(
+      _MemoStore store,
+      List<WebAccountSnapshot> states, {
+      void Function()? onRefresh,
+    }) {
+      var i = 0;
+      return WebPaymentReturnHandler(
+        memoStore: store,
+        refresh: () async {
+          onRefresh?.call();
+          if (i < states.length - 1) i++;
+        },
+        snapshot: () {
+          final s = states[i];
+          // Session pas encore restaurée : elle l'est à l'essai suivant.
+          if (!s.signedIn && i < states.length - 1) i++;
+          return s;
+        },
+        attempts: 5,
+        interval: Duration.zero,
+      );
+    }
+
+    const out = WebAccountSnapshot(
+      signedIn: false,
+      isPremium: false,
+      purchasedSeconds: null,
+    );
+
+    test(
+      'annulé : message neutre, mémo effacé, aucun rafraîchissement',
+      () async {
+        final store = _MemoStore()
+          ..memo = const WebCheckoutMemo(
+            productId: kPremiumMonthlyProductId,
+            purchasedSecondsBefore: 0,
+          );
+        var refreshed = 0;
+        final r = await handler(store, [
+          out,
+        ], onRefresh: () => refreshed++).handle(StripeReturn.canceled);
+        expect(r!.message, kWebPaymentCanceledMessage);
+        expect(r.confirmed, isFalse);
+        expect(store.memo, isNull);
+        expect(refreshed, 0);
+      },
+    );
+
+    test('Premium : réessaie jusqu’au webhook', () async {
+      final store = _MemoStore()
+        ..memo = const WebCheckoutMemo(
+          productId: kPremiumMonthlyProductId,
+          purchasedSecondsBefore: 0,
+        );
+      var refreshed = 0;
+      final r = await handler(store, const [
+        out,
+        WebAccountSnapshot(
+          signedIn: true,
+          isPremium: false,
+          purchasedSeconds: 0,
+        ),
+        WebAccountSnapshot(
+          signedIn: true,
+          isPremium: false,
+          purchasedSeconds: 0,
+        ),
+        WebAccountSnapshot(
+          signedIn: true,
+          isPremium: true,
+          purchasedSeconds: 0,
+        ),
+      ], onRefresh: () => refreshed++).handle(StripeReturn.ok);
+      expect(r!.confirmed, isTrue);
+      expect(r.message, contains('Premium est actif'));
+      expect(refreshed, greaterThanOrEqualTo(2));
+    });
+
+    test('pack : confirmé quand le temps acheté augmente', () async {
+      final store = _MemoStore()
+        ..memo = const WebCheckoutMemo(
+          productId: kPack3hProductId,
+          purchasedSecondsBefore: 600,
+        );
+      final r = await handler(store, const [
+        WebAccountSnapshot(
+          signedIn: true,
+          isPremium: false,
+          purchasedSeconds: 600,
+        ),
+        WebAccountSnapshot(
+          signedIn: true,
+          isPremium: false,
+          purchasedSeconds: 11400,
+        ),
+      ]).handle(StripeReturn.ok);
+      expect(r!.confirmed, isTrue);
+      expect(r.message, contains('temps de consultation'));
+    });
+
+    test('webhook en retard : message d’attente, aucune promesse', () async {
+      final store = _MemoStore()
+        ..memo = const WebCheckoutMemo(
+          productId: kExtraHourProductId,
+          purchasedSecondsBefore: 0,
+        );
+      final r = await handler(store, const [
+        WebAccountSnapshot(
+          signedIn: true,
+          isPremium: false,
+          purchasedSeconds: 0,
+        ),
+      ]).handle(StripeReturn.ok);
+      expect(r!.confirmed, isFalse);
+      expect(r.message, contains('se met à jour'));
+    });
+
+    test('lecture : message vers Mes lectures', () async {
+      final store = _MemoStore()
+        ..memo = const WebCheckoutMemo(
+          productId: kReportYearProductId,
+          purchasedSecondsBefore: 0,
+        );
+      final r = await handler(store, const [
+        WebAccountSnapshot(
+          signedIn: true,
+          isPremium: false,
+          purchasedSeconds: 0,
+        ),
+      ]).handle(StripeReturn.ok);
+      expect(r!.message, contains('Mes lectures'));
+    });
+
+    test('rien à faire sans paramètre', () async {
+      final r = await handler(_MemoStore(), [out]).handle(StripeReturn.none);
+      expect(r, isNull);
+    });
+  });
+
+  group('PurchaseController + passerelle web', () {
+    test('tous les produits chargés, achat -> checkout Stripe', () async {
+      final h = _Http();
+      final client = ApiClient(
+        baseUrl: 'http://test.local',
+        httpClient: MockClient((req) async {
+          h.requests.add(req);
+          return http.Response(
+            jsonEncode(h.body),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      final consultationApi = ConsultationApi(client);
+      final auth = AuthController(
+        repository: AuthRepository(
+          api: AuthApi(client),
+          tokenStore: InMemoryTokenStore('tok'),
+        ),
+        profileApi: ProfileApi(client),
+        consultationApi: consultationApi,
+        tirageApi: TirageApi(client),
+      );
+      final consultation = ConsultationController(
+        api: consultationApi,
+        auth: auth,
+      );
+      final opened = <Uri>[];
+      final controller = PurchaseController(
+        billing: BillingApi(client),
+        readings: ReadingsApi(client),
+        gateway: WebStripeIapGateway(
+          api: StripeBillingApi(client),
+          tokenProvider: auth.currentToken,
+          openUrl: (u) async {
+            opened.add(u);
+            return true;
+          },
+        ),
+        auth: auth,
+        consultation: consultation,
+      );
+      addTearDown(() {
+        controller.dispose();
+        consultation.dispose();
+      });
+      await controller.initialize();
+      expect(controller.state, PurchaseState.idle);
+      expect(controller.canBuy, isTrue);
+      expect(controller.yearlyProduct, isNotNull);
+      expect(controller.canBuyExtraHour, isTrue);
+      expect(controller.packProduct(kPack10hProductId), isNotNull);
+      // Lectures approfondies visibles sur le web (produits Stripe).
+      expect(controller.hasReadingProducts, isTrue);
+
+      await controller.buyPremium(yearly: true);
+      expect(controller.state, PurchaseState.purchasing);
+      expect(jsonDecode(h.requests.last.body), {
+        'product_id': kPremiumYearlyProductId,
+      });
+      expect(opened, hasLength(1));
+    });
+  });
+
+  test('mobile : gestion d’abonnement inchangée hors web', () {
+    expect(
+      manageSubscriptionFallbackMessage,
+      'Ouvre l’app Google Play puis Abonnements pour gérer ou résilier '
+      'ton abonnement Auryel.',
+    );
+    expect(
+      defaultSubscriptionManager,
+      isNot(isA<StripePortalSubscriptionManager>()),
+    );
+  });
+}

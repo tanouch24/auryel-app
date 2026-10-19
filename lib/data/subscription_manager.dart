@@ -1,8 +1,11 @@
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/stripe_billing_api.dart';
 import 'purchase.dart';
+import 'web_stripe_gateway.dart' show openInSameTab;
 
 const String kAuryelAndroidPackage = 'com.auryel.auryel';
 
@@ -69,8 +72,47 @@ class NoopSubscriptionManager implements SubscriptionManager {
   Future<bool> openManagement({String? productId}) async => false;
 }
 
-/// Instance par défaut : réelle en mobile, inerte ailleurs (bureau/CI).
+/// Version WEB : portail client Stripe (gérer / résilier un abonnement payé
+/// sur le site). `false` si aucun abonnement Stripe (404) ou panne : l'appelant
+/// affiche alors [manageSubscriptionFallbackMessage].
+class StripePortalSubscriptionManager implements SubscriptionManager {
+  const StripePortalSubscriptionManager({
+    required this.api,
+    required this.tokenProvider,
+    this.openUrl = openInSameTab,
+  });
+
+  final StripeBillingApi api;
+  final Future<String?> Function() tokenProvider;
+  final Future<bool> Function(Uri uri) openUrl;
+
+  @override
+  Future<bool> openManagement({String? productId}) async {
+    try {
+      final token = await tokenProvider();
+      if (token == null || token.isEmpty) return false;
+      final url = await api.createPortal(bearer: token);
+      return await openUrl(url);
+    } catch (_) {
+      return false;
+    }
+  }
+}
+
+/// Portail Stripe configuré au démarrage de la version web (`main`).
+SubscriptionManager? webSubscriptionManager;
+
+/// Message quand la gestion n'a pas pu s'ouvrir.
+String get manageSubscriptionFallbackMessage => kIsWeb
+    ? 'Aucun abonnement souscrit sur le site. S’il a été pris sur ton '
+          'téléphone, gère-le depuis Google Play ou l’App Store.'
+    : 'Ouvre l’app Google Play puis Abonnements pour gérer ou résilier '
+          'ton abonnement Auryel.';
+
+/// Instance par défaut : réelle en mobile, portail Stripe sur le web, inerte
+/// ailleurs (bureau/CI).
 SubscriptionManager get defaultSubscriptionManager {
+  if (kIsWeb) return webSubscriptionManager ?? const NoopSubscriptionManager();
   try {
     if (Platform.isAndroid || Platform.isIOS) {
       return const StoreSubscriptionManager();
