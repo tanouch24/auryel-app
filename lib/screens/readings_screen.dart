@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -9,6 +10,7 @@ import '../api/api_client.dart';
 import '../api/readings_api.dart';
 import '../api/rewards_api.dart';
 import '../data/reading.dart';
+import '../data/web_stripe_gateway.dart' show webCheckoutErrorMessage;
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/purchase_controller.dart';
@@ -501,7 +503,8 @@ class _PurchaseBanner extends StatelessWidget {
         false,
       ),
       ReadingPurchaseState.storeError => (
-        'L’achat n’a pas abouti. Tu peux réessayer.',
+        (kIsWeb ? webCheckoutErrorMessage(controller.readingError) : null) ??
+            'L’achat n’a pas abouti. Tu peux réessayer.',
         false,
       ),
       _ => (null, false),

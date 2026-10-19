@@ -2,8 +2,10 @@ import 'api_client.dart';
 
 /// Paiement WEB par Stripe Checkout (version navigateur uniquement).
 ///
-///   POST /api/app/billing/stripe/checkout  (Bearer)  { "product_id": "…" }
+///   POST /api/app/billing/stripe/checkout  (Bearer)
+///     { "product_id": "…", "relative_id": "…" (lecture de couple, facultatif) }
 ///     -> { "url": "https://checkout.stripe.com/…" }
+///     409 already_premium · 403 mode bien-être · 503 Stripe indisponible
 ///   POST /api/app/billing/stripe/portal    (Bearer)  {}
 ///     -> { "url": "https://billing.stripe.com/…" }   (404 sans abonnement)
 ///
@@ -21,9 +23,12 @@ class StripeBillingApi {
   Future<Uri> createCheckout({
     required String bearer,
     required String productId,
+    String? relativeId,
   }) async {
     final json = await _client.postJson(checkoutPath, {
       'product_id': productId,
+      if (relativeId != null && relativeId.isNotEmpty)
+        'relative_id': relativeId,
     }, bearer: bearer);
     return parseStripeUrl(json);
   }

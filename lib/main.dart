@@ -216,13 +216,17 @@ void main() async {
       tokenProvider: auth.currentToken,
     );
   }
-  final purchase = PurchaseController(
+  late final PurchaseController purchase;
+  purchase = PurchaseController(
     billing: billingApi,
     readings: readingsApi,
     gateway: stripeApi != null
         ? WebStripeIapGateway(
             api: stripeApi,
             tokenProvider: auth.currentToken,
+            relativeIdFor: (productId) =>
+                purchase.readingRelativeFor(productId),
+            onAlreadyPremium: consultation.refresh,
             beforeRedirect: (productId) => checkoutMemo.save(
               WebCheckoutMemo(
                 productId: productId,

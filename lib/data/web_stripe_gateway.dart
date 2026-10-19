@@ -8,6 +8,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../api/api_client.dart';
 import '../api/stripe_billing_api.dart';
 import 'iap_gateway.dart';
 import 'purchase.dart';
@@ -124,6 +125,41 @@ class PrefsWebCheckoutMemoStore implements WebCheckoutMemoStore {
   }
 }
 
+/// Échec d'ouverture du paiement web. `toString()` = [code] : le contrôleur
+/// d'achat le range dans son `errorCode` (`buy_failed:<code>`), lu par
+/// [webCheckoutErrorMessage].
+class WebCheckoutException implements Exception {
+  const WebCheckoutException(this.code);
+
+  final String code;
+
+  @override
+  String toString() => code;
+}
+
+const String kWebCheckoutAlreadyPremium = 'already_premium';
+const String kWebCheckoutUnavailable = 'stripe_unavailable';
+const String kWebCheckoutForbidden = 'payment_forbidden';
+const String kWebCheckoutRequiresAuth = 'requires_authentication';
+const String kWebCheckoutRedirectFailed = 'redirect_failed';
+
+/// Message clair pour un `errorCode` d'achat web, `null` si inconnu (le
+/// message générique s'applique alors).
+String? webCheckoutErrorMessage(String? errorCode) {
+  if (errorCode == null) return null;
+  final code = errorCode.startsWith('buy_failed:')
+      ? errorCode.substring('buy_failed:'.length)
+      : errorCode;
+  return switch (code) {
+    kWebCheckoutAlreadyPremium => 'Ton Premium est déjà actif.',
+    kWebCheckoutUnavailable =>
+      'Paiement momentanément indisponible, réessaie dans un instant.',
+    kWebCheckoutForbidden => 'Le paiement n’est pas disponible ici.',
+    kWebCheckoutRequiresAuth => 'Reconnecte-toi pour payer.',
+    _ => null,
+  };
+}
+
 /// Ouvre l'URL Stripe dans le MÊME onglet (Stripe renvoie ensuite vers
 /// `https://app.auryelvoyance.com/?paiement=ok|annule`).
 Future<bool> openInSameTab(Uri uri) =>
@@ -144,16 +180,27 @@ class WebStripeIapGateway implements IapGateway {
     required Future<String?> Function() tokenProvider,
     Future<bool> Function(Uri uri) openUrl = openInSameTab,
     Future<void> Function(String productId)? beforeRedirect,
+    String? Function(String productId)? relativeIdFor,
+    Future<void> Function()? onAlreadyPremium,
     this.stuckDelay = const Duration(seconds: 20),
   }) : _api = api,
        _tokenProvider = tokenProvider,
        _openUrl = openUrl,
-       _beforeRedirect = beforeRedirect;
+       _beforeRedirect = beforeRedirect,
+       _relativeIdFor = relativeIdFor,
+       _onAlreadyPremium = onAlreadyPremium;
 
   final StripeBillingApi _api;
   final Future<String?> Function() _tokenProvider;
   final Future<bool> Function(Uri uri) _openUrl;
   final Future<void> Function(String productId)? _beforeRedirect;
+
+  /// Proche déjà choisi pour une lecture de couple (sinon lecture « à
+  /// compléter » après paiement).
+  final String? Function(String productId)? _relativeIdFor;
+
+  /// 409 `already_premium` : relire le compte pour afficher Premium actif.
+  final Future<void> Function()? _onAlreadyPremium;
   final Duration stuckDelay;
 
   final StreamController<List<PurchaseDetails>> _updates =
@@ -190,17 +237,48 @@ class WebStripeIapGateway implements IapGateway {
   @override
   Future<bool> buyConsumable(ProductDetails product) => _checkout(product);
 
-  /// Erreurs levées (le contrôleur les affiche comme un échec d'ouverture) :
-  /// pas de session, réponse serveur en erreur, redirection impossible.
+  /// Erreurs levées en [WebCheckoutException] (le contrôleur les affiche via
+  /// [webCheckoutErrorMessage]) : pas de session, déjà Premium, Stripe
+  /// indisponible, refus serveur, redirection impossible.
   Future<bool> _checkout(ProductDetails product) async {
     final token = await _tokenProvider();
     if (token == null || token.isEmpty) {
-      throw StateError('requires_authentication');
+      throw const WebCheckoutException(kWebCheckoutRequiresAuth);
     }
-    final url = await _api.createCheckout(bearer: token, productId: product.id);
+    final relativeId = product.id == kReportCoupleProductId
+        ? _relativeIdFor?.call(product.id)
+        : null;
+    final Uri url;
+    try {
+      url = await _api.createCheckout(
+        bearer: token,
+        productId: product.id,
+        relativeId: relativeId,
+      );
+    } on ApiUnauthorizedException {
+      throw const WebCheckoutException(kWebCheckoutRequiresAuth);
+    } on ApiForbiddenException {
+      // En-tête X-App-Mode: wellbeing (jamais envoyé par la version web).
+      throw const WebCheckoutException(kWebCheckoutForbidden);
+    } on ApiNetworkException {
+      throw const WebCheckoutException(kWebCheckoutUnavailable);
+    } on ApiException catch (e) {
+      if (e.statusCode == 409 && e.code == kWebCheckoutAlreadyPremium) {
+        try {
+          await _onAlreadyPremium?.call();
+        } catch (_) {}
+        throw const WebCheckoutException(kWebCheckoutAlreadyPremium);
+      }
+      if (e.statusCode >= 500) {
+        throw const WebCheckoutException(kWebCheckoutUnavailable);
+      }
+      throw WebCheckoutException(e.code ?? 'http_${e.statusCode}');
+    }
     await _beforeRedirect?.call(product.id);
     final opened = await _openUrl(url);
-    if (!opened) throw StateError('redirect_failed');
+    if (!opened) {
+      throw const WebCheckoutException(kWebCheckoutRedirectFailed);
+    }
     _stuckTimer?.cancel();
     _stuckTimer = Timer(stuckDelay, () => _emitCanceled(product.id));
     return true;

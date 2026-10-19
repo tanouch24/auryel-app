@@ -153,7 +153,13 @@ void main() {
       );
       await expectLater(
         gw.buyConsumable(webProductDetails(kExtraHourProductId)!),
-        throwsStateError,
+        throwsA(
+          isA<WebCheckoutException>().having(
+            (e) => e.code,
+            'code',
+            kWebCheckoutRequiresAuth,
+          ),
+        ),
       );
       expect(h.requests, isEmpty);
     });
@@ -170,9 +176,97 @@ void main() {
       );
       await expectLater(
         gw.buyNonConsumable(webProductDetails(kPremiumMonthlyProductId)!),
-        throwsA(isA<ApiException>()),
+        throwsA(
+          isA<WebCheckoutException>().having(
+            (e) => e.code,
+            'code',
+            kWebCheckoutUnavailable,
+          ),
+        ),
       );
       expect(opened, isFalse);
+    });
+
+    Future<WebCheckoutException> failWith(
+      int status,
+      Map<String, dynamic> body, {
+      Future<void> Function()? onAlreadyPremium,
+    }) async {
+      final h = _Http()
+        ..status = status
+        ..body = body;
+      var opened = false;
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (_) async => opened = true,
+        onAlreadyPremium: onAlreadyPremium,
+      );
+      try {
+        await gw.buyNonConsumable(webProductDetails(kPremiumMonthlyProductId)!);
+      } on WebCheckoutException catch (e) {
+        expect(opened, isFalse);
+        return e;
+      }
+      fail('aucune erreur');
+    }
+
+    test('409 already_premium : relit le compte, message clair', () async {
+      var refreshed = 0;
+      final e = await failWith(409, {
+        'error': 'already_premium',
+      }, onAlreadyPremium: () async => refreshed++);
+      expect(e.code, kWebCheckoutAlreadyPremium);
+      expect(refreshed, 1);
+      expect(
+        webCheckoutErrorMessage('buy_failed:$e'),
+        'Ton Premium est déjà actif.',
+      );
+    });
+
+    test('403 (mode bien-être) : refus propre', () async {
+      final e = await failWith(403, {'error': 'wellbeing_mode'});
+      expect(e.code, kWebCheckoutForbidden);
+      expect(webCheckoutErrorMessage('buy_failed:$e'), isNotNull);
+    });
+
+    test('503 : paiement momentanément indisponible', () async {
+      final e = await failWith(503, {'error': 'stripe_unavailable'});
+      expect(
+        webCheckoutErrorMessage('buy_failed:$e'),
+        'Paiement momentanément indisponible, réessaie dans un instant.',
+      );
+    });
+
+    test('code inconnu : message générique', () {
+      expect(webCheckoutErrorMessage('buy_failed:http_400'), isNull);
+      expect(webCheckoutErrorMessage(null), isNull);
+    });
+
+    test('lecture de couple : relative_id envoyé si choisi', () async {
+      final h = _Http();
+      String? relative = 'rel-42';
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (_) async => true,
+        relativeIdFor: (_) => relative,
+      );
+      await gw.buyConsumable(webProductDetails(kReportCoupleProductId)!);
+      expect(jsonDecode(h.requests.last.body), {
+        'product_id': kReportCoupleProductId,
+        'relative_id': 'rel-42',
+      });
+      relative = null;
+      await gw.buyConsumable(webProductDetails(kReportCoupleProductId)!);
+      expect(jsonDecode(h.requests.last.body), {
+        'product_id': kReportCoupleProductId,
+      });
+      relative = 'rel-42';
+      await gw.buyConsumable(webProductDetails(kReportYearProductId)!);
+      expect(jsonDecode(h.requests.last.body), {
+        'product_id': kReportYearProductId,
+      });
     });
 
     test('URL non https refusée', () async {
@@ -450,7 +544,8 @@ void main() {
         auth: auth,
       );
       final opened = <Uri>[];
-      final controller = PurchaseController(
+      late final PurchaseController controller;
+      controller = PurchaseController(
         billing: BillingApi(client),
         readings: ReadingsApi(client),
         gateway: WebStripeIapGateway(
@@ -460,6 +555,7 @@ void main() {
             opened.add(u);
             return true;
           },
+          relativeIdFor: (id) => controller.readingRelativeFor(id),
         ),
         auth: auth,
         consultation: consultation,
@@ -483,6 +579,12 @@ void main() {
         'product_id': kPremiumYearlyProductId,
       });
       expect(opened, hasLength(1));
+
+      await controller.buyReading(kReportCoupleProductId, relativeId: 'r1');
+      expect(jsonDecode(h.requests.last.body), {
+        'product_id': kReportCoupleProductId,
+        'relative_id': 'r1',
+      });
     });
   });
 

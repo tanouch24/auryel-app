@@ -6,6 +6,7 @@ import '../config/ads_config.dart';
 import '../config/legal_texts.dart';
 import '../data/subscription_manager.dart';
 import '../data/purchase.dart';
+import '../data/web_stripe_gateway.dart' show webCheckoutErrorMessage;
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
 import '../state/meta_consent_controller.dart';
@@ -841,7 +842,8 @@ class _StatusArea extends StatelessWidget {
     PurchaseState.active => (message: 'Premium est activé.', busy: false),
     PurchaseState.storeError => (
       message: kIsWeb
-          ? 'Le paiement n’a pas pu s’ouvrir. Réessaie.'
+          ? webCheckoutErrorMessage(errorCode) ??
+                'Le paiement n’a pas pu s’ouvrir. Réessaie.'
           : 'Une erreur est survenue avec le magasin. Réessaie.',
       busy: false,
     ),
@@ -939,7 +941,8 @@ class _ExtraHourBlock extends StatelessWidget {
     ),
     ExtraHourPurchaseState.storeError => (
       message: kIsWeb
-          ? 'Le paiement n’a pas pu s’ouvrir. Réessaie.'
+          ? webCheckoutErrorMessage(controller.extraHourError) ??
+                'Le paiement n’a pas pu s’ouvrir. Réessaie.'
           : 'Une erreur est survenue avec le magasin. Réessaie.',
       busy: false,
     ),

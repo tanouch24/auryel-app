@@ -236,6 +236,10 @@ class PurchaseController extends ChangeNotifier {
   bool canBuyReading(String id) =>
       _readings != null && _readingProducts[id] != null && !_readingBusy;
 
+  /// Proche choisi pour la lecture [productId] en cours d'achat (paiement web :
+  /// transmis à Stripe Checkout). `null` si aucun.
+  String? readingRelativeFor(String productId) => _readingRelative[productId];
+
   /// Une fois la lecture ouverte, l'écran l'efface pour ne pas la rouvrir.
   void clearDeliveredReading() {
     _deliveredReading = null;
