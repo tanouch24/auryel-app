@@ -1,0 +1,171 @@
+import 'dart:convert';
+
+import 'package:auryel/api/api_client.dart';
+import 'package:auryel/data/consultation_intro.dart';
+import 'package:auryel/screens/onboarding/first_name_screen.dart';
+import 'package:auryel/web/wa_arrival.dart';
+import 'package:auryel/widgets/advisors_carousel.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+AdvisorInfo _guide(String key) =>
+    kAdvisors.firstWhere((a) => a.guideKey == key);
+
+WaApi _api(
+  List<http.Request> log,
+  Future<http.Response> Function(http.Request) handler,
+) => WaApi(
+  ApiClient(
+    baseUrl: 'http://test.local',
+    httpClient: MockClient((req) async {
+      log.add(req);
+      return handler(req);
+    }),
+  ),
+);
+
+http.Response _json(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
+
+void main() {
+  tearDown(() {
+    WaArrival.api = null;
+    WaArrival.invite.value = null;
+  });
+
+  group('invitation ?wa=', () {
+    test('200 : prénom et guide', () async {
+      final log = <http.Request>[];
+      WaArrival.api = _api(
+        log,
+        (_) async => _json({
+          'first_name': 'Léa',
+          'guide_key': 'Myriam',
+          'guide_name': 'Myriam',
+        }),
+      );
+      await WaArrival.resolve('AB12');
+      expect(log.single.method, 'GET');
+      expect(log.single.url.path, '/api/app/wa/AB12');
+      expect(log.single.headers['Authorization'], isNull);
+      expect(WaArrival.invite.value!.guideKey, 'myriam');
+      expect(WaArrival.invite.value!.firstName, 'Léa');
+    });
+
+    test('404 / panne / code douteux : parcours normal', () async {
+      final log = <http.Request>[];
+      WaArrival.api = _api(log, (_) async => _json({'error': 'x'}, 404));
+      await WaArrival.resolve('AB12');
+      expect(WaArrival.invite.value, isNull);
+      WaArrival.api = _api(log, (_) async => throw http.ClientException('x'));
+      await WaArrival.resolve('AB12');
+      expect(WaArrival.invite.value, isNull);
+      final before = log.length;
+      await WaArrival.resolve('../admin');
+      expect(log.length, before, reason: 'aucun appel pour un code invalide');
+    });
+  });
+
+  group('contexte de la 1re consultation', () {
+    test('authentifié, from_whatsapp et thème', () async {
+      final log = <http.Request>[];
+      WaArrival.api = _api(
+        log,
+        (_) async => _json({
+          'from_whatsapp': true,
+          'guide_key': 'selena',
+          'theme': 'amour',
+          'theme_label': 'l’amour',
+          'first_name': 'Léa',
+        }),
+      );
+      final ctx = await WaArrival.contextFor('tok');
+      expect(log.single.url.path, '/api/app/wa/context');
+      expect(log.single.headers['Authorization'], 'Bearer tok');
+      expect(ctx.fromWhatsapp, isTrue);
+      expect(ctx.themeLabel, 'l’amour');
+    });
+
+    test('erreur réseau, 404 ou sans session : accueil normal', () async {
+      final log = <http.Request>[];
+      WaArrival.api = _api(log, (_) async => _json({}, 404));
+      expect((await WaArrival.contextFor('tok')).fromWhatsapp, isFalse);
+      WaArrival.api = _api(log, (_) async => throw http.ClientException('x'));
+      expect((await WaArrival.contextFor('tok')).fromWhatsapp, isFalse);
+      expect((await WaArrival.contextFor(null)).fromWhatsapp, isFalse);
+      WaArrival.api = null;
+      expect((await WaArrival.contextFor('tok')).fromWhatsapp, isFalse);
+    });
+  });
+
+  group('accueil repris après WhatsApp', () {
+    final morning = DateTime.utc(2026, 10, 19, 7); // 9 h à Paris
+
+    test('3 bulles : retrouvailles, intuition, thème', () {
+      final lines = ConsultationIntroStore.introLines(
+        _guide('selena'),
+        DateTime(1995, 6, 1),
+        firstName: 'Léa',
+        seed: 'compte',
+        now: morning,
+        fromWhatsapp: true,
+        whatsappThemeLabel: 'l’amour',
+      );
+      expect(
+        lines[0],
+        'Bonjour Léa, c’est Séléna. Contente de te retrouver ici après '
+        'WhatsApp.',
+      );
+      expect(lines[1], startsWith('Gémeaux…'));
+      expect(lines[2], 'Tu m’as parlé de l’amour : raconte-moi où tu en es.');
+    });
+
+    test('guide masculin, sans thème : question habituelle', () {
+      final lines = ConsultationIntroStore.introLines(
+        _guide('orion'),
+        DateTime(1995, 6, 1),
+        firstName: 'Sam',
+        now: morning,
+        fromWhatsapp: true,
+      );
+      expect(lines[0], contains('c’est Orion. Content de te retrouver'));
+      expect(lines[2], ConsultationIntroStore.invitationLine);
+      for (final l in lines) {
+        expect(l, isNot(contains('·')));
+      }
+    });
+
+    test('sans WhatsApp : accueil normal inchangé', () {
+      final lines = ConsultationIntroStore.introLines(
+        _guide('selena'),
+        DateTime(1995, 6, 1),
+        firstName: 'Léa',
+        now: morning,
+      );
+      expect(lines[0], startsWith('Bonjour Léa, moi c’est Séléna.'));
+      expect(lines[2], ConsultationIntroStore.invitationLine);
+    });
+  });
+
+  testWidgets('bandeau « <Guide> t’attend, <Prénom> »', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: WaInviteBanner(
+            invite: WaInvite(firstName: 'Léa', guideKey: 'myriam'),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('Myriam t’attend, Léa'), findsOneWidget);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: WaInviteBanner(invite: null))),
+    );
+    expect(find.byKey(const Key('wa-invite-banner')), findsNothing);
+  });
+}

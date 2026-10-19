@@ -8,6 +8,8 @@ import '../../data/gender_prefs.dart';
 import '../../state/auryel_state.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/gender_choice.dart';
+import '../../web/wa_arrival.dart';
+import '../../widgets/advisors_carousel.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import '../ai_consent_screen.dart';
 import 'guide_assignment_entry_screen.dart';
@@ -51,13 +53,29 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
       _dateCtrl.text = formatBirthDateFr(birth);
       _parsed = parseBirthDate(_dateCtrl.text);
     }
+    // Accueil WhatsApp : prénom donné dans la conversation.
+    final waName = WaArrival.invite.value?.firstName;
+    if (waName != null && _nameCtrl.text.trim().isEmpty) {
+      _nameCtrl.text = waName;
+    }
+    WaArrival.invite.addListener(_applyWaInvite);
     GenderPrefs.load().then((v) {
       if (mounted && v != null && _genre == null) setState(() => _genre = v);
     });
   }
 
+  void _applyWaInvite() {
+    final name = WaArrival.invite.value?.firstName;
+    if (!mounted || name == null || _nameCtrl.text.trim().isNotEmpty) {
+      if (mounted) setState(() {});
+      return;
+    }
+    setState(() => _nameCtrl.text = name);
+  }
+
   @override
   void dispose() {
+    WaArrival.invite.removeListener(_applyWaInvite);
     _nameCtrl.dispose();
     _dateCtrl.dispose();
     _dateFocus.dispose();
@@ -174,6 +192,7 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          WaInviteBanner(invite: WaArrival.invite.value),
           TextField(
             key: const Key('identity-first-name'),
             controller: _nameCtrl,
@@ -276,6 +295,57 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
             style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
           ),
       ],
+    );
+  }
+}
+
+/// « Séléna t'attend, Léa » : arrivée par l'accueil WhatsApp, guide imposé.
+class WaInviteBanner extends StatelessWidget {
+  const WaInviteBanner({super.key, required this.invite});
+
+  final WaInvite? invite;
+
+  @override
+  Widget build(BuildContext context) {
+    final inv = invite;
+    final advisor = inv == null ? null : advisorByGuideKey(inv.guideKey);
+    if (inv == null || advisor == null) return const SizedBox.shrink();
+    final name = inv.firstName;
+    final text = name == null
+        ? '${advisor.name} t’attend'
+        : '${advisor.name} t’attend, $name';
+    return Container(
+      key: const Key('wa-invite-banner'),
+      margin: const EdgeInsets.only(bottom: 22),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AuryelColors.glassSurface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AuryelColors.hairlineGold),
+      ),
+      child: Row(
+        children: [
+          ClipOval(
+            child: Image.asset(
+              advisor.assetPath,
+              width: 52,
+              height: 52,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const SizedBox(width: 52, height: 52),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              text,
+              style: AuryelText.displaySerif(
+                fontSize: 21,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

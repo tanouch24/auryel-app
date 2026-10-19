@@ -68,6 +68,7 @@ import 'theme/auryel_theme.dart';
 import 'startup_trace.dart';
 import 'web/url_cleaner.dart';
 import 'web/web_platform.dart' as web_platform;
+import 'web/wa_arrival.dart';
 import 'web/wa_code.dart';
 import 'web/web_push_logic.dart';
 
@@ -259,6 +260,9 @@ void main() async {
   // Web : adresse d'arrivée (`?paiement=`, `?notif=`, `?wa=`), lue AVANT
   // son nettoyage plus bas.
   final launchUri = kIsWeb ? Uri.base : null;
+  // Accueil WhatsApp : contexte lu à la 1re consultation (repli : accueil
+  // normal si la route n'existe pas ou ne répond pas).
+  WaArrival.api = WaApi(apiClient);
   if (launchUri != null) {
     // Lien d'accueil WhatsApp `?wa=<code>` : gardé 7 jours pour l'inscription.
     final waCode = parseWaCode(launchUri);
@@ -268,6 +272,8 @@ void main() async {
     // iPhone : l'icône de l'écran d'accueil garde le code (stockage séparé
     // de Safari) via l'adresse de départ du manifeste.
     final kept = WaCodeStore.current;
+    // Guide et prénom de l'invitation WhatsApp (404 -> parcours normal).
+    if (kept != null) unawaited(WaArrival.resolve(kept));
     if (kept != null && !env.standalone) {
       web_platform.setWebStartUrl('/?wa=$kept');
     }

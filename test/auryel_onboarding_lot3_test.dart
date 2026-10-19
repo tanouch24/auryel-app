@@ -15,6 +15,7 @@ import 'package:auryel/screens/splash_screen.dart';
 import 'package:auryel/data/intro_video_store.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
 import 'package:auryel/state/auryel_state.dart';
+import 'package:auryel/web/wa_arrival.dart';
 
 class _MemoryOnboardingRepository implements OnboardingRepository {
   OnboardingRecord? saved;
@@ -271,5 +272,57 @@ void main() {
     expect(find.text('Créer mon espace'), findsOneWidget);
     expect(find.text('Voici ton guide.'), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('arrivée WhatsApp : le guide de la conversation est imposé', (
+    tester,
+  ) async {
+    WaArrival.invite.value = const WaInvite(
+      firstName: 'Nina',
+      guideKey: 'orion',
+    );
+    addTearDown(() => WaArrival.invite.value = null);
+    final state = AuryelState(
+      repository: _MemoryOnboardingRepository(),
+      initial: OnboardingRecord(
+        userId: null,
+        selectedAdvisor: null,
+        firstName: 'Nina',
+        birthDate: DateTime(1990, 5, 17),
+        portraitData: null,
+        portraitFeedback: null,
+        onboardingCompleted: false,
+        onboardingStep: 'assignment',
+      ),
+    );
+    final computed = const GuideAssignmentEngine().assign(
+      birthDate: DateTime(1990, 5, 17),
+      firstName: 'Nina',
+    );
+    expect(computed.guideKey, isNot('orion'), reason: 'test significatif');
+    await tester.pumpWidget(
+      AuryelStateScope(
+        state: state,
+        child: const MaterialApp(home: GuideAssignmentEntryScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(state.selectedAdvisor, 'Orion');
+  });
+
+  testWidgets('arrivée WhatsApp : prénom prérempli et bandeau', (tester) async {
+    WaArrival.invite.value = const WaInvite(
+      firstName: 'Léa',
+      guideKey: 'selena',
+    );
+    addTearDown(() => WaArrival.invite.value = null);
+    final state = AuryelState(repository: _MemoryOnboardingRepository());
+    await tester.pumpWidget(_app(state));
+    await tester.pumpAndSettle();
+    expect(find.text('Séléna t’attend, Léa'), findsOneWidget);
+    final field = tester.widget<TextField>(
+      find.byKey(const Key('identity-first-name')),
+    );
+    expect(field.controller!.text, 'Léa');
   });
 }

@@ -176,6 +176,44 @@ class ConsultationIntroStore {
     return '$hello$who, moi c’est ${advisor.name}. $tone';
   }
 
+  /// Guides féminins (accord de « Content » dans la reprise WhatsApp).
+  static const Set<String> _femaleGuides = {
+    'selena',
+    'luna',
+    'maia',
+    'thea',
+    'cassandre',
+    'myriam',
+  };
+
+  /// 1re bulle quand le compte vient de WhatsApp : le guide reprend le fil.
+  ///   « Bonjour Léa, c'est Séléna. Contente de te retrouver ici après
+  ///   WhatsApp. »
+  static String whatsappGreetingLine(
+    AdvisorInfo advisor, {
+    String? firstName,
+    required DateTime now,
+  }) {
+    final name = firstName?.trim() ?? '';
+    final hour = parisTime(now).hour;
+    final happy = _femaleGuides.contains(advisor.guideKey)
+        ? 'Contente'
+        : 'Content';
+    final tail = '$happy de te retrouver ici après WhatsApp.';
+    if (hour >= 23 || hour < 5) {
+      final who = name.isEmpty ? '' : ', $name';
+      return 'Tu ne dors pas$who ? C’est ${advisor.name}. $tail';
+    }
+    final hello = hour >= 18 ? 'Bonsoir' : 'Bonjour';
+    final who = name.isEmpty ? '' : ' $name';
+    return '$hello$who, c’est ${advisor.name}. $tail';
+  }
+
+  /// 3e bulle WhatsApp : « Tu m'as parlé de l'amour : raconte-moi où tu en
+  /// es. »
+  static String whatsappThemeLine(String themeLabel) =>
+      'Tu m’as parlé de ${themeLabel.trim()} : raconte-moi où tu en es.';
+
   /// 3e bulle : invitation concrète (mêmes thèmes que les amorces
   /// Amour / Travail / Argent / Famille sous le champ).
   static const invitationLine =
@@ -200,17 +238,22 @@ class ConsultationIntroStore {
     String? gender,
     String? seed,
     DateTime? now,
+    bool fromWhatsapp = false,
+    String? whatsappThemeLabel,
   }) {
-    final greeting = greetingLine(
-      advisor,
-      firstName: firstName,
-      now: now ?? DateTime.now(),
-    );
-    if (birthDate == null) return [greeting, tellMeLine];
+    final at = now ?? DateTime.now();
+    final greeting = fromWhatsapp
+        ? whatsappGreetingLine(advisor, firstName: firstName, now: at)
+        : greetingLine(advisor, firstName: firstName, now: at);
+    final theme = whatsappThemeLabel?.trim() ?? '';
+    final ask = fromWhatsapp && theme.isNotEmpty
+        ? whatsappThemeLine(theme)
+        : null;
+    if (birthDate == null) return [greeting, ask ?? tellMeLine];
     return [
       greeting,
       personalitySketch(birthDate, seed: seed, gender: gender),
-      invitationLine,
+      ask ?? invitationLine,
     ];
   }
 }

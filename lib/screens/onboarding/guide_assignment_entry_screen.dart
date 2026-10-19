@@ -15,6 +15,7 @@ import 'account_creation_screen.dart';
 import 'guide_welcome_screen.dart';
 import '../ai_consent_screen.dart';
 import '../../widgets/premium_decor.dart';
+import '../../web/wa_arrival.dart';
 
 /// Attribution déterministe, révélation du guide, puis sauvegarde par compte.
 /// Aucun guide n'est montré comme attribué avant la fin de l'animation.
@@ -82,7 +83,28 @@ class _GuideAssignmentEntryScreenState
     }
 
     GuideAssignmentResult result;
-    if (savedAdvisor != null && savedVariant != null) {
+    // Arrivée par l'accueil WhatsApp : le guide de la conversation est
+    // imposé (pas d'attribution par prénom / date). Changeable ensuite.
+    final wa = WaArrival.invite.value;
+    final waAdvisor = wa == null ? null : advisorByGuideKey(wa.guideKey);
+    if (waAdvisor != null) {
+      final keepVariant =
+          savedAdvisor?.guideKey == waAdvisor.guideKey && savedVariant != null;
+      final variantId = keepVariant
+          ? savedVariant
+          : portraitVariantFor(waAdvisor.guideKey, null)!.id;
+      result = GuideAssignmentResult(
+        guideKey: waAdvisor.guideKey,
+        portraitVariantId: variantId,
+        reason: 'whatsapp_invite',
+      );
+      if (!keepVariant) {
+        await state.setAssignment(
+          advisorName: waAdvisor.name,
+          variantId: variantId,
+        );
+      }
+    } else if (savedAdvisor != null && savedVariant != null) {
       result = GuideAssignmentResult(
         guideKey: savedAdvisor.guideKey,
         portraitVariantId: savedVariant,

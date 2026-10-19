@@ -17,6 +17,7 @@ import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
 import '../data/gender_prefs.dart';
+import '../web/wa_arrival.dart';
 import '../data/explorer_context.dart';
 import '../data/portrait_variant.dart';
 import '../data/streak_sync.dart';
@@ -336,12 +337,27 @@ class _ChatScreenState extends State<ChatScreen> {
       final firstName = stateElement?.widget is AuryelStateScope
           ? (stateElement!.widget as AuryelStateScope).notifier?.firstName
           : null;
+      // Compte venu de WhatsApp : le guide reprend le fil (1re rencontre
+      // seulement ; erreur / délai -> accueil normal).
+      var wa = WaContext.none;
+      if (fresh && WaArrival.api != null) {
+        final auth = AuthScope.maybeOf(context);
+        wa = await WaArrival.contextFor(await auth?.currentToken());
+        if (!mounted) return;
+      }
+      final fromWhatsapp =
+          wa.fromWhatsapp &&
+          (wa.guideKey == null || wa.guideKey == widget.advisor.guideKey);
       texts = ConsultationIntroStore.introLines(
         widget.advisor,
         birthDate,
-        firstName: firstName,
+        firstName: (firstName?.trim().isNotEmpty ?? false)
+            ? firstName
+            : (fromWhatsapp ? wa.firstName : firstName),
         gender: gender,
         seed: accountId,
+        fromWhatsapp: fromWhatsapp,
+        whatsappThemeLabel: fromWhatsapp ? wa.themeLabel : null,
       );
       if (fresh) {
         await store.rememberIntroLines(
