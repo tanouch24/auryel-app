@@ -176,6 +176,35 @@ void main() {
       );
     });
 
+    test('theme_phrase : « Tu m’as parlé d’un doute »', () {
+      List<String> lines({String? summary, String? phrase}) =>
+          ConsultationIntroStore.introLines(
+            _guide('kael'),
+            null,
+            now: morning,
+            fromWhatsapp: true,
+            whatsappThemeLabel: 'le doute',
+            whatsappSummary: summary,
+            whatsappThemePhrase: phrase,
+          );
+      expect(
+        lines(phrase: 'd’un doute, d’un silence').last,
+        'Tu m’as parlé d’un doute, d’un silence : raconte-moi où tu en es.',
+      );
+      expect(
+        lines(phrase: ' ').last,
+        'Tu m’as parlé de le doute : raconte-moi où tu en es.',
+      );
+      expect(
+        lines(summary: 'Tu m’as écrit hier.', phrase: 'de l’amour').last,
+        'Tu m’as écrit hier. Raconte-moi où tu en es.',
+      );
+      expect(
+        WaContext.fromJson({'theme_phrase': 'de l’amour'}).themePhrase,
+        'de l’amour',
+      );
+    });
+
     test('guide masculin, sans thème : question habituelle', () {
       final lines = ConsultationIntroStore.introLines(
         _guide('orion'),

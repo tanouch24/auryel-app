@@ -221,6 +221,11 @@ class ConsultationIntroStore {
     return '${ends ? t : '$t.'} Raconte-moi où tu en es.';
   }
 
+  /// « Tu m'as parlé d'un doute : raconte-moi où tu en es. » ([phrase] porte
+  /// déjà sa préposition, fournie par le serveur).
+  static String whatsappThemePhraseLine(String phrase) =>
+      'Tu m’as parlé ${phrase.trim()} : raconte-moi où tu en es.';
+
   static String whatsappThemeLine(String themeLabel) =>
       'Tu m’as parlé de ${themeLabel.trim()} : raconte-moi où tu en es.';
 
@@ -251,6 +256,7 @@ class ConsultationIntroStore {
     bool fromWhatsapp = false,
     String? whatsappThemeLabel,
     String? whatsappSummary,
+    String? whatsappThemePhrase,
   }) {
     final at = now ?? DateTime.now();
     final greeting = fromWhatsapp
@@ -258,10 +264,13 @@ class ConsultationIntroStore {
         : greetingLine(advisor, firstName: firstName, now: at);
     final theme = whatsappThemeLabel?.trim() ?? '';
     final summary = whatsappSummary?.trim() ?? '';
+    final phrase = whatsappThemePhrase?.trim() ?? '';
     final ask = !fromWhatsapp
         ? null
         : summary.isNotEmpty
         ? whatsappSummaryLine(summary)
+        : phrase.isNotEmpty
+        ? whatsappThemePhraseLine(phrase)
         : theme.isNotEmpty
         ? whatsappThemeLine(theme)
         : null;

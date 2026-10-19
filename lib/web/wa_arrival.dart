@@ -38,6 +38,7 @@ class WaContext {
     this.themeLabel,
     this.firstName,
     this.whatsappSummary,
+    this.themePhrase,
   });
 
   static const none = WaContext(fromWhatsapp: false);
@@ -50,6 +51,9 @@ class WaContext {
 
   /// « Sur WhatsApp, tu m'as écrit : « … » » (vide -> `null`).
   final String? whatsappSummary;
+
+  /// Thème déjà avec sa préposition : « de l'amour », « d'un doute ».
+  final String? themePhrase;
 
   factory WaContext.fromJson(Map<String, dynamic> json) {
     String? s(String k) {
@@ -64,6 +68,7 @@ class WaContext {
       themeLabel: s('theme_label'),
       firstName: s('first_name'),
       whatsappSummary: s('whatsapp_summary'),
+      themePhrase: s('theme_phrase'),
     );
   }
 }
@@ -72,7 +77,7 @@ class WaContext {
 ///   GET /api/app/wa/<code>   (public)  -> {first_name, guide_key, guide_name}
 ///   GET /api/app/wa/context  (Bearer)  -> {from_whatsapp, guide_key, theme,
 ///                                          theme_label, first_name,
-///                                          whatsapp_summary}
+///                                          whatsapp_summary, theme_phrase}
 class WaApi {
   WaApi(this._client);
 

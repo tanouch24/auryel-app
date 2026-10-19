@@ -413,6 +413,7 @@ class _ChatScreenState extends State<ChatScreen> {
         fromWhatsapp: fromWhatsapp,
         whatsappThemeLabel: fromWhatsapp ? wa.themeLabel : null,
         whatsappSummary: fromWhatsapp ? wa.whatsappSummary : null,
+        whatsappThemePhrase: fromWhatsapp ? wa.themePhrase : null,
       );
       if (fresh) {
         await store.rememberIntroLines(
