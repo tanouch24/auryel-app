@@ -2,8 +2,9 @@ import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, defaultTargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
@@ -241,6 +242,9 @@ class _ChatScreenState extends State<ChatScreen> {
         widget.tirageId ?? widget.explorerContext?.payload['tirage_id'];
     _pendingExplorerContextId = widget.explorerContext?.sourceId;
     _input.text = widget.initialMessage?.trim() ?? '';
+    // Web sur ordinateur : Entrée envoie, Maj+Entrée va à la ligne. Mobile
+    // (applis et navigateurs de téléphone) : inchangé.
+    if (isDesktopWeb()) _inputFocus.onKeyEvent = _onInputKey;
     final resume = widget.resumeQuestion;
     if (resume != null) {
       // Reprise exacte : même texte, même clé d'idempotence, même aperçu.
@@ -619,6 +623,17 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     setState(() {});
     _inputFocus.requestFocus();
+  }
+
+  KeyEventResult _onInputKey(FocusNode node, KeyEvent event) {
+    if (!isSendShortcut(
+      event,
+      shift: HardwareKeyboard.instance.isShiftPressed,
+    )) {
+      return KeyEventResult.ignored;
+    }
+    if (_canSend) unawaited(_onSendPressed());
+    return KeyEventResult.handled;
   }
 
   bool get _canSend {
@@ -2499,4 +2514,27 @@ class _ChatSkyScrim extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Web sur ordinateur (Mac, Windows, Linux) : pas les navigateurs de
+/// téléphone ni les applis mobiles.
+bool isDesktopWeb({bool? web, TargetPlatform? platform}) {
+  if (!(web ?? kIsWeb)) return false;
+  return switch (platform ?? defaultTargetPlatform) {
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.linux => true,
+    _ => false,
+  };
+}
+
+/// Entrée (sans Maj, sans composition IME) = envoyer.
+bool isSendShortcut(KeyEvent event, {required bool shift}) {
+  if (event is! KeyDownEvent) return false;
+  final key = event.logicalKey;
+  if (key != LogicalKeyboardKey.enter &&
+      key != LogicalKeyboardKey.numpadEnter) {
+    return false;
+  }
+  return !shift;
 }
