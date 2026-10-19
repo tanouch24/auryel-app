@@ -152,7 +152,7 @@ class ConsultationIntroStore {
       case 'raphael':
         return 'Tu peux me parler en toute confiance.';
       default:
-        return 'Je suis là pour toi.';
+        return 'On avance ensemble, à ton rythme.';
     }
   }
 
