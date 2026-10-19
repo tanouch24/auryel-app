@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/advisors_carousel.dart';
+import 'paris_time.dart';
 import 'personality_sketch.dart';
 
 /// L'introduction de la toute première consultation est une présentation UI,
@@ -93,52 +94,123 @@ class ConsultationIntroStore {
     }
   }
 
-  static String openingLine(AdvisorInfo advisor) {
-    switch (advisor.guideKey) {
-      case 'selena':
-        return 'Je suis Séléna. Je t’écoute avec douceur, et je garderai le fil de ce que tu viens déposer ici.';
-      case 'luna':
-        return 'Je suis Luna. Nous pouvons avancer pas à pas, à ton rythme, dans Auryel.';
-      case 'maia':
-        return 'Je suis Maïa. Je serai là pour t’aider à retrouver ce qui compte vraiment pour toi.';
-      case 'thea':
-        return 'Je suis Théa. Nous allons regarder ensemble ce qui cherche aujourd’hui à bouger.';
-      case 'cassandre':
-        return 'Je suis Cassandre. Je t’accompagnerai avec attention, en laissant de la place à ce qui vient.';
-      case 'myriam':
-        return 'Je suis Myriam. Tu peux parler franchement : nous irons vers l’essentiel.';
-      case 'orion':
-        return 'Je suis Orion. Je serai là pour ouvrir les angles et garder une vue d’ensemble.';
-      case 'ezra':
-        return 'Je suis Ezra. Nous prendrons le temps de relier les signes qui se présentent à toi.';
-      case 'kael':
-        return 'Je suis Kaël. Je t’aiderai à transformer ce qui te traverse en prochain pas.';
-      case 'raphael':
-        return 'Je suis Raphaël. Je serai là pour t’accompagner avec confiance et simplicité.';
-      default:
-        return 'Je serai là pour t’accompagner et garder le fil de ton histoire dans Auryel.';
+  String _introLinesKey(String userId, String consultationId) =>
+      '$_prefix.lines.$userId.$consultationId';
+
+  /// Texte exact de l'accueil d'un fil : rouvert plus tard, il reste
+  /// identique (la salutation dépend de l'heure, la variante du compte).
+  Future<void> rememberIntroLines({
+    required String userId,
+    required String consultationId,
+    required List<String> lines,
+  }) async {
+    try {
+      await (await _prefs).setStringList(
+        _introLinesKey(userId, consultationId),
+        lines,
+      );
+    } catch (_) {
+      /* best effort */
     }
   }
 
-  static const explorerLine =
-      'Tu pourras aussi explorer le Tarot, les rêves et d’autres expériences, puis revenir m’en parler.';
-  static const questionLine = 'Qu’est-ce qui t’amène aujourd’hui ?';
-
-  /// Après l'esquisse de personnalité (09/10/2026).
-  static const sketchQuestionLine =
-      'Est-ce que ça te correspond ? Tu veux ajouter quelque chose ?';
-
-  /// Accueil du guide : présentation, esquisse de personnalité à partir de la
-  /// date de naissance, puis « est-ce que ça te correspond ? ». Sans date
-  /// connue : présentation, Explorer, puis « qu'est-ce qui t'amène ? ».
-  static List<String> introLines(AdvisorInfo advisor, DateTime? birthDate) {
-    if (birthDate == null) {
-      return [openingLine(advisor), explorerLine, questionLine];
+  Future<List<String>?> introLinesFor({
+    required String userId,
+    required String consultationId,
+  }) async {
+    try {
+      final v = (await _prefs).getStringList(
+        _introLinesKey(userId, consultationId),
+      );
+      return (v == null || v.isEmpty) ? null : v;
+    } catch (_) {
+      return null;
     }
+  }
+
+  /// Ton propre à chaque guide, juste après « moi c'est … ».
+  static String guideTone(AdvisorInfo advisor) {
+    switch (advisor.guideKey) {
+      case 'selena':
+        return 'Prends ton temps, je suis là pour toi.';
+      case 'luna':
+        return 'On va avancer ensemble, à ton rythme.';
+      case 'maia':
+        return 'On va aller droit à ce qui compte vraiment pour toi.';
+      case 'thea':
+        return 'Regardons ensemble ce qui bouge pour toi.';
+      case 'cassandre':
+        return 'J’ai hâte de t’écouter.';
+      case 'myriam':
+        return 'Avec moi, on parle franchement et on va à l’essentiel.';
+      case 'orion':
+        return 'Je vais t’aider à prendre un peu de hauteur sur ta situation.';
+      case 'ezra':
+        return 'On va relier les signes qui se présentent à toi.';
+      case 'kael':
+        return 'On va transformer ce qui te traverse en prochain pas.';
+      case 'raphael':
+        return 'Tu peux me parler en toute confiance.';
+      default:
+        return 'Je suis là pour toi.';
+    }
+  }
+
+  /// 1re bulle : salutation selon l'heure de Paris, prénom, guide.
+  ///   « Bonjour Léa, moi c'est Séléna. Prends ton temps, je suis là pour
+  ///   toi. » — le soir « Bonsoir », la nuit « Tu ne dors pas, Léa ? ».
+  static String greetingLine(
+    AdvisorInfo advisor, {
+    String? firstName,
+    required DateTime now,
+  }) {
+    final name = firstName?.trim() ?? '';
+    final hour = parisTime(now).hour;
+    final tone = guideTone(advisor);
+    if (hour >= 23 || hour < 5) {
+      final who = name.isEmpty ? '' : ', $name';
+      return 'Tu ne dors pas$who ? Moi c’est ${advisor.name}. $tone';
+    }
+    final hello = hour >= 18 ? 'Bonsoir' : 'Bonjour';
+    final who = name.isEmpty ? '' : ' $name';
+    return '$hello$who, moi c’est ${advisor.name}. $tone';
+  }
+
+  /// 3e bulle : invitation concrète (mêmes thèmes que les amorces
+  /// Amour / Travail / Argent / Famille sous le champ).
+  static const invitationLine =
+      'Dis-moi ce qui te prend le plus de place en ce moment : l’amour, le '
+      'travail, l’argent, la famille, ou autre chose ?';
+
+  /// Sans date de naissance : pas d'intuition, on demande ce qui amène.
+  static const tellMeLine =
+      'Raconte-moi ce qui t’amène : l’amour, le travail, l’argent, la '
+      'famille, ou autre chose ?';
+
+  /// Accueil du guide (refait le 19/10/2026) : 3 bulles courtes.
+  ///  1. salutation (heure de Paris) + prénom + guide, ton du guide ;
+  ///  2. intuition liée au signe, sur le moment présent, en question ;
+  ///  3. invitation concrète.
+  /// Sans date de naissance : salutation + « Raconte-moi ce qui t'amène ».
+  /// [seed] = identifiant du compte (variante stable), [gender] « f » / « m ».
+  static List<String> introLines(
+    AdvisorInfo advisor,
+    DateTime? birthDate, {
+    String? firstName,
+    String? gender,
+    String? seed,
+    DateTime? now,
+  }) {
+    final greeting = greetingLine(
+      advisor,
+      firstName: firstName,
+      now: now ?? DateTime.now(),
+    );
+    if (birthDate == null) return [greeting, tellMeLine];
     return [
-      openingLine(advisor),
-      personalitySketch(birthDate),
-      sketchQuestionLine,
+      greeting,
+      personalitySketch(birthDate, seed: seed, gender: gender),
+      invitationLine,
     ];
   }
 }

@@ -49,10 +49,12 @@ void main() {
 
     test('intro is guide-specific and always asks the opening question', () {
       for (final advisor in kAdvisors) {
-        final opening = ConsultationIntroStore.openingLine(advisor);
+        final opening = ConsultationIntroStore.greetingLine(
+          advisor,
+          now: DateTime.utc(2026, 10, 19, 8),
+        );
         expect(opening, contains(advisor.name));
-        expect(ConsultationIntroStore.explorerLine, contains('Tarot'));
-        expect(ConsultationIntroStore.questionLine, contains('amène'));
+        expect(ConsultationIntroStore.tellMeLine, contains('amène'));
         expect(advisor.voicePath, contains(advisor.guideKey));
       }
     });

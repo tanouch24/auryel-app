@@ -2,8 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/data/consultation_intro.dart';
+import 'package:auryel/data/paris_time.dart';
 import 'package:auryel/data/personality_sketch.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
+
+AdvisorInfo _guide(String key) =>
+    kAdvisors.firstWhere((a) => a.guideKey == key);
 
 void main() {
   test('signes : mêmes plages que le serveur (calcul_signe)', () {
@@ -12,63 +16,160 @@ void main() {
     expect(zodiacSignFor(DateTime(1990, 5, 17)), 'Taureau');
     expect(zodiacSignFor(DateTime(1990, 8, 23)), 'Vierge');
     expect(zodiacSignFor(DateTime(1990, 12, 22)), 'Capricorne');
-    expect(kSignTraits.length, 12);
-    for (final traits in kSignTraits.values) {
-      expect(traits.length, 3);
+  });
+
+  test('intuitions : 12 signes, au moins 2 variantes, questions', () {
+    expect(kSignIntuitions.length, 12);
+    for (final entry in kSignIntuitions.entries) {
+      expect(entry.value.length, greaterThanOrEqualTo(2), reason: entry.key);
+      for (final v in entry.value) {
+        for (final g in const ['f', 'm', null]) {
+          final t = v.forGender(g);
+          expect(t, startsWith('${entry.key}…'));
+          expect(t, endsWith('?'));
+          expect(t, isNot(contains('·')), reason: 'pas d’écriture inclusive');
+          expect(t, anyOf(contains('en ce moment'), contains('ces')));
+        }
+      }
     }
   });
 
-  test('esquisse : trois traits, élision devant une voyelle', () {
+  test('variante stable par compte, identique partout', () {
+    final birth = DateTime(1995, 6, 1); // Gémeaux
+    final a = personalitySketch(birth, seed: 'compte-123');
+    expect(personalitySketch(birth, seed: 'compte-123'), a);
     expect(
-      personalitySketch(DateTime(1990, 5, 17)),
-      'J’ai déjà quelques intuitions sur toi. Je te vois comme quelqu’un '
-      'de fidèle, patient et attaché à ce qui est vrai.',
+      stableVariantIndex('compte-123', 2),
+      stableVariantIndex('compte-123', 2),
     );
+    final seen = {
+      for (var i = 0; i < 20; i++) personalitySketch(birth, seed: 'u$i'),
+    };
+    expect(seen.length, 2, reason: 'les deux variantes sortent');
     expect(
-      personalitySketch(DateTime(1990, 9, 1)),
-      contains('quelqu’un d’attentionné, précis et toujours là'),
+      personalitySketch(birth),
+      startsWith('Gémeaux… je parie que ta tête'),
     );
   });
 
-  test('accueil : présentation, esquisse puis « ça te correspond ? »', () {
-    final advisor = kAdvisors.first;
+  test('accords : neutre sans genre, accordé si genre connu', () {
+    final capricorne = kSignIntuitions['Capricorne']!.first;
+    expect(capricorne.forGender(null), isNot(contains(' seul')));
+    expect(capricorne.forGender('m'), contains('avances seul '));
+    expect(capricorne.forGender('f'), contains('avances seule '));
+    final poissons = kSignIntuitions['Poissons']!.first;
+    expect(poissons.forGender(null), isNot(contains('épuisé')));
+    expect(poissons.forGender('m'), contains('épuisé.'));
+    expect(poissons.forGender('f'), contains('épuisée.'));
+  });
+
+  test('heure de Paris : été / hiver', () {
+    expect(parisTime(DateTime.utc(2026, 7, 1, 10)).hour, 12);
+    expect(parisTime(DateTime.utc(2026, 12, 1, 10)).hour, 11);
+    // Changement d'heure : dimanche 25/10/2026 à 01:00 UTC.
+    expect(parisTime(DateTime.utc(2026, 10, 25, 0, 30)).hour, 2);
+    expect(parisTime(DateTime.utc(2026, 10, 25, 1, 30)).hour, 2);
+    expect(parisTime(DateTime.utc(2026, 3, 29, 1, 30)).hour, 3);
+  });
+
+  test('salutation selon l’heure de Paris, prénom, ton du guide', () {
+    final selena = _guide('selena');
+    expect(
+      ConsultationIntroStore.greetingLine(
+        selena,
+        firstName: 'Léa',
+        now: DateTime.utc(2026, 10, 19, 7), // 9 h à Paris
+      ),
+      'Bonjour Léa, moi c’est Séléna. Prends ton temps, je suis là pour toi.',
+    );
+    expect(
+      ConsultationIntroStore.greetingLine(
+        _guide('myriam'),
+        firstName: 'Léa',
+        now: DateTime.utc(2026, 10, 19, 18), // 20 h
+      ),
+      startsWith('Bonsoir Léa, moi c’est Myriam. Avec moi, on parle'),
+    );
+    expect(
+      ConsultationIntroStore.greetingLine(
+        _guide('orion'),
+        firstName: 'Léa',
+        now: DateTime.utc(2026, 10, 19, 23), // 1 h
+      ),
+      startsWith('Tu ne dors pas, Léa ? Moi c’est Orion.'),
+    );
+    expect(
+      ConsultationIntroStore.greetingLine(
+        selena,
+        now: DateTime.utc(2026, 10, 19, 7),
+      ),
+      startsWith('Bonjour, moi c’est Séléna.'),
+    );
+    for (final a in kAdvisors) {
+      expect(
+        ConsultationIntroStore.guideTone(a),
+        isNot('Je suis là pour toi.'),
+      );
+    }
+  });
+
+  test('accueil : 3 bulles ; sans date de naissance : 2', () {
+    final advisor = _guide('selena');
     final lines = ConsultationIntroStore.introLines(
       advisor,
       DateTime(1990, 5, 17),
+      firstName: 'Léa',
+      gender: 'f',
+      seed: 'a',
+      now: DateTime.utc(2026, 10, 19, 7),
     );
     expect(lines, hasLength(3));
-    expect(lines[0], contains(advisor.name));
-    expect(lines[1], contains('Je te vois comme'));
-    expect(lines[2], ConsultationIntroStore.sketchQuestionLine);
-    // Sans date de naissance : l'ancien accueil.
-    expect(
-      ConsultationIntroStore.introLines(advisor, null).last,
-      ConsultationIntroStore.questionLine,
-    );
+    expect(lines[0], contains('Séléna'));
+    expect(lines[1], startsWith('Taureau…'));
+    expect(lines[2], ConsultationIntroStore.invitationLine);
+    for (final theme in ['l’amour', 'le travail', 'l’argent', 'la famille']) {
+      expect(ConsultationIntroStore.invitationLine, contains(theme));
+    }
+    final short = ConsultationIntroStore.introLines(advisor, null);
+    expect(short, hasLength(2));
+    expect(short.last, ConsultationIntroStore.tellMeLine);
   });
 
-  test('esquisse une seule fois par compte, retrouvée dans son fil', () async {
-    SharedPreferences.setMockInitialValues({});
-    final store = ConsultationIntroStore(
-      prefs: await SharedPreferences.getInstance(),
-    );
-    expect(await store.isSketchShown(userId: 'a'), isFalse);
-    await store.markSketchShown(userId: 'a');
-    expect(await store.isSketchShown(userId: 'a'), isTrue);
-    expect(await store.isSketchShown(userId: 'b'), isFalse);
-    final birth = DateTime(1990, 5, 17);
-    await store.rememberSketchThread(
-      userId: 'a',
-      consultationId: 't1',
-      birthDate: birth,
-    );
-    expect(
-      await store.sketchBirthDateFor(userId: 'a', consultationId: 't1'),
-      birth,
-    );
-    expect(
-      await store.sketchBirthDateFor(userId: 'a', consultationId: 't2'),
-      isNull,
-    );
-  });
+  test(
+    'esquisse une seule fois par compte, accueil retrouvé dans son fil',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final store = ConsultationIntroStore(
+        prefs: await SharedPreferences.getInstance(),
+      );
+      expect(await store.isSketchShown(userId: 'a'), isFalse);
+      await store.markSketchShown(userId: 'a');
+      expect(await store.isSketchShown(userId: 'a'), isTrue);
+      expect(await store.isSketchShown(userId: 'b'), isFalse);
+      final birth = DateTime(1990, 5, 17);
+      await store.rememberSketchThread(
+        userId: 'a',
+        consultationId: 't1',
+        birthDate: birth,
+      );
+      expect(
+        await store.sketchBirthDateFor(userId: 'a', consultationId: 't1'),
+        birth,
+      );
+      await store.rememberIntroLines(
+        userId: 'a',
+        consultationId: 't1',
+        lines: const ['un', 'deux', 'trois'],
+      );
+      expect(await store.introLinesFor(userId: 'a', consultationId: 't1'), [
+        'un',
+        'deux',
+        'trois',
+      ]);
+      expect(
+        await store.introLinesFor(userId: 'a', consultationId: 't2'),
+        isNull,
+      );
+    },
+  );
 }

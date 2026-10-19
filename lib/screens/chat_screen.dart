@@ -16,6 +16,7 @@ import '../data/consultation.dart';
 import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
+import '../data/gender_prefs.dart';
 import '../data/explorer_context.dart';
 import '../data/portrait_variant.dart';
 import '../data/streak_sync.dart';
@@ -319,12 +320,40 @@ class _ChatScreenState extends State<ChatScreen> {
       );
     }
     if (!mounted) return;
-    final lines = [
-      for (final text in ConsultationIntroStore.introLines(
+    // Fil rouvert : le texte exact de son accueil (la salutation dépend de
+    // l'heure). Anciens fils sans texte gardé : accueil recalculé.
+    var texts = fresh
+        ? null
+        : await store.introLinesFor(
+            userId: accountId,
+            consultationId: threadId,
+          );
+    if (texts == null) {
+      final gender = await GenderPrefs.load();
+      if (!mounted) return;
+      final stateElement = context
+          .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
+      final firstName = stateElement?.widget is AuryelStateScope
+          ? (stateElement!.widget as AuryelStateScope).notifier?.firstName
+          : null;
+      texts = ConsultationIntroStore.introLines(
         widget.advisor,
         birthDate,
-      ))
-        _ChatMessage(fromUser: false, text: text),
+        firstName: firstName,
+        gender: gender,
+        seed: accountId,
+      );
+      if (fresh) {
+        await store.rememberIntroLines(
+          userId: accountId,
+          consultationId: threadId,
+          lines: texts,
+        );
+      }
+    }
+    if (!mounted) return;
+    final lines = [
+      for (final text in texts) _ChatMessage(fromUser: false, text: text),
     ];
     if (!fresh) {
       // Fil rouvert : l'accueil fait partie de l'historique, affiché d'un bloc.
