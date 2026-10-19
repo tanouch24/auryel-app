@@ -409,7 +409,7 @@ class _AddRelativeSheetState extends State<_AddRelativeSheet> {
                 label: Text(
                   _birth == null
                       ? 'Date de naissance (facultatif)'
-                      : 'Né·e le ${_birth!.day.toString().padLeft(2, '0')}/'
+                      : 'Date de naissance : ${_birth!.day.toString().padLeft(2, '0')}/'
                             '${_birth!.month.toString().padLeft(2, '0')}/'
                             '${_birth!.year}',
                   style: AuryelText.body(color: AuryelColors.goldLight),
