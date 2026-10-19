@@ -398,6 +398,29 @@ void main() {
       expect(find.byType(WebPushScreen), findsOneWidget);
     });
 
+    testWidgets('« Plus tard » ferme la page et met la carte en pause', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        const MaterialApp(home: Scaffold(body: Text('accueil'))),
+      );
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => WebPushScreen(
+            envReader: () => const WebPushEnv(userAgent: _iphoneSafari26),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.byKey(const Key('web-push-later')));
+      await tester.tap(find.byKey(const Key('web-push-later')));
+      await tester.pumpAndSettle();
+      expect(find.byType(WebPushScreen), findsNothing);
+      expect(await const WebPushPrefs().dismissedAt(), isNotNull);
+    });
+
     test('accueil : délai avant ouverture', () {
       expect(kWebPushIntroDelay, greaterThan(Duration.zero));
     });

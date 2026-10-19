@@ -6,6 +6,7 @@ import '../notifications/notification_service.dart';
 import '../theme/auryel_theme.dart';
 import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
+import '../web/web_push_prefs.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart';
@@ -97,6 +98,14 @@ class _WebPushScreenState extends State<WebPushScreen> {
     });
   }
 
+  /// « Plus tard » : la carte de l'accueil se met en pause (3 jours) et la
+  /// page se ferme.
+  Future<void> _later() async {
+    await const WebPushPrefs().dismiss(DateTime.now());
+    if (!mounted) return;
+    await Navigator.of(context).maybePop();
+  }
+
   static const String _deniedText =
       'Les notifications sont bloquées. Autorise-les pour Auryel dans les '
       'réglages de ton navigateur ou de ton téléphone, puis reviens ici.';
@@ -172,6 +181,24 @@ class _WebPushScreenState extends State<WebPushScreen> {
                 ),
               ],
             },
+            if (step == WebPushStep.installIos ||
+                step == WebPushStep.installAndroid ||
+                step == WebPushStep.enable) ...[
+              const SizedBox(height: 12),
+              Center(
+                child: TextButton(
+                  key: const Key('web-push-later'),
+                  onPressed: _later,
+                  child: Text(
+                    'Plus tard',
+                    style: AuryelText.body(
+                      fontSize: 13,
+                      color: AuryelColors.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ],
             if (_message != null) ...[
               const SizedBox(height: 16),
               Text(
