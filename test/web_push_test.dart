@@ -533,7 +533,7 @@ void main() {
       expect(find.byKey(const Key('web-push-step0')), findsOneWidget);
       expect(find.byKey(const Key('web-push-open-safari')), findsOneWidget);
       expect(find.byKey(const Key('web-push-ios-steps')), findsOneWidget);
-      expect(find.text('Touche ⋯ en bas à droite'), findsOneWidget);
+      expect(find.text('Touche ••• en bas à droite'), findsOneWidget);
       expect(find.text('Touche « Ajouter »'), findsOneWidget);
     });
 

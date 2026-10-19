@@ -104,7 +104,7 @@ class _WebPushScreenState extends State<WebPushScreen> {
           'Auryel est installé. Ouvre-le depuis ton écran d’accueil.',
         'dismissed' => null,
         _ =>
-          'Ouvre le menu de Chrome (⋮) puis « Installer l’application » ou '
+          'Ouvre le menu de Chrome (les 3 points) puis « Installer l’application » ou '
               '« Ajouter à l’écran d’accueil ».',
       };
     });
@@ -302,7 +302,7 @@ class _WebPushScreenState extends State<WebPushScreen> {
     switch (device) {
       case WebDeviceKind.iosChrome:
         return const [
-          _StepTitle('Dans Chrome, trois gestes :'),
+          _StepTitle('Dans Chrome, trois gestes\u00A0:'),
           SizedBox(height: 12),
           _ChromeSteps(),
           SizedBox(height: 14),
@@ -327,7 +327,7 @@ class _WebPushScreenState extends State<WebPushScreen> {
               key: const Key('web-push-safari-fallback'),
               number: 2,
               title: inApp
-                  ? 'Sinon, touche ⋯ ou le menu'
+                  ? 'Sinon, touche ••• ou le menu'
                   : 'Sinon, copie le lien',
               detail: inApp
                   ? 'Puis « Ouvrir dans le navigateur ».'
@@ -351,7 +351,7 @@ class _WebPushScreenState extends State<WebPushScreen> {
             copy: copy,
           ),
           const SizedBox(height: 22),
-          const _StepTitle('Déjà dans Safari ? Suis ces gestes :'),
+          const _StepTitle('Déjà dans Safari\u00A0? Suis ces gestes\u00A0:'),
           const SizedBox(height: 12),
           if (ios26) const _Safari26Steps() else const _SafariSteps(),
           const SizedBox(height: 14),
@@ -479,7 +479,7 @@ class _Step0Card extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Tu vois « Terminé » en haut à gauche ?',
+            'Tu vois « Terminé » en haut à gauche\u00A0?',
             style: AuryelText.body(
               fontSize: 16,
               fontWeight: FontWeight.w700,
@@ -502,7 +502,7 @@ class _Step0Card extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Rien ne s’ouvre ? Touche ⋯ en haut à droite.',
+                  'Rien ne s’ouvre\u00A0? Touche ••• en haut à droite.',
                   style: AuryelText.body(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
@@ -538,7 +538,7 @@ class _Safari26Steps extends StatelessWidget {
         _StepCard(
           key: Key('web-push-ios26-step1'),
           number: 1,
-          title: 'Touche ⋯ en bas à droite',
+          title: 'Touche ••• en bas à droite',
           mock: _Safari26BarMock(),
         ),
         SizedBox(height: 12),
@@ -1208,7 +1208,7 @@ class _AndroidInstall extends StatelessWidget {
           const _InfoCard(
             icon: PhosphorIconsRegular.dotsThreeVertical,
             text:
-                'Ouvre le menu de Chrome (⋮) puis « Installer l’application » '
+                'Ouvre le menu de Chrome (les 3 points) puis « Installer l’application » '
                 'ou « Ajouter à l’écran d’accueil ».',
           ),
       ],
