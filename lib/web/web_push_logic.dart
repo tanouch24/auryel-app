@@ -68,6 +68,21 @@ WebDeviceKind detectWebDevice(String userAgent, {int maxTouchPoints = 0}) {
   return WebDeviceKind.desktop;
 }
 
+/// Version majeure de Safari (`Version/26.0` -> 26), `null` si absente.
+/// Sur iOS 26, l'UA garde un ancien « iPhone OS 18_x » : seule la mention
+/// `Version/` est fiable.
+int? safariMajorVersion(String userAgent) {
+  final m = RegExp(r'Version/(\d+)').firstMatch(userAgent);
+  return m == null ? null : int.tryParse(m.group(1)!);
+}
+
+/// Safari iOS 26+ : plus de bouton Partager en bas ; le menu (··· / ≡) est
+/// dans la pilule d'adresse.
+bool usesIos26SafariBar(String userAgent) {
+  final v = safariMajorVersion(userAgent);
+  return v != null && v >= 26;
+}
+
 enum WebPushStep {
   /// iPhone pas encore installé : gestes Partager -> « Sur l'écran
   /// d'accueil » (Safari n'autorise le push qu'une fois installé).
@@ -109,6 +124,9 @@ WebPushStep webPushStep(WebPushEnv env) {
   if (env.permission == 'denied') return WebPushStep.denied;
   return WebPushStep.enable;
 }
+
+/// Attente avant d'ouvrir la page à l'arrivée (accueil stabilisé).
+const Duration kWebPushIntroDelay = Duration(milliseconds: 1500);
 
 /// Délai avant que la carte d'accueil fermée ne revienne.
 const Duration kWebPushCardSnooze = Duration(days: 3);

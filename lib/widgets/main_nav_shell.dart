@@ -264,16 +264,33 @@ class _MainNavShellState extends State<MainNavShell> {
 
   /// Écran notifications, une fois par appareil, seulement si l'autorisation
   /// n'a jamais été demandée. `true` s'il s'est affiché.
+  ///
+  /// Jamais par-dessus la 1re consultation : celle-ci ouvre la discussion
+  /// automatiquement dès la réponse du serveur, ce qui recouvrait la page
+  /// (« elle s'enlève avant que j'aie le temps de lire », iPhone 19/10).
+  /// La page n'est marquée « vue » qu'une fois réellement affichée.
   Future<bool> _showWebPushIntroOnce() async {
-    if (ConsultationScope.maybeReadOf(context)?.distress ?? false) return false;
+    bool canShow() =>
+        mounted &&
+        !widget.initialConsultationOnboardingEntry &&
+        _index == kTabHome &&
+        (ModalRoute.of(context)?.isCurrent ?? true) &&
+        !(ConsultationScope.maybeReadOf(context)?.distress ?? false);
+    if (!canShow()) return false;
     final step = webPushStep(web_platform.readWebPushEnv());
     if (step == WebPushStep.enabled ||
         step == WebPushStep.unsupported ||
         step == WebPushStep.denied) {
       return false;
     }
-    if (!await const WebPushPrefs().takeIntro()) return false;
-    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    const prefs = WebPushPrefs();
+    if (await prefs.hasShownIntro()) return false;
+    // Laisse l'accueil s'installer : tout écran ouvert automatiquement au
+    // démarrage passe d'abord, la page ne sera jamais recouverte ensuite.
+    await Future<void>.delayed(kWebPushIntroDelay);
+    if (!canShow()) return false;
+    await prefs.markIntroShown();
+    if (!mounted) return false;
     await openWebPushScreen(context);
     return true;
   }

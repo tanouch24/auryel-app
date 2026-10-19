@@ -128,6 +128,7 @@ class _WebPushScreenState extends State<WebPushScreen> {
               WebPushStep.installIos => [
                 _IosInstallSteps(
                   otherBrowser: device == WebDeviceKind.iosOtherBrowser,
+                  ios26: usesIos26SafariBar(_env.userAgent),
                 ),
               ],
               WebPushStep.installAndroid => [
@@ -192,19 +193,74 @@ class _WebPushScreenState extends State<WebPushScreen> {
 }
 
 class _IosInstallSteps extends StatelessWidget {
-  const _IosInstallSteps({required this.otherBrowser});
+  const _IosInstallSteps({required this.otherBrowser, required this.ios26});
 
   final bool otherBrowser;
 
+  /// Safari iOS 26+ : menu ··· / ≡ dans la barre d'adresse.
+  final bool ios26;
+
   @override
   Widget build(BuildContext context) {
+    final cards = ios26
+        ? const <Widget>[
+            _GestureCard(
+              key: Key('web-push-ios26-step1'),
+              number: 1,
+              icon: PhosphorIconsRegular.dotsThree,
+              title: 'Touche le bouton ··· ou ≡ à côté de l’adresse',
+              detail: 'Dans la barre d’adresse, en bas de Safari.',
+              mock: _Ios26BarMock(),
+            ),
+            SizedBox(height: 12),
+            _GestureCard(
+              number: 2,
+              icon: PhosphorIconsRegular.export,
+              title: 'Choisis « Partager »',
+              detail: 'Le carré avec une flèche.',
+              mock: _MenuRowMock(
+                label: 'Partager',
+                icon: PhosphorIconsRegular.export,
+              ),
+            ),
+            SizedBox(height: 12),
+            _GestureCard(
+              number: 3,
+              icon: PhosphorIconsRegular.plusSquare,
+              title: 'Puis « Sur l’écran d’accueil »',
+              detail:
+                  'Fais défiler la liste si besoin (ou « Plus »), puis '
+                  '« Ajouter ».',
+              mock: _ShareSheetRowMock(),
+            ),
+          ]
+        : const <Widget>[
+            _GestureCard(
+              number: 1,
+              icon: PhosphorIconsRegular.export,
+              title: 'Touche le bouton Partager',
+              detail: 'Le carré avec une flèche, en bas de Safari.',
+              mock: _SafariBarMock(),
+            ),
+            SizedBox(height: 12),
+            _GestureCard(
+              number: 2,
+              icon: PhosphorIconsRegular.plusSquare,
+              title: 'Choisis « Sur l’écran d’accueil »',
+              detail: 'Fais défiler la liste si besoin, puis « Ajouter ».',
+              mock: _ShareSheetRowMock(),
+            ),
+          ];
     return Column(
       key: const Key('web-push-ios-steps'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Sur iPhone, les messages arrivent une fois Auryel ajouté à ton '
-          'écran d’accueil. Deux gestes suffisent :',
+          ios26
+              ? 'Sur iPhone, les messages arrivent une fois Auryel ajouté à '
+                    'ton écran d’accueil. Trois gestes suffisent :'
+              : 'Sur iPhone, les messages arrivent une fois Auryel ajouté à '
+                    'ton écran d’accueil. Deux gestes suffisent :',
           style: AuryelText.body(
             fontSize: 14,
             height: 1.45,
@@ -223,25 +279,12 @@ class _IosInstallSteps extends StatelessWidget {
           ),
         ],
         const SizedBox(height: 16),
-        const _GestureCard(
-          number: 1,
-          icon: PhosphorIconsRegular.export,
-          title: 'Touche le bouton Partager',
-          detail: 'Le carré avec une flèche, en bas de Safari.',
-          mock: _SafariBarMock(),
-        ),
-        const SizedBox(height: 12),
-        const _GestureCard(
-          number: 2,
-          icon: PhosphorIconsRegular.plusSquare,
-          title: 'Choisis « Sur l’écran d’accueil »',
-          detail: 'Fais défiler la liste si besoin, puis « Ajouter ».',
-          mock: _ShareSheetRowMock(),
-        ),
+        ...cards,
         const SizedBox(height: 14),
         Text(
           'Ouvre ensuite Auryel depuis sa nouvelle icône : tu pourras '
-          'activer tes notifications.',
+          'activer tes notifications. Cette page reste ouverte tant que tu ne '
+          'la fermes pas.',
           style: AuryelText.body(
             fontSize: 12.5,
             height: 1.4,
@@ -253,8 +296,124 @@ class _IosInstallSteps extends StatelessWidget {
   }
 }
 
+/// Barre de Safari iOS 26 : retour, pilule d'adresse (menu ≡ / ··· mis en
+/// avant, rechargement), onglets.
+class _Ios26BarMock extends StatelessWidget {
+  const _Ios26BarMock();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget round(IconData i) => Container(
+      width: 34,
+      height: 34,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AuryelColors.surface,
+        border: Border.all(color: AuryelColors.glassBorder),
+      ),
+      child: PhosphorIcon(i, size: 17, color: AuryelColors.textMuted),
+    );
+    return Row(
+      children: [
+        round(PhosphorIconsRegular.caretLeft),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            height: 38,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            decoration: BoxDecoration(
+              color: AuryelColors.surface,
+              borderRadius: BorderRadius.circular(19),
+              border: Border.all(color: AuryelColors.glassBorder),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AuryelColors.goldLight,
+                      width: 1.5,
+                    ),
+                    color: AuryelColors.gold.withValues(alpha: 0.16),
+                  ),
+                  child: const PhosphorIcon(
+                    PhosphorIconsRegular.list,
+                    size: 15,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'app.auryelvoyance.com',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: AuryelText.body(
+                      fontSize: 12,
+                      color: AuryelColors.textSecondary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                const PhosphorIcon(
+                  PhosphorIconsRegular.arrowClockwise,
+                  size: 15,
+                  color: AuryelColors.textMuted,
+                ),
+                const SizedBox(width: 4),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 8),
+        round(PhosphorIconsRegular.squaresFour),
+      ],
+    );
+  }
+}
+
+/// Ligne d'un menu de Safari.
+class _MenuRowMock extends StatelessWidget {
+  const _MenuRowMock({required this.label, required this.icon});
+
+  final String label;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AuryelColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AuryelColors.goldLight, width: 1.2),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: AuryelText.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AuryelColors.textCream,
+              ),
+            ),
+          ),
+          PhosphorIcon(icon, size: 22, color: AuryelColors.goldLight),
+        ],
+      ),
+    );
+  }
+}
+
 class _GestureCard extends StatelessWidget {
   const _GestureCard({
+    super.key,
     required this.number,
     required this.icon,
     required this.title,

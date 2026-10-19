@@ -24,6 +24,22 @@ class WebPushPrefs {
     } catch (_) {}
   }
 
+  Future<bool> hasShownIntro() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool(introShownKey) ?? false;
+    } catch (_) {
+      return true; // stockage KO : on ne harcèle pas
+    }
+  }
+
+  Future<void> markIntroShown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(introShownKey, true);
+    } catch (_) {}
+  }
+
   /// Page montrée une fois après l'inscription / la 1re arrivée sur le web.
   /// Renvoie `true` la première fois seulement (et la marque comme vue).
   Future<bool> takeIntro() async {

@@ -24,6 +24,10 @@ const _iphoneChrome =
 const _ipad =
     'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 '
     '(KHTML, like Gecko) Version/17.5 Safari/605.1.15';
+const _iphoneSafari26 =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) '
+    'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 '
+    'Safari/604.1';
 const _android =
     'Mozilla/5.0 (Linux; Android 14; SM-A075F) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
@@ -44,6 +48,17 @@ void main() {
       expect(detectWebDevice(_android), WebDeviceKind.android);
       expect(detectWebDevice(_desktop), WebDeviceKind.desktop);
       expect(detectWebDevice(''), WebDeviceKind.desktop);
+    });
+  });
+
+  group('Safari iOS 26', () {
+    test('version lue dans Version/, pas dans iPhone OS', () {
+      expect(safariMajorVersion(_iphoneSafari26), 26);
+      expect(safariMajorVersion(_iphoneSafari), 17);
+      expect(safariMajorVersion(_android), isNull);
+      expect(usesIos26SafariBar(_iphoneSafari26), isTrue);
+      expect(usesIos26SafariBar(_iphoneSafari), isFalse);
+      expect(usesIos26SafariBar(_iphoneChrome), isFalse);
     });
   });
 
@@ -344,6 +359,56 @@ void main() {
       expect(find.text('Touche le bouton Partager'), findsOneWidget);
       expect(find.text('Choisis « Sur l’écran d’accueil »'), findsOneWidget);
       expect(find.text('Activer mes notifications'), findsNothing);
+    });
+
+    testWidgets('iPhone iOS 26 : menu de la barre d’adresse, 3 gestes', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WebPushScreen(
+            envReader: () => const WebPushEnv(userAgent: _iphoneSafari26),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('web-push-ios26-step1')), findsOneWidget);
+      expect(find.text('Choisis « Partager »'), findsOneWidget);
+      expect(find.text('Puis « Sur l’écran d’accueil »'), findsOneWidget);
+      expect(find.text('Touche le bouton Partager'), findsNothing);
+    });
+
+    testWidgets('la page ne se ferme jamais toute seule', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: const Scaffold(body: Text('accueil')),
+          routes: const {},
+          builder: (context, child) => child!,
+        ),
+      );
+      final nav = tester.state<NavigatorState>(find.byType(Navigator));
+      nav.push(
+        MaterialPageRoute<void>(
+          builder: (_) => WebPushScreen(
+            envReader: () => const WebPushEnv(userAgent: _iphoneSafari26),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.byType(WebPushScreen), findsOneWidget);
+    });
+
+    test('accueil : délai avant ouverture', () {
+      expect(kWebPushIntroDelay, greaterThan(Duration.zero));
+    });
+
+    test('page d’arrivée : vue seulement une fois affichée', () async {
+      SharedPreferences.setMockInitialValues({});
+      const prefs = WebPushPrefs();
+      expect(await prefs.hasShownIntro(), isFalse);
+      expect(await prefs.hasShownIntro(), isFalse);
+      await prefs.markIntroShown();
+      expect(await prefs.hasShownIntro(), isTrue);
     });
 
     testWidgets('installé : bouton Activer', (tester) async {
