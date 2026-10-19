@@ -843,6 +843,32 @@ void main() {
       );
     });
 
+    for (final size in const [
+      Size(384, 850),
+      Size(1280, 720),
+      Size(800, 600),
+    ]) {
+      testWidgets('lecture sous les cartes, jamais par-dessus '
+          '(${size.width.toInt()}×${size.height.toInt()})', (tester) async {
+        tester.view.devicePixelRatio = 1.0;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+
+        final e = _env((_, keys) async => _json(_tirageBody(keys), 201));
+        await _pump(tester, e.auth);
+        await _selectThree(tester);
+        await _reveal(tester);
+        await tester.pumpAndSettle();
+
+        // Bas des cartes (fraction d'écran) <= haut du panneau de lecture.
+        final cardsBottom = size.height * (0.40 + 0.165 / 2);
+        final panelTop = tester
+            .getTopLeft(find.byType(SingleChildScrollView).last)
+            .dy;
+        expect(panelTop, greaterThanOrEqualTo(cardsBottom));
+      });
+    }
+
     testWidgets('D/E — indice « Voir la suite » quand la lecture déborde, '
         'puis disparaît une fois scrollé en bas', (tester) async {
       tester.view.devicePixelRatio = 1.0;

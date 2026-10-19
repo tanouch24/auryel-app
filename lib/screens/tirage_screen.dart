@@ -922,99 +922,126 @@ class _TirageScreenState extends State<TirageScreen> {
     // B8.4 §17-18 — AUCUNE nouvelle rangée d'images : ce sont les 3 cartes
     // POSÉES SUR LE TAPIS (overlay `_TapisCards`) qui se retournent. Ici, sous
     // les cartes, uniquement la LECTURE, dans un panneau bas scrollable.
-    return Column(
-      children: [
-        const SizedBox(height: 10),
-        Text('Ton tirage est prêt.', style: AuryelText.quote(fontSize: 18)),
-        // TIRAGE-UX §6 — les 3 cartes (overlay `_TapisCards`, `_cy` remonté)
-        // deviennent le centre visuel : moins d'espace mort au-dessus, plus de
-        // place pour la lecture en dessous.
-        const Spacer(flex: 42),
-        Expanded(
-          flex: 58,
-          child: DecoratedBox(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x00120E17), Color(0xF2120E17)],
-                stops: [0.0, 0.14],
+    // TIRAGE-UX §6 — les 3 cartes (overlay `_TapisCards`, `_cy` remonté)
+    // deviennent le centre visuel. 19/10/2026 : le panneau de lecture démarre
+    // SOUS les cartes (calculé depuis leur position réelle), le texte ne
+    // défile plus jamais par-dessus, quel que soit le format d'écran.
+    final mq = MediaQuery.of(context);
+    final cardsBottom =
+        mq.size.height * (_TapisCards._cyReveal + _TapisCards._cardHFrac / 2);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final panelTop = (cardsBottom + 8 - mq.padding.top).clamp(
+          44.0,
+          box.maxHeight * 0.62,
+        );
+        return Stack(
+          children: [
+            Positioned(
+              top: 10,
+              left: 0,
+              right: 0,
+              child: Center(
+                child: Text(
+                  'Ton tirage est prêt.',
+                  style: AuryelText.quote(fontSize: 18),
+                ),
               ),
             ),
-            child: Stack(
-              children: [
-                NotificationListener<ScrollNotification>(
-                  onNotification: (n) {
-                    _onRevealScrollMetrics();
-                    return false;
-                  },
-                  child: SingleChildScrollView(
-                    controller: _revealScroll,
-                    padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (var i = 0; i < cards.length; i++) ...[
-                          _CardDetail(index: i, card: cards[i]),
-                          if (i < cards.length - 1) ...[
-                            const SizedBox(height: 16),
-                            const Divider(
-                              color: AuryelColors.hairlineGold,
-                              height: 1,
-                              thickness: 1,
-                            ),
-                            const SizedBox(height: 16),
-                          ] else
-                            const SizedBox(height: 22),
-                        ],
-                        // TIRAGE-UX — plus de recopie des 3 explications : une
-                        // vraie SYNTHÈSE qui relie les cartes et conclut. Le
-                        // champ serveur `combined_interpretation` n'étant qu'un
-                        // assemblage de ces mêmes textes, on ne l'affiche plus
-                        // ici (double lecture supprimée).
-                        _TirageSynthesis(cards: cards, reading: result.reading),
-                        const SizedBox(height: 24),
-                        AuryelGoldButton(
-                          label: 'En parler à mon guide',
-                          onTap: () => _talkAboutTirage(result),
+            Positioned(
+              top: panelTop,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: _revealPanel(cards, result),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _revealPanel(List<TirageCardDto> cards, TirageResult result) {
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x00120E17), Color(0xF2120E17)],
+          stops: [0.0, 0.14],
+        ),
+      ),
+      child: Stack(
+        children: [
+          NotificationListener<ScrollNotification>(
+            onNotification: (n) {
+              _onRevealScrollMetrics();
+              return false;
+            },
+            child: SingleChildScrollView(
+              controller: _revealScroll,
+              padding: const EdgeInsets.fromLTRB(24, 24, 24, 40),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (var i = 0; i < cards.length; i++) ...[
+                    _CardDetail(index: i, card: cards[i]),
+                    if (i < cards.length - 1) ...[
+                      const SizedBox(height: 16),
+                      const Divider(
+                        color: AuryelColors.hairlineGold,
+                        height: 1,
+                        thickness: 1,
+                      ),
+                      const SizedBox(height: 16),
+                    ] else
+                      const SizedBox(height: 22),
+                  ],
+                  // TIRAGE-UX — plus de recopie des 3 explications : une
+                  // vraie SYNTHÈSE qui relie les cartes et conclut. Le
+                  // champ serveur `combined_interpretation` n'étant qu'un
+                  // assemblage de ces mêmes textes, on ne l'affiche plus
+                  // ici (double lecture supprimée).
+                  _TirageSynthesis(cards: cards, reading: result.reading),
+                  const SizedBox(height: 24),
+                  AuryelGoldButton(
+                    label: 'En parler à mon guide',
+                    onTap: () => _talkAboutTirage(result),
+                  ),
+                  const SizedBox(height: 12),
+                  Center(
+                    child: TextButton(
+                      onPressed: _restart,
+                      child: Text(
+                        'Recommencer le tirage',
+                        style: AuryelText.body(
+                          fontSize: 12.5,
+                          color: AuryelColors.textMuted,
                         ),
-                        const SizedBox(height: 12),
-                        Center(
-                          child: TextButton(
-                            onPressed: _restart,
-                            child: Text(
-                              'Recommencer le tirage',
-                              style: AuryelText.body(
-                                fontSize: 12.5,
-                                color: AuryelColors.textMuted,
-                              ),
-                            ),
-                          ),
-                        ),
-                        ExplorerReportButton(
-                          experienceType: 'tarot',
-                          readingId: result.tirageId,
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                // TIRAGE-UX §7 — indice de scroll : chevron + « Voir la suite »,
-                // léger va-et-vient vertical, RETIRÉ de l'arbre une fois le bas
-                // atteint (ou si le contenu tient déjà à l'écran) — donc aucune
-                // animation résiduelle.
-                if (_revealScrollable && !_revealAtBottom)
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 6,
-                    child: IgnorePointer(child: _ScrollHint()),
+                  ExplorerReportButton(
+                    experienceType: 'tarot',
+                    readingId: result.tirageId,
                   ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+          // TIRAGE-UX §7 — indice de scroll : chevron + « Voir la suite »,
+          // léger va-et-vient vertical, RETIRÉ de l'arbre une fois le bas
+          // atteint (ou si le contenu tient déjà à l'écran) — donc aucune
+          // animation résiduelle.
+          if (_revealScrollable && !_revealAtBottom)
+            const Positioned(
+              left: 0,
+              right: 0,
+              bottom: 6,
+              child: IgnorePointer(child: _ScrollHint()),
+            ),
+        ],
+      ),
     );
   }
 }
