@@ -39,6 +39,7 @@ import 'data/subscription_manager.dart';
 import 'data/token_store.dart';
 import 'data/wake_video.dart';
 import 'data/web_stripe_gateway.dart';
+import 'data/install_referrer.dart';
 import 'notifications/fcm_notification_service.dart';
 import 'notifications/local_notification_presenter.dart';
 import 'notifications/notification_coordinator.dart';
@@ -281,6 +282,16 @@ void main() async {
     if (kept != null && !env.standalone) {
       web_platform.setWebStartUrl('/?wa=$kept');
     }
+  } else {
+    // Android : parcours WhatsApp -> Play Store (`referrer=wa%3D<code>`).
+    // Lu une fois, en tâche de fond (jamais bloquant), puis même flux que le
+    // `?wa=` du web. iOS : rien (lecture refusée hors Android).
+    unawaited(() async {
+      final code = await InstallReferrerWa.readOnce();
+      await WaCodeStore.load(fromUrl: code);
+      final kept = WaCodeStore.current;
+      if (kept != null) await WaArrival.resolve(kept);
+    }());
   }
   final notifications = NotificationCoordinator(
     service: FcmNotificationService(

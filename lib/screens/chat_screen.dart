@@ -18,6 +18,7 @@ import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
 import '../data/gender_prefs.dart';
+import '../data/install_referrer.dart';
 import '../web/pending_question_store.dart';
 import '../web/wa_arrival.dart';
 import '../data/explorer_context.dart';
@@ -394,7 +395,9 @@ class _ChatScreenState extends State<ChatScreen> {
       // (seule porte d'entrée de l'accueil WhatsApp) : Android / iOS
       // n'attendent jamais le réseau pour afficher l'accueil.
       var wa = WaContext.none;
-      if (kIsWeb && fresh && WaArrival.api != null) {
+      if ((kIsWeb || InstallReferrerWa.arrivedThisSession) &&
+          fresh &&
+          WaArrival.api != null) {
         final auth = AuthScope.maybeOf(context);
         wa = await WaArrival.contextFor(await auth?.currentToken());
         if (!mounted) return;

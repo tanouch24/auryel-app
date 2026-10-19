@@ -418,9 +418,10 @@ void main() {
       );
     });
 
-    test('mobile : l’inscription n’envoie jamais wa_code', () async {
-      WaCodeStore.current = 'C0DE';
-      addTearDown(() => WaCodeStore.current = null);
+    // 19/10/2026 : Android peut désormais porter un code (referrer Play) ;
+    // sans code chargé (iOS natif, arrivée normale), rien n'est envoyé.
+    test('sans code d’arrivée : l’inscription n’envoie pas wa_code', () async {
+      WaCodeStore.current = null;
       Map<String, dynamic>? body;
       final api = AuthApi(
         ApiClient(
