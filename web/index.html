@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="fr">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -47,7 +47,7 @@
   </style>
 </head>
 <body style="background-color:#120E17;">
-  <div id="auryel-splash"><div class="t">AURYEL</div><div class="s">Ton espace se prépare…</div><div class="b"><i></i></div></div>
+  <div id="auryel-splash" role="status" aria-live="polite"><div class="t">AURYEL</div><div class="s">Ton espace se prépare…</div><div class="b"><i></i></div></div>
   <script>
     window.addEventListener('flutter-first-frame', function () {
       var el = document.getElementById('auryel-splash');
@@ -87,9 +87,13 @@
       try {
         var link = document.querySelector('link[rel="manifest"]');
         if (!link) return;
+        var base = new URL(link.href, document.baseURI);
+        var start = new URL(String(startUrl), location.origin);
+        // Uniquement « /?wa=<code> » sur la même origine (jamais ailleurs).
+        if (start.origin !== location.origin || start.pathname !== '/' ||
+            !/^\?wa=[A-Za-z0-9_-]{1,64}$/.test(start.search) || start.hash) return;
         fetch(link.href).then(function (r) { return r.json(); }).then(function (m) {
-          var base = new URL(link.href, document.baseURI);
-          m.start_url = new URL(startUrl, base).href;
+          m.start_url = start.href;
           m.scope = new URL('/', base).href;
           m.id = new URL('/', base).href;
           (m.icons || []).forEach(function (i) { i.src = new URL(i.src, base).href; });
@@ -105,6 +109,7 @@
     window.auryelOnNotificationClick = null;
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('message', function (e) {
+        if (e.origin && e.origin !== location.origin) return;
         if (!e.data || !e.data.auryelNotification) return;
         var json = JSON.stringify(e.data.auryelNotification);
         if (window.auryelOnNotificationClick) {

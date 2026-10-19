@@ -1,8 +1,57 @@
-/assets/*
-  Cache-Control: public, max-age=604800
+# En-têtes Netlify de la version web (app.auryelvoyance.com).
+#
+# Sécurité (toutes les pages). Pas de CSP complète : Flutter (canvaskit sur
+# gstatic, wasm), Firebase et l'API Railway la rendent fragile. On bloque
+# seulement l'affichage dans un cadre (clickjacking), les <base> et <object>
+# étrangers.
+/*
+  Strict-Transport-Security: max-age=31536000
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), usb=(), payment=()
 
+# Toujours relus (noms fixes, changent à chaque version) : page, amorce
+# Flutter, code de l'app, service workers, manifeste, config Firebase.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache
+/flutter_bootstrap.js
+  Cache-Control: no-cache
+/main.dart.js
+  Cache-Control: no-cache
+/flutter_service_worker.js
+  Cache-Control: no-cache
+/firebase-messaging-sw.js
+  Cache-Control: no-cache
+/firebase-config.js
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-cache
+/version.json
+  Cache-Control: no-cache
+/assets/AssetManifest.bin.json
+  Cache-Control: no-cache
+/assets/AssetManifest.bin
+  Cache-Control: no-cache
+/assets/FontManifest.json
+  Cache-Control: no-cache
+
+# Fichiers lourds qui ne changent presque jamais : 7 jours.
+/assets/fonts/*
+  Cache-Control: public, max-age=604800
+/assets/packages/*
+  Cache-Control: public, max-age=604800
 /canvaskit/*
   Cache-Control: public, max-age=604800
-
 /icons/*
   Cache-Control: public, max-age=604800
+
+# Images, sons et vidéos de l'app : 1 jour (noms fixes, peuvent être
+# remplacés à une nouvelle version).
+/assets/assets/*
+  Cache-Control: public, max-age=86400
+/whatsapp/*
+  Cache-Control: public, max-age=86400
