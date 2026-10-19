@@ -12,6 +12,7 @@ import '../widgets/gold_button.dart';
 import '../widgets/main_nav_shell.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'ai_consent_screen.dart';
+import '../widgets/birth_date_input_formatter.dart';
 
 /// VERROU 18+ — porte OBLIGATOIRE entre une session authentifiée/restaurée et
 /// le contenu principal ([MainNavShell]).
@@ -451,6 +452,7 @@ class _AgeVerificationViewState extends State<_AgeVerificationView> {
                   autofocus: true,
                   enabled: !_busy,
                   keyboardType: TextInputType.datetime,
+                  inputFormatters: const [BirthDateInputFormatter()],
                   style: AuryelText.display(
                     fontSize: 22,
                     fontWeight: FontWeight.w500,

@@ -13,6 +13,7 @@ import '../../widgets/advisors_carousel.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import '../ai_consent_screen.dart';
 import 'guide_assignment_entry_screen.dart';
+import '../../widgets/birth_date_input_formatter.dart';
 
 /// Parcours court (11/10/2026) — identité en UN écran : prénom + date de
 /// naissance, puis accord IA, puis compte. Les anciens écrans « une personne
@@ -222,6 +223,7 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
                   controller: _dateCtrl,
                   focusNode: _dateFocus,
                   keyboardType: TextInputType.datetime,
+                  inputFormatters: const [BirthDateInputFormatter()],
                   textInputAction: TextInputAction.done,
                   style: fieldStyle,
                   cursorColor: AuryelColors.gold,
