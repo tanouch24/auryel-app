@@ -37,14 +37,40 @@ class WebPushEnv {
 }
 
 enum WebDeviceKind {
-  /// iPhone / iPad dans Safari.
+  /// iPhone / iPad dans Safari (ou une fenêtre Safari intégrée à une appli,
+  /// comme le navigateur de WhatsApp : même signature, indiscernable).
   iosSafari,
 
-  /// iPhone / iPad dans un autre navigateur (Chrome, Firefox…).
+  /// iPhone / iPad dans Chrome (`CriOS`) : ajout possible via Partager.
+  iosChrome,
+
+  /// iPhone / iPad dans un autre navigateur (Firefox, Edge, Opera…).
   iosOtherBrowser,
+
+  /// iPhone / iPad dans le navigateur intégré d'une appli qui se signale
+  /// (Instagram, Facebook, Messenger, LINE, Snapchat, TikTok…).
+  iosInAppBrowser,
   android,
   desktop,
 }
+
+/// Signatures des navigateurs intégrés d'applis (dans l'UA).
+const List<String> _inAppMarkers = [
+  'fban',
+  'fbav',
+  'fb_iab',
+  'instagram',
+  'messenger',
+  ' line/',
+  'snapchat',
+  'tiktok',
+  'musical_ly',
+  'bytedance',
+  'twitter',
+  'linkedinapp',
+  'pinterest',
+  'gsa/',
+];
 
 WebDeviceKind detectWebDevice(String userAgent, {int maxTouchPoints = 0}) {
   final ua = userAgent.toLowerCase();
@@ -55,17 +81,51 @@ WebDeviceKind detectWebDevice(String userAgent, {int maxTouchPoints = 0}) {
       ua.contains('ipod') ||
       (ua.contains('macintosh') && maxTouchPoints > 1);
   if (isIos) {
+    if (_inAppMarkers.any(ua.contains)) return WebDeviceKind.iosInAppBrowser;
+    if (ua.contains('crios')) return WebDeviceKind.iosChrome;
     final otherBrowser =
-        ua.contains('crios') ||
         ua.contains('fxios') ||
         ua.contains('edgios') ||
-        ua.contains('opios');
+        ua.contains('opios') ||
+        ua.contains('opt/');
     return otherBrowser
         ? WebDeviceKind.iosOtherBrowser
         : WebDeviceKind.iosSafari;
   }
   if (ua.contains('android')) return WebDeviceKind.android;
   return WebDeviceKind.desktop;
+}
+
+bool isIosDevice(WebDeviceKind d) =>
+    d == WebDeviceKind.iosSafari ||
+    d == WebDeviceKind.iosChrome ||
+    d == WebDeviceKind.iosOtherBrowser ||
+    d == WebDeviceKind.iosInAppBrowser;
+
+/// Adresse publique de la version web.
+const String kWebAppHost = 'app.auryelvoyance.com';
+
+final RegExp _safePath = RegExp(r'^/[A-Za-z0-9/_-]*$');
+final RegExp _safeWa = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
+
+/// Lien à copier / à ouvrir ailleurs : `https://app.auryelvoyance.com/`,
+/// le chemin actuel s'il est simple, et SEULEMENT `?wa=<code>` (code
+/// vérifié). Aucun autre paramètre n'est recopié.
+Uri webShareLink({String path = '/', String? waCode}) {
+  final p = _safePath.hasMatch(path) ? path : '/';
+  final wa = (waCode != null && _safeWa.hasMatch(waCode)) ? waCode : null;
+  return Uri(
+    scheme: 'https',
+    host: kWebAppHost,
+    path: p,
+    queryParameters: wa == null ? null : {'wa': wa},
+  );
+}
+
+/// Ouvre Safari depuis une appli (iOS 17+) : `x-safari-https://…`.
+String safariOpenUrl({String path = '/', String? waCode}) {
+  final link = webShareLink(path: path, waCode: waCode).toString();
+  return 'x-safari-$link';
 }
 
 /// Version majeure de Safari (`Version/26.0` -> 26), `null` si absente.
@@ -110,9 +170,7 @@ WebPushStep webPushStep(WebPushEnv env) {
     env.userAgent,
     maxTouchPoints: env.maxTouchPoints,
   );
-  final isIos =
-      device == WebDeviceKind.iosSafari ||
-      device == WebDeviceKind.iosOtherBrowser;
+  final isIos = isIosDevice(device);
   if (isIos && !env.standalone) return WebPushStep.installIos;
   if (env.permission == 'granted' && env.pushSupported) {
     return WebPushStep.enabled;

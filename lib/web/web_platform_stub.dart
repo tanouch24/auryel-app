@@ -20,3 +20,12 @@ void showWebNotification(
   String body,
   Map<String, Object?> data,
 ) {}
+
+/// Hors navigateur : rien à ouvrir.
+void openWebUrl(String url) {}
+
+/// Hors navigateur : considérée visible.
+bool webPageVisible() => true;
+
+/// Hors navigateur : chemin racine.
+String webCurrentPath() => '/';

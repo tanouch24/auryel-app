@@ -28,6 +28,32 @@ const _iphoneSafari26 =
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) '
     'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 '
     'Safari/604.1';
+const _iphoneSafari18 =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) '
+    'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 '
+    'Safari/604.1';
+const _iphoneFirefox =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) '
+    'AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/139.0 Mobile/15E148 '
+    'Safari/605.1.15';
+const _iphoneEdge =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) '
+    'AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 EdgiOS/137.0 '
+    'Mobile/15E148 Safari/605.1.15';
+const _iphoneInstagram =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) '
+    'AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram '
+    '385.0.0.24.84 (iPhone15,3; iOS 18_5; fr_FR; fr; scale=3.00; '
+    '1290x2796; 754268271)';
+const _iphoneFacebook =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) '
+    'AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 '
+    '[FBAN/FBIOS;FBAV/512.0.0.45.103;FBBV/723587181;FBDV/iPhone15,3;'
+    'FBMD/iPhone;FBSN/iOS;FBSV/18.5;FBSS/3;FBCR/;FBID/phone;FBLC/fr_FR;'
+    'FBOP/80]';
+const _mac =
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 '
+    '(KHTML, like Gecko) Version/18.5 Safari/605.1.15';
 const _android =
     'Mozilla/5.0 (Linux; Android 14; SM-A075F) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36';
@@ -39,7 +65,7 @@ void main() {
   group('détection de l’appareil', () {
     test('iPhone Safari / autre navigateur / iPad / Android / ordinateur', () {
       expect(detectWebDevice(_iphoneSafari), WebDeviceKind.iosSafari);
-      expect(detectWebDevice(_iphoneChrome), WebDeviceKind.iosOtherBrowser);
+      expect(detectWebDevice(_iphoneChrome), WebDeviceKind.iosChrome);
       expect(
         detectWebDevice(_ipad, maxTouchPoints: 5),
         WebDeviceKind.iosSafari,
@@ -48,6 +74,76 @@ void main() {
       expect(detectWebDevice(_android), WebDeviceKind.android);
       expect(detectWebDevice(_desktop), WebDeviceKind.desktop);
       expect(detectWebDevice(''), WebDeviceKind.desktop);
+    });
+  });
+
+  group('détection (vrais UA, 19/10/2026)', () {
+    test('Safari 18 / 26, Chrome, Firefox, Edge, Instagram, Facebook', () {
+      expect(detectWebDevice(_iphoneSafari18), WebDeviceKind.iosSafari);
+      expect(detectWebDevice(_iphoneSafari26), WebDeviceKind.iosSafari);
+      expect(detectWebDevice(_iphoneChrome), WebDeviceKind.iosChrome);
+      expect(detectWebDevice(_iphoneFirefox), WebDeviceKind.iosOtherBrowser);
+      expect(detectWebDevice(_iphoneEdge), WebDeviceKind.iosOtherBrowser);
+      expect(detectWebDevice(_iphoneInstagram), WebDeviceKind.iosInAppBrowser);
+      expect(detectWebDevice(_iphoneFacebook), WebDeviceKind.iosInAppBrowser);
+      expect(detectWebDevice(_android), WebDeviceKind.android);
+      expect(detectWebDevice(_mac), WebDeviceKind.desktop);
+      // Tous les iPhone non installés passent par la page d'ajout.
+      for (final ua in [
+        _iphoneSafari18,
+        _iphoneChrome,
+        _iphoneFirefox,
+        _iphoneInstagram,
+        _iphoneFacebook,
+      ]) {
+        expect(webPushStep(WebPushEnv(userAgent: ua)), WebPushStep.installIos);
+      }
+    });
+  });
+
+  group('lien Safari / lien à copier', () {
+    test('adresse fixe, chemin simple, seul ?wa= conservé', () {
+      expect(
+        webShareLink(waCode: 'Ab_9-x').toString(),
+        'https://app.auryelvoyance.com/?wa=Ab_9-x',
+      );
+      expect(webShareLink().toString(), 'https://app.auryelvoyance.com/');
+      expect(
+        safariOpenUrl(waCode: 'abc123'),
+        'x-safari-https://app.auryelvoyance.com/?wa=abc123',
+      );
+      expect(safariOpenUrl(), 'x-safari-https://app.auryelvoyance.com/');
+    });
+
+    test('rien d’injecté : code douteux ou chemin bizarre ignorés', () {
+      for (final bad in [
+        'a&b=1',
+        'abc#x',
+        '<script>',
+        'a b',
+        '',
+        'x' * 65,
+        'abc?paiement=ok',
+      ]) {
+        expect(
+          safariOpenUrl(waCode: bad),
+          'x-safari-https://app.auryelvoyance.com/',
+          reason: bad,
+        );
+      }
+      expect(
+        webShareLink(path: '//evil.example/x', waCode: 'ok1').toString(),
+        'https://app.auryelvoyance.com/?wa=ok1',
+      );
+      expect(
+        webShareLink(path: '/a?b=1').toString(),
+        'https://app.auryelvoyance.com/',
+      );
+      final u = Uri.parse(
+        safariOpenUrl(waCode: 'k1').substring('x-safari-'.length),
+      );
+      expect(u.host, 'app.auryelvoyance.com');
+      expect(u.queryParameters, {'wa': 'k1'});
     });
   });
 
@@ -419,6 +515,111 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(WebPushScreen), findsNothing);
       expect(await const WebPushPrefs().dismissedAt(), isNotNull);
+    });
+
+    testWidgets('iPhone Safari : bénéfices, étape 0, gestes', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WebPushScreen(
+            envReader: () => const WebPushEnv(userAgent: _iphoneSafari26),
+            guideNameReader: () => 'Séléna',
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('web-push-benefits')), findsOneWidget);
+      expect(find.text('20 minutes offertes avec Séléna'), findsOneWidget);
+      expect(find.text('Une lecture offerte chaque jour'), findsOneWidget);
+      expect(find.byKey(const Key('web-push-step0')), findsOneWidget);
+      expect(find.byKey(const Key('web-push-open-safari')), findsOneWidget);
+      expect(find.byKey(const Key('web-push-ios-steps')), findsOneWidget);
+      expect(find.text('Touche ⋯ en bas à droite'), findsOneWidget);
+      expect(find.text('Touche « Ajouter »'), findsOneWidget);
+    });
+
+    testWidgets('Ouvrir dans Safari : x-safari, puis gestes si rien', (
+      tester,
+    ) async {
+      final opened = <String>[];
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WebPushScreen(
+            envReader: () => const WebPushEnv(userAgent: _iphoneSafari26),
+            urlOpener: opened.add,
+            visibilityReader: () => true,
+            waCodeReader: () => 'abc123',
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('web-push-safari-fallback')), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('web-push-open-safari')));
+      await tester.tap(find.byKey(const Key('web-push-open-safari')));
+      await tester.pump(const Duration(milliseconds: 1600));
+      await tester.pumpAndSettle();
+      expect(opened, ['x-safari-https://app.auryelvoyance.com/?wa=abc123']);
+      expect(find.byKey(const Key('web-push-safari-fallback')), findsOneWidget);
+      expect(find.byKey(const Key('web-push-copy-link')), findsOneWidget);
+    });
+
+    testWidgets('Safari ouvert (page cachée) : pas de gestes manuels', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WebPushScreen(
+            envReader: () => const WebPushEnv(userAgent: _iphoneSafari26),
+            urlOpener: (_) {},
+            visibilityReader: () => false,
+          ),
+        ),
+      );
+      await tester.ensureVisible(find.byKey(const Key('web-push-open-safari')));
+      await tester.tap(find.byKey(const Key('web-push-open-safari')));
+      await tester.pump(const Duration(milliseconds: 1600));
+      expect(find.byKey(const Key('web-push-safari-fallback')), findsNothing);
+    });
+
+    testWidgets('Chrome iPhone : Partager en haut, sans étape 0', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WebPushScreen(
+            envReader: () => const WebPushEnv(userAgent: _iphoneChrome),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('web-push-chrome-steps')), findsOneWidget);
+      expect(find.text('Touche Partager, en haut'), findsOneWidget);
+      expect(find.byKey(const Key('web-push-step0')), findsNothing);
+    });
+
+    testWidgets('Instagram / Firefox : d’abord Safari', (tester) async {
+      for (final ua in [_iphoneInstagram, _iphoneFirefox]) {
+        await tester.pumpWidget(
+          MaterialApp(
+            key: ValueKey(ua),
+            home: WebPushScreen(envReader: () => WebPushEnv(userAgent: ua)),
+          ),
+        );
+        expect(find.byKey(const Key('web-push-leave-browser')), findsOneWidget);
+        expect(find.byKey(const Key('web-push-ios-steps')), findsNothing);
+      }
+    });
+
+    testWidgets('installé : jamais de bouton Safari', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: WebPushScreen(
+            envReader: () => const WebPushEnv(
+              userAgent: _iphoneSafari26,
+              standalone: true,
+              pushSupported: true,
+              permission: 'default',
+            ),
+          ),
+        ),
+      );
+      expect(find.byKey(const Key('web-push-open-safari')), findsNothing);
     });
 
     test('accueil : délai avant ouverture', () {

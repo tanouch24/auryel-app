@@ -111,3 +111,28 @@ void showWebNotification(String title, String body, Map<String, Object?> data) {
     _showNotification(title.toJS, body.toJS, jsonEncode(data).toJS);
   } catch (_) {}
 }
+
+/// Navigue vers [url] dans l'onglet courant (ex. `x-safari-https://…`).
+void openWebUrl(String url) {
+  try {
+    web.window.location.href = url;
+  } catch (_) {}
+}
+
+/// La page est-elle encore affichée (pas partie vers une autre appli) ?
+bool webPageVisible() {
+  try {
+    return web.document.visibilityState == 'visible';
+  } catch (_) {
+    return true;
+  }
+}
+
+/// Chemin actuel de la page (sans requête).
+String webCurrentPath() {
+  try {
+    return web.window.location.pathname;
+  } catch (_) {
+    return '/';
+  }
+}
