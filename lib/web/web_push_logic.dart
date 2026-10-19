@@ -108,9 +108,14 @@ const String kWebAppHost = 'app.auryelvoyance.com';
 final RegExp _safePath = RegExp(r'^/[A-Za-z0-9/_-]*$');
 final RegExp _safeWa = RegExp(r'^[A-Za-z0-9_-]{1,64}$');
 
+/// Marqueur d'arrivée par le bouton « Ouvrir dans Safari » (aucune donnée
+/// personnelle) : l'écran de connexion explique quoi faire.
+const String kFromParam = 'from';
+const String kFromWaSafari = 'wa-safari';
+
 /// Lien à copier / à ouvrir ailleurs : `https://app.auryelvoyance.com/`,
-/// le chemin actuel s'il est simple, et SEULEMENT `?wa=<code>` (code
-/// vérifié). Aucun autre paramètre n'est recopié.
+/// le chemin actuel s'il est simple, `?wa=<code>` (code vérifié) et
+/// `from=wa-safari`. Aucun autre paramètre n'est recopié.
 Uri webShareLink({String path = '/', String? waCode}) {
   final p = _safePath.hasMatch(path) ? path : '/';
   final wa = (waCode != null && _safeWa.hasMatch(waCode)) ? waCode : null;
@@ -118,9 +123,13 @@ Uri webShareLink({String path = '/', String? waCode}) {
     scheme: 'https',
     host: kWebAppHost,
     path: p,
-    queryParameters: wa == null ? null : {'wa': wa},
+    queryParameters: {'wa': ?wa, kFromParam: kFromWaSafari},
   );
 }
+
+/// `?from=wa-safari` dans l'adresse d'arrivée.
+bool arrivedFromWaSafari(Uri uri) =>
+    uri.queryParameters[kFromParam] == kFromWaSafari;
 
 /// Ouvre Safari depuis une appli (iOS 17+) : `x-safari-https://…`.
 String safariOpenUrl({String path = '/', String? waCode}) {
@@ -223,7 +232,7 @@ Map<String, Object?>? notificationDataFromUri(Uri uri) {
 
 /// Paramètres d'arrivée à retirer de l'adresse une fois lus (les
 /// `notif_*` aussi).
-const List<String> kWebLaunchParams = ['paiement', 'notif', 'wa'];
+const List<String> kWebLaunchParams = ['paiement', 'notif', 'wa', 'from'];
 
 /// Même adresse sans les paramètres [names] ni `notif_*` (le reste et le
 /// `#` restent).

@@ -19,7 +19,13 @@ import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
 import '../data/gender_prefs.dart';
 import '../data/install_referrer.dart';
+import '../web/install_nudge.dart';
 import '../web/pending_question_store.dart';
+import '../web/wa_code.dart';
+import '../web/web_platform.dart' as web_platform;
+import '../web/web_push_logic.dart';
+import '../widgets/install_nudge_bubble.dart';
+import 'web_push_screen.dart';
 import '../web/wa_arrival.dart';
 import '../data/explorer_context.dart';
 import '../data/portrait_variant.dart';
@@ -614,6 +620,81 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Roue cadeau déjà proposée sur cet écran (le serveur garantit l'unicité).
   bool _giftWheelTried = false;
 
+  /// Web (iPhone pas installé) : le guide propose d'ajouter Auryel à l'écran
+  /// d'accueil après 10 min de discussion. Affichage seul.
+  DateTime? _firstSendAt;
+  int? _remainingAtFirstSend;
+  bool _installNudgeVisible = false;
+  bool _installNudgeDone = false;
+
+  Future<void> _maybeShowInstallNudge(ConsultationMessageResponse res) async {
+    if (!kIsWeb || _installNudgeDone || _installNudgeVisible) return;
+    final env = web_platform.readWebPushEnv();
+    final start = _remainingAtFirstSend;
+    final now = res.time?.totalRemainingSeconds;
+    final consumed = (start != null && now != null && start > now)
+        ? Duration(seconds: start - now)
+        : Duration.zero;
+    final since = _firstSendAt == null
+        ? Duration.zero
+        : DateTime.now().difference(_firstSendAt!);
+    final distress =
+        res.quota.distress ||
+        (ConsultationScope.maybeReadOf(context)?.distress ?? false);
+    final (count, day) = await const InstallNudgePrefs().read();
+    if (!mounted) return;
+    final show = shouldShowInstallNudge(
+      step: webPushStep(env),
+      distress: distress,
+      consumed: consumed,
+      sinceFirstMessage: since,
+      shownCount: count,
+      lastShownDay: day,
+      now: DateTime.now(),
+    );
+    if (!show) return;
+    _installNudgeDone = true;
+    await const InstallNudgePrefs().markShown(DateTime.now());
+    if (!mounted) return;
+    setState(() => _installNudgeVisible = true);
+    _scrollToEnd();
+  }
+
+  Future<void> _installNudgeOpenSafari() async {
+    web_platform.openWebUrl(
+      safariOpenUrl(
+        path: web_platform.webCurrentPath(),
+        waCode: WaCodeStore.current,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 1500));
+    if (!mounted || !web_platform.webPageVisible()) return;
+    // Safari ne s'est pas ouvert : la page complète, avec les gestes.
+    await openWebPushScreen(context);
+  }
+
+  Widget _installNudgeBubble() {
+    final env = web_platform.readWebPushEnv();
+    final device = detectWebDevice(
+      env.userAgent,
+      maxTouchPoints: env.maxTouchPoints,
+    );
+    final stateElement = context
+        .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
+    final firstName = stateElement?.widget is AuryelStateScope
+        ? (stateElement!.widget as AuryelStateScope).notifier?.firstName
+        : null;
+    return InstallNudgeBubble(
+      text: installNudgeText(firstName),
+      steps: installNudgeSteps(device, env.userAgent),
+      onOpenSafari: installNudgeOffersSafari(device)
+          ? _installNudgeOpenSafari
+          : null,
+      onLater: () => setState(() => _installNudgeVisible = false),
+      onHowTo: () => openWebPushScreen(context),
+    );
+  }
+
   /// Réponse en suspens : 1re phrase du guide quand le temps est épuisé.
   bool _teaserTried = false;
   String? _teaserId;
@@ -662,6 +743,10 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (!mounted) return;
 
+    if (kIsWeb && _firstSendAt == null) {
+      _firstSendAt = DateTime.now();
+      _remainingAtFirstSend = consultation?.time?.totalRemainingSeconds;
+    }
     if (_pending == null) {
       _pending = text;
       // Clé opaque, stable pour cette tentative et indépendante du contenu
@@ -728,6 +813,8 @@ class _ChatScreenState extends State<ChatScreen> {
       });
       // Web : la question est partie, plus rien à reprendre après paiement.
       if (kIsWeb) unawaited(const PendingQuestionStore().clear());
+      // Web, iPhone pas installé : après 10 min, le guide propose l'ajout.
+      if (kIsWeb) unawaited(_maybeShowInstallNudge(res));
       // Série de jours : un message au guide valide la journée.
       unawaited(StreakSync.instance.record(StreakAction.chat));
       if (!_firstRealUserMessageTracked) {
@@ -1405,6 +1492,7 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
           ],
         ),
+      if (_installNudgeVisible) _installNudgeBubble(),
       if (_pending != null)
         _Bubble(
           fromUser: true,

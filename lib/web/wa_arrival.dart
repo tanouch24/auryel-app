@@ -118,6 +118,14 @@ class WaArrival {
   /// `null` dans les tests et tant que `main` ne l'a pas configuré.
   static WaApi? api;
 
+  /// Web : arrivée par le bouton « Ouvrir dans Safari » (`?from=wa-safari`).
+  static bool fromSafariButton = false;
+
+  /// Inscription faite par le parcours WhatsApp raccourci pendant cette
+  /// session : pas de page « Reçois tes messages » automatique (le guide le
+  /// propose dans la discussion).
+  static bool onboardedThisSession = false;
+
   /// Invitation résolue (guide imposé + prénom), `null` sinon.
   static final ValueNotifier<WaInvite?> invite = ValueNotifier<WaInvite?>(null);
 

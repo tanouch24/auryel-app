@@ -273,7 +273,9 @@ void main() async {
     final waCode = parseWaCode(launchUri);
     await WaCodeStore.load(fromUrl: waCode);
     final env = web_platform.readWebPushEnv();
-    WaCodeStore.openPushGuideOnLaunch = shouldOpenPushGuideForWa(waCode, env);
+    // 19/10/2026 : plus de page « Reçois tes messages » avant l'inscription ;
+    // l'installation est proposée par le guide, dans la discussion.
+    WaArrival.fromSafariButton = arrivedFromWaSafari(launchUri);
     // iPhone : l'icône de l'écran d'accueil garde le code (stockage séparé
     // de Safari) via l'adresse de départ du manifeste.
     final kept = WaCodeStore.current;

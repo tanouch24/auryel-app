@@ -28,9 +28,17 @@ import 'first_name_screen.dart';
 /// correspondant n'existe pas encore côté backend (cf. rapport). On ne relance
 /// JAMAIS l'OTP en douce.
 class EmailAuthScreen extends StatefulWidget {
-  const EmailAuthScreen({super.key, this.returnToOnboarding = false});
+  const EmailAuthScreen({
+    super.key,
+    this.returnToOnboarding = false,
+    this.notice,
+  });
 
   final bool returnToOnboarding;
+
+  /// Consigne mise en avant en haut (web : arrivée par « Ouvrir dans
+  /// Safari », le compte a été créé dans WhatsApp).
+  final String? notice;
 
   @override
   State<EmailAuthScreen> createState() => _EmailAuthScreenState();
@@ -208,6 +216,27 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.notice != null)
+            Container(
+              key: const Key('email-auth-notice'),
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 20),
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AuryelColors.glassSurface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AuryelColors.goldLight),
+              ),
+              child: Text(
+                widget.notice!,
+                style: AuryelText.body(
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w600,
+                  height: 1.4,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ),
           GoogleSignInButton(
             enabled: !_loading,
             onSignedIn: _onGoogleSignedIn,
@@ -266,3 +295,8 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     );
   }
 }
+
+/// Web, arrivée par « Ouvrir dans Safari » : le compte existe déjà.
+const String kSafariLoginNotice =
+    'Te voilà dans Safari. Connecte-toi avec ton e-mail et ton mot de '
+    'passe.';

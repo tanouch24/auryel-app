@@ -83,6 +83,7 @@ class _GuideAssignmentEntryScreenState
     }
 
     GuideAssignmentResult result;
+    _waShortcut = false;
     // Arrivée par l'accueil WhatsApp : le guide de la conversation est
     // imposé (pas d'attribution par prénom / date). Changeable ensuite.
     final wa = WaArrival.invite.value;
@@ -98,6 +99,7 @@ class _GuideAssignmentEntryScreenState
         portraitVariantId: variantId,
         reason: 'whatsapp_invite',
       );
+      _waShortcut = true;
       if (!keepVariant) {
         await state.setAssignment(
           advisorName: waAdvisor.name,
@@ -143,7 +145,25 @@ class _GuideAssignmentEntryScreenState
       await _openAccount();
       return;
     }
+    if (_waShortcut) {
+      await _finishWaShortcut();
+      return;
+    }
     await _reveal();
+  }
+
+  /// Arrivée WhatsApp : guide déjà connu (celui de la conversation). Ni
+  /// animation de tirage, ni fiche de présentation : droit dans la 1re
+  /// discussion, qui reprend le fil.
+  bool _waShortcut = false;
+
+  Future<void> _finishWaShortcut() async {
+    final state = AuryelStateScope.of(context);
+    await state.markGuideRevealed();
+    if (!mounted) return;
+    WaArrival.onboardedThisSession = true;
+    setState(() => _phase = _AssignmentPhase.revealed);
+    _openConsultation();
   }
 
   Future<void> _reveal() async {
@@ -194,6 +214,10 @@ class _GuideAssignmentEntryScreenState
     if (result == AccountCreationResult.created) {
       await AuryelStateScope.of(context).setOnboardingStep('assignment');
       if (!mounted) return;
+      if (_waShortcut) {
+        await _finishWaShortcut();
+        return;
+      }
       if (AuryelStateScope.of(context).guideRevealed) {
         _openGuideWelcome();
       } else {

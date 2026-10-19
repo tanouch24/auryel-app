@@ -29,6 +29,7 @@ import '../state/consultation_controller.dart';
 import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
 import '../web/web_push_prefs.dart';
+import '../web/wa_arrival.dart';
 import '../state/rewards_controller.dart';
 import '../state/wellbeing_controller.dart';
 import '../state/unread_controller.dart';
@@ -276,6 +277,9 @@ class _MainNavShellState extends State<MainNavShell> {
   /// (« elle s'enlève avant que j'aie le temps de lire », iPhone 19/10).
   /// La page n'est marquée « vue » qu'une fois réellement affichée.
   Future<bool> _showWebPushIntroOnce() async {
+    // Inscription WhatsApp raccourcie : l'ajout est proposé par le guide,
+    // dans la discussion (après 10 min), pas en page automatique.
+    if (WaArrival.onboardedThisSession) return false;
     bool canShow() =>
         mounted &&
         !widget.initialConsultationOnboardingEntry &&

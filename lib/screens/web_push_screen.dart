@@ -302,7 +302,10 @@ class _WebPushScreenState extends State<WebPushScreen> {
     switch (device) {
       case WebDeviceKind.iosChrome:
         return const [
-          _StepTitle('Dans Chrome, trois gestes\u00A0:'),
+          _StepTitle(
+            'Touche le carré avec la flèche, à droite de l’adresse, puis '
+            '« Sur l’écran d’accueil ».',
+          ),
           SizedBox(height: 12),
           _ChromeSteps(),
           SizedBox(height: 14),
@@ -613,14 +616,14 @@ class _ChromeSteps extends StatelessWidget {
       children: [
         _StepCard(
           number: 1,
-          title: 'Touche Partager, en haut',
-          detail: 'À droite de l’adresse.',
+          title: 'Touche le carré avec la flèche',
+          detail: 'À droite de l’adresse, en haut.',
           mock: _ChromeBarMock(),
         ),
         SizedBox(height: 12),
         _StepCard(
           number: 2,
-          title: 'Choisis « Sur l’écran d’accueil »',
+          title: 'Puis « Sur l’écran d’accueil »',
           detail: 'Fais glisser la liste vers le haut.',
           mock: _ShareSheetRowMock(),
         ),

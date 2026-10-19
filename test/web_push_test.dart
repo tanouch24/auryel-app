@@ -102,17 +102,23 @@ void main() {
   });
 
   group('lien Safari / lien à copier', () {
-    test('adresse fixe, chemin simple, seul ?wa= conservé', () {
+    test('adresse fixe, chemin simple, seuls ?wa= et from=wa-safari', () {
       expect(
         webShareLink(waCode: 'Ab_9-x').toString(),
-        'https://app.auryelvoyance.com/?wa=Ab_9-x',
+        'https://app.auryelvoyance.com/?wa=Ab_9-x&from=wa-safari',
       );
-      expect(webShareLink().toString(), 'https://app.auryelvoyance.com/');
+      expect(
+        webShareLink().toString(),
+        'https://app.auryelvoyance.com/?from=wa-safari',
+      );
       expect(
         safariOpenUrl(waCode: 'abc123'),
-        'x-safari-https://app.auryelvoyance.com/?wa=abc123',
+        'x-safari-https://app.auryelvoyance.com/?wa=abc123&from=wa-safari',
       );
-      expect(safariOpenUrl(), 'x-safari-https://app.auryelvoyance.com/');
+      expect(
+        safariOpenUrl(),
+        'x-safari-https://app.auryelvoyance.com/?from=wa-safari',
+      );
     });
 
     test('rien d’injecté : code douteux ou chemin bizarre ignorés', () {
@@ -127,23 +133,25 @@ void main() {
       ]) {
         expect(
           safariOpenUrl(waCode: bad),
-          'x-safari-https://app.auryelvoyance.com/',
+          'x-safari-https://app.auryelvoyance.com/?from=wa-safari',
           reason: bad,
         );
       }
       expect(
         webShareLink(path: '//evil.example/x', waCode: 'ok1').toString(),
-        'https://app.auryelvoyance.com/?wa=ok1',
+        'https://app.auryelvoyance.com/?wa=ok1&from=wa-safari',
       );
       expect(
         webShareLink(path: '/a?b=1').toString(),
-        'https://app.auryelvoyance.com/',
+        'https://app.auryelvoyance.com/?from=wa-safari',
       );
       final u = Uri.parse(
         safariOpenUrl(waCode: 'k1').substring('x-safari-'.length),
       );
       expect(u.host, 'app.auryelvoyance.com');
-      expect(u.queryParameters, {'wa': 'k1'});
+      expect(u.queryParameters, {'wa': 'k1', 'from': 'wa-safari'});
+      expect(arrivedFromWaSafari(u), isTrue);
+      expect(stripQueryParams(u, kWebLaunchParams).query, isEmpty);
     });
   });
 
@@ -556,7 +564,9 @@ void main() {
       await tester.tap(find.byKey(const Key('web-push-open-safari')));
       await tester.pump(const Duration(milliseconds: 1600));
       await tester.pumpAndSettle();
-      expect(opened, ['x-safari-https://app.auryelvoyance.com/?wa=abc123']);
+      expect(opened, [
+        'x-safari-https://app.auryelvoyance.com/?wa=abc123&from=wa-safari',
+      ]);
       expect(find.byKey(const Key('web-push-safari-fallback')), findsOneWidget);
       expect(find.byKey(const Key('web-push-copy-link')), findsOneWidget);
     });
@@ -590,7 +600,7 @@ void main() {
         ),
       );
       expect(find.byKey(const Key('web-push-chrome-steps')), findsOneWidget);
-      expect(find.text('Touche Partager, en haut'), findsOneWidget);
+      expect(find.text('Touche le carré avec la flèche'), findsOneWidget);
       expect(find.byKey(const Key('web-push-step0')), findsNothing);
     });
 

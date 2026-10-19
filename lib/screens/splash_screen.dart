@@ -24,7 +24,7 @@ import 'onboarding/email_auth_screen.dart';
 import 'onboarding/first_name_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
 import 'wake_ringing_screen.dart';
-import 'web_push_screen.dart';
+import '../web/wa_arrival.dart';
 import '../web/wa_code.dart';
 import '../widgets/premium_decor.dart';
 
@@ -186,21 +186,18 @@ class _SplashScreenState extends State<SplashScreen> {
     );
     StartupTrace.mark('router/decision:${step.name}');
 
-    // Web : arrivée par le lien d'accueil sur iPhone (Safari, pas installé)
-    // -> page « Reçois tes messages » d'abord, sans vidéo d'intro.
-    final openPushGuide = kIsWeb && WaCodeStore.openPushGuideOnLaunch;
-    if (openPushGuide) WaCodeStore.openPushGuideOnLaunch = false;
-    void maybeOpenPushGuide() {
-      if (!openPushGuide) return;
-      navigator.push(
-        MaterialPageRoute<void>(builder: (_) => const WebPushScreen()),
-      );
-    }
+    // Arrivée WhatsApp (web `?wa=`, Android referrer) : pas de vidéo
+    // d'intro, droit à l'inscription raccourcie.
+    final waArrival = WaCodeStore.current != null;
+    // Web, bouton « Ouvrir dans Safari » : le compte existe déjà (créé dans
+    // WhatsApp) -> connexion, avec une consigne claire.
+    final fromSafari = kIsWeb && WaArrival.fromSafariButton;
 
     final Widget next;
-    switch (openPushGuide && step == IntroStep.video
-        ? IntroStep.onboarding
-        : step) {
+    final effective = fromSafari && step != IntroStep.authRouting
+        ? IntroStep.authRouting
+        : (waArrival && step == IntroStep.video ? IntroStep.onboarding : step);
+    switch (effective) {
       case IntroStep.video:
         next = IntroVideoScreen(
           onDone: () {
@@ -232,11 +229,12 @@ class _SplashScreenState extends State<SplashScreen> {
           case AuthStatus.sessionExpired:
           case AuthStatus.unknown:
             // Aucun jeton, ou jeton rejeté en 401 (déjà purgé) → connexion.
-            next = const EmailAuthScreen();
+            next = EmailAuthScreen(
+              notice: fromSafari ? kSafariLoginNotice : null,
+            );
             enteringApp = false;
         }
         navigator.pushReplacement(_fadeRoute(next));
-        if (!enteringApp) maybeOpenPushGuide();
         StartupTrace.mark('router/home-route-pushed');
         // RÉVEIL AURYEL — l'app a été (re)lancée par le déclenchement natif
         // de l'alarme (notification plein écran / activité directe) : on
@@ -249,7 +247,6 @@ class _SplashScreenState extends State<SplashScreen> {
     }
 
     navigator.pushReplacement(_fadeRoute(next));
-    maybeOpenPushGuide();
   }
 
   Future<void> _maybeShowWakeRinging(NavigatorState navigator) async {
