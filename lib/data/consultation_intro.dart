@@ -132,7 +132,7 @@ class ConsultationIntroStore {
   static String guideTone(AdvisorInfo advisor) {
     switch (advisor.guideKey) {
       case 'selena':
-        return 'Prends ton temps, je suis là pour toi.';
+        return 'Prends ton temps, ici rien ne presse.';
       case 'luna':
         return 'On va avancer ensemble, à ton rythme.';
       case 'maia':
@@ -157,8 +157,8 @@ class ConsultationIntroStore {
   }
 
   /// 1re bulle : salutation selon l'heure de Paris, prénom, guide.
-  ///   « Bonjour Léa, moi c'est Séléna. Prends ton temps, je suis là pour
-  ///   toi. » — le soir « Bonsoir », la nuit « Tu ne dors pas, Léa ? ».
+  ///   « Bonjour Léa, moi c'est Séléna. Prends ton temps, ici rien ne
+  ///   presse. » — le soir « Bonsoir », la nuit « Tu ne dors pas, Léa ? ».
   static String greetingLine(
     AdvisorInfo advisor, {
     String? firstName,

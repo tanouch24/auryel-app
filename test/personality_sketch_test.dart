@@ -80,7 +80,7 @@ void main() {
         firstName: 'Léa',
         now: DateTime.utc(2026, 10, 19, 7), // 9 h à Paris
       ),
-      'Bonjour Léa, moi c’est Séléna. Prends ton temps, je suis là pour toi.',
+      'Bonjour Léa, moi c’est Séléna. Prends ton temps, ici rien ne presse.',
     );
     expect(
       ConsultationIntroStore.greetingLine(
@@ -107,8 +107,8 @@ void main() {
     );
     for (final a in kAdvisors) {
       expect(
-        ConsultationIntroStore.guideTone(a),
-        isNot('Je suis là pour toi.'),
+        ConsultationIntroStore.guideTone(a).toLowerCase(),
+        isNot(contains('je suis là')),
       );
     }
   });

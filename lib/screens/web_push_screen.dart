@@ -348,7 +348,7 @@ class _Ios26BarMock extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'app.auryelvoyance.com',
+                    'Auryel',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
