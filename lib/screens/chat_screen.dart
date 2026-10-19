@@ -338,9 +338,11 @@ class _ChatScreenState extends State<ChatScreen> {
           ? (stateElement!.widget as AuryelStateScope).notifier?.firstName
           : null;
       // Compte venu de WhatsApp : le guide reprend le fil (1re rencontre
-      // seulement ; erreur / délai -> accueil normal).
+      // seulement ; erreur / délai -> accueil normal). VERSION WEB seulement
+      // (seule porte d'entrée de l'accueil WhatsApp) : Android / iOS
+      // n'attendent jamais le réseau pour afficher l'accueil.
       var wa = WaContext.none;
-      if (fresh && WaArrival.api != null) {
+      if (kIsWeb && fresh && WaArrival.api != null) {
         final auth = AuthScope.maybeOf(context);
         wa = await WaArrival.contextFor(await auth?.currentToken());
         if (!mounted) return;

@@ -49,7 +49,29 @@ class LocalUserData {
     'auryel.intro_video_seen.v1',
     'auryel.shop_cart.v1',
     'auryel.memory.games_completed',
+    // Version web : code d'arrivée WhatsApp et paiement Stripe en cours.
+    'wa_code',
+    'wa_code_saved_at',
+    'web_stripe_checkout_pending',
   ];
+
+  /// Version web, à la déconnexion : code d'arrivée WhatsApp et paiement
+  /// Stripe en cours ne doivent pas passer au compte suivant du navigateur.
+  static const List<String> webSessionKeys = [
+    'wa_code',
+    'wa_code_saved_at',
+    'web_stripe_checkout_pending',
+  ];
+
+  /// Retire [webSessionKeys] (best effort, jamais d'exception).
+  Future<void> clearWebSession() async {
+    try {
+      final prefs = await _prefs;
+      for (final k in webSessionKeys) {
+        await prefs.remove(k);
+      }
+    } catch (_) {}
+  }
 
   static const List<String> _personalPrefixes = [
     'auryel.daily_mission.',

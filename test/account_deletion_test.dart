@@ -226,4 +226,25 @@ void main() {
       findsOneWidget,
     );
   });
+
+  test('version web : code WhatsApp et paiement en cours effacés', () async {
+    SharedPreferences.setMockInitialValues({
+      'wa_code': 'abc',
+      'wa_code_saved_at': 1,
+      'web_stripe_checkout_pending': '{}',
+      'auryel.consultation.audio_muted.v1': true,
+    });
+    await LocalUserData().clearPersonal();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys(), {'auryel.consultation.audio_muted.v1'});
+
+    SharedPreferences.setMockInitialValues({
+      'wa_code': 'abc',
+      'web_stripe_checkout_pending': '{}',
+      'auryel_onboarding_v1': 'x',
+    });
+    await LocalUserData().clearWebSession();
+    final p2 = await SharedPreferences.getInstance();
+    expect(p2.getKeys(), {'auryel_onboarding_v1'});
+  });
 }

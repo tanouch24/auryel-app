@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 
 import '../api/account_api.dart';
@@ -23,6 +24,7 @@ import '../data/auth_repository.dart';
 import '../data/installation_id_store.dart';
 import '../data/local_user_data.dart';
 import '../services/google_identity.dart';
+import '../web/wa_code.dart';
 
 /// Résultat de « Continuer avec Google ».
 enum GoogleSignInOutcome {
@@ -537,6 +539,11 @@ class AuthController extends ChangeNotifier {
     // (best effort — ne désactive JAMAIS les autres appareils du compte).
     await _runPushUnregister();
     await _repo.logout();
+    if (kIsWeb) {
+      // Navigateur partagé : rien du compte précédent ne reste en attente.
+      WaCodeStore.current = null;
+      await _localUserData.clearWebSession();
+    }
     _set(AuthStatus.signedOut, null);
   }
 
@@ -575,6 +582,7 @@ class AuthController extends ChangeNotifier {
     // purge de toute façon push_devices dans la transaction de suppression).
     await _runPushUnregister();
     await _localUserData.clearPersonal();
+    if (kIsWeb) WaCodeStore.current = null;
     await _repo.clearSession();
     _set(AuthStatus.signedOut, null);
     return AccountDeletionOutcome.ok;

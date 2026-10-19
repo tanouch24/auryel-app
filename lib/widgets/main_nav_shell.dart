@@ -361,6 +361,13 @@ class _MainNavShellState extends State<MainNavShell> {
         ),
       );
     }
+    // Garde-fou détresse : aucune roue ni offre, même ouverte par un lien
+    // (`/?notif=…` sur le web) ou une ancienne notification.
+    if ((payload.type == NotificationType.giftQuestion ||
+            payload.type == NotificationType.premiumOffer) &&
+        (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
+      return;
+    }
     if (payload.type == NotificationType.giftQuestion) {
       // Question offerte : la roue s'ouvre sur l'accueil.
       if (!mounted) return;
