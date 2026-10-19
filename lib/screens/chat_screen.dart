@@ -17,6 +17,7 @@ import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation_intro.dart';
 import '../data/gender_prefs.dart';
+import '../web/pending_question_store.dart';
 import '../web/wa_arrival.dart';
 import '../data/explorer_context.dart';
 import '../data/portrait_variant.dart';
@@ -99,7 +100,12 @@ class ChatScreen extends StatefulWidget {
     this.introAudioOverride,
     this.onIntroReady,
     this.playIntroAudio = true,
+    this.resumeQuestion,
   });
+
+  /// Version web : question en suspens à relancer telle quelle (retour du
+  /// paiement Stripe). `null` partout ailleurs.
+  final PendingQuestion? resumeQuestion;
 
   /// Conseiller du fil. Sur le chemin multi-consultations (J6-F2), il est
   /// AUTORITAIRE : il correspond au `advisor_id` du fil ciblé et n'est jamais
@@ -235,6 +241,48 @@ class _ChatScreenState extends State<ChatScreen> {
         widget.tirageId ?? widget.explorerContext?.payload['tirage_id'];
     _pendingExplorerContextId = widget.explorerContext?.sourceId;
     _input.text = widget.initialMessage?.trim() ?? '';
+    final resume = widget.resumeQuestion;
+    if (resume != null) {
+      // Reprise exacte : même texte, même clé d'idempotence, même aperçu.
+      _pending = resume.message;
+      _pendingIdempotencyKey = resume.idempotencyKey;
+      _teaserId = resume.teaserId;
+      _firstMessageConfirmed = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_resumePendingQuestion());
+      });
+    }
+  }
+
+  /// Retour du paiement web : attend l'historique du fil puis renvoie la
+  /// question en suspens (le serveur rend la réponse préparée).
+  Future<void> _resumePendingQuestion() async {
+    if (_historyRequested) {
+      try {
+        await _historyDone.future.timeout(const Duration(seconds: 15));
+      } catch (_) {}
+    }
+    if (!mounted || _pending == null || _sending) return;
+    await _onSendPressed();
+  }
+
+  /// Version web : garde la question en suspens avant de partir payer (le
+  /// paiement Stripe recharge la page).
+  Future<void> _rememberPendingForPayment() async {
+    final text = _pending;
+    final userId = _auth?.account?.userId;
+    if (!kIsWeb || text == null || userId == null || userId.isEmpty) return;
+    await const PendingQuestionStore().save(
+      PendingQuestion(
+        userId: userId,
+        consultationId: _threadId,
+        guideKey: _headerAdvisor.guideKey,
+        message: text,
+        teaserId: _teaserId,
+        idempotencyKey: _pendingIdempotencyKey,
+        savedAt: DateTime.now(),
+      ),
+    );
   }
 
   @override
@@ -659,6 +707,8 @@ class _ChatScreenState extends State<ChatScreen> {
         _pendingTirageId = null;
         _pendingExplorerContextId = null;
       });
+      // Web : la question est partie, plus rien à reprendre après paiement.
+      if (kIsWeb) unawaited(const PendingQuestionStore().clear());
       // Série de jours : un message au guide valide la journée.
       unawaited(StreakSync.instance.record(StreakAction.chat));
       if (!_firstRealUserMessageTracked) {
@@ -884,6 +934,8 @@ class _ChatScreenState extends State<ChatScreen> {
     Widget destination, {
     bool rewarded = false,
   }) async {
+    await _rememberPendingForPayment();
+    if (!mounted) return;
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => destination));
     if (!mounted) return;

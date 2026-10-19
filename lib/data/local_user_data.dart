@@ -53,6 +53,7 @@ class LocalUserData {
     'wa_code',
     'wa_code_saved_at',
     'web_stripe_checkout_pending',
+    'web_pending_question',
   ];
 
   /// Version web, à la déconnexion : code d'arrivée WhatsApp et paiement
@@ -61,6 +62,7 @@ class LocalUserData {
     'wa_code',
     'wa_code_saved_at',
     'web_stripe_checkout_pending',
+    'web_pending_question',
   ];
 
   /// Retire [webSessionKeys] (best effort, jamais d'exception).

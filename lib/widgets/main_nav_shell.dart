@@ -49,6 +49,11 @@ export 'main_nav_scope.dart'
 /// Tarifs · Profil. Les destinations historiques restent dans le code, mais
 /// ne sont plus des onglets principaux.
 class MainNavShell extends StatefulWidget {
+  /// Nombre d'accueils montés (> 0 : l'app a quitté le démarrage). Lu par
+  /// la reprise web après paiement pour ne pas ouvrir la discussion sous
+  /// l'écran de démarrage.
+  static final ValueNotifier<int> mountedCount = ValueNotifier<int>(0);
+
   const MainNavShell({
     super.key,
     this.notificationsOverride,
@@ -102,6 +107,7 @@ class _MainNavShellState extends State<MainNavShell> {
   @override
   void initState() {
     super.initState();
+    MainNavShell.mountedCount.value++;
     _index = widget.initialTabIndex.clamp(0, 4);
     _tarifsOpened = _index == kTabTarifs;
     AuryelAds.instance.setPrimaryDestinationProtected(
@@ -405,6 +411,7 @@ class _MainNavShellState extends State<MainNavShell> {
 
   @override
   void dispose() {
+    MainNavShell.mountedCount.value--;
     _openedSub?.cancel();
     _foregroundTapSub?.cancel();
     _pendingAdvisorId.dispose();

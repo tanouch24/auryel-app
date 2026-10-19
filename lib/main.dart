@@ -49,6 +49,7 @@ import 'analytics/first_party_analytics.dart';
 import 'ads/ad_service.dart';
 import 'config/ads_config.dart';
 import 'state/meta_consent_controller.dart';
+import 'screens/chat_screen.dart';
 import 'screens/splash_screen.dart';
 import 'screens/onboarding/email_auth_screen.dart';
 import 'screens/wake_ringing_screen.dart';
@@ -70,6 +71,9 @@ import 'web/url_cleaner.dart';
 import 'web/web_platform.dart' as web_platform;
 import 'web/wa_arrival.dart';
 import 'web/wa_code.dart';
+import 'web/pending_question_store.dart';
+import 'widgets/advisors_carousel.dart';
+import 'widgets/main_nav_shell.dart';
 import 'web/web_push_logic.dart';
 
 void main() async {
@@ -525,6 +529,37 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
         key: const Key('web-payment-outcome'),
         content: Text(outcome.message),
         duration: const Duration(seconds: 7),
+      ),
+    );
+    if (outcome.confirmed) await _resumeWebPendingQuestion();
+  }
+
+  /// Crédit visible après le paiement web : rouvre la consultation et relance
+  /// la question restée en suspens (sauvegardée avant la redirection).
+  Future<void> _resumeWebPendingQuestion() async {
+    final userId = widget.auth.account?.userId;
+    if (userId == null || userId.isEmpty) return;
+    // Attendre l'accueil (sinon la discussion serait remplacée par la fin
+    // du démarrage), 20 s au plus.
+    for (var i = 0; i < 40 && MainNavShell.mountedCount.value <= 0; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if (!mounted) return;
+    }
+    if (MainNavShell.mountedCount.value <= 0) return;
+    final q = await const PendingQuestionStore().take(userId: userId);
+    if (q == null || !mounted) return;
+    final advisor = advisorByGuideKey(q.guideKey);
+    final navigator = _navigatorKey.currentState;
+    if (advisor == null || navigator == null) return;
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatScreen(
+            advisor: advisor,
+            consultationId: q.consultationId,
+            resumeQuestion: q,
+          ),
+        ),
       ),
     );
   }
