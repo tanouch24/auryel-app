@@ -67,6 +67,9 @@ import 'state/web_payment_return.dart';
 import 'theme/auryel_theme.dart';
 import 'startup_trace.dart';
 import 'web/url_cleaner.dart';
+import 'web/web_platform.dart' as web_platform;
+import 'web/wa_code.dart';
+import 'web/web_push_logic.dart';
 
 void main() async {
   StartupTrace.mark('process/main');
@@ -253,8 +256,28 @@ void main() async {
   // (`POST /api/app/push/register`) que lorsqu'une session est valide
   // (`auth.isSignedIn`). Le désenregistrement se fait AVANT logout / suppression
   // de compte via `attachPushUnregister`.
+  // Web : adresse d'arrivée (`?paiement=`, `?notif=`, `?wa=`), lue AVANT
+  // son nettoyage plus bas.
+  final launchUri = kIsWeb ? Uri.base : null;
+  if (launchUri != null) {
+    // Lien d'accueil WhatsApp `?wa=<code>` : gardé 7 jours pour l'inscription.
+    final waCode = parseWaCode(launchUri);
+    await WaCodeStore.load(fromUrl: waCode);
+    final env = web_platform.readWebPushEnv();
+    WaCodeStore.openPushGuideOnLaunch = shouldOpenPushGuideForWa(waCode, env);
+    // iPhone : l'icône de l'écran d'accueil garde le code (stockage séparé
+    // de Safari) via l'adresse de départ du manifeste.
+    final kept = WaCodeStore.current;
+    if (kept != null && !env.standalone) {
+      web_platform.setWebStartUrl('/?wa=$kept');
+    }
+  }
   final notifications = NotificationCoordinator(
-    service: FcmNotificationService(),
+    service: FcmNotificationService(
+      webLaunchData: launchUri == null
+          ? null
+          : notificationDataFromUri(launchUri),
+    ),
     registrar: HttpPushTokenRegistrar(
       apiClient: apiClient,
       bearerProvider: () => auth.currentToken(),
@@ -292,10 +315,9 @@ void main() async {
   // Web : retour de la page Stripe (`?paiement=ok|annule`). L'adresse est
   // nettoyée tout de suite (un rechargement ne rejoue pas le retour).
   Future<WebPaymentOutcome?>? webPaymentOutcome;
-  if (kIsWeb) {
-    final stripeReturn = parseStripeReturn(Uri.base);
+  if (launchUri != null) {
+    final stripeReturn = parseStripeReturn(launchUri);
     if (stripeReturn != StripeReturn.none) {
-      replaceBrowserUrl(stripReturnParam(Uri.base));
       webPaymentOutcome = WebPaymentReturnHandler(
         memoStore: checkoutMemo,
         refresh: consultation.refresh,
@@ -306,6 +328,9 @@ void main() async {
         ),
       ).handle(stripeReturn);
     }
+    // Un rechargement ne rejoue ni le paiement ni la notification.
+    final clean = stripQueryParams(launchUri, kWebLaunchParams);
+    if (clean != launchUri) replaceBrowserUrl(clean);
   }
   StartupTrace.mark('initializations/scheduled');
 
@@ -434,7 +459,16 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
               ? payload.advisor
               : null,
         );
-        unawaited(presenter.show(payload));
+        if (kIsWeb) {
+          // Web : affichée par le service worker des notifications.
+          web_platform.showWebNotification(
+            payload.title ?? 'Auryel',
+            payload.body ?? '',
+            payload.raw,
+          );
+        } else {
+          unawaited(presenter.show(payload));
+        }
         unawaited(widget.unread?.refresh() ?? Future<void>.value());
       });
     }

@@ -34,6 +34,7 @@ import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/home_sky_card.dart';
 import '../widgets/home_widget_banner.dart';
+import '../widgets/web_push_home_card.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/main_nav_scope.dart';
 import 'dashboard_screen.dart';
@@ -123,6 +124,8 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   _DailyPhraseCard(repository: thoughtRepository),
+                  // Web : « Reçois tes messages » (installation / push).
+                  if (kIsWeb) const WebPushHomeCard(),
                   HomeWidgetBanner(guideName: advisor.name),
                   const SizedBox(height: 18),
                   const _ExplorerPreview(),

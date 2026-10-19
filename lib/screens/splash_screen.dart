@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../data/intro_video_store.dart';
@@ -23,6 +24,8 @@ import 'onboarding/email_auth_screen.dart';
 import 'onboarding/first_name_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
 import 'wake_ringing_screen.dart';
+import 'web_push_screen.dart';
+import '../web/wa_code.dart';
 import '../widgets/premium_decor.dart';
 
 /// Pont de démarrage Flutter entre le splash natif et le premier écran utile.
@@ -183,8 +186,21 @@ class _SplashScreenState extends State<SplashScreen> {
     );
     StartupTrace.mark('router/decision:${step.name}');
 
+    // Web : arrivée par le lien d'accueil sur iPhone (Safari, pas installé)
+    // -> page « Reçois tes messages » d'abord, sans vidéo d'intro.
+    final openPushGuide = kIsWeb && WaCodeStore.openPushGuideOnLaunch;
+    if (openPushGuide) WaCodeStore.openPushGuideOnLaunch = false;
+    void maybeOpenPushGuide() {
+      if (!openPushGuide) return;
+      navigator.push(
+        MaterialPageRoute<void>(builder: (_) => const WebPushScreen()),
+      );
+    }
+
     final Widget next;
-    switch (step) {
+    switch (openPushGuide && step == IntroStep.video
+        ? IntroStep.onboarding
+        : step) {
       case IntroStep.video:
         next = IntroVideoScreen(
           onDone: () {
@@ -220,6 +236,7 @@ class _SplashScreenState extends State<SplashScreen> {
             enteringApp = false;
         }
         navigator.pushReplacement(_fadeRoute(next));
+        if (!enteringApp) maybeOpenPushGuide();
         StartupTrace.mark('router/home-route-pushed');
         // RÉVEIL AURYEL — l'app a été (re)lancée par le déclenchement natif
         // de l'alarme (notification plein écran / activité directe) : on
@@ -232,6 +249,7 @@ class _SplashScreenState extends State<SplashScreen> {
     }
 
     navigator.pushReplacement(_fadeRoute(next));
+    maybeOpenPushGuide();
   }
 
   Future<void> _maybeShowWakeRinging(NavigatorState navigator) async {

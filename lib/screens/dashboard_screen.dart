@@ -48,6 +48,7 @@ import 'onboarding/email_auth_screen.dart';
 import 'premium_screen.dart';
 import 'rewards_wallet_screen.dart';
 import 'support_screen.dart';
+import 'web_push_screen.dart';
 
 /// B10 — « Mon espace » : ouvert depuis l'icône profil de l'accueil (jamais un
 /// 5e onglet). Écran scrollable, DA Auryel (fond sombre, or, cartes fines).
@@ -503,6 +504,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                 guideName: AuryelStateScope.of(context)
                                     .selectedAdvisor,
                               ),
+                            ),
+                            const SizedBox(height: 4),
+                          ],
+                          if (kIsWeb) ...[
+                            _LinkRow(
+                              label: 'Reçois tes messages',
+                              icon: PhosphorIconsRegular.bellRinging,
+                              onTap: () => openWebPushScreen(context),
                             ),
                             const SizedBox(height: 4),
                           ],

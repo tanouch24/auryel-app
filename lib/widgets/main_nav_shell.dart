@@ -23,7 +23,12 @@ import 'widget_install_prompt.dart';
 import '../state/auryel_state.dart';
 import '../screens/dashboard_screen.dart';
 import '../services/app_update_alert.dart';
+import '../screens/web_push_screen.dart';
 import '../state/auth_controller.dart';
+import '../state/consultation_controller.dart';
+import '../web/web_platform.dart' as web_platform;
+import '../web/web_push_logic.dart';
+import '../web/web_push_prefs.dart';
 import '../state/rewards_controller.dart';
 import '../state/wellbeing_controller.dart';
 import '../state/unread_controller.dart';
@@ -259,9 +264,24 @@ class _MainNavShellState extends State<MainNavShell> {
 
   /// Écran notifications, une fois par appareil, seulement si l'autorisation
   /// n'a jamais été demandée. `true` s'il s'est affiché.
+  Future<bool> _showWebPushIntroOnce() async {
+    if (ConsultationScope.maybeReadOf(context)?.distress ?? false) return false;
+    final step = webPushStep(web_platform.readWebPushEnv());
+    if (step == WebPushStep.enabled ||
+        step == WebPushStep.unsupported ||
+        step == WebPushStep.denied) {
+      return false;
+    }
+    if (!await const WebPushPrefs().takeIntro()) return false;
+    if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    await openWebPushScreen(context);
+    return true;
+  }
+
   Future<bool> _askNotificationsOnce() async {
-    // Web : pas de notifications push pour l'instant.
-    if (kIsWeb) return false;
+    // Web : page « Reçois tes messages » une fois par appareil (après
+    // l'inscription / la 1re arrivée), jamais en détresse.
+    if (kIsWeb) return _showWebPushIntroOnce();
     final service = NotificationScope.maybeOf(context)?.service;
     if (service == null) return false;
     try {

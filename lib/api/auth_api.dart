@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'api_client.dart';
+import '../web/wa_code.dart';
 import '../data/account.dart';
 
 /// Configuration « Continuer avec Google » publiée par le serveur. Le bouton
@@ -63,11 +66,16 @@ class AuthApi {
   /// Erreurs relayées telles quelles : 400 `invalid_email` / `weak_password`,
   /// 409 `email_taken`, 503 `temporarily_unavailable`.
   Future<String> registerWithPassword(String email, String password) async {
+    // Web : code d'arrivée `?wa=` (7 jours), envoyé une seule fois.
+    final waCode = kIsWeb ? WaCodeStore.current : null;
     final json = await _client.postJson('/api/app/auth/register', {
       'email': email,
       'password': password,
+      'wa_code': ?waCode,
     });
-    return _extractToken(json);
+    final token = _extractToken(json);
+    if (waCode != null) await WaCodeStore.clear();
+    return token;
   }
 
   /// AUTH V2 — connexion (email + mot de passe) -> jeton de session.

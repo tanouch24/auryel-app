@@ -18,21 +18,103 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Auryel, ton guide personnel : écoute, clarté et bien-être, chaque jour.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#120E17">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="auryel">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Auryel">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>auryel</title>
+  <title>Auryel</title>
   <link rel="manifest" href="manifest.json">
 </head>
-<body>
+<body style="background-color:#120E17;">
+  <script>
+    // Installation (Android / ordinateur) : l'invite du navigateur est gardée
+    // pour être proposée APRÈS un tap sur « Installer » (page « Reçois tes
+    // messages »).
+    window.auryelInstallEvent = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.auryelInstallEvent = e;
+    });
+    window.addEventListener('appinstalled', function () {
+      window.auryelInstallEvent = null;
+    });
+    window.auryelCanPromptInstall = function () {
+      return !!window.auryelInstallEvent;
+    };
+    window.auryelPromptInstall = function () {
+      var e = window.auryelInstallEvent;
+      if (!e) return Promise.resolve('unavailable');
+      window.auryelInstallEvent = null;
+      e.prompt();
+      return e.userChoice.then(function (c) { return c.outcome; },
+                               function () { return 'dismissed'; });
+    };
+
+    // Lien d'accueil `?wa=<code>` : l'icône ajoutée à l'écran d'accueil
+    // s'ouvre sur /?wa=<code> (le stockage de l'appli installée est séparé
+    // de celui de Safari sur iPhone). Code déjà validé côté app.
+    window.auryelSetStartUrl = function (startUrl) {
+      try {
+        var link = document.querySelector('link[rel="manifest"]');
+        if (!link) return;
+        fetch(link.href).then(function (r) { return r.json(); }).then(function (m) {
+          var base = new URL(link.href, document.baseURI);
+          m.start_url = new URL(startUrl, base).href;
+          m.scope = new URL('/', base).href;
+          m.id = new URL('/', base).href;
+          (m.icons || []).forEach(function (i) { i.src = new URL(i.src, base).href; });
+          var blob = new Blob([JSON.stringify(m)], { type: 'application/manifest+json' });
+          link.href = URL.createObjectURL(blob);
+        }).catch(function () {});
+      } catch (_) {}
+    };
+
+    // Clic sur une notification alors que l'app est ouverte : le service
+    // worker transmet la notification ; l'app la route comme sur mobile.
+    window.auryelPendingNotifications = [];
+    window.auryelOnNotificationClick = null;
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('message', function (e) {
+        if (!e.data || !e.data.auryelNotification) return;
+        var json = JSON.stringify(e.data.auryelNotification);
+        if (window.auryelOnNotificationClick) {
+          window.auryelOnNotificationClick(json);
+        } else {
+          window.auryelPendingNotifications.push(json);
+        }
+      });
+    }
+
+    // Message reçu app ouverte : affiché par le service worker des
+    // notifications (même clic que les autres).
+    window.auryelShowNotification = function (title, body, dataJson) {
+      if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
+      if (Notification.permission !== 'granted') return;
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        var reg = regs.find(function (r) {
+          return r.active && r.active.scriptURL.indexOf('firebase-messaging-sw.js') >= 0;
+        });
+        if (!reg) return;
+        var data = {};
+        try { data = JSON.parse(dataJson); } catch (_) {}
+        reg.showNotification(title, {
+          body: body, icon: 'icons/Icon-192.png', data: data,
+          tag: data.type || 'auryel'
+        });
+      });
+    };
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
