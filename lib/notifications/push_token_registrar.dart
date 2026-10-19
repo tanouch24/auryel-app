@@ -2,6 +2,8 @@
 // ignore_for_file: prefer_initializing_formals
 import 'dart:io' show Platform;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import '../api/api_client.dart';
 import '../config/app_info.dart';
 
@@ -52,7 +54,8 @@ class HttpPushTokenRegistrar implements PushTokenRegistrar {
        _bearer = bearerProvider,
        // Keep Android's existing payload unchanged while selecting the
        // correct backend platform automatically on iOS.
-       _platform = platform ?? (Platform.isIOS ? 'ios' : 'android');
+       _platform =
+           platform ?? (kIsWeb ? 'web' : (Platform.isIOS ? 'ios' : 'android'));
 
   final ApiClient _api;
   final Future<String?> Function() _bearer;

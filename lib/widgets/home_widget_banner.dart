@@ -52,7 +52,7 @@ class _HomeWidgetBannerState extends State<HomeWidgetBanner>
   }
 
   Future<void> _check() async {
-    if (defaultTargetPlatform != TargetPlatform.android) return;
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_dismissKey) ?? false) {

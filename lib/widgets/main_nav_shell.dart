@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -259,6 +260,8 @@ class _MainNavShellState extends State<MainNavShell> {
   /// Écran notifications, une fois par appareil, seulement si l'autorisation
   /// n'a jamais été demandée. `true` s'il s'est affiché.
   Future<bool> _askNotificationsOnce() async {
+    // Web : pas de notifications push pour l'instant.
+    if (kIsWeb) return false;
     final service = NotificationScope.maybeOf(context)?.service;
     if (service == null) return false;
     try {

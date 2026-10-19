@@ -25,6 +25,8 @@ class WidgetInstallPrompt extends StatelessWidget {
     BuildContext context, {
     String? guideName,
   }) async {
+    // Web : pas de widget d'écran d'accueil.
+    if (kIsWeb) return false;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_prefsKey) ?? false) return false;
@@ -40,6 +42,7 @@ class WidgetInstallPrompt extends StatelessWidget {
 
   /// Ouvre la fenêtre (aussi depuis le Profil).
   static Future<void> show(BuildContext context, {String? guideName}) async {
+    if (kIsWeb) return;
     var canPin = false;
     try {
       canPin = await HomeWidget.isRequestPinWidgetSupported() ?? false;

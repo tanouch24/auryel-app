@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -754,7 +755,9 @@ class _StatusArea extends StatelessWidget {
       busy: false,
     ),
     PurchaseState.storeUnavailable => (
-      message: 'Le service d’achat est temporairement indisponible.',
+      message: kIsWeb
+          ? 'Le paiement sur le web arrive bientôt.'
+          : 'Le service d’achat est temporairement indisponible.',
       busy: false,
     ),
     PurchaseState.purchasing => (message: 'Ouverture du paiement…', busy: true),

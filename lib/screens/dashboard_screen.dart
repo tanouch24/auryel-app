@@ -475,19 +475,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // Le Réveil n'est plus un onglet (14/10/2026).
-                          _LinkRow(
-                            label: 'Réveil Auryel',
-                            icon: PhosphorIconsRegular.alarm,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const Scaffold(body: WakeSettingsScreen()),
+                          // Web : pas de Réveil ni de widget.
+                          if (!kIsWeb) ...[
+                            _LinkRow(
+                              label: 'Réveil Auryel',
+                              icon: PhosphorIconsRegular.alarm,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const Scaffold(
+                                    body: WakeSettingsScreen(),
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          if (defaultTargetPlatform == TargetPlatform.android ||
-                              defaultTargetPlatform == TargetPlatform.iOS) ...[
+                            const SizedBox(height: 4),
+                          ],
+                          if (!kIsWeb &&
+                              (defaultTargetPlatform ==
+                                      TargetPlatform.android ||
+                                  defaultTargetPlatform ==
+                                      TargetPlatform.iOS)) ...[
                             _LinkRow(
                               label: 'Ajouter le widget à mon écran d’accueil',
                               icon: PhosphorIconsRegular.squaresFour,

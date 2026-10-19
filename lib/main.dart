@@ -204,7 +204,8 @@ void main() async {
   final purchase = PurchaseController(
     billing: billingApi,
     readings: readingsApi,
-    gateway: InAppPurchaseGateway(),
+    // Web : pas d'achat intégré (futur paiement Stripe).
+    gateway: kIsWeb ? const WebUnavailableIapGateway() : InAppPurchaseGateway(),
     auth: auth,
     consultation: consultation,
     metaEvents: metaEvents,

@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../../data/gender_prefs.dart';
+import '../auryel_experience_screen.dart';
 
 import '../../api/api_client.dart';
 import '../../data/birth_date_parser.dart';
@@ -203,6 +205,14 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
         // on suit le parcours court : Réveil -> Notifications -> découverte.
         await state.completeOnboarding(userId: auth.account?.userId);
         if (!mounted) return;
+        // Web : ni Réveil ni notifications -> découverte directe.
+        if (kIsWeb) {
+          Navigator.of(context).pushAndRemoveUntil(
+            MaterialPageRoute(builder: (_) => const AuryelExperienceScreen()),
+            (route) => false,
+          );
+          return;
+        }
         Navigator.of(context).pushAndRemoveUntil(
           MaterialPageRoute(
             settings: const RouteSettings(

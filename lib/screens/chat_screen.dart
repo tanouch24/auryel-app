@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:http/http.dart' as http;
@@ -1213,11 +1214,29 @@ class _ChatScreenState extends State<ChatScreen> {
           response.bodyBytes.isEmpty) {
         throw const HttpException('download');
       }
-      final directory = await getTemporaryDirectory();
       final safeName = recommendation.title
           .replaceAll(RegExp(r'[^a-zA-Z0-9À-ÿ]+'), '_')
           .replaceAll(RegExp(r'^_+|_+$'), '')
           .toLowerCase();
+      if (kIsWeb) {
+        // Web : pas de système de fichiers, partage/téléchargement en mémoire.
+        _recordRecommendationEvent(recommendation, 'download_requested');
+        if (!mounted) return;
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [
+              XFile.fromData(
+                response.bodyBytes,
+                mimeType: 'application/pdf',
+                name: '${safeName.isEmpty ? 'auryel_ebook' : safeName}.pdf',
+              ),
+            ],
+            text: recommendation.title,
+          ),
+        );
+        return;
+      }
+      final directory = await getTemporaryDirectory();
       final file = File(
         '${directory.path}/${safeName.isEmpty ? 'auryel_ebook' : safeName}.pdf',
       );

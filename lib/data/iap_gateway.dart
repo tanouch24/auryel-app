@@ -120,3 +120,44 @@ class InAppPurchaseGateway implements IapGateway {
   @override
   Future<void> restorePurchases() => _iap.restorePurchases();
 }
+
+/// Version web (navigateur) : aucun achat intégré possible hors Google Play /
+/// App Store. Le magasin est déclaré indisponible (`storeUnavailable`) ; un
+/// futur paiement web (Stripe) remplacera cette passerelle. Aucun canal
+/// plateforme n'est appelé.
+class WebUnavailableIapGateway implements IapGateway {
+  const WebUnavailableIapGateway();
+
+  @override
+  Future<bool> isAvailable() async => false;
+
+  @override
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async =>
+      ProductDetailsResponse(
+        productDetails: const <ProductDetails>[],
+        notFoundIDs: ids.toList(),
+      );
+
+  @override
+  Stream<List<PurchaseDetails>> get purchaseStream =>
+      const Stream<List<PurchaseDetails>>.empty();
+
+  @override
+  Future<bool> buyNonConsumable(ProductDetails product) async => false;
+
+  @override
+  Future<bool> buyConsumable(ProductDetails product) async => false;
+
+  @override
+  Future<void> consumePurchase(PurchaseDetails purchase) async {}
+
+  @override
+  Future<List<PurchaseDetails>> queryUnconsumedPurchases() async =>
+      const <PurchaseDetails>[];
+
+  @override
+  Future<void> completePurchase(PurchaseDetails purchase) async {}
+
+  @override
+  Future<void> restorePurchases() async {}
+}
