@@ -113,6 +113,11 @@ date de naissance, des éléments d'interprétation sont calculés côté serveu
 Consultations : messages échangés avec le guide, historique des
 consultations et des lectures de l'Explorer, temps de consultation consommé
 et disponible.
+Si vous nous contactez d'abord sur WhatsApp, les messages que vous y écrivez
+(hors numéro de téléphone) sont conservés chiffrés au plus 72 heures ; si
+vous créez ensuite votre compte Auryel, ils sont transmis à la mémoire de
+votre guide pour qu'il reprenne la conversation, puis effacés de nos
+serveurs WhatsApp, et sont supprimés avec votre compte.
 Photos (Explorer, facultatif) : pour une lecture de la main ou du marc de
 café, la photo choisie est réduite puis transmise à notre prestataire
 d'intelligence artificielle (OpenAI) pour produire la lecture. Auryel ne

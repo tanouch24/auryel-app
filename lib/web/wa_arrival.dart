@@ -37,6 +37,7 @@ class WaContext {
     this.theme,
     this.themeLabel,
     this.firstName,
+    this.whatsappSummary,
   });
 
   static const none = WaContext(fromWhatsapp: false);
@@ -46,6 +47,9 @@ class WaContext {
   final String? theme;
   final String? themeLabel;
   final String? firstName;
+
+  /// « Sur WhatsApp, tu m'as écrit : « … » » (vide -> `null`).
+  final String? whatsappSummary;
 
   factory WaContext.fromJson(Map<String, dynamic> json) {
     String? s(String k) {
@@ -59,6 +63,7 @@ class WaContext {
       theme: s('theme'),
       themeLabel: s('theme_label'),
       firstName: s('first_name'),
+      whatsappSummary: s('whatsapp_summary'),
     );
   }
 }
@@ -66,7 +71,8 @@ class WaContext {
 /// Routes de l'accueil WhatsApp.
 ///   GET /api/app/wa/<code>   (public)  -> {first_name, guide_key, guide_name}
 ///   GET /api/app/wa/context  (Bearer)  -> {from_whatsapp, guide_key, theme,
-///                                          theme_label, first_name}
+///                                          theme_label, first_name,
+///                                          whatsapp_summary}
 class WaApi {
   WaApi(this._client);
 

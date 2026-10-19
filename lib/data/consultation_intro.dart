@@ -211,6 +211,16 @@ class ConsultationIntroStore {
 
   /// 3e bulle WhatsApp : « Tu m'as parlé de l'amour : raconte-moi où tu en
   /// es. »
+  /// 3e bulle quand le serveur résume le message WhatsApp :
+  ///   « Sur WhatsApp, tu m'as écrit : « Mon chef me met la pression ».
+  ///   Raconte-moi où tu en es. » Pas de point ajouté si le résumé finit
+  ///   déjà par « . ! ? … », guillemet fermant compris (« … pression. »).
+  static String whatsappSummaryLine(String summary) {
+    final t = summary.trim();
+    final ends = RegExp(r'[.!?…]\s*[»"”]?$').hasMatch(t);
+    return '${ends ? t : '$t.'} Raconte-moi où tu en es.';
+  }
+
   static String whatsappThemeLine(String themeLabel) =>
       'Tu m’as parlé de ${themeLabel.trim()} : raconte-moi où tu en es.';
 
@@ -240,13 +250,19 @@ class ConsultationIntroStore {
     DateTime? now,
     bool fromWhatsapp = false,
     String? whatsappThemeLabel,
+    String? whatsappSummary,
   }) {
     final at = now ?? DateTime.now();
     final greeting = fromWhatsapp
         ? whatsappGreetingLine(advisor, firstName: firstName, now: at)
         : greetingLine(advisor, firstName: firstName, now: at);
     final theme = whatsappThemeLabel?.trim() ?? '';
-    final ask = fromWhatsapp && theme.isNotEmpty
+    final summary = whatsappSummary?.trim() ?? '';
+    final ask = !fromWhatsapp
+        ? null
+        : summary.isNotEmpty
+        ? whatsappSummaryLine(summary)
+        : theme.isNotEmpty
         ? whatsappThemeLine(theme)
         : null;
     if (birthDate == null) return [greeting, ask ?? tellMeLine];

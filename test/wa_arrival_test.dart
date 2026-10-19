@@ -82,6 +82,8 @@ void main() {
           'theme': 'amour',
           'theme_label': 'l’amour',
           'first_name': 'Léa',
+          'whatsapp_summary':
+              'Sur WhatsApp, tu m’as écrit : « Mon chef me met la pression »',
         }),
       );
       final ctx = await WaArrival.contextFor('tok');
@@ -89,6 +91,12 @@ void main() {
       expect(log.single.headers['Authorization'], 'Bearer tok');
       expect(ctx.fromWhatsapp, isTrue);
       expect(ctx.themeLabel, 'l’amour');
+      expect(ctx.whatsappSummary, contains('Mon chef'));
+      expect(
+        WaContext.fromJson({'from_whatsapp': true, 'whatsapp_summary': ' '})
+            .whatsappSummary,
+        isNull,
+      );
     });
 
     test('erreur réseau, 404 ou sans session : accueil normal', () async {
@@ -123,6 +131,49 @@ void main() {
       );
       expect(lines[1], startsWith('Gémeaux…'));
       expect(lines[2], 'Tu m’as parlé de l’amour : raconte-moi où tu en es.');
+    });
+
+    test('résumé WhatsApp : 3e bulle reprend le message', () {
+      List<String> lines(String? summary) => ConsultationIntroStore.introLines(
+        _guide('selena'),
+        DateTime(1995, 6, 1),
+        firstName: 'Léa',
+        seed: 'compte',
+        now: morning,
+        fromWhatsapp: true,
+        whatsappThemeLabel: 'le travail',
+        whatsappSummary: summary,
+      );
+      expect(
+        lines('Sur WhatsApp, tu m’as écrit : « Mon chef me met la pression »')
+            .last,
+        'Sur WhatsApp, tu m’as écrit : « Mon chef me met la pression ». '
+        'Raconte-moi où tu en es.',
+      );
+      expect(
+        lines('Sur WhatsApp, tu m’as écrit : « Je suis perdue. »').last,
+        'Sur WhatsApp, tu m’as écrit : « Je suis perdue. » '
+        'Raconte-moi où tu en es.',
+      );
+      expect(
+        lines('Tu m’as parlé de ton chef.').last,
+        'Tu m’as parlé de ton chef. Raconte-moi où tu en es.',
+      );
+      // Résumé vide : la phrase de thème habituelle.
+      expect(
+        lines('').last,
+        'Tu m’as parlé de le travail : raconte-moi où tu en es.',
+      );
+      // Compte non WhatsApp : le résumé est ignoré.
+      expect(
+        ConsultationIntroStore.introLines(
+          _guide('selena'),
+          null,
+          now: morning,
+          whatsappSummary: 'Sur WhatsApp, tu m’as écrit : « x »',
+        ).last,
+        ConsultationIntroStore.tellMeLine,
+      );
     });
 
     test('guide masculin, sans thème : question habituelle', () {
