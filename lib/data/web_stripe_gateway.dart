@@ -262,6 +262,9 @@ class WebStripeIapGateway implements IapGateway {
       throw const WebCheckoutException(kWebCheckoutForbidden);
     } on ApiNetworkException {
       throw const WebCheckoutException(kWebCheckoutUnavailable);
+    } on FormatException {
+      // URL absente ou hors Stripe : aucune redirection.
+      throw const WebCheckoutException(kWebCheckoutRedirectFailed);
     } on ApiException catch (e) {
       if (e.statusCode == 409 && e.code == kWebCheckoutAlreadyPremium) {
         try {

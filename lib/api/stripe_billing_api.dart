@@ -30,7 +30,7 @@ class StripeBillingApi {
       if (relativeId != null && relativeId.isNotEmpty)
         'relative_id': relativeId,
     }, bearer: bearer);
-    return parseStripeUrl(json);
+    return parseStripeUrl(json, allowedHosts: kStripeCheckoutHosts);
   }
 
   /// URL du portail client Stripe (gérer / résilier l'abonnement web).
@@ -41,19 +41,36 @@ class StripeBillingApi {
       const <String, dynamic>{},
       bearer: bearer,
     );
-    return parseStripeUrl(json);
+    return parseStripeUrl(json, allowedHosts: kStripePortalHosts);
   }
 }
 
+/// Hôtes acceptés pour la page de paiement Stripe Checkout.
+const Set<String> kStripeCheckoutHosts = {'checkout.stripe.com'};
+
+/// Hôtes acceptés pour le portail client Stripe.
+const Set<String> kStripePortalHosts = {'billing.stripe.com'};
+
 /// `{"url": "https://…"}` -> [Uri]. Refuse tout ce qui n'est pas une URL
-/// https absolue (jamais de redirection vers une adresse douteuse).
-Uri parseStripeUrl(Map<String, dynamic> json) {
+/// https absolue vers un hôte Stripe attendu ([allowedHosts]) : jamais de
+/// redirection vers une adresse douteuse, même si le serveur était trompé.
+Uri parseStripeUrl(
+  Map<String, dynamic> json, {
+  Set<String> allowedHosts = const {
+    'checkout.stripe.com',
+    'billing.stripe.com',
+  },
+}) {
   final raw = json['url'];
   if (raw is! String || raw.trim().isEmpty) {
     throw const FormatException('stripe: `url` absente');
   }
   final uri = Uri.tryParse(raw.trim());
-  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) {
+  if (uri == null ||
+      uri.scheme != 'https' ||
+      uri.userInfo.isNotEmpty ||
+      (uri.hasPort && uri.port != 443) ||
+      !allowedHosts.contains(uri.host.toLowerCase())) {
     throw const FormatException('stripe: `url` invalide');
   }
   return uri;

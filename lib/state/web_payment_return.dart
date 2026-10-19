@@ -86,10 +86,21 @@ class WebPaymentReturnHandler {
   Future<WebPaymentOutcome?> handle(StripeReturn ret) async {
     if (ret == StripeReturn.none) return null;
     final memo = await memoStore.take();
+    // Aucun paiement lancé depuis ce navigateur (lien `?paiement=` tapé ou
+    // partagé, retour rejoué) : simple relecture du compte, aucun message
+    // (jamais de faux « paiement reçu »).
+    if (memo == null) {
+      if (ret == StripeReturn.ok && snapshot().signedIn) {
+        try {
+          await refresh();
+        } catch (_) {}
+      }
+      return null;
+    }
     if (ret == StripeReturn.canceled) {
       return const WebPaymentOutcome(kWebPaymentCanceledMessage);
     }
-    final productId = memo?.productId;
+    final productId = memo.productId;
     for (var i = 0; i < attempts; i++) {
       if (i > 0) await Future<void>.delayed(interval);
       final before = snapshot();

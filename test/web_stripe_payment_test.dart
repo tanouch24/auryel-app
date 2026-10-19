@@ -279,7 +279,13 @@ void main() {
       );
       await expectLater(
         gw.buyNonConsumable(webProductDetails(kPremiumMonthlyProductId)!),
-        throwsFormatException,
+        throwsA(
+          isA<WebCheckoutException>().having(
+            (e) => e.code,
+            'code',
+            kWebCheckoutRedirectFailed,
+          ),
+        ),
       );
       expect(opened, isFalse);
     });
@@ -598,5 +604,78 @@ void main() {
       defaultSubscriptionManager,
       isNot(isA<StripePortalSubscriptionManager>()),
     );
+  });
+
+  group('audit 19/10 : sécurité du paiement web', () {
+    test('URL hors Stripe refusée (checkout et portail)', () {
+      for (final bad in [
+        'https://evil.example/pay',
+        'https://checkout.stripe.com.evil.example/x',
+        'https://user@checkout.stripe.com/x',
+        'https://checkout.stripe.com:8443/x',
+        'http://checkout.stripe.com/x',
+        'javascript:alert(1)',
+      ]) {
+        expect(
+          () =>
+              parseStripeUrl({'url': bad}, allowedHosts: kStripeCheckoutHosts),
+          throwsFormatException,
+          reason: bad,
+        );
+      }
+      expect(
+        () => parseStripeUrl({
+          'url': 'https://billing.stripe.com/p/x',
+        }, allowedHosts: kStripeCheckoutHosts),
+        throwsFormatException,
+      );
+      expect(
+        parseStripeUrl({
+          'url': 'https://checkout.stripe.com/c/pay/cs_1',
+        }, allowedHosts: kStripeCheckoutHosts).host,
+        'checkout.stripe.com',
+      );
+    });
+
+    test('checkout vers un autre domaine : aucune redirection', () async {
+      final h = _Http()..body = {'url': 'https://evil.example/pay'};
+      final opened = <Uri>[];
+      final gw = WebStripeIapGateway(
+        api: h.api(),
+        tokenProvider: () async => 'tok',
+        openUrl: (u) async {
+          opened.add(u);
+          return true;
+        },
+      );
+      await expectLater(
+        gw.buyConsumable(webProductDetails(kPack3hProductId)!),
+        throwsA(
+          isA<WebCheckoutException>().having(
+            (e) => e.code,
+            'code',
+            kWebCheckoutRedirectFailed,
+          ),
+        ),
+      );
+      expect(opened, isEmpty);
+    });
+
+    test('?paiement=ok sans paiement lancé ici : aucun message', () async {
+      var refreshed = 0;
+      final r = await WebPaymentReturnHandler(
+        memoStore: _MemoStore(),
+        refresh: () async => refreshed++,
+        snapshot: () => const WebAccountSnapshot(
+          signedIn: true,
+          isPremium: false,
+          purchasedSeconds: 0,
+        ),
+        attempts: 3,
+        interval: Duration.zero,
+      ).handle(StripeReturn.ok);
+      expect(r, isNull);
+      expect(refreshed, 1);
+    });
   });
 }
