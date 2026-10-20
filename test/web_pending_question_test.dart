@@ -322,4 +322,53 @@ void main() {
     expect(sent.single['idempotency_key'], 'k1');
     expect(find.text('Voici ce que je vois.'), findsOneWidget);
   });
+
+  for (final withTirage in [true, false]) {
+    testWidgets('chat : tirage du guide ${withTirage ? 'affiché' : 'absent'}', (
+      t,
+    ) async {
+      final e = await _env((req) async {
+        if (req.url.path == '/api/consultation/message') {
+          return _json({
+            'reply': 'Je tire trois cartes pour toi.',
+            'quota': {'is_premium': true},
+            if (withTirage)
+              'tirage': {
+                'spread': 'trois_cartes',
+                'cards': [
+                  {
+                    'key': 'l_amoureux',
+                    'name': 'L’Amoureux',
+                    'position': 'Toi',
+                  },
+                  {
+                    'key': 'le_chariot',
+                    'name': 'Le Chariot',
+                    'position': 'Lui',
+                  },
+                  {'key': 'le_soleil', 'name': 'Le Soleil', 'position': 'Lien'},
+                ],
+              },
+          });
+        }
+        return _noRoute(req);
+      });
+      await _pumpChat(t, e);
+      await _sendFirstMessage(t);
+      await t.pump(const Duration(seconds: 10));
+      await t.pumpAndSettle();
+      expect(find.text('Je tire trois cartes pour toi.'), findsOneWidget);
+      expect(
+        find.byKey(const Key('chat-tirage')),
+        withTirage ? findsOneWidget : findsNothing,
+      );
+      if (withTirage) {
+        // Cartes AVANT le texte.
+        expect(
+          t.getRect(find.byKey(const Key('chat-tirage'))).top,
+          lessThan(t.getRect(find.text('Je tire trois cartes pour toi.')).top),
+        );
+      }
+    });
+  }
 }

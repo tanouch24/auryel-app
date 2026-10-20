@@ -16,6 +16,7 @@ import '../config/ads_config.dart';
 import '../data/consultation.dart';
 import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
+import '../data/chat_tirage.dart';
 import '../data/consultation_intro.dart';
 import '../data/gender_prefs.dart';
 import '../data/install_referrer.dart';
@@ -24,6 +25,7 @@ import '../web/pending_question_store.dart';
 import '../web/wa_code.dart';
 import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
+import '../widgets/chat_tirage_row.dart';
 import '../widgets/install_nudge_bubble.dart';
 import 'web_push_screen.dart';
 import '../web/wa_arrival.dart';
@@ -170,6 +172,7 @@ class _ChatMessage {
     required this.text,
     this.messageId,
     this.recommendation,
+    this.tirage,
   });
   final bool fromUser;
   final String text;
@@ -180,6 +183,9 @@ class _ChatMessage {
   /// `consultation_id`).
   final String? messageId;
   final ContentRecommendation? recommendation;
+
+  /// Tirage de cartes du guide, montré avant le texte.
+  final ChatTirage? tirage;
 }
 
 class _ChatScreenState extends State<ChatScreen> {
@@ -557,6 +563,8 @@ class _ChatScreenState extends State<ChatScreen> {
               text: m.content,
               messageId: m.messageId,
               recommendation: m.recommendation,
+              // Relecture de l'historique : cartes déjà retournées.
+              tirage: m.isUser ? null : m.tirage,
             ),
       ];
       _serverHistoryCount = restored.length;
@@ -697,6 +705,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Réponse en suspens : 1re phrase du guide quand le temps est épuisé.
   bool _teaserTried = false;
+
+  /// Messages dont le tirage n'a pas encore été montré (animation unique).
+  final Set<_ChatMessage> _animateTirage = Set.identity();
   String? _teaserId;
   String? _teaserSentence;
 
@@ -795,8 +806,11 @@ class _ChatScreenState extends State<ChatScreen> {
             text: res.reply,
             messageId: res.replyMessageId,
             recommendation: res.recommendation,
+            tirage: res.tirage,
           ),
         );
+        // Première apparition : les cartes se retournent une par une.
+        if (res.tirage != null) _animateTirage.add(_messages.last);
         _consultation = res.consultation ?? _consultation;
         _pending = null;
         _pendingIdempotencyKey = null;
@@ -1475,6 +1489,19 @@ class _ChatScreenState extends State<ChatScreen> {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (!m.fromUser && m.tirage != null)
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: math.min(
+                    MediaQuery.of(context).size.width - 36,
+                    360,
+                  ),
+                ),
+                child: ChatTirageRow(
+                  tirage: m.tirage!,
+                  animate: _animateTirage.remove(m),
+                ),
+              ),
             _Bubble(
               fromUser: m.fromUser,
               text: m.text,

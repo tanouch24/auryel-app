@@ -1,3 +1,4 @@
+import 'chat_tirage.dart';
 import 'content_recommendation.dart';
 
 /// Message content is already transported as JSON text and persisted as-is.
@@ -228,6 +229,7 @@ class ConsultationMessageDto {
     this.messageId,
     this.llmStatus,
     this.recommendation,
+    this.tirage,
   });
 
   /// `user` ou `assistant`. Toute autre valeur est traitée côté UI comme
@@ -247,6 +249,9 @@ class ConsultationMessageDto {
   /// utilisateur, backend ancien).
   final String? llmStatus;
   final ContentRecommendation? recommendation;
+
+  /// Tirage de cartes montré avant le texte (messages du guide).
+  final ChatTirage? tirage;
 
   bool get isUser => role == 'user';
 
@@ -268,6 +273,7 @@ class ConsultationMessageDto {
       messageId: _str(json['message_id']) ?? _str(json['id']),
       llmStatus: _str(json['llm_status']),
       recommendation: recommendation,
+      tirage: ChatTirage.tryFromJson(json['tirage']),
     );
   }
 }
@@ -391,6 +397,7 @@ class ConsultationMessageResponse {
     this.replyMessageId,
     this.llmStatus,
     this.recommendation,
+    this.tirage,
   });
 
   final String reply;
@@ -414,6 +421,9 @@ class ConsultationMessageResponse {
   /// `null` si absent.
   final String? llmStatus;
   final ContentRecommendation? recommendation;
+
+  /// Tirage de cartes de la réponse (racine ou `message.tirage`).
+  final ChatTirage? tirage;
 
   factory ConsultationMessageResponse.fromJson(Map<String, dynamic> json) {
     final c = json['consultation'];
@@ -443,6 +453,9 @@ class ConsultationMessageResponse {
           _str(msg['id']),
       llmStatus: _str(json['llm_status']) ?? _str(msg['llm_status']),
       recommendation: recommendation,
+      tirage:
+          ChatTirage.tryFromJson(json['tirage']) ??
+          ChatTirage.tryFromJson(msg['tirage']),
     );
   }
 }
