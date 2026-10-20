@@ -51,17 +51,27 @@ class GiftWheelDialog extends StatefulWidget {
     required String guideName,
     required Future<GiftWheelResult?> Function() onSpin,
     GiftWheelVariant variant = GiftWheelVariant.minutes,
-  }) {
-    return showDialog<GiftWheelResult?>(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => GiftWheelDialog(
-        guideName: guideName,
-        onSpin: onSpin,
-        variant: variant,
-      ),
-    );
+  }) async {
+    // Jamais deux roues empilées (deux déclencheurs proches) : la 2e ne
+    // s'ouvre pas, et un seul tirage part au serveur.
+    if (_showing) return null;
+    _showing = true;
+    try {
+      return await showDialog<GiftWheelResult?>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => GiftWheelDialog(
+          guideName: guideName,
+          onSpin: onSpin,
+          variant: variant,
+        ),
+      );
+    } finally {
+      _showing = false;
+    }
   }
+
+  static bool _showing = false;
 
   @override
   State<GiftWheelDialog> createState() => _GiftWheelDialogState();
@@ -94,6 +104,15 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  bool _closed = false;
+
+  /// Ferme la roue (une seule fois) en rendant le résultat serveur.
+  void _close() {
+    if (_closed) return;
+    _closed = true;
+    Navigator.of(context, rootNavigator: true).pop(_result);
   }
 
   Future<void> _spin() async {
@@ -213,7 +232,7 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
                           ? 'Poser ma question à ${widget.guideName}'
                           : 'Continuer avec ${widget.guideName}')
                     : 'Fermer',
-                onTap: () => Navigator.of(context).pop(_result),
+                onTap: _close,
               ),
             TextButton(
               key: const Key('gift-wheel-rules'),

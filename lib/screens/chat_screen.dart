@@ -560,7 +560,9 @@ class _ChatScreenState extends State<ChatScreen> {
           if (m.content.trim().isNotEmpty)
             _ChatMessage(
               fromUser: m.isUser,
-              text: m.content,
+              text: m.isUser || m.tirage == null
+                  ? m.content
+                  : m.tirage!.displayText(m.content),
               messageId: m.messageId,
               recommendation: m.recommendation,
               // Relecture de l'historique : cartes déjà retournées.
@@ -813,7 +815,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _messages.add(
           _ChatMessage(
             fromUser: false,
-            text: res.reply,
+            text: res.tirage?.displayText(res.reply) ?? res.reply,
             messageId: res.replyMessageId,
             recommendation: res.recommendation,
             tirage: res.tirage,
@@ -995,6 +997,9 @@ class _ChatScreenState extends State<ChatScreen> {
       if (token == null || token.isEmpty || !mounted) return false;
       final check = await api.checkGiftWheel(token);
       if (!check.eligible || !mounted) return false;
+      // Clavier fermé AVANT la fenêtre : sur le web, le champ encore actif
+      // absorbait le 1er appui dans la roue (« Continuer » sans effet).
+      FocusManager.instance.primaryFocus?.unfocus();
       final result = await GiftWheelDialog.show(
         context,
         guideName: _headerAdvisor.name,
@@ -2349,30 +2354,35 @@ class _InputBar extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 // Bouton d'envoi : disque or (dégradé métal) + avion Phosphor.
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: canSend ? AuryelColors.goldMetalGradient : null,
-                    color: canSend ? null : AuryelColors.surfaceLight,
-                    border: Border.all(
-                      color: canSend
-                          ? AuryelColors.goldLight
-                          : AuryelColors.glassBorder,
+                // Dans la zone du champ (TextFieldTapRegion) : un appui ne
+                // ferme pas d'abord le clavier (sur le web mobile, la page se
+                // redimensionnait et le 1er appui était perdu).
+                TextFieldTapRegion(
+                  child: Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: canSend ? AuryelColors.goldMetalGradient : null,
+                      color: canSend ? null : AuryelColors.surfaceLight,
+                      border: Border.all(
+                        color: canSend
+                            ? AuryelColors.goldLight
+                            : AuryelColors.glassBorder,
+                      ),
                     ),
-                  ),
-                  child: IconButton(
-                    key: const Key('chat-send-button'),
-                    tooltip: 'Envoyer',
-                    padding: EdgeInsets.zero,
-                    onPressed: canSend ? onSend : null,
-                    icon: PhosphorIcon(
-                      PhosphorIconsFill.paperPlaneRight,
-                      size: 19,
-                      color: canSend
-                          ? AuryelColors.backgroundDeep
-                          : AuryelColors.textMuted.withValues(alpha: 0.6),
+                    child: IconButton(
+                      key: const Key('chat-send-button'),
+                      tooltip: 'Envoyer',
+                      padding: EdgeInsets.zero,
+                      onPressed: canSend ? onSend : null,
+                      icon: PhosphorIcon(
+                        PhosphorIconsFill.paperPlaneRight,
+                        size: 19,
+                        color: canSend
+                            ? AuryelColors.backgroundDeep
+                            : AuryelColors.textMuted.withValues(alpha: 0.6),
+                      ),
                     ),
                   ),
                 ),

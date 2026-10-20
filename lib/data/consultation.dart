@@ -273,7 +273,7 @@ class ConsultationMessageDto {
       messageId: _str(json['message_id']) ?? _str(json['id']),
       llmStatus: _str(json['llm_status']),
       recommendation: recommendation,
-      tirage: ChatTirage.tryFromJson(json['tirage']),
+      tirage: ChatTirage.fromMessageJson(json),
     );
   }
 }
@@ -454,8 +454,7 @@ class ConsultationMessageResponse {
       llmStatus: _str(json['llm_status']) ?? _str(msg['llm_status']),
       recommendation: recommendation,
       tirage:
-          ChatTirage.tryFromJson(json['tirage']) ??
-          ChatTirage.tryFromJson(msg['tirage']),
+          ChatTirage.fromMessageJson(json) ?? ChatTirage.fromMessageJson(msg),
     );
   }
 }

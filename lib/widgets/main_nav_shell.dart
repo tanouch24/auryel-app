@@ -277,9 +277,10 @@ class _MainNavShellState extends State<MainNavShell> {
   /// (« elle s'enlève avant que j'aie le temps de lire », iPhone 19/10).
   /// La page n'est marquée « vue » qu'une fois réellement affichée.
   Future<bool> _showWebPushIntroOnce() async {
-    // Inscription WhatsApp raccourcie : l'ajout est proposé par le guide,
-    // dans la discussion (après 10 min), pas en page automatique.
-    if (WaArrival.onboardedThisSession) return false;
+    // 20/10/2026 : jamais automatique (ni à la sortie du chat) : la page
+    // s'ouvre par la carte du guide (10 min) ou depuis le Profil. Seule
+    // exception : arrivée par « Ouvrir dans Safari », dont c'est le but.
+    if (!WaArrival.fromSafariButton) return false;
     bool canShow() =>
         mounted &&
         !widget.initialConsultationOnboardingEntry &&

@@ -135,4 +135,34 @@ void main() {
     await t.pumpAndSettle();
     expect(find.byKey(const Key('chat-tirage-zoom')), findsNothing);
   });
+
+  group('tirage_text_suffix', () {
+    const suffix = 'Tes cartes : L’Amoureux, Le Chariot, Le Soleil.';
+    test('retiré quand les cartes sont dessinées (POST et historique)', () {
+      final res = ConsultationMessageResponse.fromJson({
+        'reply': 'Je vois un lien fort.\n\n$suffix',
+        'tirage': _tirageJson(),
+        'tirage_text_suffix': suffix,
+      });
+      expect(res.tirage!.displayText(res.reply), 'Je vois un lien fort.');
+      final h = ConsultationMessageDto.fromJson({
+        'role': 'assistant',
+        'content': 'Je vois un lien fort. $suffix',
+        'tirage': _tirageJson(),
+        'tirage_text_suffix': suffix,
+      });
+      expect(h.tirage!.displayText(h.content), 'Je vois un lien fort.');
+    });
+
+    test('suffixe absent du texte ou pas en fin : texte intact', () {
+      final t = ChatTirage.fromMessageJson({
+        'tirage': _tirageJson(),
+        'tirage_text_suffix': suffix,
+      })!;
+      expect(t.displayText('Autre texte.'), 'Autre texte.');
+      expect(t.displayText('$suffix Et puis.'), '$suffix Et puis.');
+      final none = ChatTirage.fromMessageJson({'tirage': _tirageJson()})!;
+      expect(none.displayText('Texte. $suffix'), 'Texte. $suffix');
+    });
+  });
 }

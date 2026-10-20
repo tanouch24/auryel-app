@@ -17,10 +17,41 @@ class ChatTirageCard {
 }
 
 class ChatTirage {
-  const ChatTirage({required this.spread, required this.cards});
+  const ChatTirage({
+    required this.spread,
+    required this.cards,
+    this.textSuffix,
+  });
 
   final String spread;
   final List<ChatTirageCard> cards;
+
+  /// `tirage_text_suffix` : « Tes cartes : … » ajouté en fin de message pour
+  /// les anciennes applis. Retiré ici puisque les cartes sont dessinées.
+  final String? textSuffix;
+
+  /// Lit `tirage` et `tirage_text_suffix` d'un même objet (racine du POST,
+  /// `message` ou message d'historique).
+  static ChatTirage? fromMessageJson(Map<dynamic, dynamic> json) {
+    final t = tryFromJson(json['tirage']);
+    if (t == null) return null;
+    final suffix = json['tirage_text_suffix']?.toString();
+    return ChatTirage(
+      spread: t.spread,
+      cards: t.cards,
+      textSuffix: (suffix == null || suffix.trim().isEmpty) ? null : suffix,
+    );
+  }
+
+  /// Texte affiché à côté des cartes : sans le suffixe de secours (retiré
+  /// seulement s'il termine exactement le message).
+  String displayText(String text) {
+    final suffix = textSuffix?.trim();
+    if (suffix == null || suffix.isEmpty) return text;
+    final body = text.trimRight();
+    if (!body.endsWith(suffix)) return text;
+    return body.substring(0, body.length - suffix.length).trimRight();
+  }
 
   /// Au plus 10 cartes affichées (au-delà : ignorées).
   static const int maxCards = 10;
