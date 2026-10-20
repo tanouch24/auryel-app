@@ -293,4 +293,51 @@ void main() {
       findsOneWidget,
     );
   });
+
+  group('403 minor_declared', () {
+    tearDown(() => MinorDeclaredNotice.onNotice = null);
+
+    test('message du serveur remonté (ou texte de repli)', () async {
+      final got = <String>[];
+      MinorDeclaredNotice.onNotice = got.add;
+      final client = ApiClient(
+        baseUrl: 'http://test.local',
+        httpClient: MockClient(
+          (_) async => _json({
+            'error': 'minor_declared',
+            'message': 'Réservé aux majeurs.',
+          }, 403),
+        ),
+      );
+      await expectLater(
+        client.postJson('/api/app/explorer/preview', const {}, bearer: 't'),
+        throwsA(isA<ApiForbiddenException>()),
+      );
+      expect(got, ['Réservé aux majeurs.']);
+      MinorDeclaredNotice.report(null);
+      expect(got.last, MinorDeclaredNotice.fallbackMessage);
+    });
+
+    testWidgets('chat : ni écran d’âge ni « serveur » ni offre', (t) async {
+      final got = <String>[];
+      MinorDeclaredNotice.onNotice = got.add;
+      final e = await _env((req) async {
+        if (req.url.path == '/api/consultation/message') {
+          return _json({
+            'error': 'minor_declared',
+            'message': 'Réservé aux majeurs.',
+          }, 403);
+        }
+        return _noRoute(req);
+      });
+      await _pumpChat(t, e);
+      await _sendFirstMessage(t);
+      await t.pumpAndSettle();
+      expect(got, ['Réservé aux majeurs.']);
+      expect(find.byType(ChatScreen), findsOneWidget);
+      expect(find.textContaining('serveur'), findsNothing);
+      expect(find.byKey(const Key('gift-wheel-spin')), findsNothing);
+      expect(find.byKey(const Key('no-credit-premium')), findsNothing);
+    });
+  });
 }

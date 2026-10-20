@@ -298,6 +298,8 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
       if (!mounted) return;
       setState(() => _busy = false);
       final code = e.code ?? e.body['error']?.toString();
+      // Mineur déclaré : message du serveur déjà affiché, rien d'autre.
+      if (code == kMinorDeclaredCode) return;
       if (code == 'age_verification_required' || code == 'adult_required') {
         // 403 âge : jamais « réessaie ». On réutilise AdultGate (autorité
         // serveur forcée) qui route vers `needsDob` ou l'écran bloqué.

@@ -467,6 +467,7 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_handleAuthChanged);
     _wakeAlarmPlatformChannel.setMethodCallHandler(_handleWakeAlarmCall);
+    MinorDeclaredNotice.onNotice = _showMinorDeclared;
     final paymentOutcome = widget.webPaymentOutcome;
     if (paymentOutcome != null) {
       unawaited(_showWebPaymentOutcome(paymentOutcome));
@@ -524,6 +525,40 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
     if (navigator == null) return;
     await navigator.push(
       MaterialPageRoute(builder: (_) => WakeRingingScreen(video: video)),
+    );
+  }
+
+  bool _minorNoticeOpen = false;
+
+  /// 403 `minor_declared` : fenêtre sobre avec le message du serveur (une à
+  /// la fois, aucune offre, aucun renvoi vers l'écran d'âge).
+  void _showMinorDeclared(String message) {
+    if (_minorNoticeOpen || !mounted) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    _minorNoticeOpen = true;
+    unawaited(
+      showDialog<void>(
+        context: navigator.context,
+        builder: (ctx) => AlertDialog(
+          key: const Key('minor-declared-dialog'),
+          backgroundColor: AuryelColors.backgroundMid,
+          content: Text(
+            message,
+            style: AuryelText.body(
+              fontSize: 15,
+              height: 1.45,
+              color: AuryelColors.textCream,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('J’ai compris'),
+            ),
+          ],
+        ),
+      ).whenComplete(() => _minorNoticeOpen = false),
     );
   }
 

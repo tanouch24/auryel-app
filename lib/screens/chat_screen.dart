@@ -928,6 +928,15 @@ class _ChatScreenState extends State<ChatScreen> {
     } on ApiForbiddenException catch (e) {
       if (!mounted) return;
       final code = e.code ?? e.body['error']?.toString();
+      if (code == kMinorDeclaredCode) {
+        // Message du serveur déjà affiché (fenêtre sobre) : rien d'autre,
+        // ni écran d'âge, ni offre, ni « le serveur n'a pas répondu ».
+        setState(() {
+          _sending = false;
+          _networkError = null;
+        });
+        return;
+      }
       if (code == 'age_verification_required' || code == 'adult_required') {
         // Ce N'EST PAS une panne serveur : aucun « le serveur n'a pas
         // répondu », aucun retry. On renvoie vers le parcours 18+ existant

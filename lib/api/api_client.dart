@@ -261,6 +261,7 @@ class ApiClient {
       throw ApiNoCreditException(decoded, code: code, message: message);
     }
     if (response.statusCode == 403) {
+      if (code == kMinorDeclaredCode) MinorDeclaredNotice.report(message);
       throw ApiForbiddenException(decoded, code: code, message: message);
     }
     throw ApiException(response.statusCode, code: code, message: message);
@@ -274,5 +275,26 @@ class ApiClient {
     } catch (_) {
       return const {};
     }
+  }
+}
+
+/// 403 `minor_declared` (Explorer, ouverture de consultation, lectures) :
+/// la personne s'est déclarée mineure. L'app affiche le `message` du serveur
+/// dans une fenêtre sobre, sans offre ni renvoi vers l'écran d'âge.
+const String kMinorDeclaredCode = 'minor_declared';
+
+class MinorDeclaredNotice {
+  MinorDeclaredNotice._();
+
+  /// Branché par `main` (fenêtre). `null` : rien (tests, avant démarrage).
+  static void Function(String message)? onNotice;
+
+  static const String fallbackMessage =
+      'Auryel est réservé aux personnes majeures. Cette fonction n’est pas '
+      'disponible pour toi.';
+
+  static void report(String? message) {
+    final m = message?.trim();
+    onNotice?.call((m == null || m.isEmpty) ? fallbackMessage : m);
   }
 }
