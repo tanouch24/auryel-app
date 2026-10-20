@@ -355,6 +355,20 @@ void main() {
       });
       await _pumpChat(t, e);
       await _sendFirstMessage(t);
+      // Réponse arrivée : avec un tirage, le texte attend les cartes.
+      for (
+        var i = 0;
+        i < 200 &&
+            find.byKey(const Key('chat-tirage')).evaluate().isEmpty &&
+            find.text('Je tire trois cartes pour toi.').evaluate().isEmpty;
+        i++
+      ) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      if (withTirage) {
+        expect(find.byKey(const Key('chat-tirage')), findsOneWidget);
+        expect(find.text('Je tire trois cartes pour toi.'), findsNothing);
+      }
       await t.pump(const Duration(seconds: 10));
       await t.pumpAndSettle();
       expect(find.text('Je tire trois cartes pour toi.'), findsOneWidget);

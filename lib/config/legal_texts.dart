@@ -196,8 +196,8 @@ un encadrement humain ; certains messages vocaux sont produits par une voix
 de synthèse. Les traitements peuvent faire intervenir des prestataires
 technologiques spécialisés (OpenAI ; Groq et OpenRouter en secours, uniquement
 si le prestataire principal est indisponible, OpenRouter pouvant acheminer la
-demande vers le modèle d'un autre fournisseur) agissant pour la fourniture du
-service. Les réponses peuvent être
+demande vers le modèle d'un autre fournisseur, notamment Google) agissant pour
+la fourniture du service. Les réponses peuvent être
 inexactes ou incomplètes et ne constituent pas un avis médical,
 thérapeutique, psychologique, juridique ou financier.
 
@@ -218,7 +218,7 @@ pour son compte : hébergeur de l'infrastructure (Railway), Google (Google
 Play Billing) et Apple (App Store) pour le paiement et la vérification des
 achats, Google (Firebase Cloud Messaging) pour les notifications push,
 prestataires d'intelligence artificielle (OpenAI ; Groq et OpenRouter en
-secours), Resend
+secours, OpenRouter pouvant faire appel à un modèle de Google), Resend
 pour les e-mails transactionnels. Meta
 Platforms, Inc. reçoit des événements de mesure non nominatifs UNIQUEMENT si
 vous avez activé la mesure publicitaire. Auryel ne vend pas vos données.

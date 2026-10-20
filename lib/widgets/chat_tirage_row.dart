@@ -16,10 +16,26 @@ import 'tarot_card_back.dart';
 /// - [animate] : retournement une par une (première apparition seulement).
 /// - Tap : la carte en grand, avec son nom.
 class ChatTirageRow extends StatefulWidget {
-  const ChatTirageRow({super.key, required this.tirage, this.animate = false});
+  const ChatTirageRow({
+    super.key,
+    required this.tirage,
+    this.animate = false,
+    this.onRevealed,
+  });
 
   final ChatTirage tirage;
   final bool animate;
+
+  /// Appelé quand toutes les cartes sont retournées (aussitôt sans
+  /// animation).
+  final VoidCallback? onRevealed;
+
+  /// Durée totale du retournement de [count] cartes.
+  static Duration flipTotal(int count) => Duration(
+    milliseconds:
+        _ChatTirageRowState._staggerMs * (count + 1) +
+        _ChatTirageRowState._flipMs,
+  );
 
   /// Ratio largeur / hauteur des cartes (`tarot_card_back.webp`).
   static const double cardRatio = 781 / 1312;
@@ -39,7 +55,13 @@ class _ChatTirageRowState extends State<ChatTirageRow>
   @override
   void initState() {
     super.initState();
-    if (!widget.animate) return;
+    if (!widget.animate) {
+      final done = widget.onRevealed;
+      if (done != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => done());
+      }
+      return;
+    }
     final n = widget.tirage.cards.length;
     final totalMs = _staggerMs * (n + 1) + _flipMs;
     final c = AnimationController(
@@ -57,7 +79,9 @@ class _ChatTirageRowState extends State<ChatTirageRow>
         ),
       );
     }
-    c.forward();
+    c.forward().whenComplete(() {
+      if (mounted) widget.onRevealed?.call();
+    });
   }
 
   @override

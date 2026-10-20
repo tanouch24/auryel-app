@@ -708,6 +708,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Messages dont le tirage n'a pas encore été montré (animation unique).
   final Set<_ChatMessage> _animateTirage = Set.identity();
+
+  /// Messages dont le texte attend la fin du retournement des cartes.
+  final Set<_ChatMessage> _tirageTextHidden = Set.identity();
+
+  void _revealTirageText(_ChatMessage m) {
+    if (!mounted || !_tirageTextHidden.contains(m)) return;
+    setState(() => _tirageTextHidden.remove(m));
+    _scrollToEnd();
+  }
+
   String? _teaserId;
   String? _teaserSentence;
 
@@ -810,7 +820,18 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         );
         // Première apparition : les cartes se retournent une par une.
-        if (res.tirage != null) _animateTirage.add(_messages.last);
+        if (res.tirage != null) {
+          final m = _messages.last;
+          _animateTirage.add(m);
+          // Le texte de la lecture vient APRÈS les cartes retournées
+          // (filet : au plus la durée de l'animation + 1 s).
+          _tirageTextHidden.add(m);
+          Timer(
+            ChatTirageRow.flipTotal(res.tirage!.cards.length) +
+                const Duration(seconds: 1),
+            () => _revealTirageText(m),
+          );
+        }
         _consultation = res.consultation ?? _consultation;
         _pending = null;
         _pendingIdempotencyKey = null;
@@ -1500,14 +1521,18 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: ChatTirageRow(
                   tirage: m.tirage!,
                   animate: _animateTirage.remove(m),
+                  onRevealed: () => _revealTirageText(m),
                 ),
               ),
-            _Bubble(
-              fromUser: m.fromUser,
-              text: m.text,
-              // Signalement possible UNIQUEMENT sur une réponse conseiller/IA.
-              onReport: m.fromUser ? null : () => _reportResponse(m.messageId),
-            ),
+            if (!_tirageTextHidden.contains(m))
+              _Bubble(
+                fromUser: m.fromUser,
+                text: m.text,
+                // Signalement possible UNIQUEMENT sur une réponse conseiller/IA.
+                onReport: m.fromUser
+                    ? null
+                    : () => _reportResponse(m.messageId),
+              ),
             if (!m.fromUser && m.recommendation != null)
               RecommendationCard(
                 recommendation: m.recommendation!,

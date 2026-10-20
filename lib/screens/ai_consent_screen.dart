@@ -99,8 +99,9 @@ class _AiConsentScreenState extends State<AiConsentScreen> {
                         text:
                             'À nos prestataires d’intelligence artificielle '
                             '(notamment OpenAI, et selon la configuration '
-                            'Groq), uniquement pour produire les réponses de '
-                            'ton guide.',
+                            'Groq ou OpenRouter, qui peut faire appel à un '
+                            'modèle de Google), uniquement pour produire les '
+                            'réponses de ton guide.',
                       ),
                       const _Point(
                         icon: PhosphorIconsLight.shieldCheck,
