@@ -177,6 +177,14 @@ Widget _dashHost(_Rig rig) => AuthScope(
   ),
 );
 
+/// Profil épuré : le détail abonnement vit dans « Abonnement & achats ».
+Future<void> _openSubscription(WidgetTester t) async {
+  await t.ensureVisible(find.text('Abonnement & achats'));
+  await t.pumpAndSettle();
+  await t.tap(find.text('Abonnement & achats'));
+  await t.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() => debugSetAdsEnabled(null));
@@ -189,6 +197,7 @@ void main() {
     await rig.consultation.refresh();
     await t.pumpWidget(_dashHost(rig));
     await t.pumpAndSettle();
+    await _openSubscription(t);
 
     expect(find.text('Actif'), findsOneWidget);
     expect(find.textContaining('Sans publicité'), findsNothing);
@@ -202,6 +211,7 @@ void main() {
     await rig.consultation.refresh();
     await t.pumpWidget(_dashHost(rig));
     await t.pumpAndSettle();
+    await _openSubscription(t);
 
     expect(find.textContaining('Sans publicité'), findsOneWidget);
   });
@@ -248,6 +258,7 @@ void main() {
       await rig.consultation.refresh(); // état initial résolu : false
       await t.pumpWidget(_dashHost(rig));
       await t.pumpAndSettle();
+      await _openSubscription(t);
 
       expect(find.text('Actif'), findsNothing);
       expect(find.text('4 h de consultation par mois'), findsOneWidget);

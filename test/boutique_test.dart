@@ -108,8 +108,8 @@ void main() {
     );
     await t.pump();
 
-    await t.ensureVisible(find.text('Voir ma consultation gratuite'));
-    await t.tap(find.text('Voir ma consultation gratuite'));
+    await t.ensureVisible(find.text('Ma consultation gratuite'));
+    await t.tap(find.text('Ma consultation gratuite'));
     await t.pumpAndSettle();
 
     expect(find.byType(RewardsWalletScreen), findsOneWidget);

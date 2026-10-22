@@ -10,7 +10,10 @@ import '../theme/auryel_theme.dart';
 /// Tant que l'interrupteur est sur OFF : aucune mesure, aucune collecte de
 /// l'identifiant publicitaire, aucun événement transmis à Meta.
 class MetaConsentTile extends StatelessWidget {
-  const MetaConsentTile({super.key});
+  const MetaConsentTile({super.key, this.embedded = false});
+
+  /// `true` : rendu comme une ligne d'une liste groupée (Profil), sans carte.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context) {
@@ -21,12 +24,16 @@ class MetaConsentTile extends StatelessWidget {
       animation: controller,
       builder: (context, _) {
         return Container(
-          padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-          decoration: BoxDecoration(
-            color: AuryelColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AuryelColors.warmBorder),
-          ),
+          padding: embedded
+              ? const EdgeInsets.fromLTRB(16, 12, 8, 12)
+              : const EdgeInsets.fromLTRB(14, 12, 8, 12),
+          decoration: embedded
+              ? null
+              : BoxDecoration(
+                  color: AuryelColors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AuryelColors.warmBorder),
+                ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

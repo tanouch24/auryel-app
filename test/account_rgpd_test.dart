@@ -409,7 +409,12 @@ void main() {
       ),
     );
     await t.pump();
-    await t.ensureVisible(find.text('INFORMATIONS & CONFIDENTIALITÉ'));
+    // Profil épuré : tout est regroupé dans la sous-page « Informations
+    // légales » (section Confidentialité).
+    await t.ensureVisible(find.text('Informations légales'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Informations légales'));
+    await t.pumpAndSettle();
 
     // Plus aucun « Bientôt disponible » pour les documents juridiques.
     expect(find.text('Bientôt disponible'), findsNothing);

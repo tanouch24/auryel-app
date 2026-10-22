@@ -172,6 +172,14 @@ class _NudgeNotifications extends DisabledNotificationService {
   }
 }
 
+/// Profil épuré (22/10/2026) : le contenu dense vit dans des sous-pages.
+Future<void> _openSub(WidgetTester t, String label) async {
+  await t.ensureVisible(find.text(label));
+  await t.pumpAndSettle();
+  await t.tap(find.text(label));
+  await t.pumpAndSettle();
+}
+
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
@@ -231,7 +239,7 @@ void main() {
     await t.pump();
     expect(find.text('MON GUIDE'), findsOneWidget);
     expect(find.text('Séléna'), findsOneWidget);
-    expect(find.text('Changer de guide'), findsOneWidget);
+    expect(find.text('Changer'), findsOneWidget);
   });
 
   testWidgets('E — temps disponible vient de ConsultationController', (
@@ -242,6 +250,11 @@ void main() {
       _dash(consultation: _consController(firstFree: 3600, premium: 27720)),
     );
     await t.pump();
+    // Résumé de la page principale : total seul.
+    expect(find.text('TEMPS DISPONIBLE'), findsOneWidget);
+    expect(find.text('8 h 42 min'), findsOneWidget); // total
+    // Détail dans « Abonnement & achats ».
+    await _openSub(t, 'Abonnement & achats');
     expect(find.text('Temps disponible'), findsOneWidget);
     expect(find.text('8 h 42 min'), findsOneWidget); // total
     // détail par bucket (source ConsultationTimeState, jamais inventé)
@@ -269,6 +282,7 @@ void main() {
       ),
     );
     await t.pump();
+    await _openSub(t, 'Abonnement & achats');
     expect(find.text('Bienvenue'), findsOneWidget);
     expect(find.text('Temps Premium'), findsOneWidget);
     expect(find.text('Bonus'), findsOneWidget);
@@ -288,6 +302,7 @@ void main() {
       _dash(consultation: _consController(firstFree: 3600, premium: 1800)),
     );
     await t.pump();
+    await _openSub(t, 'Abonnement & achats');
     expect(find.text('Bonus'), findsNothing);
   });
 
@@ -313,6 +328,9 @@ void main() {
     ); // source unique côté controller
     await t.pumpWidget(_dash(consultation: c));
     await t.pump();
+    expect(find.text('Temps offert disponible'), findsOneWidget);
+    expect(find.text('0 min'), findsNothing);
+    await _openSub(t, 'Abonnement & achats');
     expect(find.text('Temps disponible'), findsOneWidget);
     expect(find.text('Temps offert disponible'), findsOneWidget);
     expect(find.text('0 min'), findsNothing);
@@ -325,6 +343,9 @@ void main() {
         _dash(consultation: _consController(isPremium: false)),
       );
       await t.pump();
+      expect(find.text('Formule gratuite'), findsOneWidget);
+      expect(find.text('Gratuit'), findsOneWidget);
+      await _openSub(t, 'Abonnement & achats');
       expect(find.text('Auryel Premium'), findsOneWidget);
       expect(find.text('4 h de consultation par mois'), findsOneWidget);
       expect(find.text('6,99 €/mois'), findsOneWidget);
@@ -338,6 +359,7 @@ void main() {
       await t.pumpWidget(_dash(consultation: _consController()));
       await t.pump();
       // pas de PurchaseScope injecté -> aucune restauration affichée
+      await _openSub(t, 'Abonnement & achats');
       expect(find.text('Restaurer mes achats'), findsNothing);
     },
   );
@@ -357,7 +379,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('Voir ma consultation gratuite'), findsOneWidget);
+      expect(find.text('Ma consultation gratuite'), findsOneWidget);
       expect(find.textContaining('Étoile'), findsNothing);
       expect(find.text('3 jours de partage'), findsNothing);
       expect(find.text('MES ÉTOILES'), findsNothing);
@@ -443,11 +465,13 @@ void main() {
     await t.pumpWidget(_dash());
     await t.pump();
     expect(find.text('Se déconnecter'), findsOneWidget);
-    expect(find.text('INFORMATIONS & CONFIDENTIALITÉ'), findsOneWidget);
+    expect(find.text('Supprimer mon compte'), findsOneWidget);
+    expect(find.text('CONFIDENTIALITÉ'), findsOneWidget);
+    await _openSub(t, 'Informations légales');
     expect(find.text('Politique de confidentialité'), findsOneWidget);
+    expect(find.text('Conditions Premium'), findsOneWidget);
     expect(find.text('Conditions d’utilisation'), findsOneWidget);
     expect(find.text('Mentions légales'), findsOneWidget);
-    expect(find.text('Supprimer mon compte'), findsOneWidget);
   });
 
   testWidgets('Q — aucun user_id technique affiché', (t) async {
@@ -531,6 +555,7 @@ void main() {
     await t.pumpWidget(_dash());
     await t.pump();
 
+    await _openSub(t, 'Mon quotidien');
     expect(find.text('Ouvrir mon programme Bien-être'), findsOneWidget);
     await t.ensureVisible(find.text('Ouvrir mon programme Bien-être'));
     await t.tap(find.text('Ouvrir mon programme Bien-être'));
@@ -570,8 +595,8 @@ void main() {
       await t.pumpWidget(_dash());
       await t.pump();
 
-      await t.ensureVisible(find.text('Voir ma consultation gratuite'));
-      await t.tap(find.text('Voir ma consultation gratuite'));
+      await t.ensureVisible(find.text('Ma consultation gratuite'));
+      await t.tap(find.text('Ma consultation gratuite'));
       await t.pumpAndSettle();
 
       expect(find.byType(RewardsWalletScreen), findsOneWidget);
@@ -612,6 +637,7 @@ void main() {
 
     await t.pumpWidget(_dash(auth: auth));
     await t.pump();
+    await _openSub(t, 'Informations personnelles');
 
     // 2 crayons seulement : prénom + date de naissance (jamais l'email)
     expect(find.byTooltip('Modifier'), findsNWidgets(2));
@@ -646,6 +672,7 @@ void main() {
 
     await t.pumpWidget(_dash(auth: auth));
     await t.pump();
+    await _openSub(t, 'Informations personnelles');
 
     await t.ensureVisible(find.byTooltip('Modifier').first);
     await t.tap(find.byTooltip('Modifier').first);
@@ -688,6 +715,7 @@ void main() {
 
     await t.pumpWidget(_dash(auth: auth));
     await t.pump();
+    await _openSub(t, 'Informations personnelles');
 
     await t.ensureVisible(find.byTooltip('Modifier').last);
     await t.tap(find.byTooltip('Modifier').last);
@@ -730,6 +758,7 @@ void main() {
 
     await t.pumpWidget(_dash(auth: auth, state: minorState));
     await t.pump();
+    await _openSub(t, 'Informations personnelles');
 
     await t.ensureVisible(find.byTooltip('Modifier').last);
     await t.tap(find.byTooltip('Modifier').last);
@@ -758,6 +787,7 @@ void main() {
       _dash(auth: _auth(MockClient((_) async => http.Response('{}', 404)))),
     );
     await t.pump();
+    await _openSub(t, 'Informations personnelles');
 
     expect(find.text('Email'), findsOneWidget);
     expect(
@@ -807,25 +837,73 @@ void main() {
   // V1.1 — en-tête : wordmark AURYEL renforcé au-dessus de « Mon espace ».
   // =========================================================================
 
-  testWidgets('HEADER A/B — AURYEL et « Mon espace » visibles', (t) async {
+  testWidgets('HEADER A/B — en-tête compact : prénom + « Mon espace », plus '
+      'de grand wordmark AURYEL', (t) async {
     await t.pumpWidget(_dash());
     await t.pump();
-    expect(find.text('AURYEL'), findsOneWidget);
     expect(find.text('Mon espace'), findsOneWidget);
+    expect(find.text('Nathanyel'), findsOneWidget);
+    expect(find.text('N'), findsOneWidget); // monogramme
+    expect(find.text('AURYEL'), findsNothing);
   });
 
-  testWidgets('HEADER C — AURYEL est plus haut (avant) que « Mon espace » '
-      'et typographiquement dominant', (t) async {
+  testWidgets('HEADER C — « Mon espace » au-dessus du prénom, prénom en '
+      'Cormorant (affichage)', (t) async {
     await t.pumpWidget(_dash());
     await t.pump();
 
-    final wordmarkY = t.getTopLeft(find.text('AURYEL')).dy;
-    final subtitleY = t.getTopLeft(find.text('Mon espace')).dy;
-    expect(wordmarkY, lessThan(subtitleY));
+    final overlineY = t.getTopLeft(find.text('Mon espace')).dy;
+    final nameY = t.getTopLeft(find.text('Nathanyel')).dy;
+    expect(overlineY, lessThan(nameY));
 
-    final wordmark = t.widget<Text>(find.text('AURYEL'));
-    final subtitle = t.widget<Text>(find.text('Mon espace'));
-    expect(wordmark.style!.fontSize!, greaterThan(subtitle.style!.fontSize!));
+    final name = t.widget<Text>(find.text('Nathanyel'));
+    expect(name.style!.fontFamily, 'CormorantGaramond');
+  });
+
+  testWidgets('PROFIL — notifications coupées : le bandeau est le PREMIER '
+      'élément sous l’en-tête (avant la carte résumé)', (t) async {
+    await t.pumpWidget(
+      NotificationScope(
+        service: _NudgeNotifications(NotificationPermissionStatus.denied),
+        child: _dash(),
+      ),
+    );
+    await t.pumpAndSettle();
+    final nudgeY = t
+        .getTopLeft(find.byKey(const Key('dashboard-notification-nudge')))
+        .dy;
+    final summaryY = t
+        .getTopLeft(find.byKey(const Key('profil-summary-card')))
+        .dy;
+    final nameY = t.getTopLeft(find.text('Nathanyel')).dy;
+    expect(nameY, lessThan(nudgeY));
+    expect(nudgeY, lessThan(summaryY));
+  });
+
+  testWidgets('PROFIL — chaque entrée ouvre sa destination', (t) async {
+    await t.pumpWidget(_dash(consultation: _consController(isPremium: true)));
+    await t.pump();
+    // Premium : le bouton doré propose d'ajouter du temps.
+    expect(find.text('Ajouter du temps'), findsOneWidget);
+    expect(find.textContaining('Premium actif'), findsOneWidget);
+    await t.tap(find.byKey(const Key('profil-guide-row')));
+    await t.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsNothing);
+    Navigator.of(t.element(find.byType(Scaffold).last)).pop();
+    await t.pumpAndSettle();
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    for (final label in const [
+      'Mon quotidien',
+      'Informations personnelles',
+      'Abonnement & achats',
+      'Informations légales',
+    ]) {
+      await _openSub(t, label);
+      expect(find.byTooltip('Retour'), findsOneWidget, reason: label);
+      await t.tap(find.byTooltip('Retour'));
+      await t.pumpAndSettle();
+      expect(find.text('Mon espace'), findsOneWidget, reason: label);
+    }
   });
 
   testWidgets('HEADER E — la flèche retour reste présente', (t) async {
@@ -850,7 +928,7 @@ void main() {
         await t.pumpWidget(_dash());
         await t.pump();
         expect(t.takeException(), isNull, reason: '${w.toInt()} dp');
-        expect(find.text('AURYEL'), findsOneWidget);
+        expect(find.text('Nathanyel'), findsOneWidget);
       },
     );
   }

@@ -27,12 +27,13 @@ import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_transparency_note.dart';
-import '../widgets/auryel_wordmark.dart';
+import '../state/meta_consent_controller.dart';
 import '../widgets/meta_consent_tile.dart';
 import '../widgets/ump_privacy_options_tile.dart';
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
+import '../widgets/premium_page_scaffold.dart';
 import 'advisor_chooser_screen.dart';
 import 'bibliotheque_screen.dart';
 import 'wellbeing_program_screen.dart';
@@ -91,7 +92,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
       widget.thoughtRepository ?? DailyThoughtRepository();
   int _likedMessages = 0;
   int _likedTarot = 0;
-  bool _savingBirthDate = false;
+
+  /// Enregistrement de la date de naissance en cours (lu par la sous-page
+  /// « Informations personnelles » pour afficher l'indicateur).
+  final ValueNotifier<bool> _savingBirthDateNotifier = ValueNotifier(false);
+  bool get _savingBirthDate => _savingBirthDateNotifier.value;
 
   late final AppReviewService _review =
       widget.reviewService ?? InAppReviewService();
@@ -109,6 +114,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   bool _memoryProgressRequested = false;
+
+  @override
+  void dispose() {
+    _savingBirthDateNotifier.dispose();
+    super.dispose();
+  }
 
   @override
   void didChangeDependencies() {
@@ -367,12 +378,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
       messenger.showSnackBar(const SnackBar(content: Text(kMinimumAgeMessage)));
       return;
     }
-    setState(() => _savingBirthDate = true);
+    _savingBirthDateNotifier.value = true;
     final outcome = auth == null
         ? ProfileSyncOutcome.retryable
         : await auth.syncProfileFields(dateNaissance: _isoDate(picked));
     if (!mounted) return;
-    setState(() => _savingBirthDate = false);
+    _savingBirthDateNotifier.value = false;
     if (outcome == ProfileSyncOutcome.ok) {
       await state.applyIdentityEdit(birthDate: picked);
       messenger.showSnackBar(
@@ -398,16 +409,60 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return '$y-$m-$day';
   }
 
+  // -------------------------------------------------------------------------
+  // Sous-pages (contenu dense déplacé hors de la page principale)
+  // -------------------------------------------------------------------------
+
+  void _push(Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  }
+
+  void _openPersonalInfo() => _push(
+    _PersonalInfoPage(
+      onEditName: _editName,
+      onEditBirthDate: _editBirthDate,
+      savingBirthDate: _savingBirthDateNotifier,
+    ),
+  );
+
+  void _openSubscription() => _push(
+    _SubscriptionPage(
+      consultation: ConsultationScope.maybeReadOf(context),
+      purchase: PurchaseScope.maybeOf(context),
+      subscriptionManager:
+          widget.subscriptionManager ?? defaultSubscriptionManager,
+    ),
+  );
+
+  void _openPremium() => _push(const PremiumScreen());
+
+  void _openDaily() => _push(const _DailyPage());
+
+  void _openLegal() => _push(const _LegalPage());
+
   @override
   Widget build(BuildContext context) {
     final state = AuryelStateScope.of(context);
     final auth = AuthScope.maybeOf(context);
     final consultation = ConsultationScope.maybeReadOf(context);
-    final purchase = PurchaseScope.maybeOf(context);
+    final rewards = RewardsScope.maybeReadOf(context);
+    final metaConsent = AnalyticsScope.consentOf(context);
 
     final firstName = (state.firstName ?? '').trim();
     final email = auth?.account?.email ?? '';
     final advisor = advisorByNameOrNull(state.selectedAdvisor);
+
+    // Reconstruction CIBLÉE des seules parties qui dépendent du statut
+    // Premium/temps quand `ConsultationController.notifyListeners()` se
+    // déclenche (`consultation` est lu via `maybeReadOf`, sans dépendance) :
+    // sans ce `ListenableBuilder`, la carte restait figée sur le premier
+    // statut lu, même après un resync réussi.
+    Widget onConsultation(Widget Function() build) => consultation == null
+        ? build()
+        : ListenableBuilder(
+            listenable: consultation,
+            builder: (context, _) => build(),
+          );
 
     return Scaffold(
       body: Container(
@@ -415,11 +470,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           gradient: AuryelColors.backgroundGradient,
         ),
         child: Stack(
+          fit: StackFit.expand,
           children: [
             const Positioned.fill(child: NightSkyBackground()),
             SafeArea(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 36),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -428,180 +484,159 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       email: email,
                       showBackButton: widget.showBackButton,
                     ),
-                    const SizedBox(height: 22),
+                    const SizedBox(height: 18),
+                    // Toujours en PREMIER quand les notifications sont
+                    // coupées (demande de Nathanyel, 22/10) ; invisible sinon.
                     _NotificationNudge(guideName: advisor?.name),
-                    if (advisor != null) ...[
-                      _AdvisorSection(advisor: advisor),
-                      const SizedBox(height: 16),
-                    ],
-                    _TimeSection(consultation: consultation),
-                    const SizedBox(height: 16),
-                    // Reconstruction CIBLÉE de la seule section abonnement quand
-                    // `ConsultationController.notifyListeners()` se déclenche
-                    // (ex. `refresh()`/`refreshAll()` en arrière-plan) — corrige
-                    // le bug audité : `consultation` est lu ici via
-                    // `maybeReadOf` (sans dépendance), donc sans ce
-                    // `ListenableBuilder` explicite la section restait figée sur
-                    // le premier statut lu, même après un resync réussi. Le
-                    // reste de l'écran (Dashboard entier) n'est jamais
-                    // reconstruit pour ça.
-                    consultation == null
-                        ? _SubscriptionSection(
-                            consultation: consultation,
-                            purchase: purchase,
-                            subscriptionManager:
-                                widget.subscriptionManager ??
-                                defaultSubscriptionManager,
-                          )
-                        : ListenableBuilder(
-                            listenable: consultation,
-                            builder: (context, _) => _SubscriptionSection(
-                              consultation: consultation,
-                              purchase: purchase,
-                              subscriptionManager:
-                                  widget.subscriptionManager ??
-                                  defaultSubscriptionManager,
-                            ),
-                          ),
-                    const SizedBox(height: 16),
-                    _DashboardStarsSection(
-                      controller: RewardsScope.maybeReadOf(context),
+                    onConsultation(
+                      () => _SummaryCard(
+                        advisor: advisor,
+                        consultation: consultation,
+                        onChangeGuide: () =>
+                            _push(const AdvisorChooserScreen()),
+                        onOpenTime: _openSubscription,
+                        onPremium: _openPremium,
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    // Épuré : les raccourcis du quotidien regroupés en une carte.
-                    _Section(
-                      title: 'Mon quotidien',
-                      icon: PhosphorIconsRegular.sunHorizon,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Le Réveil n'est plus un onglet (14/10/2026).
-                          // Web : pas de Réveil ni de widget.
-                          if (!kIsWeb) ...[
-                            _LinkRow(
-                              label: 'Réveil Auryel',
-                              icon: PhosphorIconsRegular.alarm,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const Scaffold(
-                                    body: WakeSettingsScreen(),
+                    const SizedBox(height: 26),
+                    _Group(
+                      title: _L.groupContent,
+                      rows: [
+                        _row(
+                          key: const Key('profil-row-free-consultation'),
+                          label: _L.freeConsultation,
+                          icon: PhosphorIconsRegular.gift,
+                          trailingBuilder: rewards == null
+                              ? null
+                              : () => ListenableBuilder(
+                                  listenable: rewards,
+                                  builder: (context, _) => _RowValue(
+                                    rewards.questionsAvailable > 0
+                                        ? '${rewards.questionsAvailable}'
+                                        : '',
                                   ),
                                 ),
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                          ],
-                          if (!kIsWeb &&
-                              (defaultTargetPlatform ==
-                                      TargetPlatform.android ||
-                                  defaultTargetPlatform ==
-                                      TargetPlatform.iOS)) ...[
-                            _LinkRow(
-                              label: 'Ajouter le widget à mon écran d’accueil',
-                              icon: PhosphorIconsRegular.squaresFour,
-                              onTap: () => WidgetInstallPrompt.show(
-                                context,
-                                guideName: AuryelStateScope.of(context)
-                                    .selectedAdvisor,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                          ],
-                          if (kIsWeb) ...[
-                            _LinkRow(
-                              label: 'Reçois tes messages',
-                              icon: PhosphorIconsRegular.bellRinging,
-                              onTap: () => openWebPushScreen(context),
-                            ),
-                            const SizedBox(height: 4),
-                          ],
-                          _LinkRow(
-                            label: 'Mes proches',
-                            icon: PhosphorIconsRegular.usersThree,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const RelativesScreen(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _LinkRow(
-                            label: 'Mes lectures',
-                            icon: PhosphorIconsRegular.scroll,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const MyReadingsScreen(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _LinkRow(
-                            label: 'Ouvrir mon programme Bien-être',
-                            icon: PhosphorIconsRegular.mountains,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const WellbeingProgramScreen(),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          _LinkRow(
-                            label: 'Notifications',
-                            icon: PhosphorIconsRegular.bell,
-                            onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    const NotificationSettingsScreen(),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
+                          onTap: () => _push(const RewardsWalletScreen()),
+                        ),
+                        _row(
+                          key: const Key('profil-row-relatives'),
+                          label: _L.relatives,
+                          icon: PhosphorIconsRegular.usersThree,
+                          onTap: () => _push(const RelativesScreen()),
+                        ),
+                        _row(
+                          key: const Key('profil-row-readings'),
+                          label: _L.readings,
+                          icon: PhosphorIconsRegular.scroll,
+                          onTap: () => _push(const MyReadingsScreen()),
+                        ),
+                        _row(
+                          key: const Key('profil-row-daily'),
+                          label: _L.daily,
+                          icon: PhosphorIconsRegular.sunHorizon,
+                          onTap: _openDaily,
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    _AccountSection(
-                      firstName: firstName,
-                      email: email,
-                      birthDate: state.birthDate,
-                      onEditName: _editName,
-                      onEditBirthDate: _savingBirthDate ? null : _editBirthDate,
-                    ),
-                    const SizedBox(height: 16),
-                    _Section(
-                      title: 'Confidentialité',
-                      icon: PhosphorIconsRegular.shieldCheck,
-                      child: const Column(
-                        children: [MetaConsentTile(), UmpPrivacyOptionsTile()],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    _Section(
-                      title: 'Aide',
-                      icon: PhosphorIconsRegular.lifebuoy,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          _LinkRow(
-                            label: 'Signaler un problème',
-                            icon: PhosphorIconsRegular.chatCircleText,
-                            onTap: _openSupport,
+                    const SizedBox(height: 22),
+                    _Group(
+                      title: _L.groupAccount,
+                      rows: [
+                        _row(
+                          key: const Key('profil-row-personal-info'),
+                          label: _L.personalInfo,
+                          icon: PhosphorIconsRegular.userCircle,
+                          onTap: _openPersonalInfo,
+                        ),
+                        _row(
+                          key: const Key('profil-row-subscription'),
+                          label: _L.subscription,
+                          icon: PhosphorIconsRegular.crown,
+                          trailingBuilder: () => onConsultation(
+                            () => _RowValue(
+                              (consultation?.quota?.isPremium ?? false)
+                                  ? 'Premium'
+                                  : 'Gratuit',
+                              gold: consultation?.quota?.isPremium ?? false,
+                            ),
                           ),
-                          const SizedBox(height: 4),
-                          _LinkRow(
-                            label: 'Noter l’appli',
-                            icon: PhosphorIconsRegular.star,
-                            onTap: _rating ? () {} : _rateApp,
-                          ),
-                        ],
-                      ),
+                          onTap: _openSubscription,
+                        ),
+                        _row(
+                          key: const Key('profil-row-notifications'),
+                          label: _L.notifications,
+                          icon: PhosphorIconsRegular.bell,
+                          onTap: () =>
+                              _push(const NotificationSettingsScreen()),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    _PrivacySection(
+                    const SizedBox(height: 22),
+                    _Group(
+                      title: _L.groupPrivacy,
+                      rows: [
+                        if (metaConsent != null)
+                          const MetaConsentTile(embedded: true),
+                        if (adsEnabled)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 16),
+                            child: UmpPrivacyOptionsTile(),
+                          ),
+                        _row(
+                          key: const Key('profil-row-legal'),
+                          label: _L.legal,
+                          icon: PhosphorIconsRegular.fileText,
+                          onTap: _openLegal,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    _Group(
+                      title: _L.groupHelp,
+                      rows: [
+                        _row(
+                          key: const Key('profil-row-support'),
+                          label: 'Signaler un problème',
+                          icon: PhosphorIconsRegular.chatCircleText,
+                          onTap: _openSupport,
+                        ),
+                        _row(
+                          key: const Key('profil-row-rate'),
+                          label: 'Noter l’appli',
+                          icon: PhosphorIconsRegular.star,
+                          onTap: _rating ? () {} : _rateApp,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 22),
+                    _Group(
+                      rows: [
+                        _row(
+                          key: const Key('profil-row-logout'),
+                          label: 'Se déconnecter',
+                          icon: PhosphorIconsRegular.signOut,
+                          onTap: _logout,
+                          chevron: false,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    _DeleteAccountLink(
                       onDelete: _confirmDelete,
                       deleting: _deleting,
                     ),
-                    const SizedBox(height: 22),
-                    _LogoutButton(onTap: _logout),
+                    const SizedBox(height: 18),
+                    // Transparence IA (wording canonique) : présente en
+                    // permanence, discrète, en pied de page.
+                    Text(
+                      kAiTransparencyText,
+                      textAlign: TextAlign.center,
+                      style: AuryelText.body(
+                        fontSize: 11,
+                        height: 1.4,
+                        color: AuryelColors.textMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -611,10 +646,51 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+
+  Widget _row({
+    required Key key,
+    required String label,
+    required PhosphorIconData icon,
+    required VoidCallback onTap,
+    Widget Function()? trailingBuilder,
+    bool chevron = true,
+  }) => _ListRow(
+    key: key,
+    label: label,
+    icon: icon,
+    onTap: onTap,
+    trailing: trailingBuilder?.call(),
+    chevron: chevron,
+  );
 }
 
 // ---------------------------------------------------------------------------
-// En-tête
+// Libellés du Profil — réunis ici pour pouvoir être enveloppés plus tard
+// (ex. `coachText(...)` du mode Bien-être sur une autre branche).
+// ---------------------------------------------------------------------------
+
+abstract final class _L {
+  static const myGuide = 'Mon guide';
+  static const changeGuide = 'Changer';
+  static const time = 'Temps disponible';
+  static const addTime = 'Ajouter du temps';
+  static const goPremium = 'Premium';
+  static const groupContent = 'Mes contenus';
+  static const freeConsultation = 'Ma consultation gratuite';
+  static const relatives = 'Mes proches';
+  static const readings = 'Mes lectures';
+  static const daily = 'Mon quotidien';
+  static const groupAccount = 'Mon compte';
+  static const personalInfo = 'Informations personnelles';
+  static const subscription = 'Abonnement & achats';
+  static const notifications = 'Notifications';
+  static const groupPrivacy = 'Confidentialité';
+  static const legal = 'Informations légales';
+  static const groupHelp = 'Aide';
+}
+
+// ---------------------------------------------------------------------------
+// En-tête compact : monogramme cerclé d'or, prénom (Cormorant), email
 // ---------------------------------------------------------------------------
 
 class _Header extends StatelessWidget {
@@ -630,6 +706,9 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final initial = firstName.isEmpty
+        ? null
+        : firstName.characters.first.toUpperCase();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -646,38 +725,76 @@ class _Header extends StatelessWidget {
             ),
           )
         else
-          const SizedBox(height: 8),
-        const SizedBox(height: 6),
-        // Identité Auryel affirmée dès l'ouverture : le wordmark domine,
-        // « Mon espace » devient un sous-titre. Compact, aligné à gauche.
-        const AuryelWordmark(fontSize: 30, letterSpacing: 5, rules: false),
-        const SizedBox(height: 6),
-        Text(
-          'Mon espace',
-          style: AuryelText.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AuryelColors.textMuted,
-            letterSpacing: 1.4,
-          ),
-        ),
-        if (firstName.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text(
-            firstName,
-            style: AuryelText.displaySerif(
-              fontSize: 28,
-              color: AuryelColors.textCream,
+          const SizedBox(height: 14),
+        Row(
+          children: [
+            Container(
+              width: 56,
+              height: 56,
+              padding: const EdgeInsets.all(1.5),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: AuryelColors.goldGradient,
+              ),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AuryelColors.surface,
+                ),
+                child: initial == null
+                    ? const PhosphorIcon(
+                        PhosphorIconsRegular.user,
+                        size: 22,
+                        color: AuryelColors.goldLight,
+                      )
+                    : Text(
+                        initial,
+                        style: AuryelText.displaySerif(
+                          fontSize: 28,
+                          color: AuryelColors.goldLight,
+                          height: 1,
+                        ),
+                      ),
+              ),
             ),
-          ),
-        ],
-        if (email.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(
-            email,
-            style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
-          ),
-        ],
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Mon espace',
+                    style: AuryelText.overline(color: AuryelColors.gold)
+                        .copyWith(fontSize: 10, letterSpacing: 2.2),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    firstName.isEmpty ? 'Bienvenue' : firstName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AuryelText.displaySerif(
+                      fontSize: 28,
+                      color: AuryelColors.textCream,
+                    ),
+                  ),
+                  if (email.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.body(
+                        fontSize: 12.5,
+                        color: AuryelColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
@@ -746,42 +863,47 @@ class _NotificationNudgeState extends State<_NotificationNudge> {
     }
     final name = widget.guideName;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Container(
         key: const Key('dashboard-notification-nudge'),
-        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        padding: const EdgeInsets.fromLTRB(14, 6, 6, 6),
         decoration: BoxDecoration(
-          color: AuryelColors.gold.withValues(alpha: 0.10),
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AuryelColors.goldLight.withValues(alpha: 0.55),
-          ),
+          color: AuryelColors.gold.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AuryelColors.hairlineGold),
         ),
         child: Row(
           children: [
             const PhosphorIcon(
               PhosphorIconsRegular.bellRinging,
-              size: 20,
+              size: 17,
               color: AuryelColors.goldLight,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
                 name == null
-                    ? 'Active les notifications pour recevoir ta pensée du matin.'
+                    ? 'Active les notifications pour ta pensée du matin.'
                     : 'Active les notifications : $name t’écrira chaque matin.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: AuryelText.body(
-                  fontSize: 13.5,
-                  color: AuryelColors.textCream,
+                  fontSize: 12.5,
+                  height: 1.3,
+                  color: AuryelColors.textSecondary,
                 ),
               ),
             ),
             TextButton(
               onPressed: _enable,
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                minimumSize: const Size(0, 40),
+              ),
               child: Text(
                 'Activer',
                 style: AuryelText.body(
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w700,
                   color: AuryelColors.goldLight,
                 ),
@@ -795,13 +917,629 @@ class _NotificationNudgeState extends State<_NotificationNudge> {
 }
 
 // ---------------------------------------------------------------------------
+// Carte résumé : mon guide + mon temps (une seule carte compacte)
+// ---------------------------------------------------------------------------
+
+class _SummaryCard extends StatelessWidget {
+  const _SummaryCard({
+    required this.advisor,
+    required this.consultation,
+    required this.onChangeGuide,
+    required this.onOpenTime,
+    required this.onPremium,
+  });
+
+  final AdvisorInfo? advisor;
+  final ConsultationController? consultation;
+  final VoidCallback onChangeGuide;
+  final VoidCallback onOpenTime;
+  final VoidCallback onPremium;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = advisor;
+    final c = consultation;
+    final premium = c?.quota?.isPremium ?? false;
+    final periodEnd = c?.quota?.periodEnd;
+    // Même source de vérité que l'Accueil (`availableTimeLabel`).
+    final timeLabel =
+        c?.availableTimeLabel ?? ConsultationController.formatTotalTime(0);
+    final status = premium
+        ? (periodEnd == null
+              ? 'Premium actif'
+              : 'Premium actif · renouvellement le ${_fmtDate(periodEnd)}')
+        : 'Formule gratuite';
+
+    return Container(
+      key: const Key('profil-summary-card'),
+      decoration: BoxDecoration(
+        color: AuryelColors.surface.withValues(alpha: 0.72),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AuryelColors.hairlineGold),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Material(
+        color: Colors.transparent,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (a != null) ...[
+              InkWell(
+                key: const Key('profil-guide-row'),
+                onTap: onChangeGuide,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        padding: const EdgeInsets.all(1.5),
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: AuryelColors.goldGradient,
+                        ),
+                        child: ClipOval(
+                          child: Image.asset(a.assetPath, fit: BoxFit.cover),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _L.myGuide.toUpperCase(),
+                              style: AuryelText.overline(
+                                color: AuryelColors.textMuted,
+                              ).copyWith(fontSize: 9.5, letterSpacing: 1.6),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              a.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.displaySerif(
+                                fontSize: 22,
+                                color: AuryelColors.textCream,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              a.specialty,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.body(
+                                fontSize: 11.5,
+                                color: AuryelColors.gold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        _L.changeGuide,
+                        style: AuryelText.body(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: AuryelColors.goldLight,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      const PhosphorIcon(
+                        PhosphorIconsRegular.caretRight,
+                        size: 13,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Divider(
+                height: 1,
+                thickness: 1,
+                indent: 16,
+                endIndent: 16,
+                color: AuryelColors.glassBorder,
+              ),
+            ],
+            InkWell(
+              key: const Key('profil-time-row'),
+              onTap: onOpenTime,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _L.time.toUpperCase(),
+                      style: AuryelText.overline(color: AuryelColors.textMuted)
+                          .copyWith(fontSize: 9.5, letterSpacing: 1.6),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            timeLabel,
+                            maxLines: 2,
+                            style: AuryelText.displaySerif(
+                              fontSize: 28,
+                              color: AuryelColors.goldLight,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        _GoldPill(
+                          key: const Key('profil-premium-cta'),
+                          label: premium ? _L.addTime : _L.goPremium,
+                          icon: premium
+                              ? PhosphorIconsRegular.plus
+                              : PhosphorIconsRegular.crown,
+                          onTap: onPremium,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      status,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.body(
+                        fontSize: 12,
+                        color: AuryelColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Petit bouton or (pilule) — action secondaire compacte.
+class _GoldPill extends StatelessWidget {
+  const _GoldPill({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+  });
+
+  final String label;
+  final PhosphorIconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: Ink(
+        decoration: BoxDecoration(
+          gradient: AuryelColors.goldGradient,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PhosphorIcon(
+                  icon,
+                  size: 14,
+                  color: AuryelColors.backgroundDeep,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: AuryelText.body(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: AuryelColors.backgroundDeep,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Listes groupées (façon Réglages) : titre court + lignes séparées
+// ---------------------------------------------------------------------------
+
+class _Group extends StatelessWidget {
+  const _Group({this.title, required this.rows});
+
+  final String? title;
+  final List<Widget> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = <Widget>[];
+    for (var i = 0; i < rows.length; i++) {
+      if (i > 0) {
+        children.add(
+          const Divider(
+            height: 1,
+            thickness: 1,
+            indent: 50,
+            color: AuryelColors.glassBorder,
+          ),
+        );
+      }
+      children.add(rows[i]);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (title != null)
+          Padding(
+            padding: const EdgeInsets.only(left: 6, bottom: 8),
+            child: Text(
+              title!.toUpperCase(),
+              style: AuryelText.overline(color: AuryelColors.textMuted)
+                  .copyWith(fontSize: 10.5, letterSpacing: 1.6),
+            ),
+          ),
+        Container(
+          decoration: BoxDecoration(
+            color: AuryelColors.surface.withValues(alpha: 0.72),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AuryelColors.glassBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Material(
+            color: Colors.transparent,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: children,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Ligne simple : icône or + libellé + (valeur) + chevron.
+class _ListRow extends StatelessWidget {
+  const _ListRow({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.trailing,
+    this.chevron = true,
+  });
+
+  final String label;
+  final PhosphorIconData icon;
+  final VoidCallback onTap;
+  final Widget? trailing;
+  final bool chevron;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 52),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 14, 12),
+          child: Row(
+            children: [
+              PhosphorIcon(icon, size: 19, color: AuryelColors.goldLight),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Text(
+                  label,
+                  style: AuryelText.body(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: AuryelColors.textCream,
+                  ),
+                ),
+              ),
+              if (trailing != null) ...[
+                const SizedBox(width: 8),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 96),
+                  child: trailing!,
+                ),
+              ],
+              if (chevron) ...[
+                const SizedBox(width: 6),
+                const PhosphorIcon(
+                  PhosphorIconsRegular.caretRight,
+                  size: 13,
+                  color: AuryelColors.textMuted,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _RowValue extends StatelessWidget {
+  const _RowValue(this.text, {this.gold = false});
+
+  final String text;
+  final bool gold;
+
+  @override
+  Widget build(BuildContext context) {
+    if (text.isEmpty) return const SizedBox.shrink();
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.right,
+      style: AuryelText.body(
+        fontSize: 13,
+        fontWeight: gold ? FontWeight.w600 : FontWeight.w400,
+        color: gold ? AuryelColors.goldLight : AuryelColors.textMuted,
+      ),
+    );
+  }
+}
+
+/// « Supprimer mon compte » : discret, en bas de page.
+class _DeleteAccountLink extends StatelessWidget {
+  const _DeleteAccountLink({required this.onDelete, required this.deleting});
+
+  final VoidCallback onDelete;
+  final bool deleting;
+
+  @override
+  Widget build(BuildContext context) {
+    if (deleting) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              valueColor: AlwaysStoppedAnimation(AuryelColors.goldLight),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            'Suppression en cours…',
+            style: AuryelText.body(
+              fontSize: 12.5,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+        ],
+      );
+    }
+    return Center(
+      child: InkWell(
+        key: const Key('profil-delete-account'),
+        onTap: onDelete,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Text(
+            'Supprimer mon compte',
+            style: AuryelText.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w500,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Sous-pages
+// ---------------------------------------------------------------------------
+
+class _SubPage extends StatelessWidget {
+  const _SubPage({
+    required this.eyebrow,
+    required this.title,
+    required this.children,
+  });
+
+  final String eyebrow;
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return PremiumPageScaffold(
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PremiumPageHeading(eyebrow: eyebrow, title: title),
+            const SizedBox(height: 22),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// « Informations personnelles » : prénom, email, date de naissance, genre.
+class _PersonalInfoPage extends StatelessWidget {
+  const _PersonalInfoPage({
+    required this.onEditName,
+    required this.onEditBirthDate,
+    required this.savingBirthDate,
+  });
+
+  final VoidCallback onEditName;
+  final VoidCallback onEditBirthDate;
+  final ValueListenable<bool> savingBirthDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AuryelStateScope.of(context);
+    final auth = AuthScope.maybeOf(context);
+    final firstName = (state.firstName ?? '').trim();
+    final email = auth?.account?.email ?? '';
+    return _SubPage(
+      eyebrow: _L.groupAccount,
+      title: _L.personalInfo,
+      children: [
+        ValueListenableBuilder<bool>(
+          valueListenable: savingBirthDate,
+          builder: (context, saving, _) => _AccountSection(
+            firstName: firstName,
+            email: email,
+            birthDate: state.birthDate,
+            onEditName: onEditName,
+            onEditBirthDate: saving ? null : onEditBirthDate,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// « Abonnement & achats » : détail du temps, abonnement, restauration.
+class _SubscriptionPage extends StatelessWidget {
+  const _SubscriptionPage({
+    required this.consultation,
+    required this.purchase,
+    required this.subscriptionManager,
+  });
+
+  final ConsultationController? consultation;
+  final PurchaseController? purchase;
+  final SubscriptionManager subscriptionManager;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = consultation;
+    Widget content() => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _TimeSection(consultation: c),
+        const SizedBox(height: 16),
+        _SubscriptionSection(
+          consultation: c,
+          purchase: purchase,
+          subscriptionManager: subscriptionManager,
+        ),
+      ],
+    );
+    return _SubPage(
+      eyebrow: _L.groupAccount,
+      title: _L.subscription,
+      children: [
+        // Se met à jour seul quand le statut Premium/temps change.
+        c == null
+            ? content()
+            : ListenableBuilder(
+                listenable: c,
+                builder: (context, _) => content(),
+              ),
+      ],
+    );
+  }
+}
+
+/// « Mon quotidien » : Réveil, widget, messages (web), programme Bien-être.
+class _DailyPage extends StatelessWidget {
+  const _DailyPage();
+
+  @override
+  Widget build(BuildContext context) {
+    void push(Widget page) =>
+        Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    final mobile =
+        !kIsWeb &&
+        (defaultTargetPlatform == TargetPlatform.android ||
+            defaultTargetPlatform == TargetPlatform.iOS);
+    return _SubPage(
+      eyebrow: _L.groupContent,
+      title: _L.daily,
+      children: [
+        _Group(
+          rows: [
+            // Le Réveil n'est plus un onglet (14/10/2026).
+            // Web : pas de Réveil ni de widget.
+            if (!kIsWeb)
+              _ListRow(
+                label: 'Réveil Auryel',
+                icon: PhosphorIconsRegular.alarm,
+                onTap: () => push(const Scaffold(body: WakeSettingsScreen())),
+              ),
+            if (mobile)
+              _ListRow(
+                label: 'Ajouter le widget à mon écran d’accueil',
+                icon: PhosphorIconsRegular.squaresFour,
+                onTap: () => WidgetInstallPrompt.show(
+                  context,
+                  guideName: AuryelStateScope.of(context).selectedAdvisor,
+                ),
+              ),
+            if (kIsWeb)
+              _ListRow(
+                label: 'Reçois tes messages',
+                icon: PhosphorIconsRegular.bellRinging,
+                onTap: () => openWebPushScreen(context),
+              ),
+            _ListRow(
+              label: 'Ouvrir mon programme Bien-être',
+              icon: PhosphorIconsRegular.mountains,
+              onTap: () => push(const WellbeingProgramScreen()),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+/// « Informations légales » : documents, éditeur, 18+, transparence IA.
+class _LegalPage extends StatelessWidget {
+  const _LegalPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return const _SubPage(
+      eyebrow: _L.groupPrivacy,
+      title: _L.legal,
+      children: [_PrivacySection()],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Carte de section réutilisable
 // ---------------------------------------------------------------------------
 
 class _Section extends StatelessWidget {
   const _Section({required this.title, required this.child, this.icon});
 
-  final String title;
+  /// `null` : carte sans titre (sous-page qui porte déjà son propre titre).
+  final String? title;
   final Widget child;
   final PhosphorIconData? icon;
 
@@ -817,111 +1555,30 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              if (icon != null) ...[
-                PhosphorIcon(icon!, size: 15, color: AuryelColors.gold),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: Text(
-                  title.toUpperCase(),
-                  softWrap: true,
-                  style: AuryelText.body(
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w600,
-                    color: AuryelColors.textMuted,
-                    letterSpacing: 1.2,
+          if (title != null) ...[
+            Row(
+              children: [
+                if (icon != null) ...[
+                  PhosphorIcon(icon!, size: 15, color: AuryelColors.gold),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: Text(
+                    title!.toUpperCase(),
+                    softWrap: true,
+                    style: AuryelText.body(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: AuryelColors.textMuted,
+                      letterSpacing: 1.2,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Mon conseiller
-// ---------------------------------------------------------------------------
-
-class _AdvisorSection extends StatelessWidget {
-  const _AdvisorSection({required this.advisor});
-
-  final AdvisorInfo advisor;
-
-  @override
-  Widget build(BuildContext context) {
-    return _Section(
-      title: 'Mon guide',
-      icon: PhosphorIconsRegular.sparkle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 52,
-                height: 52,
-                padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: AuryelColors.goldGradient,
-                ),
-                child: ClipOval(
-                  child: Image.asset(advisor.assetPath, fit: BoxFit.cover),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      advisor.name,
-                      style: AuryelText.display(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      advisor.specialty,
-                      style: AuryelText.body(
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w600,
-                        color: AuryelColors.gold,
-                        letterSpacing: 0.7,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      advisor.tagline,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: AuryelText.body(
-                        fontSize: 11.5,
-                        height: 1.3,
-                        color: AuryelColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          _LinkRow(
-            label: 'Changer de guide',
-            icon: PhosphorIconsRegular.arrowsLeftRight,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const AdvisorChooserScreen()),
+              ],
             ),
-          ),
+            const SizedBox(height: 12),
+          ],
+          child,
         ],
       ),
     );
@@ -1172,43 +1829,6 @@ class _SubscriptionSection extends StatelessWidget {
               onTap: () => purchase?.restorePurchases(),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardStarsSection extends StatelessWidget {
-  const _DashboardStarsSection({required this.controller});
-
-  final RewardsController? controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = controller;
-    return _Section(
-      title: 'Consultation gratuite',
-      icon: PhosphorIconsRegular.chatCircle,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            c == null
-                ? 'Tes avantages sont disponibles ici.'
-                : '${c.questionsAvailable} question(s) disponible(s)',
-            style: AuryelText.display(
-              fontSize: 20,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 8),
-          _LinkRow(
-            label: 'Voir ma consultation gratuite',
-            icon: PhosphorIconsRegular.arrowRight,
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const RewardsWalletScreen()),
-            ),
-          ),
         ],
       ),
     );
@@ -1552,8 +2172,7 @@ class _AccountSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _Section(
-      title: 'Mon compte',
-      icon: PhosphorIconsRegular.userCircle,
+      title: null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1727,10 +2346,7 @@ class _Kv extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _PrivacySection extends StatelessWidget {
-  const _PrivacySection({required this.onDelete, required this.deleting});
-
-  final VoidCallback onDelete;
-  final bool deleting;
+  const _PrivacySection();
 
   void _openDoc(BuildContext context, String title, String body) {
     Navigator.of(context).push(
@@ -1742,130 +2358,86 @@ class _PrivacySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Section(
-      title: 'Informations & confidentialité',
-      icon: PhosphorIconsRegular.shieldCheck,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Identité de l'éditeur — visible sans quitter l'app.
-          Text(
-            kPublisherIdentitySummary,
-            style: AuryelText.body(
-              fontSize: 11,
-              height: 1.45,
-              color: AuryelColors.textMuted,
+    final note = AuryelText.body(
+      fontSize: 11.5,
+      height: 1.5,
+      color: AuryelColors.textMuted,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Group(
+          rows: [
+            _ListRow(
+              label: 'Politique de confidentialité',
+              icon: PhosphorIconsRegular.fileText,
+              onTap: () => _openDoc(
+                context,
+                'Politique de confidentialité',
+                kPrivacyPolicyInAppText,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            kMinimumAgeMessage,
-            style: AuryelText.body(
-              fontSize: 11,
-              height: 1.35,
-              fontWeight: FontWeight.w600,
-              color: AuryelColors.textSecondary,
+            _ListRow(
+              label: 'Conditions d’utilisation',
+              icon: PhosphorIconsRegular.fileText,
+              onTap: () => _openDoc(
+                context,
+                'Conditions d’utilisation',
+                kTermsInAppText,
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          _LinkRow(
-            label: 'Politique de confidentialité',
-            icon: PhosphorIconsRegular.fileText,
-            onTap: () => _openDoc(
-              context,
-              'Politique de confidentialité',
-              kPrivacyPolicyInAppText,
+            _ListRow(
+              label: 'Conditions Premium',
+              icon: PhosphorIconsRegular.fileText,
+              onTap: () => _openDoc(
+                context,
+                'Conditions Auryel Premium',
+                kPremiumTermsInAppText,
+              ),
             ),
-          ),
-          _LinkRow(
-            label: 'Conditions d’utilisation',
-            icon: PhosphorIconsRegular.fileText,
-            onTap: () =>
-                _openDoc(context, 'Conditions d’utilisation', kTermsInAppText),
-          ),
-          _LinkRow(
-            label: 'Conditions Premium',
-            icon: PhosphorIconsRegular.fileText,
-            onTap: () => _openDoc(
-              context,
-              'Conditions Auryel Premium',
-              kPremiumTermsInAppText,
+            _ListRow(
+              label: 'Mentions légales',
+              icon: PhosphorIconsRegular.fileText,
+              onTap: () =>
+                  _openDoc(context, 'Mentions légales', kLegalNoticeInAppText),
             ),
-          ),
-          _LinkRow(
-            label: 'Mentions légales',
-            icon: PhosphorIconsRegular.fileText,
-            onTap: () =>
-                _openDoc(context, 'Mentions légales', kLegalNoticeInAppText),
-          ),
-          _LinkRow(
-            label: 'Gérer mon abonnement',
-            icon: PhosphorIconsRegular.gear,
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const PremiumScreen())),
-          ),
-          const SizedBox(height: 4),
-          if (deleting)
-            Row(
-              children: [
-                const SizedBox(
-                  width: 15,
-                  height: 15,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation(AuryelColors.goldLight),
-                  ),
+          ],
+        ),
+        const SizedBox(height: 22),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Identité de l'éditeur — visible sans quitter l'app.
+              Text(kPublisherIdentitySummary, style: note),
+              const SizedBox(height: 10),
+              Text(
+                kMinimumAgeMessage,
+                style: note.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AuryelColors.textSecondary,
                 ),
-                const SizedBox(width: 10),
-                Text(
-                  'Suppression en cours…',
-                  style: AuryelText.body(
-                    fontSize: 12.5,
-                    color: AuryelColors.textMuted,
-                  ),
+              ),
+              const SizedBox(height: 16),
+              const Divider(height: 1, color: AuryelColors.glassBorder),
+              const SizedBox(height: 16),
+              // Transparence IA (wording canonique) + disclaimers.
+              Text(
+                kAiTransparencyText,
+                style: note.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: AuryelColors.textSecondary,
                 ),
-              ],
-            )
-          else
-            _LinkRow(
-              label: 'Supprimer mon compte',
-              icon: PhosphorIconsRegular.trash,
-              onTap: onDelete,
-            ),
-          const SizedBox(height: 12),
-          const Divider(height: 1, color: AuryelColors.warmBorder),
-          const SizedBox(height: 12),
-          // Transparence IA (wording canonique) + disclaimer produit + note IA.
-          // Affichés ici une fois, jamais à chaque message de consultation.
-          Text(
-            kAiTransparencyText,
-            style: AuryelText.body(
-              fontSize: 11,
-              height: 1.4,
-              fontWeight: FontWeight.w600,
-              color: AuryelColors.textSecondary,
-            ),
+              ),
+              const SizedBox(height: 10),
+              Text(kAuryelDisclaimerText, style: note),
+              const SizedBox(height: 10),
+              Text(kAiResponsesDisclaimerText, style: note),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            kAuryelDisclaimerText,
-            style: AuryelText.body(
-              fontSize: 10.5,
-              height: 1.45,
-              color: AuryelColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            kAiResponsesDisclaimerText,
-            style: AuryelText.body(
-              fontSize: 10.5,
-              height: 1.45,
-              color: AuryelColors.textMuted,
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -2032,38 +2604,6 @@ class _DeleteConfirmDialogState extends State<_DeleteConfirmDialog> {
           ),
         ),
       ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Déconnexion
-// ---------------------------------------------------------------------------
-
-class _LogoutButton extends StatelessWidget {
-  const _LogoutButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: TextButton.icon(
-        onPressed: onTap,
-        icon: const PhosphorIcon(
-          PhosphorIconsRegular.signOut,
-          size: 16,
-          color: AuryelColors.textMuted,
-        ),
-        label: Text(
-          'Se déconnecter',
-          style: AuryelText.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: AuryelColors.textMuted,
-          ),
-        ),
-      ),
     );
   }
 }
