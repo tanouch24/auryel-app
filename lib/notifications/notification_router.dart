@@ -47,6 +47,8 @@ class NotificationRoute {
 ///   wellbeing_daily     -> Bien-être      (1)
 ///   ebook_monthly       -> Bien-être      (1)
 ///   premium_offer       -> page Premium   (gérée par MainNavShell)
+///   share_thought       -> Accueil        (0) + feuille de partage de la
+///                                         pensée du jour (MainNavShell)
 ///   inconnu             -> null           (aucune navigation)
 class NotificationRouter {
   const NotificationRouter();
@@ -57,6 +59,10 @@ class NotificationRouter {
         return const NotificationRoute(tabIndex: kTabHome);
       // Lune : l'accueil s'ouvre sur la carte « Ton ciel du jour ».
       case NotificationType.moonPhase:
+        return const NotificationRoute(tabIndex: kTabHome);
+      // Partage de la pensée : l'accueil, puis la feuille de partage ouverte
+      // par MainNavShell (sauf en détresse).
+      case NotificationType.shareThought:
         return const NotificationRoute(tabIndex: kTabHome);
       case NotificationType.dailyMeditation:
       case NotificationType.weeklySleep:

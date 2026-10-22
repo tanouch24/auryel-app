@@ -18,6 +18,11 @@ enum NotificationType {
 
   /// Pleine / nouvelle lune : ouvre Bien-être (« Ton ciel du jour »).
   moonPhase(wire: 'moon_phase'),
+
+  /// « Une amie a peut-être besoin de cette pensée aujourd'hui » (22/10/2026) :
+  /// ouvre directement la feuille de partage de la pensée du jour (TikTok,
+  /// Instagram, WhatsApp…). Jamais en détresse (cf. MainNavShell).
+  shareThought(wire: 'share_thought'),
   unknown(wire: '');
 
   const NotificationType({required this.wire});
