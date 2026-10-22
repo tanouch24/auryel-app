@@ -114,7 +114,7 @@ void main() {
   group('accueil repris après WhatsApp', () {
     final morning = DateTime.utc(2026, 10, 19, 7); // 9 h à Paris
 
-    test('3 bulles : retrouvailles, intuition, thème', () {
+    test('une bulle : retrouvailles, intuition, thème', () {
       final lines = ConsultationIntroStore.introLines(
         _guide('selena'),
         DateTime(1995, 6, 1),
@@ -124,16 +124,21 @@ void main() {
         fromWhatsapp: true,
         whatsappThemeLabel: 'l’amour',
       );
+      expect(lines, hasLength(1));
       expect(
         lines[0],
-        'Bonjour Léa, c’est Séléna. Contente de te retrouver ici après '
-        'WhatsApp.',
+        startsWith(
+          'Bonjour Léa, c’est Séléna. Contente de te retrouver ici après '
+          'WhatsApp. Gémeaux…',
+        ),
       );
-      expect(lines[1], startsWith('Gémeaux…'));
-      expect(lines[2], 'Tu m’as parlé de l’amour : raconte-moi où tu en es.');
+      expect(
+        lines[0],
+        endsWith('Tu m’as parlé de l’amour : raconte-moi où tu en es.'),
+      );
     });
 
-    test('résumé WhatsApp : 3e bulle reprend le message', () {
+    test('résumé WhatsApp : la bulle se termine par le message', () {
       List<String> lines(String? summary) => ConsultationIntroStore.introLines(
         _guide('selena'),
         DateTime(1995, 6, 1),
@@ -147,22 +152,26 @@ void main() {
       expect(
         lines('Sur WhatsApp, tu m’as écrit : « Mon chef me met la pression »')
             .last,
-        'Sur WhatsApp, tu m’as écrit : « Mon chef me met la pression ». '
-        'Raconte-moi où tu en es.',
+        endsWith(
+          'Sur WhatsApp, tu m’as écrit : « Mon chef me met la pression ». '
+          'Raconte-moi où tu en es.',
+        ),
       );
       expect(
         lines('Sur WhatsApp, tu m’as écrit : « Je suis perdue. »').last,
-        'Sur WhatsApp, tu m’as écrit : « Je suis perdue. » '
-        'Raconte-moi où tu en es.',
+        endsWith(
+          'Sur WhatsApp, tu m’as écrit : « Je suis perdue. » '
+          'Raconte-moi où tu en es.',
+        ),
       );
       expect(
         lines('Tu m’as parlé de ton chef.').last,
-        'Tu m’as parlé de ton chef. Raconte-moi où tu en es.',
+        endsWith('Tu m’as parlé de ton chef. Raconte-moi où tu en es.'),
       );
       // Résumé vide : la phrase de thème habituelle.
       expect(
         lines('').last,
-        'Tu m’as parlé de le travail : raconte-moi où tu en es.',
+        endsWith('Tu m’as parlé de le travail : raconte-moi où tu en es.'),
       );
       // Compte non WhatsApp : le résumé est ignoré.
       expect(
@@ -172,7 +181,7 @@ void main() {
           now: morning,
           whatsappSummary: 'Sur WhatsApp, tu m’as écrit : « x »',
         ).last,
-        ConsultationIntroStore.tellMeLine,
+        endsWith(ConsultationIntroStore.tellMeLine),
       );
     });
 
@@ -189,15 +198,17 @@ void main() {
           );
       expect(
         lines(phrase: 'd’un doute, d’un silence').last,
-        'Tu m’as parlé d’un doute, d’un silence : raconte-moi où tu en es.',
+        endsWith(
+          'Tu m’as parlé d’un doute, d’un silence : raconte-moi où tu en es.',
+        ),
       );
       expect(
         lines(phrase: ' ').last,
-        'Tu m’as parlé de le doute : raconte-moi où tu en es.',
+        endsWith('Tu m’as parlé de le doute : raconte-moi où tu en es.'),
       );
       expect(
         lines(summary: 'Tu m’as écrit hier.', phrase: 'de l’amour').last,
-        'Tu m’as écrit hier. Raconte-moi où tu en es.',
+        endsWith('Tu m’as écrit hier. Raconte-moi où tu en es.'),
       );
       expect(
         WaContext.fromJson({'theme_phrase': 'de l’amour'}).themePhrase,
@@ -214,7 +225,7 @@ void main() {
         fromWhatsapp: true,
       );
       expect(lines[0], contains('c’est Orion. Content de te retrouver'));
-      expect(lines[2], ConsultationIntroStore.invitationLine);
+      expect(lines.single, endsWith(ConsultationIntroStore.invitationLine));
       for (final l in lines) {
         expect(l, isNot(contains('·')));
       }
@@ -228,7 +239,7 @@ void main() {
         now: morning,
       );
       expect(lines[0], startsWith('Bonjour Léa, moi c’est Séléna.'));
-      expect(lines[2], ConsultationIntroStore.invitationLine);
+      expect(lines.single, endsWith(ConsultationIntroStore.invitationLine));
     });
   });
 

@@ -240,10 +240,9 @@ class ConsultationIntroStore {
       'Raconte-moi ce qui t’amène : l’amour, le travail, l’argent, la '
       'famille, ou autre chose ?';
 
-  /// Accueil du guide (refait le 19/10/2026) : 3 bulles courtes.
-  ///  1. salutation (heure de Paris) + prénom + guide, ton du guide ;
-  ///  2. intuition liée au signe, sur le moment présent, en question ;
-  ///  3. invitation concrète.
+  /// Accueil du guide (refait le 19/10, une seule bulle le 22/10/2026) :
+  /// salutation (heure de Paris) + prénom + guide, intuition liée au signe
+  /// sur le moment présent, puis invitation concrète.
   /// Sans date de naissance : salutation + « Raconte-moi ce qui t'amène ».
   /// [seed] = identifiant du compte (variante stable), [gender] « f » / « m ».
   static List<String> introLines(
@@ -274,11 +273,14 @@ class ConsultationIntroStore {
         : theme.isNotEmpty
         ? whatsappThemeLine(theme)
         : null;
-    if (birthDate == null) return [greeting, ask ?? tellMeLine];
-    return [
-      greeting,
-      personalitySketch(birthDate, seed: seed, gender: gender),
-      ask ?? invitationLine,
-    ];
+    // Une seule bulle (22/10/2026) : trois messages d'affilée à l'ouverture
+    // faisaient « robot ». Les amorces sous la bulle donnent les réponses.
+    if (birthDate == null) return ['$greeting ${ask ?? tellMeLine}'];
+    var sketch = personalitySketch(birthDate, seed: seed, gender: gender);
+    const doubt = ' Je me trompe ?';
+    if (sketch.endsWith(doubt)) {
+      sketch = sketch.substring(0, sketch.length - doubt.length);
+    }
+    return ['$greeting $sketch ${ask ?? invitationLine}'];
   }
 }

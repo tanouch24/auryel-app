@@ -113,7 +113,7 @@ void main() {
     }
   });
 
-  test('accueil : 3 bulles ; sans date de naissance : 2', () {
+  test('accueil : une seule bulle (avec ou sans date de naissance)', () {
     final advisor = _guide('selena');
     final lines = ConsultationIntroStore.introLines(
       advisor,
@@ -123,16 +123,17 @@ void main() {
       seed: 'a',
       now: DateTime.utc(2026, 10, 19, 7),
     );
-    expect(lines, hasLength(3));
+    expect(lines, hasLength(1));
     expect(lines[0], contains('Séléna'));
-    expect(lines[1], startsWith('Taureau…'));
-    expect(lines[2], ConsultationIntroStore.invitationLine);
+    expect(lines[0], contains(' Taureau…'));
+    expect(lines[0], isNot(contains('Je me trompe')));
+    expect(lines[0], endsWith(ConsultationIntroStore.invitationLine));
     for (final theme in ['l’amour', 'le travail', 'l’argent', 'la famille']) {
       expect(ConsultationIntroStore.invitationLine, contains(theme));
     }
     final short = ConsultationIntroStore.introLines(advisor, null);
-    expect(short, hasLength(2));
-    expect(short.last, ConsultationIntroStore.tellMeLine);
+    expect(short, hasLength(1));
+    expect(short.last, endsWith(ConsultationIntroStore.tellMeLine));
   });
 
   test(
