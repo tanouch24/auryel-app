@@ -29,3 +29,6 @@ bool webPageVisible() => true;
 
 /// Hors navigateur : chemin racine.
 String webCurrentPath() => '/';
+
+/// Hors navigateur : aucune marge (le SafeArea natif s'en charge).
+List<double> webSafeAreaInsets() => const [0, 0, 0, 0];

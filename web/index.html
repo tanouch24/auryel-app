@@ -47,6 +47,10 @@
   </style>
 </head>
 <body style="background-color:#120E17;">
+  <!-- Marges de l'iPhone (encoche, barre de geste) lues par l'app : depuis
+       l'icône d'écran d'accueil, l'app prend tout l'écran et les onglets du
+       bas tombaient dans la zone de geste (appuis avalés). -->
+  <div id="auryel-safe" aria-hidden="true" style="position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)"></div>
   <div id="auryel-splash" role="status" aria-live="polite"><div class="t">AURYEL</div><div class="s">Ton espace se prépare…</div><div class="b"><i></i></div></div>
   <script>
     window.addEventListener('flutter-first-frame', function () {

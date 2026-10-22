@@ -136,3 +136,24 @@ String webCurrentPath() {
     return '/';
   }
 }
+
+/// Marges de sécurité de l'écran (haut, droite, bas, gauche) en pixels CSS,
+/// lues sur la sonde `#auryel-safe` d'`index.html` (`env(safe-area-inset-*)`).
+/// Flutter web ne les transmet pas : sans elles, l'app installée sur iPhone
+/// passe sous l'heure et sous la barre de geste.
+List<double> webSafeAreaInsets() {
+  try {
+    final probe = web.document.getElementById('auryel-safe');
+    if (probe == null) return const [0, 0, 0, 0];
+    final style = web.window.getComputedStyle(probe);
+    double px(String v) => double.tryParse(v.replaceAll('px', '').trim()) ?? 0;
+    return [
+      px(style.paddingTop),
+      px(style.paddingRight),
+      px(style.paddingBottom),
+      px(style.paddingLeft),
+    ];
+  } catch (_) {
+    return const [0, 0, 0, 0];
+  }
+}

@@ -76,6 +76,7 @@ import 'web/pending_question_store.dart';
 import 'widgets/advisors_carousel.dart';
 import 'widgets/main_nav_shell.dart';
 import 'web/web_push_logic.dart';
+import 'web/web_safe_area.dart';
 
 void main() async {
   StartupTrace.mark('process/main');
@@ -681,6 +682,11 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
           supportedLocales: const [Locale('fr', 'FR')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: const SplashScreen(),
+          // Web : marges de l'iPhone (icône d'écran d'accueil).
+          builder: kIsWeb
+              ? (context, child) =>
+                    WebSafeArea(child: child ?? const SizedBox.shrink())
+              : null,
         ),
       ),
     );
