@@ -1558,6 +1558,22 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
           ],
         ),
+      // Amorces gardées sous l'accueil du guide tant que la personne n'a
+      // rien écrit (avant : visibles seulement fil vide, donc disparues
+      // dès l'arrivée des messages d'accueil, sans le temps de les toucher).
+      if (_messages.isNotEmpty &&
+          !_messages.any((m) => m.fromUser) &&
+          _pending == null &&
+          !_sending &&
+          !_introTyping &&
+          !_noCredit)
+        Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 8),
+          child: _FirstMessageStarters(
+            onPick: _useStarter,
+            title: 'RÉPONDS EN UN TOUCHER',
+          ),
+        ),
       if (_installNudgeVisible) _installNudgeBubble(),
       if (_pending != null)
         _Bubble(
@@ -1614,7 +1630,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
 /// Amorces du premier message (11/10/2026) : Amour, Travail, Argent, Famille.
 /// Un appui pré-remplit le champ avec une phrase naturelle, jamais d'envoi
-/// automatique. Visibles seulement tant que le fil est vide.
+/// automatique. Visibles tant que la personne n'a rien écrit.
 const List<(String, IconData, String)> kFirstMessageStarters = [
   (
     'Amour',
@@ -1639,16 +1655,20 @@ const List<(String, IconData, String)> kFirstMessageStarters = [
 ];
 
 class _FirstMessageStarters extends StatelessWidget {
-  const _FirstMessageStarters({required this.onPick});
+  const _FirstMessageStarters({
+    required this.onPick,
+    this.title = 'OU COMMENCE PAR',
+  });
 
   final ValueChanged<String> onPick;
+  final String title;
 
   @override
   Widget build(BuildContext context) => Column(
     key: const Key('chat-first-starters'),
     children: [
       Text(
-        'OU COMMENCE PAR',
+        title,
         style: AuryelText.overline(color: AuryelColors.goldLight)
             .copyWith(fontSize: 9.5, letterSpacing: 2.2),
       ),
