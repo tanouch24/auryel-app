@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../data/onboarding_record.dart';
 import '../data/onboarding_repository.dart';
 import '../data/auryel_profile_signals.dart';
+import '../data/discovery_quiz.dart';
 import '../data/portrait_variant.dart';
 import 'auth_controller.dart' show ProfileSyncOutcome;
 
@@ -53,6 +54,7 @@ class AuryelState extends ChangeNotifier {
        portraitVariantId = initial?.portraitVariantId,
        onboardingStep = initial?.onboardingStep ?? 'first_name',
        guideRevealed = initial?.guideRevealed ?? false,
+       quizAnswers = initial?.quizAnswers,
        onboardingCompleted = initial?.onboardingCompleted ?? false;
 
   final OnboardingRepository repository;
@@ -75,6 +77,15 @@ class AuryelState extends ChangeNotifier {
   String onboardingStep;
   bool guideRevealed;
   bool onboardingCompleted;
+
+  /// Réponses du quiz de découverte (thème, humeur, attente, guide).
+  QuizAnswers? quizAnswers;
+
+  Future<void> setQuizAnswers(QuizAnswers? answers) async {
+    quizAnswers = answers;
+    notifyListeners();
+    await repository.save(_toRecord());
+  }
 
   Future<void> setOnboardingStep(String step) async {
     onboardingStep = step;
@@ -160,7 +171,8 @@ class AuryelState extends ChangeNotifier {
 
   Future<void> setBirthDate(DateTime date) async {
     final previous = birthDate;
-    final changed = previous == null ||
+    final changed =
+        previous == null ||
         previous.year != date.year ||
         previous.month != date.month ||
         previous.day != date.day;
@@ -171,7 +183,8 @@ class AuryelState extends ChangeNotifier {
   }
 
   Future<void> setProfileSignals(AuryelProfileSignals signals) async {
-    final changed = profileSignals.primaryNeed != signals.primaryNeed ||
+    final changed =
+        profileSignals.primaryNeed != signals.primaryNeed ||
         profileSignals.tonePreference != signals.tonePreference;
     profileSignals = signals;
     if (!onboardingCompleted && changed) _invalidateUnrevealedAssignment();
@@ -278,6 +291,7 @@ class AuryelState extends ChangeNotifier {
     onboardingCompleted: onboardingCompleted,
     onboardingStep: onboardingStep,
     guideRevealed: guideRevealed,
+    quizAnswers: quizAnswers,
   );
 
   /// Reset DEBUG uniquement — efface les données mock d'onboarding pour
@@ -309,6 +323,7 @@ class AuryelState extends ChangeNotifier {
     portraitFeedback = null;
     portraitVariantId = null;
     profileSignals = const AuryelProfileSignals();
+    quizAnswers = null;
     onboardingCompleted = false;
     onboardingStep = 'first_name';
     guideRevealed = false;

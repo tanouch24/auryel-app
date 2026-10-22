@@ -21,6 +21,7 @@ import '../startup_trace.dart';
 import 'adult_gate.dart';
 import 'intro_video_screen.dart';
 import 'onboarding/email_auth_screen.dart';
+import 'onboarding/discovery_quiz_screen.dart';
 import 'onboarding/first_name_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
 import 'wake_ringing_screen.dart';
@@ -301,10 +302,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
 /// Destination locale de reprise. Le mot de passe n'est jamais inclus dans
 /// l'état persisté : l'étape `account` rouvre simplement le formulaire.
-Widget onboardingResumeScreen(String step) {
+Widget onboardingResumeScreen(String step, {bool? whatsappArrival}) {
   // Parcours court (11/10/2026) : les anciennes étapes `birth_date`,
-  // `profile` et `world_intro` reprennent sur l'écran d'identité unique
-  // (prénom + date, prérempli).
+  // `profile` et `world_intro` reprennent sur le début du parcours
+  // (prérempli). 22/10/2026 : quiz de découverte, sauf arrivée WhatsApp
+  // (guide déjà connu : inscription raccourcie, écran d'identité unique).
   switch (step) {
     case 'assignment':
     case 'revealed':
@@ -312,6 +314,9 @@ Widget onboardingResumeScreen(String step) {
       return const GuideAssignmentEntryScreen();
     case 'first_name':
     default:
-      return const FirstNameScreen();
+      final wa =
+          whatsappArrival ??
+          (WaCodeStore.current != null || WaArrival.invite.value != null);
+      return wa ? const FirstNameScreen() : const DiscoveryQuizScreen();
   }
 }

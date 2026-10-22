@@ -1,0 +1,1109 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
+
+import '../../analytics/first_party_analytics.dart';
+import '../../data/ai_consent_store.dart';
+import '../../data/birth_date_parser.dart';
+import '../../data/discovery_quiz.dart';
+import '../../data/gender_prefs.dart';
+import '../../data/personality_sketch.dart';
+import '../../data/portrait_variant.dart';
+import '../../state/auryel_state.dart';
+import '../../theme/auryel_theme.dart';
+import '../../web/wa_arrival.dart';
+import '../../widgets/advisors_carousel.dart';
+import '../../widgets/birth_date_input_formatter.dart';
+import '../../widgets/gender_choice.dart';
+import '../../widgets/premium_decor.dart';
+import '../../widgets/quiz_widgets.dart';
+import '../advisor_chooser_screen.dart';
+import 'first_name_screen.dart' show WaInviteBanner;
+import 'guide_assignment_entry_screen.dart';
+import 'quiz_consent_screen.dart';
+
+/// Étapes du quiz de découverte, dans l'ordre. [sign] n'existe qu'en mode
+/// astro (Android, web) : jamais en mode Bien-être (iPhone).
+enum QuizStep { name, birth, sign, theme, followUp, mood, expectation, guide }
+
+/// Nombre d'unités de la barre de progression : 7 questions + l'accord.
+const int kQuizProgressUnits = 8;
+
+/// Quiz de découverte (22/10/2026) — remplace l'écran d'identité unique pour
+/// une arrivée normale (l'arrivée WhatsApp garde [FirstNameScreen]).
+///
+/// Une question par écran, grandes cartes, moins d'une minute :
+/// prénom (+ genre) -> date de naissance (-> signe révélé, astro seulement)
+/// -> ce qui t'amène -> question de suite -> humeur -> attente -> guide
+/// recommandé. Ensuite : accord IA + 18 ans ([QuizConsentScreen]), puis la
+/// création du compte ([GuideAssignmentEntryScreen], inchangée) et les
+/// activations.
+///
+/// RÈGLE 18+ : une date < 18 ans laisse « Continuer » désactivé et n'écrit
+/// rien ([kMinimumAgeMessage]).
+class DiscoveryQuizScreen extends StatefulWidget {
+  const DiscoveryQuizScreen({
+    super.key,
+    this.initialStep,
+    this.initialAnswers,
+    this.wellbeing,
+    this.searchDuration = const Duration(milliseconds: 2400),
+  });
+
+  /// Tests / captures : étape et réponses de départ.
+  @visibleForTesting
+  final QuizStep? initialStep;
+  @visibleForTesting
+  final QuizAnswers? initialAnswers;
+
+  /// Force le mode (tests) ; sinon [quizWellbeingMode].
+  final bool? wellbeing;
+
+  /// Durée de l'animation « On cherche ton guide… ».
+  final Duration searchDuration;
+
+  @override
+  State<DiscoveryQuizScreen> createState() => _DiscoveryQuizScreenState();
+}
+
+class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
+    with SingleTickerProviderStateMixin {
+  late final bool _wellbeing = widget.wellbeing ?? quizWellbeingMode;
+  late QuizAnswers _answers =
+      widget.initialAnswers ??
+      QuizAnswers(mode: _wellbeing ? 'wellbeing' : 'astro');
+
+  final _nameCtrl = TextEditingController();
+  final _dateCtrl = TextEditingController();
+  DateTime? _parsed;
+  String? _genre;
+  bool _prefilled = false;
+  bool _busy = false;
+
+  QuizStep _step = QuizStep.name;
+  bool _forward = true;
+
+  /// Guide : recherche animée, puis révélation.
+  late final AnimationController _search = AnimationController(
+    vsync: this,
+    duration: widget.searchDuration,
+  );
+  bool _guideRevealed = false;
+  AdvisorInfo? _recommended;
+  AdvisorInfo? _chosen;
+
+  /// Choix en cours d'animation (évite un double appui pendant l'avance).
+  bool _advancing = false;
+
+  List<QuizStep> get _order => [
+    QuizStep.name,
+    QuizStep.birth,
+    if (!_wellbeing) QuizStep.sign,
+    QuizStep.theme,
+    QuizStep.followUp,
+    QuizStep.mood,
+    QuizStep.expectation,
+    QuizStep.guide,
+  ];
+
+  double get _progress {
+    final questions = _order.where((s) => s != QuizStep.sign).toList();
+    final step = _step == QuizStep.sign ? QuizStep.birth : _step;
+    return (questions.indexOf(step) + 1) / kQuizProgressUnits;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _step = widget.initialStep ?? QuizStep.name;
+    if (_wellbeing && _step == QuizStep.sign) _step = QuizStep.theme;
+    _search.addStatusListener((status) {
+      if (status == AnimationStatus.completed && mounted) {
+        setState(() => _guideRevealed = true);
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_prefilled) return;
+    _prefilled = true;
+    // Reprise (retour arrière, app relancée) : jamais de vide.
+    final state = AuryelStateScope.of(context);
+    final name = state.firstName;
+    if (name != null && name.trim().isNotEmpty) _nameCtrl.text = name;
+    final birth = state.birthDate;
+    if (birth != null) {
+      _dateCtrl.text = formatBirthDateFr(birth);
+      _parsed = parseBirthDate(_dateCtrl.text);
+    }
+    final saved = state.quizAnswers;
+    if (widget.initialAnswers == null &&
+        saved != null &&
+        saved.wellbeing == _wellbeing) {
+      _answers = saved;
+    }
+    final waName = WaArrival.invite.value?.firstName;
+    if (waName != null && _nameCtrl.text.trim().isEmpty) {
+      _nameCtrl.text = waName;
+    }
+    GenderPrefs.load().then((v) {
+      if (mounted && v != null && _genre == null) setState(() => _genre = v);
+    });
+    if (_step == QuizStep.guide) _prepareGuide();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    _nameCtrl.dispose();
+    _dateCtrl.dispose();
+    super.dispose();
+  }
+
+  // -------------------------------------------------------------------------
+  // Navigation
+  // -------------------------------------------------------------------------
+
+  void _go(QuizStep step) {
+    if (!mounted) return;
+    final order = _order;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _forward = order.indexOf(step) >= order.indexOf(_step);
+      _step = step;
+      _advancing = false;
+    });
+    if (step == QuizStep.guide) _prepareGuide();
+  }
+
+  void _next() {
+    final order = _order;
+    final i = order.indexOf(_step);
+    if (i >= 0 && i < order.length - 1) _go(order[i + 1]);
+  }
+
+  void _back() {
+    final order = _order;
+    final i = order.indexOf(_step);
+    if (i > 0) _go(order[i - 1]);
+  }
+
+  /// Choix sur une carte : on montre la sélection, puis on avance.
+  void _pickThen(VoidCallback apply) {
+    if (_advancing) return;
+    setState(() {
+      apply();
+      _advancing = true;
+    });
+    final from = _step;
+    Future<void>.delayed(const Duration(milliseconds: 340), () {
+      if (mounted && _step == from) _next();
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // Étapes « identité »
+  // -------------------------------------------------------------------------
+
+  bool get _tooYoung => _parsed != null && !meetsMinimumAge(_parsed!);
+  bool get _dateValid => _parsed != null && !_tooYoung;
+
+  Future<void> _pickFromCalendar() async {
+    final now = DateTime.now();
+    final result = await showDatePicker(
+      context: context,
+      initialDate: _parsed ?? DateTime(now.year - 25),
+      firstDate: DateTime(now.year - 100),
+      lastDate: now,
+      helpText: 'DATE DE NAISSANCE',
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: AuryelColors.gold,
+            onPrimary: AuryelColors.backgroundDeep,
+            surface: AuryelColors.surface,
+            onSurface: AuryelColors.textCream,
+          ),
+          dialogTheme: const DialogThemeData(
+            backgroundColor: AuryelColors.surface,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (result == null) return;
+    _dateCtrl.text = formatBirthDateFr(result);
+    setState(() => _parsed = parseBirthDate(_dateCtrl.text));
+  }
+
+  Future<void> _saveIdentity() async {
+    final name = _nameCtrl.text.trim();
+    final date = _parsed;
+    // Refus propre : rien n'est écrit, aucune navigation.
+    if (_busy || name.isEmpty || date == null || !meetsMinimumAge(date)) {
+      return;
+    }
+    _busy = true;
+    FocusScope.of(context).unfocus();
+    final state = AuryelStateScope.of(context);
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+    await state.setFirstName(name);
+    await state.setBirthDate(date);
+    if (_genre != null) await GenderPrefs.save(_genre!);
+    unawaited(analytics?.log('identity_completed'));
+    _busy = false;
+    if (!mounted) return;
+    _answers = _answers.copyWith(sign: _wellbeing ? null : zodiacSignFor(date));
+    _next();
+  }
+
+  // -------------------------------------------------------------------------
+  // Guide recommandé
+  // -------------------------------------------------------------------------
+
+  void _prepareGuide() {
+    // Arrivée WhatsApp : le guide de la conversation reste celui proposé.
+    final wa = WaArrival.invite.value;
+    final waAdvisor = wa == null ? null : advisorByGuideKey(wa.guideKey);
+    final advisor =
+        waAdvisor ??
+        advisorByGuideKey(recommendGuideKey(_answers)) ??
+        kAdvisors.first;
+    _recommended = advisor;
+    _chosen ??= advisor;
+    if (!_guideRevealed && !_search.isAnimating) {
+      _search.forward(from: 0);
+    }
+  }
+
+  Future<void> _chooseOther() async {
+    final picked = await Navigator.of(context).push<AdvisorInfo>(
+      MaterialPageRoute(
+        builder: (routeContext) => AdvisorChooserScreen(
+          currentName: _chosen?.name,
+          onPick: (a) => Navigator.of(routeContext).pop(a),
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _chosen = picked);
+  }
+
+  Future<void> _finish() async {
+    final advisor = _chosen;
+    if (_busy || advisor == null) return;
+    _busy = true;
+    final state = AuryelStateScope.of(context);
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+    final navigator = Navigator.of(context);
+    final birth = state.birthDate;
+    final answers = _answers.copyWith(
+      recommendedGuide: _recommended?.guideKey,
+      chosenGuide: advisor.guideKey,
+      sign: _wellbeing || birth == null ? null : zodiacSignFor(birth),
+      answeredAt: DateTime.now(),
+    );
+    _answers = answers;
+    await state.setQuizAnswers(answers);
+    final keepVariant =
+        state.selectedAdvisor == advisor.name &&
+        state.portraitVariantId != null;
+    await state.setAssignment(
+      advisorName: advisor.name,
+      variantId: keepVariant
+          ? state.portraitVariantId!
+          : (defaultPortraitVariantId(advisor.guideKey) ??
+                portraitVariantFor(advisor.guideKey, null)!.id),
+    );
+    await state.markGuideRevealed();
+    unawaited(
+      analytics?.log(
+        'quiz_completed',
+        properties: {
+          'mode': answers.mode,
+          'theme': ?answers.theme,
+          'advisor_id': advisor.guideKey,
+          'recommended': advisor.guideKey == _recommended?.guideKey,
+        },
+      ),
+    );
+    final consented = await AiConsentStore.hasConsented();
+    _busy = false;
+    if (!mounted) return;
+    Route<void> assignment() => MaterialPageRoute<void>(
+      builder: (_) => const GuideAssignmentEntryScreen(),
+    );
+    if (consented) {
+      unawaited(navigator.push(assignment()));
+      return;
+    }
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (routeContext) => QuizConsentScreen(
+            progress: 1,
+            onBack: () => Navigator.of(routeContext).pop(),
+            onAccepted: () => navigator.pushReplacement(assignment()),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // -------------------------------------------------------------------------
+  // Construction
+  // -------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final canBack = _order.indexOf(_step) > 0;
+    return PopScope(
+      canPop: !canBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: QuizShell(
+        progress: _progress,
+        onBack: canBack ? _back : null,
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 380),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) {
+            final incoming = child.key == ValueKey(_pageKey);
+            final dx = (incoming == _forward ? 1 : -1) * 0.06;
+            return FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: Offset(dx, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            );
+          },
+          child: KeyedSubtree(key: ValueKey(_pageKey), child: _page()),
+        ),
+      ),
+    );
+  }
+
+  String get _pageKey => _step == QuizStep.guide
+      ? 'guide-${_guideRevealed ? 'revealed' : 'search'}'
+      : _step.name;
+
+  String get _firstName => _nameCtrl.text.trim();
+
+  Widget _page() {
+    switch (_step) {
+      case QuizStep.name:
+        return _namePage();
+      case QuizStep.birth:
+        return _birthPage();
+      case QuizStep.sign:
+        return _signPage();
+      case QuizStep.theme:
+        return _themePage();
+      case QuizStep.followUp:
+        return _followUpPage();
+      case QuizStep.mood:
+        return _moodPage();
+      case QuizStep.expectation:
+        return _expectationPage();
+      case QuizStep.guide:
+        return _guideRevealed ? _guidePage() : _searchPage();
+    }
+  }
+
+  InputDecoration _decoration(String hint) => InputDecoration(
+    hintText: hint,
+    hintStyle: AuryelText.displaySerif(
+      fontSize: 26,
+      color: AuryelColors.textMuted,
+    ),
+    enabledBorder: const UnderlineInputBorder(
+      borderSide: BorderSide(color: AuryelColors.hairlineGold),
+    ),
+    focusedBorder: const UnderlineInputBorder(
+      borderSide: BorderSide(color: AuryelColors.goldLight, width: 1.5),
+    ),
+  );
+
+  TextStyle get _fieldStyle => AuryelText.displaySerif(fontSize: 28);
+
+  Widget _namePage() {
+    return QuizPage(
+      title: 'Comment veux-tu qu’on t’appelle ?',
+      subtitle: 'C’est ainsi que ton guide te parlera.',
+      ctaKey: const Key('quiz-name-continue'),
+      ctaLabel: 'Continuer',
+      ctaEnabled: _firstName.isNotEmpty,
+      onCta: () => _go(QuizStep.birth),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ValueListenableBuilder<WaInvite?>(
+            valueListenable: WaArrival.invite,
+            builder: (_, invite, _) => WaInviteBanner(invite: invite),
+          ),
+          TextField(
+            key: const Key('quiz-first-name'),
+            controller: _nameCtrl,
+            autofocus: true,
+            textCapitalization: TextCapitalization.words,
+            textInputAction: TextInputAction.done,
+            style: _fieldStyle,
+            cursorColor: AuryelColors.goldLight,
+            onChanged: (_) => setState(() {}),
+            onSubmitted: (_) {
+              if (_firstName.isNotEmpty) _go(QuizStep.birth);
+            },
+            decoration: _decoration('Ton prénom'),
+          ),
+          const SizedBox(height: 30),
+          Text(
+            'Tu es',
+            style: AuryelText.body(
+              fontSize: 13,
+              color: AuryelColors.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          GenderChoice(
+            value: _genre,
+            onChanged: (v) => setState(() => _genre = v),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Pour que ton guide te parle au bon accord.',
+            style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _birthPage() {
+    final raw = _dateCtrl.text.trim();
+    final showError = raw.isNotEmpty && _parsed == null;
+    return QuizPage(
+      title: _firstName.isEmpty
+          ? 'Ta date de naissance'
+          : 'Ta date de naissance, $_firstName ?',
+      subtitle: _wellbeing
+          ? 'Elle reste entre toi et ton guide.'
+          : 'Ton signe en dit déjà beaucoup sur toi.',
+      ctaKey: const Key('quiz-birth-continue'),
+      ctaLabel: 'Continuer',
+      ctaEnabled: _dateValid,
+      onCta: _saveIdentity,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const Key('quiz-birth-date'),
+                  controller: _dateCtrl,
+                  autofocus: true,
+                  keyboardType: TextInputType.datetime,
+                  inputFormatters: const [BirthDateInputFormatter()],
+                  textInputAction: TextInputAction.done,
+                  style: _fieldStyle,
+                  cursorColor: AuryelColors.goldLight,
+                  onChanged: (v) => setState(() => _parsed = parseBirthDate(v)),
+                  onSubmitted: (_) => _saveIdentity(),
+                  decoration: _decoration('jj/mm/aaaa'),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Choisir dans le calendrier',
+                onPressed: _pickFromCalendar,
+                icon: const PhosphorIcon(
+                  PhosphorIconsLight.calendarBlank,
+                  size: 24,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          if (_tooYoung)
+            Text(
+              kMinimumAgeMessage,
+              key: const Key('quiz-minor'),
+              style: AuryelText.body(
+                fontSize: 13.5,
+                height: 1.4,
+                color: AuryelColors.textSecondary,
+              ),
+            )
+          else if (_parsed != null)
+            Text(
+              '${formatBirthDateFr(_parsed!)} ✓',
+              style: AuryelText.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AuryelColors.goldLight,
+              ),
+            )
+          else if (showError)
+            Text(
+              'Vérifie ta date de naissance',
+              style: AuryelText.body(
+                fontSize: 13.5,
+                color: AuryelColors.textMuted,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _signPage() {
+    final birth = _parsed ?? AuryelStateScope.of(context).birthDate;
+    final sign = birth == null ? null : zodiacSignFor(birth);
+    if (sign == null) return _themePage();
+    return QuizPage(
+      centered: true,
+      ctaKey: const Key('quiz-sign-continue'),
+      ctaLabel: 'Continuer',
+      onCta: _next,
+      child: _SignReveal(
+        sign: sign,
+        glyph: kZodiacGlyphs[sign] ?? '',
+        line: kZodiacRevealLines[sign] ?? '',
+      ),
+    );
+  }
+
+  Widget _themePage() {
+    final themes = quizThemes(wellbeing: _wellbeing);
+    Widget tile(int i, {bool wide = false}) {
+      final o = themes[i];
+      return QuizEntrance(
+        index: i,
+        child: SizedBox(
+          height: wide ? 84 : 124,
+          child: QuizTile(
+            key: Key('quiz-theme-${o.id}'),
+            wide: wide,
+            label: o.label,
+            icon: o.icon,
+            selected: _answers.theme == o.id,
+            onTap: () => _pickThen(() {
+              if (_answers.theme != o.id) {
+                _answers = _answers.copyWith(theme: o.id, clearSubTheme: true);
+              }
+            }),
+          ),
+        ),
+      );
+    }
+
+    return QuizPage(
+      title: _firstName.isEmpty
+          ? 'Qu’est-ce qui t’amène ?'
+          : 'Qu’est-ce qui t’amène, $_firstName ?',
+      subtitle: 'Choisis ce qui compte le plus en ce moment.',
+      child: Column(
+        children: [
+          for (var r = 0; r < themes.length; r += 2) ...[
+            if (r > 0) const SizedBox(height: 12),
+            if (r + 1 < themes.length)
+              Row(
+                children: [
+                  Expanded(child: tile(r)),
+                  const SizedBox(width: 12),
+                  Expanded(child: tile(r + 1)),
+                ],
+              )
+            else
+              tile(r, wide: true),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _cards(
+    List<QuizOption> options, {
+    required String? selected,
+    required String keyPrefix,
+    required void Function(String id) onPick,
+  }) {
+    return Column(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(height: 12),
+          QuizEntrance(
+            index: i,
+            child: QuizChoiceCard(
+              key: Key('$keyPrefix-${options[i].id}'),
+              label: options[i].label,
+              icon: options[i].icon,
+              hint: options[i].hint,
+              selected: selected == options[i].id,
+              onTap: () => _pickThen(() => onPick(options[i].id)),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _followUpPage() {
+    final theme = _answers.theme;
+    final options = theme == null ? const <QuizOption>[] : quizFollowUps(theme);
+    return QuizPage(
+      title: theme == null ? 'Dis-m’en un peu plus' : quizFollowUpTitle(theme),
+      subtitle: 'Ton guide commencera par là.',
+      secondaryKey: const Key('quiz-skip'),
+      secondaryLabel: 'Passer',
+      onSecondary: _next,
+      child: _cards(
+        options,
+        selected: _answers.subTheme,
+        keyPrefix: 'quiz-sub',
+        onPick: (id) => _answers = _answers.copyWith(subTheme: id),
+      ),
+    );
+  }
+
+  Widget _moodPage() {
+    final mood = _answers.mood;
+    return QuizPage(
+      title: 'Comment tu te sens en ce moment ?',
+      subtitle: 'Il n’y a pas de mauvaise réponse.',
+      secondaryKey: const Key('quiz-skip'),
+      secondaryLabel: 'Passer',
+      onSecondary: _next,
+      child: Column(
+        children: [
+          const SizedBox(height: 18),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              for (var i = 0; i < kQuizMoods.length; i++)
+                QuizEntrance(
+                  index: i,
+                  child: _MoodButton(
+                    key: Key('quiz-mood-${i + 1}'),
+                    option: kQuizMoods[i],
+                    selected: mood == i + 1,
+                    onTap: () => _pickThen(
+                      () => _answers = _answers.copyWith(mood: i + 1),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 34),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            child: Text(
+              mood == null ? ' ' : quizMoodEcho(mood),
+              key: ValueKey(mood),
+              textAlign: TextAlign.center,
+              style: AuryelText.quote(
+                fontSize: 21,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _expectationPage() {
+    return QuizPage(
+      title: 'Ce que tu attends de ton guide',
+      subtitle: 'Une seule réponse, la plus juste.',
+      secondaryKey: const Key('quiz-skip'),
+      secondaryLabel: 'Passer',
+      onSecondary: _next,
+      child: _cards(
+        quizExpectations(wellbeing: _wellbeing),
+        selected: _answers.expectation,
+        keyPrefix: 'quiz-expect',
+        onPick: (id) => _answers = _answers.copyWith(expectation: id),
+      ),
+    );
+  }
+
+  Widget _searchPage() {
+    return QuizPage(
+      centered: true,
+      child: Column(
+        children: [
+          _GuideOrbit(animation: _search),
+          const SizedBox(height: 30),
+          Text(
+            'On cherche ton guide…',
+            textAlign: TextAlign.center,
+            style: AuryelText.displaySerif(fontSize: 32),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Tes réponses guident le choix.',
+            textAlign: TextAlign.center,
+            style: AuryelText.quote(fontSize: 18.5),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _guidePage() {
+    final advisor = _chosen ?? _recommended ?? kAdvisors.first;
+    final variant = portraitVariantFor(advisor.guideKey, null);
+    final compact = MediaQuery.sizeOf(context).height < 760;
+    final recommended = advisor.guideKey == _recommended?.guideKey;
+    return QuizPage(
+      centered: true,
+      ctaKey: const Key('quiz-guide-continue'),
+      ctaLabel: 'Continuer avec ${advisor.name}',
+      onCta: _finish,
+      secondaryKey: const Key('quiz-guide-other'),
+      secondaryLabel: 'Choisir un autre guide',
+      onSecondary: _chooseOther,
+      child: Column(
+        children: [
+          QuizEntrance(
+            child: Text(
+              recommended ? 'TON GUIDE' : 'TON CHOIX',
+              style: AuryelText.overline(color: AuryelColors.goldLight)
+                  .copyWith(letterSpacing: 3),
+            ),
+          ),
+          const SizedBox(height: 16),
+          if (variant != null)
+            QuizEntrance(
+              index: 1,
+              child: GuideArch(
+                portraitAsset: variant.assetPath,
+                maxWidth: compact ? 150 : 186,
+              ),
+            ),
+          const SizedBox(height: 18),
+          QuizEntrance(
+            index: 2,
+            child: Column(
+              children: [
+                Text(
+                  advisor.specialty,
+                  textAlign: TextAlign.center,
+                  style: AuryelText.body(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 2.4,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  advisor.name,
+                  key: const Key('quiz-guide-name'),
+                  textAlign: TextAlign.center,
+                  style: AuryelText.guideName(fontSize: compact ? 42 : 48),
+                ),
+                const SizedBox(height: 12),
+                const SizedBox(width: 200, child: StarOrnament()),
+                const SizedBox(height: 12),
+                Text(
+                  recommended
+                      ? recommendationReason(advisor.name, _answers)
+                      : advisor.tagline,
+                  textAlign: TextAlign.center,
+                  style: AuryelText.quote(fontSize: 19),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Révélation du signe : médaillon qui grandit, symbole, nom, une ligne.
+class _SignReveal extends StatelessWidget {
+  const _SignReveal({
+    required this.sign,
+    required this.glyph,
+    required this.line,
+  });
+
+  final String sign;
+  final String glyph;
+  final String line;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: const Duration(milliseconds: 1100),
+      curve: Curves.easeOutCubic,
+      builder: (context, t, _) {
+        final glyphT = Curves.easeOutBack.transform(
+          ((t - 0.1) / 0.6).clamp(0.0, 1.0),
+        );
+        final textT = ((t - 0.45) / 0.55).clamp(0.0, 1.0);
+        return Column(
+          children: [
+            Transform.rotate(
+              angle: (1 - t) * -0.6,
+              child: Opacity(
+                opacity: t.clamp(0.0, 1.0),
+                child: Transform.scale(
+                  scale: 0.7 + 0.3 * t,
+                  child: QuizMedallion(
+                    size: 140,
+                    child: Transform.scale(
+                      scale: glyphT,
+                      child: Text(
+                        glyph,
+                        key: const Key('quiz-sign-glyph'),
+                        style: AuryelText.displaySerif(
+                          fontSize: 64,
+                          color: AuryelColors.goldLight,
+                          height: 1.1,
+                        ).copyWith(fontFamilyFallback: kSymbolFontFallback),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Opacity(
+              opacity: textT,
+              child: Transform.translate(
+                offset: Offset(0, (1 - textT) * 14),
+                child: Column(
+                  children: [
+                    Text(
+                      'TON SIGNE',
+                      style: AuryelText.overline(color: AuryelColors.goldLight)
+                          .copyWith(letterSpacing: 3),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      sign,
+                      key: const Key('quiz-sign-name'),
+                      textAlign: TextAlign.center,
+                      style: AuryelText.displaySerif(fontSize: 48),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      line,
+                      textAlign: TextAlign.center,
+                      style: AuryelText.quote(fontSize: 21),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Polices de symboles (♈…♓) quand la police d'affichage ne les a pas.
+const List<String> kSymbolFontFallback = [
+  'Noto Sans Symbols',
+  'Noto Sans Symbols 2',
+  'Apple Symbols',
+  'Segoe UI Symbol',
+];
+
+class _MoodButton extends StatelessWidget {
+  const _MoodButton({
+    super.key,
+    required this.option,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final QuizOption option;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: option.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: SizedBox(
+          width: 62,
+          child: Column(
+            children: [
+              AnimatedScale(
+                scale: selected ? 1.14 : 1,
+                duration: const Duration(milliseconds: 240),
+                curve: Curves.easeOutBack,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: selected ? AuryelColors.goldMetalGradient : null,
+                    color: selected ? null : AuryelColors.glassSurface,
+                    border: Border.all(
+                      color: selected
+                          ? AuryelColors.goldLight
+                          : AuryelColors.hairlineGold,
+                    ),
+                    boxShadow: selected
+                        ? [
+                            BoxShadow(
+                              color: AuryelColors.gold.withValues(alpha: 0.3),
+                              blurRadius: 20,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Center(
+                    child: PhosphorIcon(
+                      option.icon,
+                      size: 30,
+                      color: selected
+                          ? AuryelColors.backgroundDeep
+                          : AuryelColors.goldLight,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                option.label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: AuryelText.body(
+                  fontSize: 11.5,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected
+                      ? AuryelColors.goldLight
+                      : AuryelColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// « On cherche ton guide… » : les dix portraits tournent autour d'une
+/// étoile qui pulse, puis ralentissent.
+class _GuideOrbit extends StatelessWidget {
+  const _GuideOrbit({required this.animation});
+
+  final Animation<double> animation;
+
+  static const double _size = 250;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: _size,
+      height: _size,
+      child: AnimatedBuilder(
+        animation: animation,
+        builder: (context, _) {
+          final t = Curves.easeOutCubic.transform(animation.value);
+          final pulse = 0.5 + 0.5 * math.sin(animation.value * math.pi * 6);
+          final children = <Widget>[
+            Container(
+              width: _size,
+              height: _size,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  colors: [
+                    AuryelColors.haloViolet.withValues(alpha: 0.7),
+                    AuryelColors.haloViolet.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+            Container(
+              width: _size * 0.74,
+              height: _size * 0.74,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AuryelColors.hairlineGold),
+              ),
+            ),
+            Transform.scale(
+              scale: 0.9 + 0.2 * pulse,
+              child: const PhosphorIcon(
+                PhosphorIconsFill.sparkle,
+                size: 34,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ];
+          const radius = _size * 0.37;
+          final n = kAdvisors.length;
+          for (var i = 0; i < n; i++) {
+            final angle = (i / n) * 2 * math.pi + t * 2 * math.pi * 1.25;
+            children.add(
+              Transform.translate(
+                offset: Offset(
+                  radius * math.cos(angle),
+                  radius * math.sin(angle),
+                ),
+                child: _OrbitAvatar(asset: kAdvisors[i].assetPath),
+              ),
+            );
+          }
+          return Stack(alignment: Alignment.center, children: children);
+        },
+      ),
+    );
+  }
+}
+
+class _OrbitAvatar extends StatelessWidget {
+  const _OrbitAvatar({required this.asset});
+
+  final String asset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 42,
+      height: 42,
+      padding: const EdgeInsets.all(1.5),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: AuryelColors.goldGradient,
+      ),
+      child: ClipOval(
+        child: Image.asset(
+          asset,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) =>
+              const ColoredBox(color: AuryelColors.surface),
+        ),
+      ),
+    );
+  }
+}

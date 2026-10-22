@@ -1,6 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/advisors_carousel.dart';
+import 'discovery_quiz.dart';
 import 'paris_time.dart';
 import 'personality_sketch.dart';
 
@@ -91,6 +92,37 @@ class ConsultationIntroStore {
       return raw == null ? null : DateTime.tryParse(raw);
     } catch (_) {
       return null;
+    }
+  }
+
+  String _quizThreadKey(String userId, String consultationId) =>
+      '$_prefix.quiz_thread.$userId.$consultationId';
+
+  /// Fil ouvert sur le sujet du quiz de découverte : ses amorces restent
+  /// celles du sujet quand on le rouvre.
+  Future<void> markQuizThread({
+    required String userId,
+    required String consultationId,
+  }) async {
+    try {
+      await (await _prefs).setBool(
+        _quizThreadKey(userId, consultationId),
+        true,
+      );
+    } catch (_) {
+      /* best effort */
+    }
+  }
+
+  Future<bool> isQuizThread({
+    required String userId,
+    required String consultationId,
+  }) async {
+    try {
+      return (await _prefs).getBool(_quizThreadKey(userId, consultationId)) ??
+          false;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -188,6 +220,10 @@ class ConsultationIntroStore {
     'myriam',
   };
 
+  /// Guide au féminin (« elle ») ? Sinon « il ».
+  static bool isFemaleGuide(String guideKey) =>
+      _femaleGuides.contains(guideKey);
+
   /// 1re bulle quand le compte vient de WhatsApp : le guide reprend le fil.
   ///   « Bonjour Léa, c'est Séléna. Contente de te retrouver ici après
   ///   WhatsApp. »
@@ -234,6 +270,12 @@ class ConsultationIntroStore {
   /// Sans date de naissance : pas d'intuition, on demande ce qui amène.
   static const tellMeLine = 'Qu’est-ce qui t’amène ?';
 
+  /// Quiz de découverte (22/10/2026) : la 1re bulle garde la salutation et
+  /// la phrase du guide, puis pose la question du sujet choisi (le signe est
+  /// cité brièvement en mode astro) au lieu de l'intuition générique.
+  ///   « Bonsoir Natha. Moi, c'est Séléna. Je te dirai ce que je ressens,
+  ///   simplement. Gémeaux… tu m'as dit que c'est compliqué en amour…
+  ///   raconte-moi ce qui se passe. »
   /// Accueil du guide (refait le 19/10, une seule bulle le 22/10/2026) :
   /// salutation (heure de Paris) + prénom + guide, intuition liée au signe
   /// sur le moment présent, puis invitation concrète.
@@ -250,6 +292,7 @@ class ConsultationIntroStore {
     String? whatsappThemeLabel,
     String? whatsappSummary,
     String? whatsappThemePhrase,
+    QuizAnswers? quiz,
   }) {
     final at = now ?? DateTime.now();
     final greeting = fromWhatsapp
@@ -267,6 +310,10 @@ class ConsultationIntroStore {
         : theme.isNotEmpty
         ? whatsappThemeLine(theme)
         : null;
+    final quizLine = fromWhatsapp || quiz == null
+        ? null
+        : quizOpeningLine(quiz, birthDate: birthDate);
+    if (quizLine != null) return ['$greeting $quizLine'];
     // Une seule bulle (22/10/2026) : le guide se présente dans sa voix puis
     // pose son intuition, qui finit par sa propre question. Les amorces
     // Amour / Travail / Argent / Famille sous la bulle servent de réponse.

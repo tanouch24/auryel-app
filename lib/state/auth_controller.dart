@@ -472,6 +472,22 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Quiz de découverte -> mémoire du guide (`POST
+  /// /api/app/onboarding-answers`). `true` seulement si le serveur a accepté.
+  /// Jamais d'exception, jamais bloquant : sans réseau, route absente (404)
+  /// ou refus, on renvoie `false` et l'onboarding continue. Un 401 ne
+  /// déconnecte pas ici (le reste de l'app s'en chargera).
+  Future<bool> sendOnboardingAnswers(Map<String, dynamic> payload) async {
+    try {
+      final token = await _repo.currentToken();
+      if (token == null || token.isEmpty) return false;
+      await _profileApi.postOnboardingAnswers(token, payload);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// UX-B §6/§8 — change UNIQUEMENT le conseiller préféré côté backend
   /// (`PATCH /api/app/profile { guide }`). Aucun autre champ n'est renvoyé :
   /// pas besoin de re-transmettre prénom / date de naissance. Ne consomme

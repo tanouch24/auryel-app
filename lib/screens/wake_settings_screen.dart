@@ -1,11 +1,9 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../data/wake_sound_catalog.dart';
 import '../data/wake_video.dart';
 import '../data/content_repository.dart';
 
@@ -14,6 +12,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../data/wake_alarm_prefs.dart';
 import '../analytics/first_party_analytics.dart';
 import '../services/wake_alarm_channel.dart';
+import '../services/wake_alarm_scheduler.dart';
 import '../state/auryel_state.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show advisorByNameOrNull;
@@ -193,76 +192,29 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
 
   Future<void> _persist(WakeAlarmSettings next) async {
     final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
-    final target = WakeScheduleDate.nextTarget(
-      DateTime.now(),
-      next.hour,
-      next.minute,
-      next.days,
+    final plan = await WakeAlarmScheduler.plan(
+      next,
+      repository: ContentScope.maybeOf(context),
     );
-    final repository = ContentScope.maybeOf(context);
-    final catalog = repository == null
-        ? WakeVideoCatalog.active
-        : await repository.wakeVideos();
-    final resolvedCatalog = catalog.isEmpty ? WakeVideoCatalog.active : catalog;
-    final video = WakeVideoDailySelection.pick(resolvedCatalog, target);
-    final schedule = <Map<String, dynamic>>[];
-    var cursor = target;
-    for (var i = 0; i < 31; i++) {
-      final scheduledVideo = WakeVideoDailySelection.pick(
-        resolvedCatalog,
-        cursor,
-      );
-      schedule.add({
-        'id': scheduledVideo.id,
-        'url': scheduledVideo.remoteUrl,
-        'title': scheduledVideo.title,
-        'date': ContentRepository.dayString(cursor),
-      });
-      cursor = WakeScheduleDate.nextTarget(
-        cursor.add(const Duration(minutes: 1)),
-        next.hour,
-        next.minute,
-        next.days,
-      );
-    }
-    unawaited(_videoCache.prepare(video));
-    final snapshot = next.copyWith(
-      wakeVideoId: video.id,
-      wakeVideoUrl: video.remoteUrl,
-      wakeVideoTitle: video.title,
-      wakeTargetDate: ContentRepository.dayString(target),
-    );
+    unawaited(_videoCache.prepare(plan.video));
+    final snapshot = plan.snapshot;
     setState(() => _settings = snapshot);
     _dailyVideoLoaded = false;
-    unawaited(_resolveDailyVideo(target));
-    await _store.save(snapshot);
-    await _channel.setAlarmSound(
-      wakeSoundById(snapshot.soundId).nativeResource,
+    unawaited(_resolveDailyVideo(plan.target));
+    final scheduled = await WakeAlarmScheduler.commit(
+      plan,
+      channel: _channel,
+      store: _store,
     );
-    if (next.enabled) {
-      final scheduled = await _channel.saveAlarm(
-        enabled: true,
-        hour: snapshot.hour,
-        minute: snapshot.minute,
-        days: snapshot.days.toList(),
-        wakeVideoId: snapshot.wakeVideoId,
-        wakeVideoUrl: snapshot.wakeVideoUrl,
-        wakeVideoTitle: snapshot.wakeVideoTitle,
-        wakeTargetDate: snapshot.wakeTargetDate,
-        wakeScheduleJson: jsonEncode(schedule),
+    if (scheduled) {
+      widget.onConfigured?.call();
+      unawaited(
+        analytics?.log(
+              'wake_scheduled',
+              properties: {'days_count': snapshot.days.length},
+            ) ??
+            Future<void>.value(),
       );
-      if (scheduled) widget.onConfigured?.call();
-      if (scheduled) {
-        unawaited(
-          analytics?.log(
-                'wake_scheduled',
-                properties: {'days_count': snapshot.days.length},
-              ) ??
-              Future<void>.value(),
-        );
-      }
-    } else {
-      await _channel.cancelAlarm();
     }
   }
 
