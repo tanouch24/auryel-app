@@ -128,37 +128,39 @@ class ConsultationIntroStore {
     }
   }
 
-  /// Ton propre à chaque guide, juste après « moi c'est … ».
+  /// Présentation propre à chaque guide (22/10/2026), dans sa voix :
+  /// une phrase courte qui donne son nom et sa manière d'être.
   static String guideTone(AdvisorInfo advisor) {
     switch (advisor.guideKey) {
       case 'selena':
-        return 'Prends ton temps, ici rien ne presse.';
+        return 'Moi, c’est Séléna. Je te dirai ce que je ressens, simplement.';
       case 'luna':
-        return 'On va avancer ensemble, à ton rythme.';
+        return 'C’est Luna. Avec moi, pas de fausse consolation.';
       case 'maia':
-        return 'On va aller droit à ce qui compte vraiment pour toi.';
+        return 'Je suis Maïa. On va démêler ça ensemble, calmement.';
       case 'thea':
-        return 'Regardons ensemble ce qui bouge pour toi.';
+        return 'Moi, c’est Théa, et quelque chose me frappe déjà chez toi.';
       case 'cassandre':
-        return 'J’ai hâte de t’écouter.';
+        return 'Moi, c’est Cassandre. Ici, personne ne te juge.';
       case 'myriam':
-        return 'Avec moi, on parle franchement et on va à l’essentiel.';
+        return 'C’est Myriam. Je vais droit au but, tu verras.';
       case 'orion':
-        return 'Je vais t’aider à prendre un peu de hauteur sur ta situation.';
+        return 'Je suis Orion. On va prendre un peu de hauteur, toi et moi.';
       case 'ezra':
-        return 'On va relier les signes qui se présentent à toi.';
+        return 'Ezra. Avec moi, on se dit les choses franchement.';
       case 'kael':
-        return 'On va transformer ce qui te traverse en prochain pas.';
+        return 'Moi, c’est Kaël. Rien ne presse, on avance pas à pas.';
       case 'raphael':
-        return 'Tu peux me parler en toute confiance.';
+        return 'Je suis Raphaël. Tu peux tout me dire, ici.';
       default:
-        return 'On avance ensemble, à ton rythme.';
+        return 'Moi, c’est ${advisor.name}.';
     }
   }
 
-  /// 1re bulle : salutation selon l'heure de Paris, prénom, guide.
-  ///   « Bonjour Léa, moi c'est Séléna. Prends ton temps, ici rien ne
-  ///   presse. » — le soir « Bonsoir », la nuit « Tu ne dors pas, Léa ? ».
+  /// Début de l'accueil : salutation selon l'heure de Paris, prénom, puis
+  /// la présentation du guide.
+  ///   « Bonsoir Léa. Moi, c'est Séléna. Je te dirai ce que je ressens,
+  ///   simplement. » — la nuit « Tu ne dors pas, Léa ? ».
   static String greetingLine(
     AdvisorInfo advisor, {
     String? firstName,
@@ -169,11 +171,11 @@ class ConsultationIntroStore {
     final tone = guideTone(advisor);
     if (hour >= 23 || hour < 5) {
       final who = name.isEmpty ? '' : ', $name';
-      return 'Tu ne dors pas$who ? Moi c’est ${advisor.name}. $tone';
+      return 'Tu ne dors pas$who ? $tone';
     }
     final hello = hour >= 18 ? 'Bonsoir' : 'Bonjour';
     final who = name.isEmpty ? '' : ' $name';
-    return '$hello$who, moi c’est ${advisor.name}. $tone';
+    return '$hello$who. $tone';
   }
 
   /// Guides féminins (accord de « Content » dans la reprise WhatsApp).
@@ -229,16 +231,8 @@ class ConsultationIntroStore {
   static String whatsappThemeLine(String themeLabel) =>
       'Tu m’as parlé de ${themeLabel.trim()} : raconte-moi où tu en es.';
 
-  /// 3e bulle : invitation concrète (mêmes thèmes que les amorces
-  /// Amour / Travail / Argent / Famille sous le champ).
-  static const invitationLine =
-      'Dis-moi ce qui te prend le plus de place en ce moment : l’amour, le '
-      'travail, l’argent, la famille, ou autre chose ?';
-
   /// Sans date de naissance : pas d'intuition, on demande ce qui amène.
-  static const tellMeLine =
-      'Raconte-moi ce qui t’amène : l’amour, le travail, l’argent, la '
-      'famille, ou autre chose ?';
+  static const tellMeLine = 'Qu’est-ce qui t’amène ?';
 
   /// Accueil du guide (refait le 19/10, une seule bulle le 22/10/2026) :
   /// salutation (heure de Paris) + prénom + guide, intuition liée au signe
@@ -273,14 +267,13 @@ class ConsultationIntroStore {
         : theme.isNotEmpty
         ? whatsappThemeLine(theme)
         : null;
-    // Une seule bulle (22/10/2026) : trois messages d'affilée à l'ouverture
-    // faisaient « robot ». Les amorces sous la bulle donnent les réponses.
+    // Une seule bulle (22/10/2026) : le guide se présente dans sa voix puis
+    // pose son intuition, qui finit par sa propre question. Les amorces
+    // Amour / Travail / Argent / Famille sous la bulle servent de réponse.
     if (birthDate == null) return ['$greeting ${ask ?? tellMeLine}'];
-    var sketch = personalitySketch(birthDate, seed: seed, gender: gender);
-    const doubt = ' Je me trompe ?';
-    if (sketch.endsWith(doubt)) {
-      sketch = sketch.substring(0, sketch.length - doubt.length);
-    }
-    return ['$greeting $sketch ${ask ?? invitationLine}'];
+    final sketch = personalitySketch(birthDate, seed: seed, gender: gender);
+    // Venu de WhatsApp : on reprend ce qu'il a écrit, sans intuition en plus
+    // (une seule question par message).
+    return [ask == null ? '$greeting $sketch' : '$greeting $ask'];
   }
 }

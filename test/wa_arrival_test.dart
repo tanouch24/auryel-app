@@ -114,7 +114,7 @@ void main() {
   group('accueil repris après WhatsApp', () {
     final morning = DateTime.utc(2026, 10, 19, 7); // 9 h à Paris
 
-    test('une bulle : retrouvailles, intuition, thème', () {
+    test('une bulle : retrouvailles puis thème (sans intuition)', () {
       final lines = ConsultationIntroStore.introLines(
         _guide('selena'),
         DateTime(1995, 6, 1),
@@ -127,10 +127,8 @@ void main() {
       expect(lines, hasLength(1));
       expect(
         lines[0],
-        startsWith(
-          'Bonjour Léa, c’est Séléna. Contente de te retrouver ici après '
-          'WhatsApp. Gémeaux…',
-        ),
+        'Bonjour Léa, c’est Séléna. Contente de te retrouver ici après '
+        'WhatsApp. Tu m’as parlé de l’amour : raconte-moi où tu en es.',
       );
       expect(
         lines[0],
@@ -225,7 +223,7 @@ void main() {
         fromWhatsapp: true,
       );
       expect(lines[0], contains('c’est Orion. Content de te retrouver'));
-      expect(lines.single, endsWith(ConsultationIntroStore.invitationLine));
+      expect(lines.single, endsWith('?'));
       for (final l in lines) {
         expect(l, isNot(contains('·')));
       }
@@ -238,8 +236,8 @@ void main() {
         firstName: 'Léa',
         now: morning,
       );
-      expect(lines[0], startsWith('Bonjour Léa, moi c’est Séléna.'));
-      expect(lines.single, endsWith(ConsultationIntroStore.invitationLine));
+      expect(lines.single, startsWith('Bonjour Léa. Moi, c’est Séléna.'));
+      expect(lines.single, contains('Gémeaux…'));
     });
   });
 

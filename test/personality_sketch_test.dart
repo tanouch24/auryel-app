@@ -80,7 +80,8 @@ void main() {
         firstName: 'Léa',
         now: DateTime.utc(2026, 10, 19, 7), // 9 h à Paris
       ),
-      'Bonjour Léa, moi c’est Séléna. Prends ton temps, ici rien ne presse.',
+      'Bonjour Léa. Moi, c’est Séléna. Je te dirai ce que je ressens, '
+      'simplement.',
     );
     expect(
       ConsultationIntroStore.greetingLine(
@@ -88,7 +89,7 @@ void main() {
         firstName: 'Léa',
         now: DateTime.utc(2026, 10, 19, 18), // 20 h
       ),
-      startsWith('Bonsoir Léa, moi c’est Myriam. Avec moi, on parle'),
+      'Bonsoir Léa. C’est Myriam. Je vais droit au but, tu verras.',
     );
     expect(
       ConsultationIntroStore.greetingLine(
@@ -96,14 +97,14 @@ void main() {
         firstName: 'Léa',
         now: DateTime.utc(2026, 10, 19, 23), // 1 h
       ),
-      startsWith('Tu ne dors pas, Léa ? Moi c’est Orion.'),
+      startsWith('Tu ne dors pas, Léa ? Je suis Orion.'),
     );
     expect(
       ConsultationIntroStore.greetingLine(
         selena,
         now: DateTime.utc(2026, 10, 19, 7),
       ),
-      startsWith('Bonjour, moi c’est Séléna.'),
+      startsWith('Bonjour. Moi, c’est Séléna.'),
     );
     for (final a in kAdvisors) {
       expect(
@@ -126,11 +127,8 @@ void main() {
     expect(lines, hasLength(1));
     expect(lines[0], contains('Séléna'));
     expect(lines[0], contains(' Taureau…'));
-    expect(lines[0], isNot(contains('Je me trompe')));
-    expect(lines[0], endsWith(ConsultationIntroStore.invitationLine));
-    for (final theme in ['l’amour', 'le travail', 'l’argent', 'la famille']) {
-      expect(ConsultationIntroStore.invitationLine, contains(theme));
-    }
+    expect(lines[0], endsWith('?'));
+    expect('?'.allMatches(lines[0]), hasLength(1));
     final short = ConsultationIntroStore.introLines(advisor, null);
     expect(short, hasLength(1));
     expect(short.last, endsWith(ConsultationIntroStore.tellMeLine));

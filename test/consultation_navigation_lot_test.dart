@@ -133,7 +133,7 @@ void main() {
       expect(find.byType(ChatScreen), findsOneWidget);
       expect(find.byKey(const Key('chat-back-button')), findsOneWidget);
       expect(
-        find.textContaining(ConsultationIntroStore.invitationLine),
+        find.textContaining('C’est Luna. Avec moi, pas de fausse consolation.'),
         findsOneWidget,
       );
       expect(
