@@ -16,8 +16,6 @@ import '../data/content_repository.dart';
 import '../data/daily_like_store.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
-import '../data/thought_widget_sync.dart';
-import '../data/explorer_experience.dart';
 import '../api/structured_explorer_api.dart';
 import '../data/portrait_variant.dart';
 import '../screens/splash_screen.dart';
@@ -32,6 +30,8 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/home_daily_tiles.dart';
+import '../widgets/home_guide_card.dart';
 import '../widgets/home_sky_card.dart';
 import '../widgets/home_widget_banner.dart';
 import '../widgets/web_push_home_card.dart';
@@ -59,16 +59,24 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
   );
 }
 
-/// Accueil « tout en un écran » (08/10/2026) : guide en grande photo à
-/// droite, « Parler avec … » et le temps disponible à gauche, la phrase du
-/// jour, puis les six expériences — sans défilement sur un téléphone
-/// standard (défilement de secours sur les très petits écrans).
+/// Accueil centré sur le guide et la discussion en cours (22/10/2026) :
 ///
-/// Seule la couche visuelle a changé : guide choisi, variante de portrait,
-/// temps serveur, onglets Consultation / Explorer et aperçu partageable de la
-/// phrase du jour sont exactement les mêmes sources qu'avant.
+///  1. la carte du guide (portrait, statut vivant, DERNIER message du fil,
+///     badge des non-lus, « Répondre à … ») — le cœur de la page ;
+///  2. une ligne discrète : temps disponible et série de jours ;
+///  3. UNE rangée de 3 vignettes : ciel du jour, tirage oui / non, pensée
+///     du jour (chacune ouvre son détail existant) ;
+///  4. les bandeaux existants (web : notifications ; widget), inchangés.
+///
+/// L'offre à l'ouverture et la roue restent des fenêtres gérées par
+/// [MainNavShell] (jamais en détresse) ; l'Explorer garde son onglet.
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, this.thoughtRepository, this.skyLoader});
+  const HomeScreen({
+    super.key,
+    this.thoughtRepository,
+    this.skyLoader,
+    this.dailyTiles,
+  });
 
   /// Injecté par les tests ; en production la source est le pack local
   /// `assets/pensees/`.
@@ -76,6 +84,11 @@ class HomeScreen extends StatelessWidget {
 
   /// Injecté par les tests ; en production `GET /api/app/sky/today`.
   final SkyLoader? skyLoader;
+
+  /// Rangée de vignettes de remplacement (mode Bien-être sur iPhone :
+  /// énergie du jour, séance du jour, pensée du jour). `null` : ciel du
+  /// jour, oui / non, pensée du jour.
+  final List<Widget>? dailyTiles;
 
   @override
   Widget build(BuildContext context) {
@@ -96,6 +109,7 @@ class HomeScreen extends StatelessWidget {
         gradient: AuryelColors.backgroundGradient,
       ),
       child: Stack(
+        fit: StackFit.expand,
         children: [
           const Positioned.fill(child: NightSkyBackground()),
           SafeArea(
@@ -105,30 +119,33 @@ class HomeScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const _PrivateSpaceHeader(),
-                  const SizedBox(height: 12),
-                  // Habitude quotidienne (11/10/2026) : le ciel du jour et la
-                  // série de jours d'abord, ouverts aussi par les notifications
-                  // du matin et de la lune.
-                  HomeSkyCard(loader: skyLoader),
                   const SizedBox(height: 14),
-                  _GuideHero(
+                  HomeGuideCard(
                     advisor: advisor,
                     portraitAsset: variant?.assetPath ?? advisor.assetPath,
-                    timeBlock: consultation == null
-                        ? _TimeAvailableBlock(consultation: null)
-                        : ListenableBuilder(
-                            listenable: consultation,
-                            builder: (context, _) =>
-                                _TimeAvailableBlock(consultation: consultation),
-                          ),
                   ),
-                  const SizedBox(height: 16),
-                  _DailyPhraseCard(repository: thoughtRepository),
+                  const SizedBox(height: 14),
+                  if (consultation == null)
+                    const HomeGuideMetaLine(consultation: null)
+                  else
+                    ListenableBuilder(
+                      listenable: consultation,
+                      builder: (context, _) =>
+                          HomeGuideMetaLine(consultation: consultation),
+                    ),
+                  const SizedBox(height: 22),
+                  HomeDailyTilesRow(
+                    tiles:
+                        dailyTiles ??
+                        [
+                          HomeSkyCard(loader: skyLoader, compact: true),
+                          const HomeYesNoTile(),
+                          HomeThoughtTile(repository: thoughtRepository),
+                        ],
+                  ),
                   // Web : « Reçois tes messages » (installation / push).
                   if (kIsWeb) const WebPushHomeCard(),
                   HomeWidgetBanner(guideName: advisor.name),
-                  const SizedBox(height: 18),
-                  const _ExplorerPreview(),
                 ],
               ),
             ),
@@ -162,604 +179,6 @@ class _PrivateSpaceHeader extends StatelessWidget {
       ),
     ],
   );
-}
-
-/// Bloc principal : à gauche l'identité du guide, l'action et le temps ; à
-/// droite le portrait en arche.
-class _GuideHero extends StatelessWidget {
-  const _GuideHero({
-    required this.advisor,
-    required this.portraitAsset,
-    required this.timeBlock,
-  });
-
-  final AdvisorInfo advisor;
-  final String portraitAsset;
-  final Widget timeBlock;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      key: const Key('home-guide-hero'),
-      container: true,
-      label: 'Guide personnel ${advisor.name}',
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'TON GUIDE',
-                  style: AuryelText.overline(color: AuryelColors.textMuted)
-                      .copyWith(fontSize: 9.5, letterSpacing: 2.8),
-                ),
-                const SizedBox(height: 4),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    advisor.name,
-                    maxLines: 1,
-                    style: AuryelText.guideName(fontSize: 44),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  _personaLine(advisor.guideKey),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: AuryelText.quote(fontSize: 15.5),
-                ),
-                const SizedBox(height: 14),
-                _HomeConsultationCta(advisor: advisor),
-                const SizedBox(height: 10),
-                timeBlock,
-              ],
-            ),
-          ),
-          const SizedBox(width: 14),
-          // Photo réduite sur les écrans étroits pour garder la colonne
-          // gauche (CTA + temps) lisible.
-          GuideArch(
-            portraitAsset: portraitAsset,
-            maxWidth: (MediaQuery.sizeOf(context).width * 0.35).clamp(
-              100.0,
-              136.0,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _personaLine(String guideKey) {
-    switch (guideKey) {
-      case 'selena':
-        return 'Une présence douce pour laisser venir ce qui compte.';
-      case 'luna':
-        return 'Une présence patiente pour avancer sans te brusquer.';
-      case 'maia':
-        return 'Une présence claire pour retrouver ton axe.';
-      case 'thea':
-        return 'Une présence vive pour remettre du mouvement.';
-      case 'cassandre':
-        return 'Une présence attentive pour regarder plus loin.';
-      case 'myriam':
-        return 'Une présence franche pour nommer l’essentiel.';
-      case 'orion':
-        return 'Une présence ouverte pour élargir ton regard.';
-      case 'ezra':
-        return 'Une présence posée pour relier les signes.';
-      case 'kael':
-        return 'Une présence solide pour passer à l’action.';
-      case 'raphael':
-        return 'Une présence lumineuse pour retrouver confiance.';
-      default:
-        return 'Une présence pour garder le fil de ton histoire.';
-    }
-  }
-}
-
-class _HomeConsultationCta extends StatelessWidget {
-  const _HomeConsultationCta({required this.advisor});
-
-  final AdvisorInfo advisor;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(26);
-    return SizedBox(
-      height: 50,
-      width: double.infinity,
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(
-          key: const Key('home-guide-consultation-cta'),
-          borderRadius: radius,
-          onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabConsultation),
-          child: Ink(
-            decoration: BoxDecoration(
-              gradient: AuryelColors.goldMetalGradient,
-              borderRadius: radius,
-              border: Border.all(color: const Color(0x66FFF3D6)),
-              boxShadow: [
-                BoxShadow(
-                  color: AuryelColors.gold.withValues(alpha: 0.26),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
-                ),
-              ],
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Center(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    'Parler avec ${advisor.name}',
-                    maxLines: 1,
-                    style: AuryelText.button().copyWith(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Phrase du jour, compacte. Toucher -> l'aperçu partageable existant
-/// (partage, récompenses : mécanique inchangée).
-class _DailyPhraseCard extends StatefulWidget {
-  const _DailyPhraseCard({this.repository});
-
-  final DailyThoughtRepository? repository;
-
-  @override
-  State<_DailyPhraseCard> createState() => _DailyPhraseCardState();
-}
-
-class _DailyPhraseCardState extends State<_DailyPhraseCard>
-    with WidgetsBindingObserver {
-  late final DailyThoughtRepository _repo =
-      widget.repository ?? DailyThoughtRepository();
-  final DailyShareTracker _tracker = DailyShareTracker();
-  ContentRepository? _content;
-  bool _bootstrapped = false;
-  DailyThought? _thought;
-  DateTime? _loadedDay;
-
-  DateTime get _today {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _content ??= ContentScope.maybeOf(context);
-    if (!_bootstrapped) {
-      _bootstrapped = true;
-      _refresh();
-    }
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refresh();
-  }
-
-  Future<void> _refresh() async {
-    if (_thought != null && _loadedDay == _today) return;
-    try {
-      final t = await (_content != null
-          ? _content!.thoughtFor(DateTime.now())
-          : _repo.thoughtFor(DateTime.now()));
-      if (!mounted) return;
-      setState(() {
-        _thought = t;
-        _loadedDay = _today;
-      });
-      unawaited(
-        ThoughtWidgetSync.update(
-          t,
-          guideName: context
-              .findAncestorWidgetOfExactType<AuryelStateScope>()
-              ?.notifier
-              ?.selectedAdvisor,
-        ),
-      );
-    } catch (_) {
-      // Garde la phrase précédente : jamais d'erreur affichée pour un décor.
-    }
-  }
-
-  void _open() {
-    final t = _thought;
-    if (t == null) return;
-    showDailyThoughtSheet(context, thought: t, tracker: _tracker);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (_loadedDay != null && _loadedDay != _today) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
-    }
-    final split = _thought?.splitAccent();
-    final radius = BorderRadius.circular(20);
-    final quoteStyle = AuryelText.quote(
-      fontSize: 18,
-      color: AuryelColors.textCream,
-    );
-    return Semantics(
-      button: true,
-      label: 'Phrase du jour',
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: radius,
-        child: InkWell(
-          key: const Key('home-daily-phrase'),
-          borderRadius: radius,
-          onTap: _thought == null ? null : _open,
-          child: Ink(
-            padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
-            decoration: BoxDecoration(
-              color: AuryelColors.glassSurface,
-              borderRadius: radius,
-              border: Border.all(color: AuryelColors.hairlineGold),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'PHRASE DU JOUR',
-                            style: AuryelText.overline(
-                              color: AuryelColors.goldLight,
-                            ).copyWith(fontSize: 9.5, letterSpacing: 2.4),
-                          ),
-                          const SizedBox(height: 6),
-                          RichText(
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
-                            text: TextSpan(
-                              style: quoteStyle,
-                              children: [
-                                if (split != null && split.lead.isNotEmpty)
-                                  TextSpan(text: '${split.lead} '),
-                                TextSpan(
-                                  text: split?.accent ?? '…',
-                                  style: quoteStyle.copyWith(
-                                    color: AuryelColors.goldLight,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const PhosphorIcon(
-                      PhosphorIconsLight.caretRight,
-                      size: 18,
-                      color: AuryelColors.goldLight,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                _ShareStrengthStrip(onTap: _thought == null ? null : _open),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Bande de partage visible dès l'accueil (09/10/2026) : faire comprendre
-/// que partager la pensée du jour donne de la force à ses proches. Reflet
-/// doré animé (quelques passages, puis immobile), logos des réseaux.
-class _ShareStrengthStrip extends StatefulWidget {
-  const _ShareStrengthStrip({required this.onTap});
-
-  final VoidCallback? onTap;
-
-  @override
-  State<_ShareStrengthStrip> createState() => _ShareStrengthStripState();
-}
-
-class _ShareStrengthStripState extends State<_ShareStrengthStrip>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _shine = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 2200),
-  )..repeat(count: 3);
-
-  @override
-  void dispose() {
-    _shine.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(14);
-    return Semantics(
-      button: true,
-      label: 'Partager la pensée du jour pour donner de la force à tes amis',
-      excludeSemantics: true,
-      child: GestureDetector(
-        key: const Key('home-share-strength'),
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: _shine,
-          builder: (context, child) {
-            final t = _shine.value;
-            return Container(
-              padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
-              decoration: BoxDecoration(
-                borderRadius: radius,
-                border: Border.all(
-                  color: AuryelColors.goldLight.withValues(alpha: 0.55),
-                ),
-                gradient: LinearGradient(
-                  begin: Alignment(-1.6 + 3.2 * t, -0.4),
-                  end: Alignment(-0.6 + 3.2 * t, 0.4),
-                  colors: [
-                    AuryelColors.gold.withValues(alpha: 0.10),
-                    AuryelColors.goldLight.withValues(alpha: 0.30),
-                    AuryelColors.gold.withValues(alpha: 0.10),
-                  ],
-                ),
-              ),
-              child: child,
-            );
-          },
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Donne de la force à tes amis',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AuryelText.body(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AuryelColors.goldLight,
-                      ),
-                    ),
-                    Text(
-                      'Partage la pensée du jour sur tes réseaux',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AuryelText.body(
-                        fontSize: 11.5,
-                        color: AuryelColors.textCream,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              for (final icon in [
-                PhosphorIconsFill.tiktokLogo,
-                PhosphorIconsFill.instagramLogo,
-                PhosphorIconsFill.facebookLogo,
-                PhosphorIconsFill.whatsappLogo,
-              ]) ...[
-                PhosphorIcon(icon, size: 17, color: AuryelColors.textCream),
-                const SizedBox(width: 5),
-              ],
-              const PhosphorIcon(
-                PhosphorIconsBold.shareFat,
-                size: 17,
-                color: AuryelColors.goldLight,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Explorer : en-tête (ouvre l'onglet Explorer) + grille 3 × 2 de vignettes
-/// tirées des vidéos. Chaque vignette mène à l'onglet Explorer : aucune
-/// nouvelle route, aucune logique de quota/pub contournée.
-class _ExplorerPreview extends StatelessWidget {
-  const _ExplorerPreview();
-
-  void _openExplorer(BuildContext context) =>
-      MainNavScope.maybeOf(context)?.goToTab(kTabExplorer);
-
-  static const _homeOrder = <String>[
-    'palm',
-    'coffee',
-    'compatibility',
-    'tarot',
-    'crystal_ball',
-    'dreams',
-  ];
-
-  static int _rank(String sourceType) {
-    final i = _homeOrder.indexOf(sourceType);
-    return i < 0 ? _homeOrder.length : i;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final experiences =
-        kExplorerExperiences.where((e) => e.isAvailable).toList()
-          ..sort((a, b) => _rank(a.sourceType) - _rank(b.sourceType));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          button: true,
-          label: 'Explorer les expériences Auryel',
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              key: const Key('home-explorer-preview'),
-              onTap: () => _openExplorer(context),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Text(
-                      'EXPLORER',
-                      style: AuryelText.overline(color: AuryelColors.textMuted)
-                          .copyWith(fontSize: 9.5, letterSpacing: 3),
-                    ),
-                    const Spacer(),
-                    Text(
-                      'Tout voir',
-                      style: AuryelText.body(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                        color: AuryelColors.goldLight,
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    const PhosphorIcon(
-                      PhosphorIconsRegular.arrowRight,
-                      size: 15,
-                      color: AuryelColors.goldLight,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        GridView.count(
-          crossAxisCount: 3,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 1.08,
-          children: [
-            for (final e in experiences)
-              _ExplorerCard(
-                key: ValueKey('home-explorer-card-${e.sourceType}'),
-                title: e.title,
-                imageAsset: 'assets/images/explorer/${e.sourceType}.jpg',
-                onTap: () => _openExplorer(context),
-              ),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ExplorerCard extends StatelessWidget {
-  const _ExplorerCard({
-    super.key,
-    required this.title,
-    required this.imageAsset,
-    required this.onTap,
-  });
-
-  final String title;
-  final String imageAsset;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(18);
-    return Semantics(
-      button: true,
-      label: title,
-      excludeSemantics: true,
-      child: SizedBox(
-        child: ClipRRect(
-          borderRadius: radius,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              const ColoredBox(color: AuryelColors.surface),
-              Image.asset(
-                imageAsset,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const SizedBox.shrink(),
-              ),
-              const DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: [0.35, 1],
-                    colors: [Colors.transparent, Color(0xE6120E17)],
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 10,
-                right: 10,
-                bottom: 10,
-                child: Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AuryelText.body(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    height: 1.2,
-                    color: AuryelColors.textCream,
-                  ),
-                ),
-              ),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  border: Border.all(color: AuryelColors.glassBorder),
-                ),
-              ),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(onTap: onTap, borderRadius: radius),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _DailyTirageCard extends StatefulWidget {
@@ -1944,120 +1363,6 @@ class _MissionRow extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-// ===========================================================================
-// 3 — TEMPS DISPONIBLE (bloc compact)
-// ===========================================================================
-
-class _TimeAvailableBlock extends StatelessWidget {
-  const _TimeAvailableBlock({required this.consultation});
-
-  final ConsultationController? consultation;
-
-  String _serverTimeLabel(ConsultationController? c) {
-    if (c == null) return 'Chargement du temps disponible';
-    final t = c.time;
-    final quota = c.quota;
-    if (t == null) {
-      if (quota?.firstFreeAvailable == true) return 'Temps offert disponible';
-      if (quota == null) return 'Chargement du temps disponible';
-      return '0 min disponibles';
-    }
-
-    final premium = t.premiumRemainingSeconds;
-    if (quota?.isPremium == true && premium > 0) {
-      return '${ConsultationController.formatTotalTime(premium)} Premium restantes';
-    }
-    final firstFree = t.firstFreeRemainingSeconds;
-    if (firstFree > 0 && quota?.isPremium != true) {
-      return '${ConsultationController.formatTotalTime(firstFree)} offertes restantes';
-    }
-    if (t.totalRemainingSeconds > 0) {
-      return '${ConsultationController.formatTotalTime(t.totalRemainingSeconds)} disponibles';
-    }
-    if (quota?.firstFreeAvailable == true) return 'Temps offert disponible';
-    return '0 min disponibles';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = consultation;
-    final value = _serverTimeLabel(c);
-
-    // Sous le CTA, aligné à gauche : même libellé serveur qu'avant.
-    return Column(
-      key: const Key('home-time-card'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            const PhosphorIcon(
-              PhosphorIconsLight.hourglass,
-              size: 13,
-              color: AuryelColors.goldLight,
-            ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(
-                'TEMPS DISPONIBLE',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AuryelText.body(
-                  fontSize: 9.5,
-                  fontWeight: FontWeight.w600,
-                  color: AuryelColors.gold,
-                  letterSpacing: 1.2,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          key: const Key('home-consultation-time-value'),
-          style: AuryelText.body(
-            fontSize: 13,
-            fontWeight: FontWeight.w500,
-            color: AuryelColors.textCream,
-          ),
-        ),
-        if (_suggestPremium(c))
-          GestureDetector(
-            key: const Key('home-time-premium-link'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const PremiumScreen())),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 4, bottom: 2),
-              child: Text(
-                'Continuer avec Premium',
-                style:
-                    AuryelText.body(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w600,
-                      color: AuryelColors.goldLight,
-                    ).copyWith(
-                      decoration: TextDecoration.underline,
-                      decorationColor: AuryelColors.goldLight,
-                    ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
-  /// Compte gratuit CONNU (jamais sur un statut inconnu), temps bas ou
-  /// épuisé et plus de temps offert à ouvrir : on propose Premium.
-  static bool _suggestPremium(ConsultationController? c) {
-    final quota = c?.quota;
-    if (quota == null || quota.isPremium) return false;
-    if (quota.firstFreeAvailable) return false;
-    final total = c?.time?.totalRemainingSeconds ?? 0;
-    return total <= 5 * 60;
   }
 }
 

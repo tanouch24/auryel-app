@@ -127,10 +127,13 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('2 h'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.text('TEMPS DISPONIBLE'), findsOneWidget);
+      expect(find.byKey(const Key('home-time-card')), findsOneWidget);
       expect(find.text('20 min offertes restantes'), findsOneWidget);
       expect(find.text('Voir mes consultations'), findsNothing);
-      expect(find.text('Parler avec Séléna'), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-guide-consultation-cta')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('Premium affiche le temps Premium restant du serveur', (
@@ -149,7 +152,7 @@ void main() {
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.textContaining('/8'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.text('TEMPS DISPONIBLE'), findsOneWidget);
+      expect(find.byKey(const Key('home-time-card')), findsOneWidget);
       expect(find.text('7 h 42 min Premium restantes'), findsOneWidget);
     });
 
@@ -200,7 +203,10 @@ void main() {
       await t.pump();
       rig.controller.dispose();
       await t.pumpAndSettle();
-      expect(find.text('Parler avec Séléna'), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-guide-consultation-cta')),
+        findsOneWidget,
+      );
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Consultation en cours'), findsNothing);
       expect(find.text('3 h 20 min Premium restantes'), findsOneWidget);

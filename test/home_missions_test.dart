@@ -39,7 +39,7 @@ void main() {
     expect(find.text('Prends ton temps'), findsNothing);
     expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
-    expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+    expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
   });
 
   testWidgets('Home garde le contenu quotidien après les offres', (
