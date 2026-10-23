@@ -19,6 +19,34 @@ class WidgetInstallPrompt extends StatelessWidget {
 
   static const String _prefsKey = 'widget_prompt_shown';
 
+  /// L'onboarding (étape « Widget ») a déjà fait la proposition : la fenêtre
+  /// ne sera plus proposée automatiquement.
+  static Future<void> markShown() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefsKey, true);
+    } catch (_) {}
+  }
+
+  /// Le lanceur sait-il poser le widget en un appui (Android 8+) ?
+  static Future<bool> canPinWidget() async {
+    if (kIsWeb) return false;
+    try {
+      return await HomeWidget.isRequestPinWidgetSupported() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Demande au lanceur de poser le widget (Android). Jamais d'exception.
+  static Future<void> requestPin() async {
+    try {
+      await HomeWidget.requestPinWidget(
+        qualifiedAndroidName: ThoughtWidgetSync.qualifiedAndroidName,
+      );
+    } catch (_) {}
+  }
+
   /// Proposition unique après l'onboarding. `true` si la fenêtre s'est
   /// affichée.
   static Future<bool> maybeShowOnce(

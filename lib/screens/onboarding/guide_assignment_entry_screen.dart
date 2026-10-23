@@ -13,6 +13,7 @@ import '../../widgets/advisors_carousel.dart';
 import '../../widgets/main_nav_shell.dart';
 import 'account_creation_screen.dart';
 import 'guide_welcome_screen.dart';
+import 'onboarding_activation_screen.dart';
 import '../ai_consent_screen.dart';
 import '../../widgets/premium_decor.dart';
 import '../../web/wa_arrival.dart';
@@ -274,6 +275,22 @@ class _GuideAssignmentEntryScreenState
         },
       ),
     );
+    // Quiz de découverte : le guide s'est déjà présenté (choisi à la fin du
+    // quiz) -> activations, puis la discussion sur le sujet choisi. Compte
+    // existant avec un autre guide : fiche habituelle.
+    final quiz = AuryelStateScope.of(context).quizAnswers;
+    if (quiz != null && quiz.chosenGuide == advisor.guideKey) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (_) => OnboardingActivationScreen(
+            advisor: advisor,
+            portraitVariantId: result.portraitVariantId,
+          ),
+        ),
+        (route) => false,
+      );
+      return;
+    }
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute(
         builder: (_) => GuideWelcomeScreen(

@@ -1,4 +1,5 @@
 import 'auryel_profile_signals.dart';
+import 'discovery_quiz.dart';
 
 /// Instantané persistable de l'onboarding — l'identité + les données
 /// collectées pendant le parcours. Sérialisable en JSON pour la persistance
@@ -16,6 +17,7 @@ class OnboardingRecord {
     required this.onboardingCompleted,
     this.onboardingStep = 'first_name',
     this.guideRevealed = false,
+    this.quizAnswers,
   });
 
   final String? userId;
@@ -29,6 +31,9 @@ class OnboardingRecord {
   final bool onboardingCompleted;
   final String onboardingStep;
   final bool guideRevealed;
+
+  /// Réponses du quiz de découverte (22/10/2026), `null` hors quiz.
+  final QuizAnswers? quizAnswers;
 
   static const empty = OnboardingRecord(
     userId: null,
@@ -56,6 +61,7 @@ class OnboardingRecord {
     'onboardingCompleted': onboardingCompleted,
     'onboardingStep': onboardingStep,
     'guideRevealed': guideRevealed,
+    if (quizAnswers != null) 'quizAnswers': quizAnswers!.toJson(),
   };
 
   factory OnboardingRecord.fromJson(Map<String, dynamic> json) {
@@ -76,6 +82,11 @@ class OnboardingRecord {
       onboardingCompleted: json['onboardingCompleted'] as bool? ?? false,
       onboardingStep: json['onboardingStep'] as String? ?? 'first_name',
       guideRevealed: json['guideRevealed'] as bool? ?? false,
+      quizAnswers: json['quizAnswers'] is Map
+          ? QuizAnswers.fromJson(
+              Map<String, dynamic>.from(json['quizAnswers'] as Map),
+            )
+          : null,
     );
   }
 }

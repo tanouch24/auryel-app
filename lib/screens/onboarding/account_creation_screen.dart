@@ -368,6 +368,11 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Quiz de découverte : le guide est déjà connu, on le nomme.
+    final state = AuryelStateScope.of(context);
+    final quizGuide = state.quizAnswers != null && state.guideRevealed
+        ? advisorByNameOrNull(state.selectedAdvisor)?.name
+        : null;
     return OnboardingScaffold(
       step: 3,
       totalSteps: 6,
@@ -379,7 +384,9 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
             }
           : null,
       title: widget.returnToAssignment
-          ? 'Crée ton espace pour rencontrer ton guide.'
+          ? (quizGuide == null
+                ? 'Crée ton espace pour rencontrer ton guide.'
+                : 'Crée ton espace pour retrouver $quizGuide.')
           : 'Ton compte',
       subtitle: widget.returnToAssignment
           ? 'Ton guide se souviendra de toi et du fil de ton histoire, à chaque retour.'

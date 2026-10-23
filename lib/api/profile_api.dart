@@ -43,4 +43,20 @@ class ProfileApi {
     );
     return AppProfile.fromJson(json);
   }
+
+  /// Quiz de découverte (22/10/2026) : réponses envoyées pour que le guide
+  /// s'en souvienne. Route NOUVELLE (`POST /api/app/onboarding-answers`) :
+  /// tant que le serveur ne la connaît pas, il répond 404 (ignoré par
+  /// l'appelant). Corps : [QuizAnswers.toServerPayload].
+  Future<void> postOnboardingAnswers(
+    String bearer,
+    Map<String, dynamic> payload,
+  ) async {
+    await _client.postJson(
+      '/api/app/onboarding-answers',
+      payload,
+      bearer: bearer,
+      timeout: const Duration(seconds: 8),
+    );
+  }
 }

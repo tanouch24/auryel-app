@@ -85,32 +85,7 @@ class _AiConsentScreenState extends State<AiConsentScreen> {
                         style: AuryelText.bodySecondary(),
                       ),
                       const SizedBox(height: 26),
-                      const _Point(
-                        icon: PhosphorIconsLight.chatCircleText,
-                        title: 'Ce qui est transmis',
-                        text:
-                            'Tes messages, les photos que tu choisis d’envoyer '
-                            '(main, tasse) et ce que tu partages sur toi, '
-                            'comme ton prénom et ta date de naissance.',
-                      ),
-                      const _Point(
-                        icon: PhosphorIconsLight.cpu,
-                        title: 'À qui',
-                        text:
-                            'À nos prestataires d’intelligence artificielle '
-                            '(notamment OpenAI, et selon la configuration '
-                            'Groq ou OpenRouter, qui peut faire appel à un '
-                            'modèle de Google), uniquement pour produire les '
-                            'réponses de ton guide.',
-                      ),
-                      const _Point(
-                        icon: PhosphorIconsLight.shieldCheck,
-                        title: 'Ce qui ne change pas',
-                        text:
-                            'Auryel ne vend pas tes données. Tu peux supprimer '
-                            'ton compte et tes données à tout moment depuis '
-                            'ton Profil.',
-                      ),
+                      const AiConsentDetails(),
                       Center(
                         child: TextButton(
                           key: const Key('ai-consent-privacy'),
@@ -188,6 +163,46 @@ class _AiConsentScreenState extends State<AiConsentScreen> {
       ),
     );
   }
+}
+
+/// Les trois points de l'accord IA (ce qui est transmis, à qui, ce qui ne
+/// change pas). Partagés par [AiConsentScreen] et l'écran d'accord du quiz
+/// de découverte : le fond juridique reste UNIQUE.
+class AiConsentDetails extends StatelessWidget {
+  const AiConsentDetails({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _Point(
+        icon: PhosphorIconsLight.chatCircleText,
+        title: 'Ce qui est transmis',
+        text:
+            'Tes messages, les photos que tu choisis d’envoyer '
+            '(main, tasse) et ce que tu partages sur toi, '
+            'comme ton prénom et ta date de naissance.',
+      ),
+      _Point(
+        icon: PhosphorIconsLight.cpu,
+        title: 'À qui',
+        text:
+            'À nos prestataires d’intelligence artificielle '
+            '(notamment OpenAI, et selon la configuration '
+            'Groq ou OpenRouter, qui peut faire appel à un '
+            'modèle de Google), uniquement pour produire les '
+            'réponses de ton guide.',
+      ),
+      _Point(
+        icon: PhosphorIconsLight.shieldCheck,
+        title: 'Ce qui ne change pas',
+        text:
+            'Auryel ne vend pas tes données. Tu peux supprimer '
+            'ton compte et tes données à tout moment depuis '
+            'ton Profil.',
+      ),
+    ],
+  );
 }
 
 class _Point extends StatelessWidget {

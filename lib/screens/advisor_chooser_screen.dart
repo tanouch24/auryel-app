@@ -11,11 +11,22 @@ import 'advisor_detail_screen.dart';
 /// prénom, spécialité et accroche. Un tap ouvre la fiche détaillée existante
 /// ([AdvisorDetailScreen]) où le choix est confirmé.
 class AdvisorChooserScreen extends StatelessWidget {
-  const AdvisorChooserScreen({super.key});
+  const AdvisorChooserScreen({super.key, this.onPick, this.currentName});
+
+  /// Quiz de découverte (avant le compte) : un appui choisit directement le
+  /// guide (aucune synchro serveur, la fiche n'est pas ouverte). L'appelant
+  /// ferme l'écran. `null` : parcours « Changer de guide » habituel.
+  final ValueChanged<AdvisorInfo>? onPick;
+
+  /// Guide marqué « ACTUEL » quand [onPick] est fourni.
+  final String? currentName;
 
   @override
   Widget build(BuildContext context) {
-    final selectedName = AuryelStateScope.of(context).selectedAdvisor;
+    final picking = onPick != null;
+    final selectedName = picking
+        ? currentName
+        : AuryelStateScope.of(context).selectedAdvisor;
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -44,16 +55,18 @@ class AdvisorChooserScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(28, 4, 28, 4),
                 child: Text(
-                  'Changer de guide',
+                  picking ? 'Choisir un autre guide' : 'Changer de guide',
                   style: AuryelText.screenTitle(),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(28, 0, 28, 12),
                 child: Text(
-                  'Ton nouveau guide t’accompagnera dès ta prochaine '
-                  'consultation. Une consultation en cours n’est pas '
-                  'interrompue.',
+                  picking
+                      ? 'Tu pourras en changer plus tard, depuis ton Profil.'
+                      : 'Ton nouveau guide t’accompagnera dès ta prochaine '
+                            'consultation. Une consultation en cours n’est pas '
+                            'interrompue.',
                   style: AuryelText.bodySecondary(),
                 ),
               ),
@@ -67,14 +80,16 @@ class AdvisorChooserScreen extends StatelessWidget {
                     return _AdvisorRow(
                       advisor: advisor,
                       isCurrent: advisor.name == selectedName,
-                      onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => AdvisorDetailScreen(
-                            advisor: advisor,
-                            selectedAdvisorName: selectedName,
-                          ),
-                        ),
-                      ),
+                      onTap: picking
+                          ? () => onPick!(advisor)
+                          : () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => AdvisorDetailScreen(
+                                  advisor: advisor,
+                                  selectedAdvisorName: selectedName,
+                                ),
+                              ),
+                            ),
                     );
                   },
                 ),

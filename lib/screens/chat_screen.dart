@@ -18,6 +18,8 @@ import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
 import '../data/chat_tirage.dart';
 import '../data/consultation_intro.dart';
+import '../data/discovery_quiz.dart';
+import '../data/quiz_answers_sync.dart';
 import '../data/gender_prefs.dart';
 import '../data/install_referrer.dart';
 import '../web/install_nudge.dart';
@@ -364,14 +366,34 @@ class _ChatScreenState extends State<ChatScreen> {
     // L'esquisse de personnalité n'est faite qu'une fois par compte : la
     // toute première rencontre, quel que soit le chemin.
     DateTime? birthDate;
+    // Quiz de découverte : la toute 1re rencontre s'ouvre sur le sujet
+    // choisi (question + amorces adaptées), une seule fois par compte.
+    QuizAnswers? quiz;
     if (fresh && !await store.isSketchShown(userId: accountId)) {
       if (!mounted) return;
       final stateElement = context
           .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
-      birthDate = stateElement?.widget is AuryelStateScope
-          ? (stateElement!.widget as AuryelStateScope).notifier?.birthDate
+      final appState = stateElement?.widget is AuryelStateScope
+          ? (stateElement!.widget as AuryelStateScope).notifier
           : null;
-      if (birthDate != null) await store.markSketchShown(userId: accountId);
+      birthDate = appState?.birthDate;
+      final answers = appState?.quizAnswers;
+      if (answers != null && answers.theme != null) quiz = answers;
+      if (birthDate != null || quiz != null) {
+        await store.markSketchShown(userId: accountId);
+      }
+      if (quiz != null) {
+        await store.markQuizThread(userId: accountId, consultationId: threadId);
+        final auth = _auth;
+        if (auth != null) {
+          unawaited(
+            QuizAnswersSync.sendIfNeeded(
+              answers: quiz,
+              send: auth.sendOnboardingAnswers,
+            ),
+          );
+        }
+      }
     } else if (!fresh) {
       birthDate = await store.sketchBirthDateFor(
         userId: accountId,
@@ -429,6 +451,7 @@ class _ChatScreenState extends State<ChatScreen> {
         whatsappThemeLabel: fromWhatsapp ? wa.themeLabel : null,
         whatsappSummary: fromWhatsapp ? wa.whatsappSummary : null,
         whatsappThemePhrase: fromWhatsapp ? wa.themePhrase : null,
+        quiz: quiz,
       );
       if (fresh) {
         await store.rememberIntroLines(
@@ -439,6 +462,32 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
     if (!mounted) return;
+    // Amorces du sujet choisi au quiz (fil de la 1re rencontre).
+    final quizThread =
+        quiz != null ||
+        (!fresh &&
+            await store.isQuizThread(
+              userId: accountId,
+              consultationId: threadId,
+            ));
+    if (!mounted) return;
+    if (quizThread) {
+      final stateElement = context
+          .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
+      final answers =
+          quiz ??
+          (stateElement?.widget is AuryelStateScope
+              ? (stateElement!.widget as AuryelStateScope).notifier?.quizAnswers
+              : null);
+      final starters = answers == null
+          ? const <QuizStarter>[]
+          : quizStarters(answers);
+      if (starters.isNotEmpty) {
+        _quizStarters = [
+          for (final st in starters) (st.label, null, st.prefill),
+        ];
+      }
+    }
     final lines = [
       for (final text in texts) _ChatMessage(fromUser: false, text: text),
     ];
@@ -722,6 +771,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   String? _teaserId;
   String? _teaserSentence;
+
+  /// Amorces propres au sujet du quiz de découverte (sinon les 4 thèmes).
+  List<(String, IconData?, String)>? _quizStarters;
 
   /// Amorce du premier message : pré-remplit le champ, sans envoyer.
   void _useStarter(String text) {
@@ -1572,6 +1624,7 @@ class _ChatScreenState extends State<ChatScreen> {
           child: _FirstMessageStarters(
             onPick: _useStarter,
             title: 'RÉPONDS EN UN TOUCHER',
+            starters: _quizStarters ?? kFirstMessageStarters,
           ),
         ),
       if (_installNudgeVisible) _installNudgeBubble(),
@@ -1631,7 +1684,7 @@ class _ChatScreenState extends State<ChatScreen> {
 /// Amorces du premier message (11/10/2026) : Amour, Travail, Argent, Famille.
 /// Un appui pré-remplit le champ avec une phrase naturelle, jamais d'envoi
 /// automatique. Visibles tant que la personne n'a rien écrit.
-const List<(String, IconData, String)> kFirstMessageStarters = [
+const List<(String, IconData?, String)> kFirstMessageStarters = [
   (
     'Amour',
     PhosphorIconsRegular.heart,
@@ -1658,10 +1711,14 @@ class _FirstMessageStarters extends StatelessWidget {
   const _FirstMessageStarters({
     required this.onPick,
     this.title = 'OU COMMENCE PAR',
+    this.starters = kFirstMessageStarters,
   });
 
   final ValueChanged<String> onPick;
   final String title;
+
+  /// (libellé, icône facultative, texte pré-rempli).
+  final List<(String, IconData?, String)> starters;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -1678,7 +1735,7 @@ class _FirstMessageStarters extends StatelessWidget {
         spacing: 10,
         runSpacing: 10,
         children: [
-          for (final (label, icon, phrase) in kFirstMessageStarters)
+          for (final (label, icon, phrase) in starters)
             Material(
               color: Colors.transparent,
               child: InkWell(
@@ -1698,12 +1755,14 @@ class _FirstMessageStarters extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      PhosphorIcon(
-                        icon,
-                        size: 16,
-                        color: AuryelColors.goldLight,
-                      ),
-                      const SizedBox(width: 8),
+                      if (icon != null) ...[
+                        PhosphorIcon(
+                          icon,
+                          size: 16,
+                          color: AuryelColors.goldLight,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
                       Text(
                         label,
                         style: AuryelText.body(
