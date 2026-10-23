@@ -64,8 +64,10 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
 ///  1. la carte du guide (portrait, statut vivant, DERNIER message du fil,
 ///     badge des non-lus, « Répondre à … ») — le cœur de la page ;
 ///  2. une ligne discrète : temps disponible et série de jours ;
-///  3. UNE rangée de 3 vignettes : ciel du jour, tirage oui / non, pensée
-///     du jour (chacune ouvre son détail existant) ;
+///  3. une rangée de 2 vignettes : ciel du jour, tirage oui / non
+///     (chacune ouvre son détail existant) ;
+///  3 bis. la grande carte « Pensée du jour » et son invitation au partage
+///     (jamais en détresse) ;
 ///  4. les bandeaux existants (web : notifications ; widget), inchangés.
 ///
 /// L'offre à l'ouverture et la roue restent des fenêtres gérées par
@@ -86,8 +88,8 @@ class HomeScreen extends StatelessWidget {
   final SkyLoader? skyLoader;
 
   /// Rangée de vignettes de remplacement (mode Bien-être sur iPhone :
-  /// énergie du jour, séance du jour, pensée du jour). `null` : ciel du
-  /// jour, oui / non, pensée du jour.
+  /// énergie du jour, séance du jour). `null` : ciel du jour, oui / non.
+  /// La grande carte « Pensée du jour » est toujours ajoutée dessous.
   final List<Widget>? dailyTiles;
 
   @override
@@ -140,9 +142,12 @@ class HomeScreen extends StatelessWidget {
                         [
                           HomeSkyCard(loader: skyLoader, compact: true),
                           const HomeYesNoTile(),
-                          HomeThoughtTile(repository: thoughtRepository),
                         ],
                   ),
+                  const SizedBox(height: 16),
+                  // Grande carte « Pensée du jour » à partager (23/10/2026).
+                  HomeThoughtCard(repository: thoughtRepository),
+                  const SizedBox(height: 8),
                   // Web : « Reçois tes messages » (installation / push).
                   if (kIsWeb) const WebPushHomeCard(),
                   HomeWidgetBanner(guideName: advisor.name),

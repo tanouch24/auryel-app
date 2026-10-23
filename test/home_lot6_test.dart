@@ -55,8 +55,8 @@ void main() {
       expect(find.text('Temps confirmé par ton compte'), findsNothing);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Tirage du jour'), findsNothing);
-      // Accueil 22/10 : une seule rangée de 3 vignettes sous le guide,
-      // plus de grille Explorer (l'Explorer garde son onglet).
+      // Accueil 23/10 : une rangée de 2 vignettes puis la grande carte
+      // « Pensée du jour » ; plus de grille Explorer.
       expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
       expect(find.byKey(const Key('home-explorer-preview')), findsNothing);
       expect(find.byKey(const Key('home-guide-consultation-cta')), findsOne);
@@ -65,7 +65,7 @@ void main() {
   );
 
   testWidgets(
-    'Accueil : ciel du jour, oui / non et pensée du jour en une seule rangée',
+    'Accueil : ciel du jour et oui / non en rangée, pensée du jour en grand dessous',
     (t) async {
       await t.pumpWidget(
         AuryelStateScope(
@@ -85,26 +85,25 @@ void main() {
       expect(find.byKey(const Key('home-explorer-preview')), findsNothing);
       expect(find.text('EXPLORER'), findsNothing);
       final row = find.byKey(const Key('home-daily-tiles'));
-      for (final key in const [
-        'home-sky-card',
-        'home-yes-no-tile',
-        'home-daily-phrase',
-      ]) {
+      for (final key in const ['home-sky-card', 'home-yes-no-tile']) {
         expect(
           find.descendant(of: row, matching: find.byKey(Key(key))),
           findsOneWidget,
         );
       }
-      // Une seule rangée : les 3 vignettes sont alignées.
+      // Les 2 vignettes sont alignées.
       final y = {
-        for (final key in const [
-          'home-sky-card',
-          'home-yes-no-tile',
-          'home-daily-phrase',
-        ])
+        for (final key in const ['home-sky-card', 'home-yes-no-tile'])
           t.getTopLeft(find.byKey(Key(key))).dy,
       };
       expect(y, hasLength(1));
+      // La pensée du jour n'est plus une vignette : grande carte pleine
+      // largeur SOUS la rangée.
+      final phrase = find.byKey(const Key('home-daily-phrase'));
+      expect(phrase, findsOneWidget);
+      expect(find.descendant(of: row, matching: phrase), findsNothing);
+      expect(t.getTopLeft(phrase).dy, greaterThan(t.getBottomLeft(row).dy));
+      expect(t.getSize(phrase).width, closeTo(t.getSize(row).width, 0.5));
       expect(find.text('Bien-être'), findsNothing);
       expect(find.text('Memory game'), findsNothing);
       expect(find.text('Partager maintenant'), findsNothing);
