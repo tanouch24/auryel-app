@@ -16,6 +16,7 @@ import '../../theme/auryel_theme.dart';
 import '../../web/wa_arrival.dart';
 import '../../widgets/advisors_carousel.dart';
 import '../../widgets/birth_date_input_formatter.dart';
+import '../../widgets/gold_button.dart';
 import '../../widgets/gender_choice.dart';
 import '../../widgets/premium_decor.dart';
 import '../../widgets/quiz_widgets.dart';
@@ -49,7 +50,7 @@ class DiscoveryQuizScreen extends StatefulWidget {
     this.initialStep,
     this.initialAnswers,
     this.wellbeing,
-    this.searchDuration = const Duration(milliseconds: 2400),
+    this.searchDuration = const Duration(milliseconds: 3600),
   });
 
   /// Tests / captures : étape et réponses de départ.
@@ -275,9 +276,14 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
         kAdvisors.first;
     _recommended = advisor;
     _chosen ??= advisor;
-    if (!_guideRevealed && !_search.isAnimating) {
-      _search.forward(from: 0);
+    if (_guideRevealed || _search.isAnimating) return;
+    // Animations réduites (réglage d'accessibilité) : état final direct.
+    if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+      _search.value = 1;
+      _guideRevealed = true;
+      return;
     }
+    _search.forward(from: 0);
   }
 
   Future<void> _chooseOther() async {
@@ -392,9 +398,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
     );
   }
 
-  String get _pageKey => _step == QuizStep.guide
-      ? 'guide-${_guideRevealed ? 'revealed' : 'search'}'
-      : _step.name;
+  String get _pageKey => _step.name;
 
   String get _firstName => _nameCtrl.text.trim();
 
@@ -415,7 +419,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
       case QuizStep.expectation:
         return _expectationPage();
       case QuizStep.guide:
-        return _guideRevealed ? _guidePage() : _searchPage();
+        return _guideStepPage();
     }
   }
 
@@ -738,100 +742,154 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
     );
   }
 
-  Widget _searchPage() {
-    return QuizPage(
-      centered: true,
-      child: Column(
-        children: [
-          _GuideOrbit(animation: _search),
-          const SizedBox(height: 30),
-          Text(
-            'On cherche ton guide…',
-            textAlign: TextAlign.center,
-            style: AuryelText.displaySerif(fontSize: 32),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Tes réponses guident le choix.',
-            textAlign: TextAlign.center,
-            style: AuryelText.quote(fontSize: 18.5),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _guidePage() {
+  /// Étape 7 : roulette des dix guides qui ralentit et s'arrête sur le guide
+  /// recommandé, puis la révélation apparaît sur place (une seule animation,
+  /// sans coupure). Un appui saute à la fin ; « animations réduites » ->
+  /// directement l'état final.
+  Widget _guideStepPage() {
     final advisor = _chosen ?? _recommended ?? kAdvisors.first;
-    final variant = portraitVariantFor(advisor.guideKey, null);
-    final compact = MediaQuery.sizeOf(context).height < 760;
     final recommended = advisor.guideKey == _recommended?.guideKey;
-    return QuizPage(
-      centered: true,
-      ctaKey: const Key('quiz-guide-continue'),
-      ctaLabel: 'Continuer avec ${advisor.name}',
-      onCta: _finish,
-      secondaryKey: const Key('quiz-guide-other'),
-      secondaryLabel: 'Choisir un autre guide',
-      onSecondary: _chooseOther,
-      child: Column(
-        children: [
-          QuizEntrance(
-            child: Text(
-              recommended ? 'TON GUIDE' : 'TON CHOIX',
-              style: AuryelText.overline(color: AuryelColors.goldLight)
-                  .copyWith(letterSpacing: 3),
-            ),
-          ),
-          const SizedBox(height: 16),
-          if (variant != null)
-            QuizEntrance(
-              index: 1,
-              child: GuideArch(
-                portraitAsset: variant.assetPath,
-                maxWidth: compact ? 150 : 186,
+    final compact = MediaQuery.sizeOf(context).height < 760;
+    return AnimatedBuilder(
+      animation: _search,
+      builder: (context, _) {
+        final t = _search.value;
+        final searching = 1 - _interval(t, 0.62, 0.78);
+        final reveal = _interval(t, 0.80, 1);
+        final buttons = _interval(t, 0.90, 1);
+        return QuizPage(
+          centered: true,
+          footer: IgnorePointer(
+            ignoring: !_guideRevealed,
+            child: Opacity(
+              opacity: buttons,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AuryelGoldButton(
+                    key: const Key('quiz-guide-continue'),
+                    label: 'Continuer avec ${advisor.name}',
+                    onTap: _finish,
+                  ),
+                  const SizedBox(height: 4),
+                  TextButton(
+                    key: const Key('quiz-guide-other'),
+                    onPressed: _chooseOther,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(120, 44),
+                    ),
+                    child: Text(
+                      'Découvrir les autres guides',
+                      style: AuryelText.body(
+                        fontSize: 14.5,
+                        color: AuryelColors.textMuted,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-          const SizedBox(height: 18),
-          QuizEntrance(
-            index: 2,
+          ),
+          child: GestureDetector(
+            key: const Key('quiz-guide-roulette'),
+            behavior: HitTestBehavior.opaque,
+            // Appui pendant la roulette : on saute à la fin.
+            onTap: _guideRevealed ? null : () => _search.value = 1,
             child: Column(
               children: [
-                Text(
-                  advisor.specialty,
-                  textAlign: TextAlign.center,
-                  style: AuryelText.body(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 2.4,
-                    color: AuryelColors.goldLight,
+                Opacity(
+                  opacity: reveal,
+                  child: Text(
+                    recommended ? 'TON GUIDE' : 'TON CHOIX',
+                    style: AuryelText.overline(color: AuryelColors.goldLight)
+                        .copyWith(letterSpacing: 3),
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  advisor.name,
-                  key: const Key('quiz-guide-name'),
-                  textAlign: TextAlign.center,
-                  style: AuryelText.guideName(fontSize: compact ? 42 : 48),
+                const SizedBox(height: 8),
+                _GuideRoulette(
+                  progress: t,
+                  targetKey: advisor.guideKey,
+                  height: compact ? 250 : 290,
                 ),
-                const SizedBox(height: 12),
-                const SizedBox(width: 200, child: StarOrnament()),
-                const SizedBox(height: 12),
-                Text(
-                  recommended
-                      ? recommendationReason(advisor.name, _answers)
-                      : advisor.tagline,
-                  textAlign: TextAlign.center,
-                  style: AuryelText.quote(fontSize: 19),
+                const SizedBox(height: 14),
+                Stack(
+                  alignment: Alignment.topCenter,
+                  children: [
+                    if (searching > 0)
+                      Opacity(
+                        opacity: searching,
+                        child: Column(
+                          children: [
+                            Text(
+                              'On cherche ton guide…',
+                              textAlign: TextAlign.center,
+                              style: AuryelText.displaySerif(fontSize: 32),
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              'Tes réponses guident le choix.',
+                              textAlign: TextAlign.center,
+                              style: AuryelText.quote(fontSize: 18.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    if (reveal > 0)
+                      Opacity(
+                        opacity: reveal,
+                        child: Transform.translate(
+                          offset: Offset(0, (1 - reveal) * 16),
+                          child: Column(
+                            children: [
+                              Text(
+                                advisor.specialty,
+                                textAlign: TextAlign.center,
+                                style: AuryelText.body(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 2.4,
+                                  color: AuryelColors.goldLight,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                advisor.name,
+                                key: const Key('quiz-guide-name'),
+                                textAlign: TextAlign.center,
+                                style: AuryelText.guideName(
+                                  fontSize: compact ? 42 : 48,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              const SizedBox(width: 200, child: StarOrnament()),
+                              const SizedBox(height: 12),
+                              Text(
+                                recommended
+                                    ? recommendationReason(
+                                        advisor.name,
+                                        _answers,
+                                      )
+                                    : advisor.tagline,
+                                textAlign: TextAlign.center,
+                                style: AuryelText.quote(fontSize: 19),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
+
+double _interval(double t, double begin, double end) =>
+    ((t - begin) / (end - begin)).clamp(0.0, 1.0);
 
 /// Révélation du signe : médaillon qui grandit, symbole, nom, une ligne.
 class _SignReveal extends StatelessWidget {
@@ -1010,91 +1068,170 @@ class _MoodButton extends StatelessWidget {
   }
 }
 
-/// « On cherche ton guide… » : les dix portraits tournent autour d'une
-/// étoile qui pulse, puis ralentissent.
-class _GuideOrbit extends StatelessWidget {
-  const _GuideOrbit({required this.animation});
+/// Roulette des dix guides : un anneau en perspective qui tourne vite puis
+/// ralentit (décélération douce) et s'arrête sur [targetKey] au premier
+/// plan ; ce portrait grandit, monte au centre avec un halo or, les autres
+/// s'effacent. [progress] va de 0 à 1 :
+///   0 -> 0.68 : rotation (3 tours, `easeOutQuart`) ;
+///   0.62 -> 0.84 : mise en avant du guide choisi.
+class _GuideRoulette extends StatelessWidget {
+  const _GuideRoulette({
+    required this.progress,
+    required this.targetKey,
+    required this.height,
+  });
 
-  final Animation<double> animation;
+  final double progress;
+  final String targetKey;
+  final double height;
 
-  static const double _size = 250;
+  static const double _turns = 3;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: _size,
-      height: _size,
-      child: AnimatedBuilder(
-        animation: animation,
-        builder: (context, _) {
-          final t = Curves.easeOutCubic.transform(animation.value);
-          final pulse = 0.5 + 0.5 * math.sin(animation.value * math.pi * 6);
-          final children = <Widget>[
-            Container(
-              width: _size,
-              height: _size,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: RadialGradient(
-                  colors: [
-                    AuryelColors.haloViolet.withValues(alpha: 0.7),
-                    AuryelColors.haloViolet.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-            Container(
-              width: _size * 0.74,
-              height: _size * 0.74,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AuryelColors.hairlineGold),
-              ),
-            ),
-            Transform.scale(
-              scale: 0.9 + 0.2 * pulse,
-              child: const PhosphorIcon(
-                PhosphorIconsFill.sparkle,
-                size: 34,
-                color: AuryelColors.goldLight,
-              ),
-            ),
-          ];
-          const radius = _size * 0.37;
-          final n = kAdvisors.length;
-          for (var i = 0; i < n; i++) {
-            final angle = (i / n) * 2 * math.pi + t * 2 * math.pi * 1.25;
-            children.add(
-              Transform.translate(
-                offset: Offset(
-                  radius * math.cos(angle),
-                  radius * math.sin(angle),
-                ),
-                child: _OrbitAvatar(asset: kAdvisors[i].assetPath),
-              ),
-            );
+    final n = kAdvisors.length;
+    final target = math.max(
+      0,
+      kAdvisors.indexWhere((a) => a.guideKey == targetKey),
+    );
+    final spin = Curves.easeOutQuart.transform(_interval(progress, 0, 0.68));
+    final focus = Curves.easeInOutCubic.transform(
+      _interval(progress, 0.62, 0.84),
+    );
+    // Angle de base : la cible arrive devant (angle 0) à la fin du tour.
+    final finalBase = -target * 2 * math.pi / n;
+    final base = finalBase - (1 - spin) * _turns * 2 * math.pi;
+    final targetVariant = portraitVariantFor(kAdvisors[target].guideKey, null);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final w = math.min(constraints.maxWidth, 360.0);
+        final cx = w / 2;
+        final cy = height * 0.45;
+        final rx = w * 0.40;
+        final ry = height * 0.2;
+        final items = <(double depth, Widget child)>[];
+        for (var i = 0; i < n; i++) {
+          final theta = base + i * 2 * math.pi / n;
+          final depth = (math.cos(theta) + 1) / 2; // 1 = devant
+          final isTarget = i == target;
+          var size = 36 + 48 * depth;
+          var x = cx + rx * math.sin(theta);
+          var y = cy + ry * math.cos(theta);
+          var opacity = 0.3 + 0.7 * depth;
+          if (isTarget) {
+            // Monte au centre et grandit.
+            final bigSize = height * 0.62;
+            x = x + (cx - x) * focus;
+            y = y + (height / 2 - y) * focus;
+            size = size + (bigSize - size) * focus;
+            opacity = opacity + (1 - opacity) * focus;
+          } else {
+            opacity *= 1 - focus;
+            size *= 1 - 0.25 * focus;
           }
-          return Stack(alignment: Alignment.center, children: children);
-        },
-      ),
+          items.add((
+            isTarget ? depth + 2 * focus : depth,
+            Positioned(
+              left: x - size / 2,
+              top: y - size / 2,
+              width: size,
+              height: size,
+              child: Opacity(
+                opacity: opacity.clamp(0.0, 1.0),
+                child: _RouletteAvatar(
+                  asset: isTarget && targetVariant != null
+                      ? targetVariant.assetPath
+                      : kAdvisors[i].assetPath,
+                  glow: isTarget ? focus : 0,
+                ),
+              ),
+            ),
+          ));
+        }
+        items.sort((a, b) => a.$1.compareTo(b.$1));
+        return SizedBox(
+          width: w,
+          height: height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              // Halo violet derrière l'anneau, puis halo or sur la cible.
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [
+                        Color.lerp(
+                          AuryelColors.haloViolet,
+                          AuryelColors.gold,
+                          focus * 0.35,
+                        )!.withValues(alpha: 0.55),
+                        AuryelColors.haloViolet.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: cx - rx,
+                top: cy - ry,
+                width: rx * 2,
+                height: ry * 2,
+                child: Opacity(
+                  opacity: 1 - focus,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.all(Radius.elliptical(rx, ry)),
+                      border: Border.all(color: AuryelColors.hairlineGold),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: cx - 17,
+                top: cy - 17 - ry * 0.2,
+                child: Opacity(
+                  opacity: 1 - focus,
+                  child: const PhosphorIcon(
+                    PhosphorIconsFill.sparkle,
+                    size: 34,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+              ),
+              for (final (_, child) in items) child,
+            ],
+          ),
+        );
+      },
     );
   }
 }
 
-class _OrbitAvatar extends StatelessWidget {
-  const _OrbitAvatar({required this.asset});
+class _RouletteAvatar extends StatelessWidget {
+  const _RouletteAvatar({required this.asset, required this.glow});
 
   final String asset;
+
+  /// 0 -> 1 : liseré et halo or du guide choisi.
+  final double glow;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 42,
-      height: 42,
-      padding: const EdgeInsets.all(1.5),
-      decoration: const BoxDecoration(
+      padding: EdgeInsets.all(1.5 + 2 * glow),
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: AuryelColors.goldGradient,
+        boxShadow: [
+          if (glow > 0)
+            BoxShadow(
+              color: AuryelColors.gold.withValues(alpha: 0.45 * glow),
+              blurRadius: 36 * glow,
+              spreadRadius: 2 * glow,
+            ),
+        ],
       ),
       child: ClipOval(
         child: Image.asset(

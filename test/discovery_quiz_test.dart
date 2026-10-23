@@ -426,50 +426,81 @@ void main() {
       expect(state.quizAnswers?.mood, isNull);
     });
 
-    testWidgets('« Choisir un autre guide » : choix direct dans la liste', (
-      t,
-    ) async {
-      final state = AuryelState(
-        repository: _MemoryRepo(),
-        initial: OnboardingRecord(
-          userId: null,
-          selectedAdvisor: null,
-          firstName: 'Natha',
-          birthDate: DateTime(1995, 6, 12),
-          portraitData: null,
-          portraitFeedback: null,
-          onboardingCompleted: false,
-        ),
+    testWidgets('roulette : un appui saute à la fin ; animations réduites '
+        '-> révélation directe', (t) async {
+      Widget quiz() => const DiscoveryQuizScreen(
+        wellbeing: false,
+        initialStep: QuizStep.guide,
+        initialAnswers: _astro,
       );
+      final state = AuryelState(repository: _MemoryRepo());
+      await t.pumpWidget(_app(state, quiz()));
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('On cherche ton guide…'), findsOneWidget);
+      expect(find.byKey(const Key('quiz-guide-name')), findsNothing);
+      await t.tap(find.byKey(const Key('quiz-guide-roulette')));
+      await t.pump();
+      expect(find.byKey(const Key('quiz-guide-name')), findsOneWidget);
+      expect(find.text('Continuer avec Luna'), findsOneWidget);
+      expect(find.text('Découvrir les autres guides'), findsOneWidget);
+
       await t.pumpWidget(
-        _app(
-          state,
-          const DiscoveryQuizScreen(
-            wellbeing: false,
-            initialStep: QuizStep.guide,
-            initialAnswers: _astro,
-          ),
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: _app(AuryelState(repository: _MemoryRepo()), quiz()),
         ),
       );
+      await t.pump();
+      expect(find.byKey(const Key('quiz-guide-name')), findsOneWidget);
+      expect(find.text('On cherche ton guide…'), findsNothing);
       await t.pumpAndSettle();
-      expect(find.text('Luna'), findsOneWidget);
-      await _tap(t, 'quiz-guide-other');
-      expect(find.byType(AdvisorChooserScreen), findsOneWidget);
-      expect(find.text('Choisir un autre guide'), findsOneWidget);
-      await t.scrollUntilVisible(
-        find.text('Orion'),
-        200,
-        scrollable: find.descendant(
-          of: find.byType(AdvisorChooserScreen),
-          matching: find.byType(Scrollable),
-        ),
-      );
-      await t.tap(find.text('Orion'));
-      await t.pumpAndSettle();
-      expect(find.byType(AdvisorChooserScreen), findsNothing);
-      expect(find.text('Continuer avec Orion'), findsOneWidget);
-      expect(find.text('TON CHOIX'), findsOneWidget);
     });
+
+    testWidgets(
+      '« Découvrir les autres guides » : choix direct dans la liste',
+      (t) async {
+        final state = AuryelState(
+          repository: _MemoryRepo(),
+          initial: OnboardingRecord(
+            userId: null,
+            selectedAdvisor: null,
+            firstName: 'Natha',
+            birthDate: DateTime(1995, 6, 12),
+            portraitData: null,
+            portraitFeedback: null,
+            onboardingCompleted: false,
+          ),
+        );
+        await t.pumpWidget(
+          _app(
+            state,
+            const DiscoveryQuizScreen(
+              wellbeing: false,
+              initialStep: QuizStep.guide,
+              initialAnswers: _astro,
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.text('Luna'), findsOneWidget);
+        await _tap(t, 'quiz-guide-other');
+        expect(find.byType(AdvisorChooserScreen), findsOneWidget);
+        expect(find.text('Choisir un autre guide'), findsOneWidget);
+        await t.scrollUntilVisible(
+          find.text('Orion'),
+          200,
+          scrollable: find.descendant(
+            of: find.byType(AdvisorChooserScreen),
+            matching: find.byType(Scrollable),
+          ),
+        );
+        await t.tap(find.text('Orion'));
+        await t.pumpAndSettle();
+        expect(find.byType(AdvisorChooserScreen), findsNothing);
+        expect(find.text('Continuer avec Orion'), findsOneWidget);
+        expect(find.text('TON CHOIX'), findsOneWidget);
+      },
+    );
   });
 
   group('activations', () {
