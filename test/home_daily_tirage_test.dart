@@ -55,22 +55,23 @@ void main() {
     expect(find.text('Tirage du jour'), findsNothing);
     expect(find.text('Tirer ma carte'), findsNothing);
     expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
-    expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+    expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
     expect(find.text('Mon programme Bien-être'), findsNothing);
     expect(find.text('Mes Étoiles'), findsNothing);
     expect(find.text('6 Étoiles'), findsNothing);
   });
 
-  testWidgets('Le bloc Explorer ouvre l’onglet Explorer, pas le Tarot', (
-    t,
-  ) async {
+  testWidgets('La vignette « Ciel du jour » ouvre son détail, ni le Tarot '
+      'ni un autre onglet', (t) async {
     var selectedTab = -1;
     await t.pumpWidget(_home((tab) => selectedTab = tab));
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('home-explorer-preview')));
-    await t.tap(find.byKey(const Key('home-explorer-preview')));
+    await t.ensureVisible(find.byKey(const Key('home-sky-card')));
+    await t.tap(find.byKey(const Key('home-sky-card')));
+    await t.pumpAndSettle();
 
-    expect(selectedTab, kTabExplorer);
+    expect(find.byKey(const Key('home-sky-detail')), findsOneWidget);
+    expect(selectedTab, -1);
     expect(find.byType(TirageScreen), findsNothing);
   });
 }

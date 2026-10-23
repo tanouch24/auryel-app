@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/screens/home_screen.dart';
+import 'package:auryel/screens/yes_no_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/widgets/main_nav_scope.dart';
 
@@ -54,15 +55,17 @@ void main() {
       expect(find.text('Temps confirmé par ton compte'), findsNothing);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Tirage du jour'), findsNothing);
-      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
-
-      await t.tap(find.byKey(const Key('home-guide-consultation-cta')));
-      expect(selectedTab, kTabConsultation);
+      // Accueil 22/10 : une seule rangée de 3 vignettes sous le guide,
+      // plus de grille Explorer (l'Explorer garde son onglet).
+      expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
+      expect(find.byKey(const Key('home-explorer-preview')), findsNothing);
+      expect(find.byKey(const Key('home-guide-consultation-cta')), findsOne);
+      expect(selectedTab, -1);
     },
   );
 
   testWidgets(
-    'Accueil retire le tirage quotidien et conserve une entrée Explorer unique',
+    'Accueil : ciel du jour, oui / non et pensée du jour en une seule rangée',
     (t) async {
       await t.pumpWidget(
         AuryelStateScope(
@@ -79,20 +82,36 @@ void main() {
       expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
       expect(find.text('Tirage du jour'), findsNothing);
       expect(find.text('Tirer ma carte'), findsNothing);
-      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
-      // Accueil « tout en un écran » : en-tête Explorer + vignettes.
-      expect(find.text('EXPLORER'), findsOneWidget);
-      expect(
-        find.byKey(const ValueKey('home-explorer-card-palm')),
-        findsOneWidget,
-      );
+      expect(find.byKey(const Key('home-explorer-preview')), findsNothing);
+      expect(find.text('EXPLORER'), findsNothing);
+      final row = find.byKey(const Key('home-daily-tiles'));
+      for (final key in const [
+        'home-sky-card',
+        'home-yes-no-tile',
+        'home-daily-phrase',
+      ]) {
+        expect(
+          find.descendant(of: row, matching: find.byKey(Key(key))),
+          findsOneWidget,
+        );
+      }
+      // Une seule rangée : les 3 vignettes sont alignées.
+      final y = {
+        for (final key in const [
+          'home-sky-card',
+          'home-yes-no-tile',
+          'home-daily-phrase',
+        ])
+          t.getTopLeft(find.byKey(Key(key))).dy,
+      };
+      expect(y, hasLength(1));
       expect(find.text('Bien-être'), findsNothing);
       expect(find.text('Memory game'), findsNothing);
       expect(find.text('Partager maintenant'), findsNothing);
     },
   );
 
-  testWidgets('guide dynamique et bloc Explorer ouvrent les bons onglets', (
+  testWidgets('guide dynamique ; la vignette oui / non ouvre son écran', (
     t,
   ) async {
     var selectedTab = -1;
@@ -111,9 +130,11 @@ void main() {
     expect(find.text('Luna'), findsOneWidget);
     expect(find.text('Parler avec Luna'), findsOneWidget);
     expect(find.text('Parler avec Séléna'), findsNothing);
-    await t.ensureVisible(find.byKey(const Key('home-explorer-preview')));
-    await t.tap(find.byKey(const Key('home-explorer-preview')));
-    expect(selectedTab, kTabExplorer);
+    await t.ensureVisible(find.byKey(const Key('home-yes-no-tile')));
+    await t.tap(find.byKey(const Key('home-yes-no-tile')));
+    await t.pumpAndSettle();
+    expect(find.byType(YesNoScreen), findsOneWidget);
+    expect(selectedTab, -1);
   });
 
   testWidgets('Home reste sans overflow sur petit et grand écran', (t) async {
@@ -135,7 +156,7 @@ void main() {
       final layoutException = t.takeException();
       expect(layoutException, isNull, reason: 'viewport $size');
       expect(find.text('Parler avec Luna'), findsOneWidget);
-      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+      expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
     }
   });
 }

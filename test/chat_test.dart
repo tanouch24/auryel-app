@@ -653,8 +653,8 @@ void main() {
     },
   );
 
-  testWidgets('J6-F2 §12 : CTA Accueil -> onglet Consultation, jamais '
-      'ChatScreen', (t) async {
+  testWidgets('Accueil 22/10 : le bouton du guide ouvre directement la '
+      'discussion (ChatScreen), sans changer d’onglet ni envoyer', (t) async {
     final e = _env((_) async => _json(_okBody()));
     final state = AuryelState(
       repository: LocalOnboardingRepository(),
@@ -690,8 +690,9 @@ void main() {
     await t.tap(find.text('Parler avec Maïa'));
     await t.pumpAndSettle();
 
-    expect(tabs, contains(kTabConsultation));
-    expect(find.text('Écris ton message…'), findsNothing); // pas de ChatScreen
+    expect(tabs, isNot(contains(kTabConsultation)));
+    expect(find.byType(ChatScreen), findsOneWidget);
+    expect(e.posts, isEmpty); // aucun message envoyé
   });
 }
 

@@ -9,6 +9,7 @@ import '../data/streak_sync.dart';
 import '../data/thought_widget_sync.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
+import 'home_daily_tiles.dart' show HomeDailyTile;
 import 'premium_decor.dart';
 
 /// Charge le ciel du jour ; `null` = pas de session (lune locale seule).
@@ -19,10 +20,15 @@ typedef SkyLoader = Future<SkyToday?> Function();
 /// journée). Ne casse jamais l'accueil : chargement discret, et en cas
 /// d'erreur la lune calculée sur le téléphone reste affichée.
 class HomeSkyCard extends StatefulWidget {
-  const HomeSkyCard({super.key, this.loader});
+  const HomeSkyCard({super.key, this.loader, this.compact = false});
 
   /// Injecté par les tests ; sinon `GET /api/app/sky/today`.
   final SkyLoader? loader;
+
+  /// Vignette compacte de la rangée de l'accueil (22/10/2026) : mêmes
+  /// données et même détail ; la série de jours est affichée sous la carte
+  /// du guide.
+  final bool compact;
 
   @override
   State<HomeSkyCard> createState() => _HomeSkyCardState();
@@ -159,6 +165,17 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.compact) {
+      return HomeDailyTile(
+        key: const Key('home-sky-card'),
+        icon: PhosphorIconsRegular.moonStars,
+        title: 'Ciel du jour',
+        snippet: _phrase,
+        loading: _loading,
+        semanticsLabel: 'Ton ciel du jour',
+        onTap: _loading ? null : _openDetail,
+      );
+    }
     final radius = BorderRadius.circular(20);
     return Semantics(
       button: true,

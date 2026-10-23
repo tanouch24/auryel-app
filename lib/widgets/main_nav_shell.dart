@@ -16,7 +16,9 @@ import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
 import '../screens/onboarding/notification_onboarding_screen.dart';
 import '../screens/premium_screen.dart';
+import 'daily_message_sheet.dart' show showTodayThoughtSheet;
 import 'open_offer_sheet.dart';
+import '../data/daily_thought.dart' show DailyThoughtRepository;
 import '../data/streak_sync.dart';
 import 'question_wheel_flow.dart';
 import 'widget_install_prompt.dart';
@@ -63,7 +65,12 @@ class MainNavShell extends StatefulWidget {
     this.initialConsultationPortraitVariantId,
     this.initialConsultationOnboardingEntry = false,
     this.initialConsultationPlayIntroAudio = true,
+    this.thoughtRepositoryOverride,
   });
+
+  /// Test uniquement : source de la pensée du jour ouverte par une
+  /// notification `share_thought` (sinon contenu distant / pack local).
+  final DailyThoughtRepository? thoughtRepositoryOverride;
 
   /// Test uniquement : service de notifications injecté (sinon lu depuis
   /// [NotificationScope], sinon aucun traitement).
@@ -195,7 +202,9 @@ class _MainNavShellState extends State<MainNavShell> {
         // build (démarrage à froid depuis la notification, audit 10/10).
         final opensRoute =
             initial.type == NotificationType.premiumOffer ||
-            initial.type == NotificationType.giftQuestion;
+            initial.type == NotificationType.giftQuestion ||
+            initial.type == NotificationType.shareThought ||
+            initial.type == NotificationType.dailyThought;
         if (opensRoute) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _handlePayload(initial);
@@ -374,9 +383,36 @@ class _MainNavShellState extends State<MainNavShell> {
     }
     // Garde-fou détresse : aucune roue ni offre, même ouverte par un lien
     // (`/?notif=…` sur le web) ou une ancienne notification.
+    // Idem pour l'invitation à partager la pensée du jour (`share_thought`).
     if ((payload.type == NotificationType.giftQuestion ||
-            payload.type == NotificationType.premiumOffer) &&
+            payload.type == NotificationType.premiumOffer ||
+            payload.type == NotificationType.shareThought) &&
         (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
+      return;
+    }
+    // Pensée de 8:30 (23/10/2026) : comme `share_thought`, elle ouvre
+    // directement la feuille de partage de la pensée du jour. En détresse,
+    // seulement l'accueil (aucune invitation à partager).
+    if (payload.type == NotificationType.dailyThought &&
+        (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((entry) => entry.isFirst);
+      _goToTab(kTabHome);
+      return;
+    }
+    if (payload.type == NotificationType.shareThought ||
+        payload.type == NotificationType.dailyThought) {
+      // « Une amie a peut-être besoin de cette pensée aujourd'hui » :
+      // l'accueil, puis directement la feuille de partage du jour.
+      if (!mounted) return;
+      Navigator.of(context).popUntil((entry) => entry.isFirst);
+      _goToTab(kTabHome);
+      unawaited(
+        showTodayThoughtSheet(
+          context,
+          repository: widget.thoughtRepositoryOverride,
+        ),
+      );
       return;
     }
     if (payload.type == NotificationType.giftQuestion) {

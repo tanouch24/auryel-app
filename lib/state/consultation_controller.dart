@@ -285,6 +285,35 @@ class ConsultationController extends ChangeNotifier {
     }
   }
 
+  /// Accueil (22/10/2026) : dernier message conversationnel (guide ou
+  /// utilisatrice) du fil [consultationId], pour l'aperçu de la carte du
+  /// guide. Lecture seule (`GET /messages`), aucun crédit, aucun LLM.
+  /// `ok == false` sans session ou en cas d'erreur (l'accueil garde alors
+  /// son dernier état connu) ; `ok == true` et `last == null` : fil vide.
+  Future<({bool ok, ConsultationMessageDto? last})> lastMessageOf(
+    String consultationId,
+  ) async {
+    const failed = (ok: false, last: null);
+    if (_disposed || consultationId.isEmpty) return failed;
+    try {
+      final token = await _auth.currentToken();
+      if (token == null || token.isEmpty || _disposed) return failed;
+      final res = await _api.getMessages(
+        bearer: token,
+        consultationId: consultationId,
+      );
+      for (final m in res.messages.reversed) {
+        if (m.content.trim().isEmpty) continue;
+        if (m.role == 'user' || m.role == 'assistant') {
+          return (ok: true, last: m);
+        }
+      }
+      return (ok: true, last: null);
+    } catch (_) {
+      return failed;
+    }
+  }
+
   /// J6 — synchronise le portefeuille (`/state`) PUIS la liste (`/list`). Un
   /// échec de l'un n'annule pas l'autre. Pratique pour un « pull-to-refresh »
   /// unique côté UI ; `refresh()` seul reste inchangé pour les appelants

@@ -6,6 +6,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../api/wellbeing_api.dart';
+import '../data/content_repository.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
 import '../data/share_reward_repository.dart';
@@ -121,6 +122,27 @@ Future<void> showDailyThoughtSheet(
       onRewardCredited: onRewardCredited ?? consultation?.refresh,
     ),
   );
+}
+
+/// Notification `share_thought` (22/10/2026) : charge la pensée du jour
+/// (contenu distant, sinon pack local) puis ouvre la MÊME feuille de partage
+/// que la vignette de l'accueil. `false` si la pensée est introuvable.
+Future<bool> showTodayThoughtSheet(
+  BuildContext context, {
+  DailyThoughtRepository? repository,
+}) async {
+  final content = ContentScope.maybeOf(context);
+  try {
+    final now = DateTime.now();
+    final thought = await (content != null && repository == null
+        ? content.thoughtFor(now)
+        : (repository ?? DailyThoughtRepository()).thoughtFor(now));
+    if (!context.mounted) return false;
+    await showDailyThoughtSheet(context, thought: thought);
+    return true;
+  } catch (_) {
+    return false;
+  }
 }
 
 class DailyMessageSheet extends StatefulWidget {

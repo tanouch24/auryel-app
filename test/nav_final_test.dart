@@ -215,7 +215,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
-      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+      expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
     });
 
     testWidgets('H2 — les onglets fonctionnels restent présents', (t) async {

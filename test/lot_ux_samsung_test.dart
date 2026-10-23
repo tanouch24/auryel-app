@@ -81,7 +81,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.byKey(const Key('home-daily-tirage-card')), findsNothing);
-      expect(find.byKey(const Key('home-explorer-preview')), findsOneWidget);
+      expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
       expect(find.text('TES MISSIONS DU JOUR'), findsNothing);
       expect(find.text('Suis ton parcours pendant 30 jours'), findsNothing);
     });

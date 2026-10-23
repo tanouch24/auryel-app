@@ -632,7 +632,7 @@ void main() {
         await _pumpWithin(t, rig, const HomeScreen());
         await t.pumpAndSettle();
         expect(find.text('Voir mes consultations'), findsNothing);
-        expect(find.text('TEMPS DISPONIBLE'), findsOneWidget);
+        expect(find.byKey(const Key('home-time-card')), findsOneWidget);
         expect(find.text('20 min offertes restantes'), findsOneWidget);
       },
     );
@@ -710,8 +710,10 @@ void main() {
       expect(find.byKey(const Key('home-time-premium-link')), findsNothing);
     });
 
-    testWidgets('J6-F2 §21 : tap CTA -> demande l\'onglet Consultation, jamais '
-        'ChatScreen, aucun POST', (t) async {
+    testWidgets('Accueil 22/10 : tap CTA -> ouvre (POST /open, sans temps '
+        'consommé) puis la discussion du guide, sans changer d’onglet ni '
+        'envoyer de message', (t) async {
+      final opened = <String>[];
       final rig = _rig((req) async {
         if (req.url.path == '/api/consultation/state') {
           return _json(
@@ -720,6 +722,20 @@ void main() {
               remaining: const Duration(hours: 3),
             ),
           );
+        }
+        if (req.url.path == '/api/consultation/open') {
+          opened.add(req.body);
+          return _json({
+            'consultation': {
+              'id': 'c-home',
+              'advisor_id': 'selena',
+              'started_at': '2026-10-22T08:00:00Z',
+              'expires_at': null,
+              'seconds_remaining': 10800,
+              'credit_source': 'time',
+              'opened_now': false,
+            },
+          });
         }
         return _json({}, 404);
       });
@@ -749,14 +765,13 @@ void main() {
       await t.ensureVisible(find.text('Parler avec Séléna'));
       await t.tap(find.text('Parler avec Séléna'));
       await t.pumpAndSettle();
-      rig.controller.dispose();
 
-      expect(tabs, contains(kTabConsultation));
-      expect(
-        find.text('Écris ton message…'),
-        findsNothing,
-      ); // pas de ChatScreen
+      expect(tabs, isNot(contains(kTabConsultation)));
+      expect(opened, hasLength(1));
+      expect(opened.single, contains('selena'));
+      expect(find.byType(ChatScreen), findsOneWidget);
       expect(_messagePosts(rig), 0);
+      rig.controller.dispose();
     });
   });
 

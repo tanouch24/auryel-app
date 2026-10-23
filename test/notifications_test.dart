@@ -13,6 +13,8 @@ import 'package:auryel/api/consultation_api.dart';
 import 'package:auryel/api/profile_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
+import 'package:auryel/data/consultation.dart';
+import 'package:auryel/data/daily_thought.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/token_store.dart';
@@ -25,6 +27,8 @@ import 'package:auryel/notifications/push_token_registrar.dart';
 import 'package:auryel/screens/notification_settings_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
+import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/widgets/daily_message_sheet.dart';
 import 'package:auryel/widgets/main_nav_shell.dart';
 
 // ===========================================================================
@@ -166,19 +170,66 @@ Future<AuthController> _auth({bool signedIn = false}) async {
   return auth;
 }
 
+DailyThoughtRepository _thoughts() => DailyThoughtRepository(
+  seed: [
+    DailyThought(
+      id: 1,
+      publishDate: DateTime(2026, 9, 4),
+      phrase: 'Ce qui doit venir à toi trouve toujours le chemin.',
+      interpretation: 'Une interprétation.',
+      imageAsset: 'assets/pensees/publications/01_2026-09-04.webp',
+    ),
+  ],
+);
+
+/// Contrôleur de consultation dont le dernier quota est marqué « détresse ».
+ConsultationController _distressController(AuthController auth) {
+  final client = ApiClient(
+    httpClient: MockClient((_) async => http.Response('{}', 404)),
+    baseUrl: 'http://test.local',
+  );
+  final c = ConsultationController(api: ConsultationApi(client), auth: auth)
+    ..updateFromMessageResponse(
+      ConsultationMessageResponse.fromJson({
+        'reply': 'x',
+        'consultation': null,
+        'quota': {
+          'is_premium': false,
+          'monthly_limit': 0,
+          'monthly_used': 0,
+          'monthly_remaining': 0,
+          'earned_available': 0,
+          'first_free_available': false,
+          'distress': true,
+          'period_start': '2026-10-01T00:00:00Z',
+          'period_end': '2026-11-01T00:00:00Z',
+        },
+      }),
+    );
+  addTearDown(c.dispose);
+  return c;
+}
+
 Future<int> _pumpShell(
   WidgetTester t,
   _FakeNotificationService fake, {
   bool signedIn = true,
+  bool distress = false,
 }) async {
   final auth = await _auth(signedIn: signedIn);
+  Widget app = MaterialApp(
+    home: MainNavShell(
+      notificationsOverride: fake,
+      thoughtRepositoryOverride: _thoughts(),
+    ),
+  );
+  if (distress) {
+    app = ConsultationScope(controller: _distressController(auth), child: app);
+  }
   await t.pumpWidget(
     AuthScope(
       controller: auth,
-      child: AuryelStateScope(
-        state: _state(),
-        child: MaterialApp(home: MainNavShell(notificationsOverride: fake)),
-      ),
+      child: AuryelStateScope(state: _state(), child: app),
     ),
   );
   await t.pumpAndSettle();
@@ -245,6 +296,24 @@ void main() {
       expect(payload.type, NotificationType.wellbeingDaily);
       expect(router.routeFor(payload.type)!.tabIndex, kTabBienEtre);
     });
+    test('share_thought -> Accueil (0) ; type reconnu', () {
+      expect(
+        NotificationType.fromWire('share_thought'),
+        NotificationType.shareThought,
+      );
+      expect(
+        const NotificationRouter().routeFor(NotificationType.shareThought),
+        const NotificationRoute(tabIndex: kTabHome),
+      );
+      final p = NotificationPayload.fromData(const {
+        'type': 'share_thought',
+        'title': 'Auryel',
+        'body': 'Une amie a peut-être besoin de cette pensée aujourd’hui 💛',
+      });
+      expect(p.isActionable, isTrue);
+      expect(p.body, contains('besoin de cette pensée'));
+    });
+
     test('8 — aucune route ne cible un onglet hors 0..4 (jamais Boutique)', () {
       for (final t in NotificationType.values) {
         final r = router.routeFor(t);
@@ -520,6 +589,79 @@ void main() {
       await auth.restore();
       await t.pumpAndSettle();
       expect(_currentIndex(t), kTabConsultation);
+    });
+
+    testWidgets('share_thought ouverte : Accueil puis directement la feuille '
+        'de partage de la pensée du jour', (t) async {
+      final fake = _FakeNotificationService();
+      await _pumpShell(t, fake);
+      await t.tap(find.text('Explorer').last);
+      await t.pumpAndSettle();
+      expect(_currentIndex(t), kTabExplorer);
+
+      fake.emitOpened(_payload('share_thought'));
+      await t.pumpAndSettle();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(_currentIndex(t), kTabHome);
+      expect(find.byType(DailyMessageSheet), findsOneWidget);
+      expect(find.text('TA PUBLICATION DU JOUR'), findsOneWidget);
+    });
+
+    testWidgets('share_thought au démarrage à froid : feuille de partage', (
+      t,
+    ) async {
+      final fake = _FakeNotificationService(initial: _payload('share_thought'));
+      expect(await _pumpShell(t, fake), kTabHome);
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(DailyMessageSheet), findsOneWidget);
+    });
+
+    testWidgets('share_thought en détresse : aucune invitation au partage', (
+      t,
+    ) async {
+      final fake = _FakeNotificationService(initial: _payload('share_thought'));
+      await _pumpShell(t, fake, distress: true);
+      fake.emitOpened(_payload('share_thought'));
+      await t.pumpAndSettle();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(DailyMessageSheet), findsNothing);
+    });
+
+    testWidgets('daily_thought (8:30) : feuille de partage de la pensée', (
+      t,
+    ) async {
+      final fake = _FakeNotificationService();
+      await _pumpShell(t, fake);
+      fake.emitOpened(_payload('daily_thought'));
+      await t.pumpAndSettle();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(_currentIndex(t), kTabHome);
+      expect(find.byType(DailyMessageSheet), findsOneWidget);
+    });
+
+    testWidgets('daily_thought en détresse : accueil seulement', (t) async {
+      final fake = _FakeNotificationService();
+      await _pumpShell(t, fake, distress: true);
+      fake.emitOpened(_payload('daily_thought'));
+      await t.pumpAndSettle();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(_currentIndex(t), kTabHome);
+      expect(find.byType(DailyMessageSheet), findsNothing);
     });
 
     testWidgets(
