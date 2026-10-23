@@ -59,16 +59,21 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
   );
 }
 
+/// Hauteur utile minimale (sous la barre d'état, au-dessus des onglets)
+/// pour que l'accueil tienne sans défiler ; en dessous, la page défile.
+const double kHomeFitMinHeight = 560;
+
 /// Accueil centré sur le guide et la discussion en cours (22/10/2026) :
 ///
 ///  1. la carte du guide (portrait, statut vivant, DERNIER message du fil,
 ///     badge des non-lus, « Répondre à … ») — le cœur de la page ;
 ///  2. une ligne discrète : temps disponible et série de jours ;
-///  3. une rangée de 2 vignettes : ciel du jour, tirage oui / non
-///     (chacune ouvre son détail existant) ;
-///  3 bis. la grande carte « Pensée du jour » et son invitation au partage
-///     (jamais en détresse) ;
-///  4. les bandeaux existants (web : notifications ; widget), inchangés.
+///  3. une rangée de pastilles fines : ciel du jour + oui / non, chacune
+///     ouvre son détail existant ;
+///  4. la grande carte « Pensée du jour » et son invitation au partage
+///     (jamais en détresse), qui prend la place restante : tout tient sans
+///     défiler (24/10/2026) ;
+///  5. les bandeaux existants (web : notifications ; widget), sous l'écran.
 ///
 /// L'offre à l'ouverture et la roue restent des fenêtres gérées par
 /// [MainNavShell] (jamais en détresse) ; l'Explorer garde son onglet.
@@ -87,8 +92,7 @@ class HomeScreen extends StatelessWidget {
   /// Injecté par les tests ; en production `GET /api/app/sky/today`.
   final SkyLoader? skyLoader;
 
-  /// Rangée de vignettes de remplacement (mode Bien-être sur iPhone :
-  /// énergie du jour, séance du jour). `null` : ciel du jour, oui / non.
+  /// Pastilles de remplacement. `null` : ciel du jour, oui / non.
   /// La grande carte « Pensée du jour » est toujours ajoutée dessous.
   final List<Widget>? dailyTiles;
 
@@ -115,44 +119,78 @@ class HomeScreen extends StatelessWidget {
         children: [
           const Positioned.fill(child: NightSkyBackground()),
           SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const _PrivateSpaceHeader(),
-                  const SizedBox(height: 14),
-                  HomeGuideCard(
-                    advisor: advisor,
-                    portraitAsset: variant?.assetPath ?? advisor.assetPath,
-                  ),
-                  const SizedBox(height: 14),
-                  if (consultation == null)
-                    const HomeGuideMetaLine(consultation: null)
-                  else
-                    ListenableBuilder(
-                      listenable: consultation,
-                      builder: (context, _) =>
-                          HomeGuideMetaLine(consultation: consultation),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final tiles =
+                    dailyTiles ??
+                    [
+                      HomeSkyCard(loader: skyLoader, compact: true),
+                      const HomeYesNoTile(),
+                    ];
+                // Écran assez haut : la page tient EXACTEMENT dans l'écran
+                // (aucun défilement pour voir « Partager la pensée ») ; la
+                // carte de la pensée prend la place restante. Les bandeaux
+                // éventuels (widget, notifications web) viennent dessous.
+                final fit =
+                    box.hasBoundedHeight && box.maxHeight >= kHomeFitMinHeight;
+                final firstScreen = Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const _PrivateSpaceHeader(),
+                    const SizedBox(height: 8),
+                    HomeGuideCard(
+                      advisor: advisor,
+                      portraitAsset: variant?.assetPath ?? advisor.assetPath,
                     ),
-                  const SizedBox(height: 22),
-                  HomeDailyTilesRow(
-                    tiles:
-                        dailyTiles ??
-                        [
-                          HomeSkyCard(loader: skyLoader, compact: true),
-                          const HomeYesNoTile(),
-                        ],
+                    const SizedBox(height: 8),
+                    if (consultation == null)
+                      const HomeGuideMetaLine(consultation: null)
+                    else
+                      ListenableBuilder(
+                        listenable: consultation,
+                        builder: (context, _) =>
+                            HomeGuideMetaLine(consultation: consultation),
+                      ),
+                    const SizedBox(height: 10),
+                    HomeDailyTilesRow(tiles: tiles),
+                    const SizedBox(height: 10),
+                    // Grande carte « Pensée du jour » à partager.
+                    if (fit)
+                      Expanded(
+                        child: HomeThoughtCard(repository: thoughtRepository),
+                      )
+                    else
+                      HomeThoughtCard(repository: thoughtRepository),
+                  ],
+                );
+                const pad = EdgeInsets.fromLTRB(20, 4, 20, 10);
+                return SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (fit)
+                        SizedBox(
+                          height: box.maxHeight,
+                          child: Padding(padding: pad, child: firstScreen),
+                        )
+                      else
+                        Padding(padding: pad, child: firstScreen),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Web : « Reçois tes messages » (installation /
+                            // push).
+                            if (kIsWeb) const WebPushHomeCard(),
+                            HomeWidgetBanner(guideName: advisor.name),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 16),
-                  // Grande carte « Pensée du jour » à partager (23/10/2026).
-                  HomeThoughtCard(repository: thoughtRepository),
-                  const SizedBox(height: 8),
-                  // Web : « Reçois tes messages » (installation / push).
-                  if (kIsWeb) const WebPushHomeCard(),
-                  HomeWidgetBanner(guideName: advisor.name),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ],

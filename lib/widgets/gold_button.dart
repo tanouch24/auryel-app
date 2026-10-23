@@ -12,11 +12,15 @@ class AuryelGoldButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.enabled = true,
+    this.height = 56,
   });
 
   final String label;
   final VoidCallback onTap;
   final bool enabled;
+
+  /// Hauteur du bouton (56 par défaut ; plus fin sur l'accueil).
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +29,7 @@ class AuryelGoldButton extends StatelessWidget {
     final radius = BorderRadius.circular(28);
     return SizedBox(
       width: double.infinity,
-      height: 56,
+      height: height,
       child: Material(
         color: Colors.transparent,
         borderRadius: radius,

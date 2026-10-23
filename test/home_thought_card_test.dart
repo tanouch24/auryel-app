@@ -102,9 +102,9 @@ void main() {
     expect(find.text(HomeThoughtCard.overline), findsOneWidget);
     final phrase = t.widget<Text>(find.byKey(const Key('home-thought-phrase')));
     expect(phrase.data, _phrase);
-    expect(phrase.maxLines, isNull, reason: 'jamais tronquée');
+    expect(phrase.maxLines, 4, reason: '4 lignes au plus');
     expect(phrase.style?.fontFamily, 'CormorantGaramond');
-    expect(phrase.style!.fontSize!, greaterThanOrEqualTo(24));
+    expect(phrase.style!.fontSize!, greaterThanOrEqualTo(20));
     expect(
       find.textContaining(HomeThoughtCard.invitation, findRichText: true),
       findsOneWidget,

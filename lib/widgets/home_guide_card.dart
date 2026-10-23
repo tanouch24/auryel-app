@@ -387,7 +387,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
             borderRadius: radius,
             onTap: () => _open(),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -399,7 +399,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
                     unread: hasNew ? unread : 0,
                     portraitAsset: widget.portraitAsset,
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
                   if (_thread == _Thread.active && last != null)
                     _LastMessageBubble(message: last, highlight: hasNew)
                   else if (_thread == _Thread.empty)
@@ -407,10 +407,11 @@ class _HomeGuideCardState extends State<HomeGuideCard>
                       name: name,
                       onPick: (phrase) => _open(draft: phrase),
                     ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 12),
                   AuryelGoldButton(
                     key: const Key('home-guide-consultation-cta'),
                     label: cta,
+                    height: 46,
                     onTap: () => _open(),
                   ),
                 ],
@@ -443,7 +444,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final arch = (width * 0.28).clamp(84.0, 112.0);
+    final arch = (width * 0.2).clamp(64.0, 80.0);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -463,7 +464,7 @@ class _Header extends StatelessWidget {
                 child: Text(
                   name,
                   maxLines: 1,
-                  style: AuryelText.guideName(fontSize: 46),
+                  style: AuryelText.guideName(fontSize: 36),
                 ),
               ),
               const SizedBox(height: 6),
@@ -504,7 +505,7 @@ class _Header extends StatelessWidget {
                 ],
               ),
               if (unread > 0) ...[
-                const SizedBox(height: 10),
+                const SizedBox(height: 8),
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
@@ -577,13 +578,13 @@ class _LastMessageBubble extends StatelessWidget {
     final mine = message.role == 'user';
     final text = message.content.replaceAll(RegExp(r'\s+'), ' ').trim();
     final style = AuryelText.body(
-      fontSize: 14.5,
-      height: 1.42,
+      fontSize: 14,
+      height: 1.38,
       color: mine ? AuryelColors.textMuted : AuryelColors.textCream,
     );
     return Container(
       key: const Key('home-guide-last-message'),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      padding: const EdgeInsets.fromLTRB(13, 8, 13, 8),
       decoration: BoxDecoration(
         color: highlight
             ? AuryelColors.gold.withValues(alpha: 0.10)
@@ -601,7 +602,7 @@ class _LastMessageBubble extends StatelessWidget {
         ),
       ),
       child: RichText(
-        maxLines: 3,
+        maxLines: 2,
         overflow: TextOverflow.ellipsis,
         text: TextSpan(
           style: style,
@@ -642,7 +643,7 @@ class _Starters extends StatelessWidget {
           'Choisis un sujet, ou écris-lui librement.',
           style: AuryelText.body(fontSize: 12.5, color: AuryelColors.textMuted),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
             final w = (constraints.maxWidth - 8) / 2;
@@ -660,7 +661,7 @@ class _Starters extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                         onTap: () => onPick(phrase),
                         child: Ink(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(
                             color: AuryelColors.glassSurface,
                             borderRadius: BorderRadius.circular(999),

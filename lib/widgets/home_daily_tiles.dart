@@ -15,8 +15,8 @@ import 'daily_message_sheet.dart';
 import 'gold_button.dart';
 import 'premium_decor.dart';
 
-/// Rangée de vignettes compactes sous la carte du guide (2 depuis le
-/// 23/10/2026, la pensée du jour ayant sa grande carte) : chacune ouvre le
+/// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
+/// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le
 /// détail existant.
 class HomeDailyTilesRow extends StatelessWidget {
   const HomeDailyTilesRow({super.key, required this.tiles});
@@ -30,7 +30,7 @@ class HomeDailyTilesRow extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 9),
+          if (i > 0) const SizedBox(width: 10),
           Expanded(child: tiles[i]),
         ],
       ],
@@ -38,7 +38,8 @@ class HomeDailyTilesRow extends StatelessWidget {
   }
 }
 
-/// Vignette compacte : pastille d'icône, titre, extrait en italique.
+/// Pastille fine (24/10/2026, tout l'accueil tient sans défiler) : icône,
+/// titre et extrait sur une ligne chacun, chevron discret.
 class HomeDailyTile extends StatelessWidget {
   const HomeDailyTile({
     super.key,
@@ -57,11 +58,11 @@ class HomeDailyTile extends StatelessWidget {
   final bool loading;
   final String? semanticsLabel;
 
-  static const double height = 130;
+  static const double height = 48;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(20);
+    final radius = BorderRadius.circular(18);
     return Semantics(
       button: true,
       label: semanticsLabel ?? title,
@@ -74,21 +75,20 @@ class HomeDailyTile extends StatelessWidget {
           onTap: onTap,
           child: Ink(
             height: height,
-            padding: const EdgeInsets.fromLTRB(11, 12, 10, 11),
+            padding: const EdgeInsets.fromLTRB(9, 0, 8, 0),
             decoration: BoxDecoration(
               borderRadius: radius,
               border: Border.all(color: AuryelColors.hairlineGold),
               gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
+                begin: Alignment.centerLeft,
+                end: Alignment.centerRight,
                 colors: [
-                  AuryelColors.haloViolet.withValues(alpha: 0.20),
+                  AuryelColors.haloViolet.withValues(alpha: 0.22),
                   AuryelColors.glassSurface,
                 ],
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+            child: Row(
               children: [
                 Container(
                   width: 30,
@@ -105,43 +105,51 @@ class HomeDailyTile extends StatelessWidget {
                     color: AuryelColors.goldLight,
                   ),
                 ),
-                const SizedBox(height: 10),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    title,
-                    maxLines: 1,
-                    style: AuryelText.body(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AuryelColors.textCream,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 3),
+                const SizedBox(width: 9),
                 Expanded(
-                  child: loading
-                      ? Padding(
-                          padding: const EdgeInsets.only(top: 5),
-                          child: Container(
-                            height: 8,
-                            width: 60,
-                            decoration: BoxDecoration(
-                              color: AuryelColors.glassBorder,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AuryelText.body(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: AuryelColors.textCream,
+                        ),
+                      ),
+                      const SizedBox(height: 1),
+                      if (loading)
+                        Container(
+                          margin: const EdgeInsets.only(top: 4),
+                          height: 7,
+                          width: 56,
+                          decoration: BoxDecoration(
+                            color: AuryelColors.glassBorder,
+                            borderRadius: BorderRadius.circular(6),
                           ),
                         )
-                      : Text(
+                      else
+                        Text(
                           snippet,
-                          maxLines: 2,
+                          maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AuryelText.quote(
-                            fontSize: 14.5,
+                            fontSize: 14,
                             color: AuryelColors.textSecondary,
-                          ).copyWith(height: 1.15),
+                          ).copyWith(height: 1.1),
                         ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 4),
+                PhosphorIcon(
+                  PhosphorIconsRegular.caretRight,
+                  size: 13,
+                  color: AuryelColors.textMuted,
                 ),
               ],
             ),
@@ -313,7 +321,6 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
     final canOpen = t != null && !distress;
     final radius = BorderRadius.circular(26);
     final shared = HomeThoughtCard.sharedLine(_sharedDays);
-    final narrow = MediaQuery.sizeOf(context).width < 380;
     return Container(
       key: const Key('home-daily-phrase'),
       decoration: BoxDecoration(
@@ -329,148 +336,337 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
           ],
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Corps de la carte : ouvre la feuille de la pensée.
-          Semantics(
-            button: canOpen,
-            label: t == null
-                ? 'Pensée du jour'
-                : 'Pensée du jour : ${t.phrase}',
-            excludeSemantics: true,
-            child: Material(
-              color: Colors.transparent,
-              borderRadius: radius,
-              child: InkWell(
-                key: const Key('home-thought-body'),
-                borderRadius: radius,
-                onTap: canOpen ? _open : null,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const PhosphorIcon(
-                            PhosphorIconsFill.quotes,
-                            size: 13,
-                            color: AuryelColors.gold,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            HomeThoughtCard.overline,
-                            style: AuryelText.overline(color: AuryelColors.gold)
-                                .copyWith(fontSize: 10.5, letterSpacing: 2.6),
-                          ),
-                        ],
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final plan = _ThoughtCardPlan.compute(
+            context,
+            box: box,
+            phrase: t?.phrase,
+            share: !distress,
+            sharedLine: shared != null,
+          );
+          final bounded = box.hasBoundedHeight;
+          final phrase = t == null
+              ? const _PhraseSkeleton()
+              : Text(
+                  t.phrase,
+                  key: const Key('home-thought-phrase'),
+                  textAlign: TextAlign.center,
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: _ThoughtCardPlan.phraseStyle(plan.font),
+                );
+          final body = Padding(
+            padding: const EdgeInsets.fromLTRB(
+              _ThoughtCardPlan.hPad,
+              _ThoughtCardPlan.bodyTop,
+              _ThoughtCardPlan.hPad,
+              _ThoughtCardPlan.bodyBottom,
+            ),
+            child: Column(
+              mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const PhosphorIcon(
+                      PhosphorIconsFill.quotes,
+                      size: 12,
+                      color: AuryelColors.gold,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      HomeThoughtCard.overline,
+                      style: AuryelText.overline(color: AuryelColors.gold)
+                          .copyWith(fontSize: 10, letterSpacing: 2.6),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: _ThoughtCardPlan.overlineGap),
+                if (bounded)
+                  // La phrase occupe la place libre, centrée ; réduite
+                  // seulement si elle ne tient vraiment pas.
+                  Expanded(
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: SizedBox(width: plan.phraseWidth, child: phrase),
                       ),
-                      const SizedBox(height: 16),
-                      if (t == null)
-                        const _PhraseSkeleton()
-                      else
-                        Text(
-                          t.phrase,
-                          key: const Key('home-thought-phrase'),
-                          textAlign: TextAlign.center,
-                          style: AuryelText.displaySerif(
-                            fontSize: narrow ? 24 : 27,
-                            weight: 500,
-                            color: AuryelColors.textCream,
-                            height: 1.22,
-                          ),
-                        ),
-                      const SizedBox(height: 18),
-                      const StarOrnament(),
-                    ],
+                    ),
+                  )
+                else
+                  phrase,
+                if (plan.ornament) ...[
+                  const SizedBox(height: _ThoughtCardPlan.ornamentGap),
+                  const StarOrnament(),
+                ],
+              ],
+            ),
+          );
+          return Column(
+            mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Corps de la carte : ouvre la feuille de la pensée.
+              _flex(
+                bounded,
+                Semantics(
+                  button: canOpen,
+                  label: t == null
+                      ? 'Pensée du jour'
+                      : 'Pensée du jour : ${t.phrase}',
+                  excludeSemantics: true,
+                  child: Material(
+                    color: Colors.transparent,
+                    borderRadius: radius,
+                    child: InkWell(
+                      key: const Key('home-thought-body'),
+                      borderRadius: radius,
+                      onTap: canOpen ? _open : null,
+                      child: body,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          if (!distress)
-            Padding(
-              key: const Key('home-thought-share'),
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        const TextSpan(text: '${HomeThoughtCard.invitation} '),
-                        WidgetSpan(
-                          alignment: PlaceholderAlignment.middle,
-                          child: PhosphorIcon(
-                            PhosphorIconsFill.handHeart,
-                            size: narrow ? 12 : 13,
-                            color: AuryelColors.gold,
+              if (!distress)
+                Padding(
+                  key: const Key('home-thought-share'),
+                  padding: const EdgeInsets.fromLTRB(
+                    _ThoughtCardPlan.hPad,
+                    0,
+                    _ThoughtCardPlan.hPad,
+                    _ThoughtCardPlan.shareBottom,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (plan.invitation) ...[
+                        Text.rich(
+                          TextSpan(
+                            children: [
+                              const TextSpan(
+                                text: '${HomeThoughtCard.invitation} ',
+                              ),
+                              WidgetSpan(
+                                alignment: PlaceholderAlignment.middle,
+                                child: PhosphorIcon(
+                                  PhosphorIconsFill.handHeart,
+                                  size: 13,
+                                  color: AuryelColors.gold,
+                                ),
+                              ),
+                            ],
+                          ),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AuryelText.body(
+                            fontSize: plan.narrow ? 12.5 : 13,
+                            fontWeight: FontWeight.w500,
+                            color: AuryelColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: _ThoughtCardPlan.invitationGap),
+                      ],
+                      if (plan.icons) ...[
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (
+                              var i = 0;
+                              i < HomeThoughtCard.shareTargets.length;
+                              i++
+                            ) ...[
+                              if (i > 0)
+                                const SizedBox(width: _ThoughtCardPlan.iconGap),
+                              _ShareTargetButton(
+                                icon: HomeThoughtCard.shareTargets[i].$1,
+                                label:
+                                    'Partager sur '
+                                    '${HomeThoughtCard.shareTargets[i].$2}',
+                                size: plan.iconSize,
+                                onTap: canOpen ? _open : null,
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: _ThoughtCardPlan.iconsGap),
+                      ],
+                      AuryelGoldButton(
+                        key: const Key('home-thought-share-button'),
+                        label: HomeThoughtCard.shareLabel,
+                        height: _ThoughtCardPlan.buttonHeight,
+                        enabled: canOpen,
+                        onTap: () {
+                          if (canOpen) unawaited(_open());
+                        },
+                      ),
+                      if (plan.sharedLine && shared != null) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          shared,
+                          key: const Key('home-thought-shared-count'),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: AuryelText.body(
+                            fontSize: 11.5,
+                            color: AuryelColors.textMuted,
                           ),
                         ),
                       ],
-                    ),
-                    textAlign: TextAlign.center,
-                    style: AuryelText.body(
-                      fontSize: narrow ? 12.5 : 13.5,
-                      fontWeight: FontWeight.w500,
-                      color: AuryelColors.textSecondary,
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 14),
-                  LayoutBuilder(
-                    builder: (context, box) {
-                      final n = HomeThoughtCard.shareTargets.length;
-                      // 44 px par pastille, réduites sur très petit écran.
-                      final size = ((box.maxWidth - 10 * (n - 1)) / n)
-                          .clamp(32.0, 44.0)
-                          .toDouble();
-                      return Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          for (var i = 0; i < n; i++) ...[
-                            if (i > 0) const SizedBox(width: 10),
-                            _ShareTargetButton(
-                              icon: HomeThoughtCard.shareTargets[i].$1,
-                              label:
-                                  'Partager sur '
-                                  '${HomeThoughtCard.shareTargets[i].$2}',
-                              size: size,
-                              onTap: canOpen ? _open : null,
-                            ),
-                          ],
-                        ],
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  AuryelGoldButton(
-                    key: const Key('home-thought-share-button'),
-                    label: HomeThoughtCard.shareLabel,
-                    enabled: canOpen,
-                    onTap: () {
-                      if (canOpen) unawaited(_open());
-                    },
-                  ),
-                  if (shared != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      shared,
-                      key: const Key('home-thought-shared-count'),
-                      textAlign: TextAlign.center,
-                      style: AuryelText.body(
-                        fontSize: 11.5,
-                        color: AuryelColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-        ],
+                ),
+            ],
+          );
+        },
       ),
     );
+  }
+
+  static Widget _flex(bool bounded, Widget child) =>
+      bounded ? Expanded(child: child) : child;
+}
+
+/// Ce que la carte affiche selon la hauteur dont elle dispose : tout quand
+/// la place le permet ; sinon on retire, dans l'ordre, le compteur,
+/// l'ornement, on réduit un peu la phrase, puis les icônes et enfin
+/// l'invitation. Le bouton « Partager la pensée » reste toujours visible.
+class _ThoughtCardPlan {
+  const _ThoughtCardPlan({
+    required this.font,
+    required this.phraseWidth,
+    required this.ornament,
+    required this.invitation,
+    required this.icons,
+    required this.sharedLine,
+    required this.iconSize,
+    required this.narrow,
+  });
+
+  final double font;
+  final double phraseWidth;
+  final bool ornament;
+  final bool invitation;
+  final bool icons;
+  final bool sharedLine;
+  final double iconSize;
+  final bool narrow;
+
+  static const double hPad = 20;
+  static const double bodyTop = 14;
+  static const double bodyBottom = 10;
+  static const double overlineGap = 10;
+  static const double ornamentGap = 12;
+  static const double invitationGap = 8;
+  static const double iconGap = 10;
+  static const double iconsGap = 10;
+  static const double buttonHeight = 46;
+  static const double shareBottom = 14;
+
+  static TextStyle phraseStyle(double font) => AuryelText.displaySerif(
+    fontSize: font,
+    weight: 500,
+    color: AuryelColors.textCream,
+    height: 1.2,
+  );
+
+  static _ThoughtCardPlan compute(
+    BuildContext context, {
+    required BoxConstraints box,
+    required String? phrase,
+    required bool share,
+    required bool sharedLine,
+  }) {
+    final width = box.maxWidth;
+    final narrow = width < 330;
+    final phraseWidth = width - 2 * hPad - 2;
+    final n = HomeThoughtCard.shareTargets.length;
+    final iconSize = ((phraseWidth - iconGap * (n - 1)) / n).clamp(30.0, 36.0);
+    // Phrase plus grande sur grand écran, un peu plus petite si elle est
+    // longue (le pack va jusqu'à ~100 signes).
+    final len = phrase?.length ?? 60;
+    var base = width >= 380 ? 24.0 : (width >= 340 ? 22.0 : 21.0);
+    if (len > 90) {
+      base -= 2;
+    } else if (len > 70) {
+      base -= 1;
+    }
+    final scaler = MediaQuery.textScalerOf(context);
+
+    double phraseH(double font) {
+      if (phrase == null) return 3 * 26;
+      final tp = TextPainter(
+        text: TextSpan(text: phrase, style: phraseStyle(font)),
+        textAlign: TextAlign.center,
+        textDirection: TextDirection.ltr,
+        maxLines: 4,
+        textScaler: scaler,
+      )..layout(maxWidth: phraseWidth);
+      // Jamais d'ellipse : une taille qui dépasse 4 lignes est écartée.
+      final h = tp.didExceedMaxLines ? double.infinity : tp.height;
+      tp.dispose();
+      return h;
+    }
+
+    _ThoughtCardPlan plan(
+      double font, {
+      bool ornament = true,
+      bool invitation = true,
+      bool icons = true,
+      bool counter = true,
+    }) => _ThoughtCardPlan(
+      font: font,
+      phraseWidth: phraseWidth,
+      ornament: ornament,
+      invitation: share && invitation,
+      icons: share && icons,
+      sharedLine: share && counter && sharedLine,
+      iconSize: iconSize,
+      narrow: narrow,
+    );
+
+    if (!box.hasBoundedHeight) return plan(base);
+    // Marge de confort : la carte ne doit jamais paraître tassée.
+    const comfort = 12.0;
+
+    double need(_ThoughtCardPlan p) {
+      var h =
+          bodyTop +
+          scaler.scale(14) +
+          overlineGap +
+          phraseH(p.font) +
+          bodyBottom;
+      if (p.ornament) h += ornamentGap + 14;
+      if (share) h += buttonHeight + shareBottom;
+      if (p.invitation) h += scaler.scale(18) + invitationGap;
+      if (p.icons) h += p.iconSize + iconsGap;
+      if (p.sharedLine) h += 8 + scaler.scale(15);
+      return h;
+    }
+
+    final candidates = [
+      // Grand écran : la phrase grandit pour remplir la carte.
+      plan(base + 6),
+      plan(base + 3),
+      plan(base),
+      plan(base, counter: false),
+      plan(base, counter: false, ornament: false),
+      plan(base - 2, counter: false, ornament: false),
+      plan(base - 2, counter: false, ornament: false, icons: false),
+      plan(
+        base - 3,
+        counter: false,
+        ornament: false,
+        icons: false,
+        invitation: false,
+      ),
+    ];
+    for (final p in candidates) {
+      if (need(p) + comfort <= box.maxHeight) return p;
+    }
+    return candidates.last;
   }
 }
 
