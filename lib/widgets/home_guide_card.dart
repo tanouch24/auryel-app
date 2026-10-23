@@ -671,12 +671,14 @@ class _Starters extends StatelessWidget {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              PhosphorIcon(
-                                icon,
-                                size: 15,
-                                color: AuryelColors.goldLight,
-                              ),
-                              const SizedBox(width: 7),
+                              if (icon != null) ...[
+                                PhosphorIcon(
+                                  icon,
+                                  size: 15,
+                                  color: AuryelColors.goldLight,
+                                ),
+                                const SizedBox(width: 7),
+                              ],
                               Text(
                                 label,
                                 style: AuryelText.body(
