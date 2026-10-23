@@ -203,7 +203,8 @@ class _MainNavShellState extends State<MainNavShell> {
         final opensRoute =
             initial.type == NotificationType.premiumOffer ||
             initial.type == NotificationType.giftQuestion ||
-            initial.type == NotificationType.shareThought;
+            initial.type == NotificationType.shareThought ||
+            initial.type == NotificationType.dailyThought;
         if (opensRoute) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _handlePayload(initial);
@@ -389,7 +390,18 @@ class _MainNavShellState extends State<MainNavShell> {
         (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
       return;
     }
-    if (payload.type == NotificationType.shareThought) {
+    // Pensée de 8:30 (23/10/2026) : comme `share_thought`, elle ouvre
+    // directement la feuille de partage de la pensée du jour. En détresse,
+    // seulement l'accueil (aucune invitation à partager).
+    if (payload.type == NotificationType.dailyThought &&
+        (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((entry) => entry.isFirst);
+      _goToTab(kTabHome);
+      return;
+    }
+    if (payload.type == NotificationType.shareThought ||
+        payload.type == NotificationType.dailyThought) {
       // « Une amie a peut-être besoin de cette pensée aujourd'hui » :
       // l'accueil, puis directement la feuille de partage du jour.
       if (!mounted) return;

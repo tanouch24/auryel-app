@@ -636,6 +636,34 @@ void main() {
       expect(find.byType(DailyMessageSheet), findsNothing);
     });
 
+    testWidgets('daily_thought (8:30) : feuille de partage de la pensée', (
+      t,
+    ) async {
+      final fake = _FakeNotificationService();
+      await _pumpShell(t, fake);
+      fake.emitOpened(_payload('daily_thought'));
+      await t.pumpAndSettle();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(_currentIndex(t), kTabHome);
+      expect(find.byType(DailyMessageSheet), findsOneWidget);
+    });
+
+    testWidgets('daily_thought en détresse : accueil seulement', (t) async {
+      final fake = _FakeNotificationService();
+      await _pumpShell(t, fake, distress: true);
+      fake.emitOpened(_payload('daily_thought'));
+      await t.pumpAndSettle();
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(_currentIndex(t), kTabHome);
+      expect(find.byType(DailyMessageSheet), findsNothing);
+    });
+
     testWidgets(
       '8 — aucune notification ne cible la Boutique (5 onglets only)',
       (t) async {

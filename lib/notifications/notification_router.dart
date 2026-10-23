@@ -55,6 +55,8 @@ class NotificationRouter {
 
   NotificationRoute? routeFor(NotificationType type) {
     switch (type) {
+      // Pensée du matin : l'accueil, puis la feuille de partage ouverte par
+      // MainNavShell (comme share_thought ; jamais en détresse).
       case NotificationType.dailyThought:
         return const NotificationRoute(tabIndex: kTabHome);
       // Lune : l'accueil s'ouvre sur la carte « Ton ciel du jour ».
