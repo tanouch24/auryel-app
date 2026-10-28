@@ -168,7 +168,9 @@ moment dans les réglages du téléphone.
 MESURE PUBLICITAIRE (FACULTATIVE, AVEC CONSENTEMENT)
 
 Par défaut, aucune mesure publicitaire n'est active. Si — et seulement si —
-vous activez la « mesure publicitaire » dans « Mon compte », des événements
+vous l'acceptez (question posée une fois en fin d'inscription, « Refuser » et
+« Accepter » au même niveau) ou activez la « mesure publicitaire » dans
+Profil › Confidentialité, des événements
 non nominatifs (installation, ouverture de l'application, ouverture de
 l'offre, abonnement démarré et achats intégrés avec leur montant,
 consultation démarrée) sont transmis à Meta Platforms, Inc. à des fins

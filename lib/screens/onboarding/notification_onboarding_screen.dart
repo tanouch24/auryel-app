@@ -10,9 +10,10 @@ import '../../widgets/gold_button.dart';
 import '../../widgets/widget_install_prompt.dart';
 import '../auryel_experience_screen.dart';
 import '../../widgets/premium_decor.dart';
+import 'meta_consent_onboarding_screen.dart';
 
 /// Étape 5/6 : demande explicite de permission Push, puis proposition du
-/// widget « Pensée du jour » (une fois). Un refus ne bloque jamais la
+/// widget « Pensée du jour » (une fois) et de la mesure publicitaire (une fois). Un refus ne bloque jamais la
 /// découverte ni l'entrée dans l'application. `onDone` : écran ouvert
 /// par-dessus l'accueil (connexion sur un nouveau téléphone) -> on le ferme
 /// au lieu de reconstruire l'accueil.
@@ -71,6 +72,12 @@ class _NotificationOnboardingScreenState
           .findAncestorWidgetOfExactType<AuryelStateScope>()
           ?.notifier
           ?.selectedAdvisor,
+    );
+    if (!mounted) return;
+    // Fin d'inscription : accord à la mesure publicitaire (une fois).
+    await MetaConsentOnboardingScreen.maybeShowOnce(
+      context,
+      afterSignup: widget.onDone == null,
     );
     if (!mounted) return;
     if (widget.onDone != null) {
