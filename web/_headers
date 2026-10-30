@@ -28,6 +28,8 @@
   Cache-Control: no-cache
 /firebase-config.js
   Cache-Control: no-cache
+/meta-pixel.js
+  Cache-Control: no-cache
 /manifest.json
   Cache-Control: no-cache
 /version.json

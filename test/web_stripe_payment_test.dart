@@ -386,6 +386,7 @@ void main() {
       _MemoStore store,
       List<WebAccountSnapshot> states, {
       void Function()? onRefresh,
+      void Function(String productId)? onConfirmed,
     }) {
       var i = 0;
       return WebPaymentReturnHandler(
@@ -400,6 +401,7 @@ void main() {
           if (!s.signedIn && i < states.length - 1) i++;
           return s;
         },
+        onConfirmed: onConfirmed,
         attempts: 5,
         interval: Duration.zero,
       );
@@ -437,27 +439,35 @@ void main() {
           purchasedSecondsBefore: 0,
         );
       var refreshed = 0;
-      final r = await handler(store, const [
-        out,
-        WebAccountSnapshot(
-          signedIn: true,
-          isPremium: false,
-          purchasedSeconds: 0,
-        ),
-        WebAccountSnapshot(
-          signedIn: true,
-          isPremium: false,
-          purchasedSeconds: 0,
-        ),
-        WebAccountSnapshot(
-          signedIn: true,
-          isPremium: true,
-          purchasedSeconds: 0,
-        ),
-      ], onRefresh: () => refreshed++).handle(StripeReturn.ok);
+      final confirmed = <String>[];
+      final r = await handler(
+        store,
+        const [
+          out,
+          WebAccountSnapshot(
+            signedIn: true,
+            isPremium: false,
+            purchasedSeconds: 0,
+          ),
+          WebAccountSnapshot(
+            signedIn: true,
+            isPremium: false,
+            purchasedSeconds: 0,
+          ),
+          WebAccountSnapshot(
+            signedIn: true,
+            isPremium: true,
+            purchasedSeconds: 0,
+          ),
+        ],
+        onRefresh: () => refreshed++,
+        onConfirmed: confirmed.add,
+      ).handle(StripeReturn.ok);
       expect(r!.confirmed, isTrue);
       expect(r.message, contains('Premium est actif'));
       expect(refreshed, greaterThanOrEqualTo(2));
+      // Mesure Meta « Subscribe » : une seule fois, après confirmation serveur.
+      expect(confirmed, [kPremiumMonthlyProductId]);
     });
 
     test('pack : confirmé quand le temps acheté augmente', () async {

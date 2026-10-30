@@ -71,6 +71,7 @@ class WebPaymentReturnHandler {
     required this.memoStore,
     required this.refresh,
     required this.snapshot,
+    this.onConfirmed,
     this.attempts = 8,
     this.interval = const Duration(seconds: 2),
   });
@@ -80,6 +81,10 @@ class WebPaymentReturnHandler {
   /// Relit le compte (`ConsultationController.refresh`). Ne lève jamais.
   final Future<void> Function() refresh;
   final WebAccountSnapshot Function() snapshot;
+
+  /// Appelé une fois quand le serveur a confirmé l'achat (mesure Meta
+  /// `Subscribe` pour un abonnement, sous accord uniquement).
+  final void Function(String productId)? onConfirmed;
   final int attempts;
   final Duration interval;
 
@@ -111,6 +116,7 @@ class WebPaymentReturnHandler {
         continue;
       }
       if (_credited(memo, snapshot())) {
+        onConfirmed?.call(productId);
         return WebPaymentOutcome(confirmedMessage(productId), confirmed: true);
       }
     }

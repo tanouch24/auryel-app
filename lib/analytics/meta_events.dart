@@ -1,6 +1,9 @@
 import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:flutter/foundation.dart';
 
+import 'ad_attribution.dart';
+import 'meta_pixel.dart';
+
 /// Façade INTERNE des Meta App Events. AUCUN écran n'appelle `facebook_app_events`
 /// directement — tout passe par cette interface, testable et neutralisable.
 ///
@@ -46,6 +49,14 @@ abstract class MetaEvents {
     required MetaConfig config,
     required bool consentGranted,
   }) async {
+    // Version web : pixel Meta (même pixel que le site), chargé seulement
+    // après accord.
+    if (kIsWeb) {
+      if (config.pixelId.trim().isEmpty) return const NoopMetaEvents();
+      final web = WebPixelMetaEvents(pixelId: config.pixelId);
+      await web.setConsent(consentGranted);
+      return web;
+    }
     if (!config.isComplete) return const NoopMetaEvents();
     final impl = FacebookMetaEvents();
     await impl.setConsent(consentGranted);
@@ -59,16 +70,28 @@ abstract class MetaEvents {
 ///   --dart-define=AURYEL_META_APP_ID=...
 ///   --dart-define=AURYEL_META_CLIENT_TOKEN=...
 class MetaConfig {
-  const MetaConfig({required this.appId, required this.clientToken});
+  const MetaConfig({
+    required this.appId,
+    required this.clientToken,
+    this.pixelId = '',
+  });
 
   final String appId;
   final String clientToken;
 
-  bool get isComplete => appId.trim().isNotEmpty && clientToken.trim().isNotEmpty;
+  /// Pixel Meta de la version web (identifiant public, celui du site).
+  final String pixelId;
+
+  bool get isComplete =>
+      appId.trim().isNotEmpty && clientToken.trim().isNotEmpty;
 
   static const MetaConfig fromEnvironment = MetaConfig(
     appId: String.fromEnvironment('AURYEL_META_APP_ID'),
     clientToken: String.fromEnvironment('AURYEL_META_CLIENT_TOKEN'),
+    pixelId: String.fromEnvironment(
+      'AURYEL_META_PIXEL_ID',
+      defaultValue: '1757617121901396',
+    ),
   );
 }
 
@@ -99,7 +122,7 @@ class NoopMetaEvents implements MetaEvents {
 /// Implémentation réelle — enveloppe `facebook_app_events`.
 class FacebookMetaEvents implements MetaEvents {
   FacebookMetaEvents({FacebookAppEvents? plugin})
-      : _fb = plugin ?? FacebookAppEvents();
+    : _fb = plugin ?? FacebookAppEvents();
 
   final FacebookAppEvents _fb;
   bool _consent = false;
@@ -154,4 +177,62 @@ class FacebookMetaEvents implements MetaEvents {
 
   @override
   Future<void> logConsultationStarted() => _log('consultation_started');
+}
+
+/// Version web : pixel Meta (`web/meta-pixel.js`), même allowlist que l'appli,
+/// en événements standard Meta. Rien n'est chargé avant l'accord ; le refus
+/// ou le retrait efface les cookies Meta.
+class WebPixelMetaEvents implements MetaEvents {
+  WebPixelMetaEvents({
+    required this.pixelId,
+    Future<AdAttribution?> Function()? attribution,
+    void Function(String pixelId, {String? fbclid, int? clickedAtMs})? load,
+    void Function(String name, {bool custom})? track,
+    void Function()? revoke,
+  }) : _attribution = attribution ?? AdAttribution.load,
+       _load = load ?? metaPixelLoad,
+       _track = track ?? metaPixelTrack,
+       _revoke = revoke ?? metaPixelRevoke;
+
+  final String pixelId;
+  final Future<AdAttribution?> Function() _attribution;
+  final void Function(String pixelId, {String? fbclid, int? clickedAtMs}) _load;
+  final void Function(String name, {bool custom}) _track;
+  final void Function() _revoke;
+  bool _consent = false;
+
+  @override
+  bool get isActive => _consent;
+
+  @override
+  Future<void> setConsent(bool granted) async {
+    _consent = granted;
+    if (!granted) {
+      _revoke();
+      return;
+    }
+    final ad = await _attribution();
+    _load(
+      pixelId,
+      fbclid: ad?.fbclid,
+      clickedAtMs: ad?.capturedAt.millisecondsSinceEpoch,
+    );
+  }
+
+  void _log(String name, {bool custom = false}) {
+    if (_consent) _track(name, custom: custom);
+  }
+
+  @override
+  Future<void> logOnboardingCompleted() async => _log('CompleteRegistration');
+
+  @override
+  Future<void> logPaywallViewed() async => _log('ViewContent');
+
+  @override
+  Future<void> logSubscriptionStarted() async => _log('Subscribe');
+
+  @override
+  Future<void> logConsultationStarted() async =>
+      _log('ConsultationStarted', custom: true);
 }

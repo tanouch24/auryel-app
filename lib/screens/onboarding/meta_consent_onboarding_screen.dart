@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -16,6 +17,25 @@ import '../legal_document_screen.dart';
 ///
 /// Montré une seule fois par appareil, et seulement si le SDK Meta est
 /// configuré au build (sinon la question n'aurait aucun effet).
+const String kMetaConsentAppText =
+    'Autorises-tu Auryel à indiquer à Meta (Facebook, Instagram) quand '
+    'l’appli est installée, l’inscription terminée ou un abonnement pris ? '
+    'Cela nous sert à savoir quelles publicités fonctionnent.';
+const String kMetaConsentAppDetail =
+    'Jamais tes messages, ton prénom, ta date de naissance ni tes tirages. '
+    'Pas d’identifiant publicitaire. Tu peux changer d’avis à tout moment '
+    'dans Profil › Confidentialité.';
+
+/// Version web (30/10/2026) : pixel Meta et son cookie, après accord.
+const String kMetaConsentWebText =
+    'Autorises-tu Auryel à indiquer à Meta (Facebook, Instagram) quand ton '
+    'inscription est terminée, quand tu ouvres une consultation ou prends un '
+    'abonnement ? Cela nous sert à savoir quelles publicités fonctionnent.';
+const String kMetaConsentWebDetail =
+    'Un cookie Meta est alors déposé dans ton navigateur. Jamais tes '
+    'messages, ton prénom, ton e-mail, ta date de naissance ni tes tirages. '
+    'Tu peux changer d’avis à tout moment dans Profil › Confidentialité.';
+
 class MetaConsentOnboardingScreen extends StatefulWidget {
   const MetaConsentOnboardingScreen({super.key, this.afterSignup = false});
 
@@ -134,19 +154,13 @@ class _MetaConsentOnboardingScreenState
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Autorises-tu Auryel à indiquer à Meta (Facebook, '
-                      'Instagram) quand l’appli est installée, l’inscription '
-                      'terminée ou un abonnement pris ? Cela nous sert à savoir '
-                      'quelles publicités fonctionnent.',
+                      kIsWeb ? kMetaConsentWebText : kMetaConsentAppText,
                       textAlign: TextAlign.center,
                       style: AuryelText.bodyText(),
                     ),
                     const SizedBox(height: 12),
                     Text(
-                      'Jamais tes messages, ton prénom, ta date de naissance ni '
-                      'tes tirages. Pas d’identifiant publicitaire. Tu peux '
-                      'changer d’avis à tout moment dans Profil › '
-                      'Confidentialité.',
+                      kIsWeb ? kMetaConsentWebDetail : kMetaConsentAppDetail,
                       textAlign: TextAlign.center,
                       style: AuryelText.bodySecondary(),
                     ),

@@ -17,6 +17,7 @@ import '../../widgets/partner_code_field.dart';
 import '../../state/post_login.dart';
 import '../adult_gate.dart';
 import '../../widgets/onboarding_scaffold.dart';
+import 'meta_consent_onboarding_screen.dart';
 import 'wake_onboarding_screen.dart';
 import 'email_auth_screen.dart';
 import '../wake_after_screen.dart';
@@ -213,8 +214,14 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
         // on suit le parcours court : Réveil -> Notifications -> découverte.
         await state.completeOnboarding(userId: auth.account?.userId);
         if (!mounted) return;
-        // Web : ni Réveil ni notifications -> découverte directe.
+        // Web : ni Réveil ni notifications -> accord à la mesure Meta (une
+        // fois, rien de pré-coché), puis découverte directe.
         if (kIsWeb) {
+          await MetaConsentOnboardingScreen.maybeShowOnce(
+            context,
+            afterSignup: true,
+          );
+          if (!mounted) return;
           Navigator.of(context).pushAndRemoveUntil(
             MaterialPageRoute(builder: (_) => const AuryelExperienceScreen()),
             (route) => false,

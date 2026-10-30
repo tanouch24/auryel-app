@@ -45,6 +45,8 @@ import 'notifications/local_notification_presenter.dart';
 import 'notifications/notification_coordinator.dart';
 import 'notifications/notification_payload.dart';
 import 'notifications/push_token_registrar.dart';
+import 'analytics/ad_attribution.dart';
+import 'data/purchase.dart';
 import 'analytics/meta_events.dart';
 import 'analytics/first_party_analytics.dart';
 import 'ads/ad_service.dart';
@@ -93,6 +95,9 @@ void main() async {
   // consentement explicite persisté, `MetaEvents.create` renvoie un no-op.
   // Aucune collecte (identifiant publicitaire inclus) tant que l'utilisateur
   // n'a pas activé la mesure dans « Mon compte ».
+  // Web : lien de pub (`utm_*`, `fbclid`) gardé avant tout, pour le pixel
+  // (après accord) et nos statistiques d'inscription.
+  if (kIsWeb) await AdAttribution.capture(Uri.base);
   final metaConsentGranted = await MetaConsentController.readPersisted();
   StartupTrace.mark('storage/meta-consent-read');
   final metaEvents = await MetaEvents.create(
@@ -168,7 +173,14 @@ void main() async {
     guideSync: (guideKey) => auth.syncGuide(guide: guideKey),
     onOnboardingCompleted: () {
       unawaited(metaEvents.logOnboardingCompleted());
-      unawaited(firstPartyAnalytics.log('onboarding_completed'));
+      unawaited(() async {
+        // Provenance publicitaire (web) : nom de campagne seulement.
+        final ad = await AdAttribution.load();
+        await firstPartyAnalytics.log(
+          'onboarding_completed',
+          properties: ad?.analyticsProperties ?? const <String, dynamic>{},
+        );
+      }());
     },
   );
   final consultation = ConsultationController(
@@ -344,6 +356,12 @@ void main() async {
     if (stripeReturn != StripeReturn.none) {
       webPaymentOutcome = WebPaymentReturnHandler(
         memoStore: checkoutMemo,
+        onConfirmed: (productId) {
+          if (productId == kPremiumMonthlyProductId ||
+              productId == kPremiumYearlyProductId) {
+            unawaited(metaEvents.logSubscriptionStarted());
+          }
+        },
         refresh: consultation.refresh,
         snapshot: () => WebAccountSnapshot(
           signedIn: auth.isSignedIn,

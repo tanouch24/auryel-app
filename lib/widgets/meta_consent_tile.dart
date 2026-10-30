@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../state/meta_consent_controller.dart';
@@ -52,9 +53,9 @@ class MetaConsentTile extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       'Autoriser Auryel à mesurer l’efficacité de ses campagnes '
-                      'avec Meta (installation, abonnement). Aucun message ni '
-                      'donnée personnelle n’est transmis. Désactivable à tout '
-                      'moment.',
+                      'avec Meta (${kIsWeb ? 'inscription, cookie Meta' : 'installation'}, '
+                      'abonnement). Aucun message ni donnée personnelle n’est '
+                      'transmis. Désactivable à tout moment.',
                       style: AuryelText.body(
                         fontSize: 11.5,
                         height: 1.4,
