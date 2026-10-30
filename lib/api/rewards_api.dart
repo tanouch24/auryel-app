@@ -523,6 +523,24 @@ class RewardsApi {
     return StreakStatus.fromJson(json);
   }
 
+  // --- Code partenaire (30/10/2026) -----------------------------------
+
+  /// `eligible` : aucun code saisi et aucun achat -> le champ peut s'afficher.
+  Future<ReferralStatus> getReferralStatus(String bearer) async {
+    final json = await _client.getJson('/api/referral/status', bearer: bearer);
+    return ReferralStatus.fromJson(json);
+  }
+
+  /// Rattache le compte au partenaire (1 h offerte, une seule fois). Refus :
+  /// [ApiException] avec `code` `invalid_code`, `already_referred`,
+  /// `already_purchased` ou `own_code`.
+  Future<ReferralResult> applyReferralCode(String bearer, String code) async {
+    final json = await _client.postJson('/api/referral/apply', {
+      'code': code,
+    }, bearer: bearer);
+    return ReferralResult.fromJson(json);
+  }
+
   // --- Mes proches (11/10/2026) ---------------------------------------
 
   Future<List<Relative>> listRelatives(String bearer) async {
@@ -753,4 +771,30 @@ class ExplorerGenerationStatus {
         rewardRequired: json['reward_required'] == true,
         dailyQuotaExhausted: json['daily_quota_exhausted'] == true,
       );
+}
+
+/// État du code partenaire du compte (`GET /api/referral/status`).
+class ReferralStatus {
+  const ReferralStatus({required this.eligible, this.code});
+
+  final bool eligible;
+  final String? code;
+
+  factory ReferralStatus.fromJson(Map<String, dynamic> j) => ReferralStatus(
+    eligible: j['eligible'] == true,
+    code: j['code']?.toString(),
+  );
+}
+
+/// Code accepté (`POST /api/referral/apply`).
+class ReferralResult {
+  const ReferralResult({required this.code, required this.bonusSeconds});
+
+  final String code;
+  final int bonusSeconds;
+
+  factory ReferralResult.fromJson(Map<String, dynamic> j) => ReferralResult(
+    code: j['code']?.toString() ?? '',
+    bonusSeconds: _asInt(j['bonus_seconds']),
+  );
 }

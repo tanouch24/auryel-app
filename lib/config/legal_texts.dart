@@ -141,6 +141,10 @@ magasin (jeton d'achat ou identifiant de transaction). Les achats à l'unité (t
 bancaire n'est collectée par Auryel.
 Récompense de partage : nombre de jours de partage déclarés. Le contenu
 partagé et la destination ne sont pas transmis.
+Code partenaire (facultatif) : code saisi, date de saisie et montant des
+achats concernés, pour calculer la commission du partenaire. Le partenaire
+ne reçoit que des chiffres globaux, jamais votre identité ; ces éléments
+comptables sont conservés pendant la durée légale.
 Données techniques : données de connexion nécessaires au fonctionnement de
 l'API.
 
@@ -474,10 +478,19 @@ et de bien-être ; elles ne remplacent pas un avis médical, juridique ou
 financier. Elles ne sont jamais proposées lorsque l'échange montre une
 situation de détresse.
 
+PROGRAMME PARTENAIRES
+
+Si vous saisissez le code d'un partenaire Auryel avant votre premier achat,
+1 heure de consultation vous est offerte, une seule fois. Un seul code est
+accepté par compte et le rattachement est définitif. Le partenaire perçoit
+une commission sur vos achats pendant 6 mois ; il ne reçoit aucune donnée
+personnelle vous concernant, seulement des chiffres globaux. Conditions du
+programme : auryelvoyance.com/conditions-partenaires.
+
 NON DISPONIBLE EN V1
 
-Le parrainage et la boutique ne sont pas disponibles à ce jour et ne
-peuvent pas être achetés ni présentés comme des avantages actifs.
+La boutique n'est pas disponible à ce jour et ne peut pas être achetée ni
+présentée comme un avantage actif.
 
 COMPTE ET DISPONIBILITÉ
 

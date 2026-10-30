@@ -456,7 +456,8 @@ void main() {
       final b = _build((_) async => _json({}, 404));
       await t.pumpWidget(_wrap(const AccountCreationScreen(), b: b));
       await t.pump();
-      expect(find.textContaining('code'), findsNothing);
+      // Seul « code partenaire » (programme partenaires) est admis.
+      expect(find.textContaining(RegExp(r'code(?! partenaire)')), findsNothing);
       expect(find.textContaining('Recevoir mon code'), findsNothing);
       expect(find.textContaining('Renvoyer le code'), findsNothing);
       expect(find.text('Ton compte'), findsOneWidget);

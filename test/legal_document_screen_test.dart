@@ -89,7 +89,8 @@ void main() {
     final premium = flat(kPremiumTermsInAppText);
     expect(premium, contains('4 heures de consultation par mois'));
     expect(premium, contains('le prix du magasin fait foi'));
-    expect(premium, contains('ne sont pas disponibles à ce jour'));
+    expect(premium, contains('n\'est pas disponible à ce jour'));
+    expect(premium, contains('conditions-partenaires'));
     expect(premium, contains('bonus non contractuels'));
     expect(premium, contains('20 minutes de consultation offertes'));
     expect(premium, contains('une question complète'));

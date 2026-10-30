@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/memory_api.dart';
+import '../api/rewards_api.dart';
 import '../config/ads_config.dart';
 import '../config/legal_texts.dart';
 import '../data/app_review_service.dart';
@@ -29,6 +30,7 @@ import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_transparency_note.dart';
 import '../state/meta_consent_controller.dart';
 import '../widgets/meta_consent_tile.dart';
+import '../widgets/partner_code_field.dart';
 import '../widgets/ump_privacy_options_tile.dart';
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
@@ -107,6 +109,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   /// réseau, pas de session) : le bloc Memory n'affiche alors que la règle.
   MemoryProgress? _memoryProgress;
 
+  /// Code partenaire (`GET /api/referral/status`) : la ligne n'apparaît que
+  /// si le serveur dit `eligible` (aucun code, aucun achat).
+  ReferralStatus? _referral;
+
   @override
   void initState() {
     super.initState();
@@ -128,7 +134,70 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (_memoryProgressRequested) return;
     _memoryProgressRequested = true;
     _loadMemoryProgress();
+    _loadReferral();
   }
+
+  Future<void> _loadReferral() async {
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.rewardsApi;
+    if (auth == null || api == null) return;
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty || !mounted) return;
+      final status = await api.getReferralStatus(token);
+      if (!mounted) return;
+      setState(() => _referral = status);
+    } catch (_) {
+      /* ligne masquée */
+    }
+  }
+
+  Future<ReferralResult> _applyPartnerCode(String code) async {
+    final auth = AuthScope.of(context);
+    final api = auth.rewardsApi;
+    final token = await auth.currentToken();
+    if (api == null || token == null || token.isEmpty) {
+      throw StateError('session absente');
+    }
+    return api.applyReferralCode(token, code);
+  }
+
+  void _openPartnerCode() => _push(
+    _SubPage(
+      eyebrow: _L.groupContent,
+      title: _L.partnerCodeTitle,
+      children: [
+        Text(
+          _L.partnerCodeHelp,
+          style: AuryelText.body(
+            fontSize: 13.5,
+            height: 1.5,
+            color: AuryelColors.textMuted,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Builder(
+          builder: (pageContext) => PartnerCodeField(
+            onApply: _applyPartnerCode,
+            onActivated: (result) {
+              Navigator.of(pageContext).pop();
+              if (!mounted) return;
+              setState(
+                () => _referral = ReferralStatus(
+                  eligible: false,
+                  code: result.code,
+                ),
+              );
+              ConsultationScope.maybeOf(context)?.refresh();
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(partnerCodeSuccessMessage(result.code))),
+              );
+            },
+          ),
+        ),
+      ],
+    ),
+  );
 
   /// Lecture SEULE de l'éligibilité Memory. Aucun effet de bord : ne joue
   /// aucune partie, ne crédite rien. Indisponible -> `_memoryProgress` reste
@@ -536,6 +605,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           icon: PhosphorIconsRegular.sunHorizon,
                           onTap: _openDaily,
                         ),
+                        if (_referral?.eligible ?? false)
+                          _row(
+                            key: const Key('profil-row-partner-code'),
+                            label: _L.partnerCode,
+                            icon: PhosphorIconsRegular.ticket,
+                            onTap: _openPartnerCode,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 22),
@@ -680,6 +756,11 @@ abstract final class _L {
   static const relatives = 'Mes proches';
   static const readings = 'Mes lectures';
   static const daily = 'Mon quotidien';
+  static const partnerCode = 'Code partenaire';
+  static const partnerCodeTitle = 'Tu as un code partenaire ?';
+  static const partnerCodeHelp =
+      'Saisis-le avant ton premier achat : 1 heure de consultation t’est '
+      'offerte, une seule fois. Un seul code par compte.';
   static const groupAccount = 'Mon compte';
   static const personalInfo = 'Informations personnelles';
   static const subscription = 'Abonnement & achats';

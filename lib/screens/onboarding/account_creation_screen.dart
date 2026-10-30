@@ -13,6 +13,7 @@ import '../../theme/auryel_theme.dart';
 import '../../widgets/advisors_carousel.dart';
 import '../../widgets/auth_fields.dart';
 import '../../widgets/google_sign_in_button.dart';
+import '../../widgets/partner_code_field.dart';
 import '../../state/post_login.dart';
 import '../adult_gate.dart';
 import '../../widgets/onboarding_scaffold.dart';
@@ -50,6 +51,10 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _passwordFocus = FocusNode();
+  final _partnerCodeCtrl = TextEditingController();
+
+  /// Champ « code partenaire » replié par défaut.
+  bool _partnerCodeOpen = false;
 
   _Phase _phase = _Phase.form;
   bool _obscure = true;
@@ -85,6 +90,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
     _emailCtrl.dispose();
     _passwordCtrl.dispose();
     _passwordFocus.dispose();
+    _partnerCodeCtrl.dispose();
     super.dispose();
   }
 
@@ -189,6 +195,8 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
 
     switch (outcome) {
       case ProfileSyncOutcome.ok:
+        await _applyPartnerCode(auth);
+        if (!mounted) return;
         if (widget.returnToAssignment) {
           await state.completeOnboarding(userId: auth.account?.userId);
           if (!mounted) return;
@@ -249,6 +257,27 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
           'puis réessaie.',
         );
     }
+  }
+
+  /// Code partenaire saisi dans le formulaire : envoyé une fois le compte
+  /// créé. Ne bloque jamais l'inscription ; un refus renvoie vers le Profil.
+  Future<void> _applyPartnerCode(AuthController auth) async {
+    final code = normalizePartnerCode(_partnerCodeCtrl.text);
+    final api = auth.rewardsApi;
+    if (code == null || api == null) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    String message;
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) return;
+      final result = await api.applyReferralCode(token, code);
+      message = partnerCodeSuccessMessage(result.code);
+    } catch (e) {
+      message =
+          '${partnerCodeErrorMessage(e)} Tu peux le saisir dans Profil, '
+          'avant ton premier achat.';
+    }
+    messenger?.showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _failForm(String message, {bool emailTaken = false}) {
@@ -444,6 +473,18 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
           label: _emailTaken ? 'Se connecter' : 'J’ai déjà un compte',
           onTap: _busy ? null : _goLogin,
         ),
+        if (_partnerCodeOpen)
+          PartnerCodeInput(
+            key: const Key('onboarding-partner-code'),
+            controller: _partnerCodeCtrl,
+            enabled: !_busy,
+          )
+        else
+          AuthSecondaryLink(
+            key: const Key('onboarding-partner-code-link'),
+            label: 'Tu as un code partenaire ?',
+            onTap: _busy ? null : () => setState(() => _partnerCodeOpen = true),
+          ),
       ],
     );
   }
