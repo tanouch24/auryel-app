@@ -51,7 +51,7 @@ class AdAttribution {
       campaign: v('utm_campaign'),
       term: v('utm_term'),
       ad: v('utm_content'),
-      fbclid: v('fbclid'),
+      fbclid: _validFbclid(q['fbclid']?.trim()),
       capturedAt: now,
     );
     final empty = [
@@ -63,6 +63,13 @@ class AdAttribution {
       a.fbclid,
     ].every((e) => e == null);
     return empty ? null : a;
+  }
+
+  /// Identifiant du clic Meta : lettres, chiffres, `_` et `-` seulement
+  /// (sinon ignoré : il finit dans un cookie).
+  static String? _validFbclid(String? raw) {
+    if (raw == null) return null;
+    return RegExp(r'^[A-Za-z0-9_-]{1,500}$').hasMatch(raw) ? raw : null;
   }
 
   /// Propriétés pour nos statistiques (jamais `fbclid`).
@@ -95,7 +102,7 @@ class AdAttribution {
       campaign: s('utm_campaign'),
       term: s('utm_term'),
       ad: s('ad'),
-      fbclid: s('fbclid'),
+      fbclid: _validFbclid(s('fbclid')),
       capturedAt: DateTime.fromMillisecondsSinceEpoch(at),
     );
   }

@@ -34,6 +34,23 @@ void main() {
       expect(a.fbclid, 'IwAR0abc');
     });
 
+    test('fbclid piégé : ignoré (il finirait dans un cookie)', () {
+      final a = AdAttribution.fromUri(
+        Uri.parse('https://x.fr/?utm_source=meta&fbclid=abc%3B%20domain%3Dx'),
+        _t0,
+      )!;
+      expect(a.fbclid, isNull);
+      expect(a.analyticsProperties.containsKey('meta_click'), isFalse);
+      final long = 'A' * 300;
+      expect(
+        AdAttribution.fromUri(
+          Uri.parse('https://x.fr/?fbclid=$long'),
+          _t0,
+        )!.fbclid,
+        long,
+      );
+    });
+
     test('lien sans pub : rien', () {
       expect(
         AdAttribution.fromUri(Uri.parse('https://x.fr/?wa=abc'), _t0),
