@@ -8,7 +8,7 @@ import '../data/consultation.dart';
 import '../data/portrait_variant.dart';
 import '../data/streak_sync.dart';
 import '../screens/adult_gate.dart';
-import '../screens/chat_screen.dart' show ChatScreen, kFirstMessageStarters;
+import '../screens/chat_screen.dart' show ChatScreen;
 import '../screens/onboarding/email_auth_screen.dart';
 import '../screens/premium_screen.dart';
 import '../state/auth_controller.dart';
@@ -109,8 +109,8 @@ String guideRelativeTime(DateTime at, {DateTime? now}) {
 /// Carte du guide, cœur de l'accueil (22/10/2026) : portrait, prénom,
 /// statut vivant (« t'a écrit il y a 5 min » / « disponible »), DERNIER
 /// message du fil en aperçu, badge doré des messages non lus et grand bouton
-/// « Répondre à … ». Sans discussion : « … t'attend » et 4 amorces qui
-/// ouvrent la discussion avec le champ prérempli (jamais d'envoi auto).
+/// « Répondre à … ». Sans discussion : « … t'attend » (les thèmes sont sous
+/// la carte et ouvrent la discussion avec le champ prérempli).
 ///
 /// Se met à jour seule : compteur de non-lus (notification reçue au premier
 /// plan, retour au premier plan), liste des fils (`/list`), retour sur
@@ -403,10 +403,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
                   if (_thread == _Thread.active && last != null)
                     _LastMessageBubble(message: last, highlight: hasNew)
                   else if (_thread == _Thread.empty)
-                    _Starters(
-                      name: name,
-                      onPick: (phrase) => _open(draft: phrase),
-                    ),
+                    _Waiting(name: name),
                   const SizedBox(height: 12),
                   AuryelGoldButton(
                     key: const Key('home-guide-consultation-cta'),
@@ -620,87 +617,29 @@ class _LastMessageBubble extends StatelessWidget {
   }
 }
 
-/// Aucune discussion : « … t'attend » + amorces (Amour, Travail, Argent,
-/// Famille) qui préremplissent le champ, sans jamais envoyer.
-class _Starters extends StatelessWidget {
-  const _Starters({required this.name, required this.onPick});
+/// Aucune discussion : « … t'attend ». Les thèmes (Amour, Mon ex…) sont
+/// juste sous la carte, sur l'accueil (01/11/2026).
+class _Waiting extends StatelessWidget {
+  const _Waiting({required this.name});
 
   final String name;
-  final ValueChanged<String> onPick;
 
   @override
-  Widget build(BuildContext context) {
-    return Column(
-      key: const Key('home-guide-starters'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          '$name t’attend',
-          style: AuryelText.quote(fontSize: 21, color: AuryelColors.textCream),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          'Choisis un sujet, ou écris-lui librement.',
-          style: AuryelText.body(fontSize: 12.5, color: AuryelColors.textMuted),
-        ),
-        const SizedBox(height: 10),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final w = (constraints.maxWidth - 8) / 2;
-            return Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (label, icon, phrase) in kFirstMessageStarters)
-                  SizedBox(
-                    width: w,
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: Key('home-starter-$label'),
-                        borderRadius: BorderRadius.circular(999),
-                        onTap: () => onPick(phrase),
-                        child: Ink(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: AuryelColors.glassSurface,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: AuryelColors.hairlineGold,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              if (icon != null) ...[
-                                PhosphorIcon(
-                                  icon,
-                                  size: 15,
-                                  color: AuryelColors.goldLight,
-                                ),
-                                const SizedBox(width: 7),
-                              ],
-                              Text(
-                                label,
-                                style: AuryelText.body(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: AuryelColors.textCream,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            );
-          },
-        ),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Column(
+    key: const Key('home-guide-waiting'),
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(
+        '$name t’attend',
+        style: AuryelText.quote(fontSize: 21, color: AuryelColors.textCream),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        'Choisis un sujet juste en dessous, ou écris-lui librement.',
+        style: AuryelText.body(fontSize: 12.5, color: AuryelColors.textMuted),
+      ),
+    ],
+  );
 }
 
 /// Ligne discrète sous la carte du guide : temps disponible (serveur) et

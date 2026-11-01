@@ -5,16 +5,21 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../data/guide_profiles.dart';
 import '../widgets/advisors_carousel.dart';
-import 'chat_screen.dart';
+import '../widgets/home_guide_card.dart' show openGuideChat;
 
-/// Fiche complète d'un conseiller : portrait, présentation, vocal, CTA.
-/// Même identité premium noir/or que le reste de l'appli.
+/// Fiche complète d'un conseiller : portrait, « répond tout de suite » et
+/// style, vocal, sujets, questions qu'on lui pose souvent (un appui ouvre la
+/// discussion avec la question en brouillon), exemple de réponse,
+/// présentation. Même identité premium noir/or que le reste de l'appli.
 ///
-/// UX-B §6 — le CTA du bas est branché :
-///   * conseiller déjà préféré  -> « Commencer ma consultation » (ouvre le chat)
-///   * autre conseiller         -> « Choisir ce conseiller » (change le préféré,
-///     synchro backend `guide` seul, aucun crédit, aucune consultation créée).
+/// Bas de page (01/11/2026) :
+///   * « Consulter … » (or) : ouvre la discussion avec CE guide, sans changer
+///     de guide attitré ;
+///   * « En faire mon guide » (lien, autre guide seulement) : change le
+///     préféré (synchro backend `guide` seul, aucun crédit, aucune
+///     consultation créée).
 class AdvisorDetailScreen extends StatefulWidget {
   const AdvisorDetailScreen({
     super.key,
@@ -37,18 +42,14 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
 
   AdvisorInfo get _advisor => widget.advisor;
 
-  Future<void> _onCta() async {
+  Future<void> _consult({String? draft}) async {
     if (_busy) return;
-    final state = AuryelStateScope.of(context);
-    final isSelected = _advisor.name == state.selectedAdvisor;
+    await openGuideChat(context, advisor: _advisor, initialMessage: draft);
+  }
 
-    if (isSelected) {
-      Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => ChatScreen(advisor: _advisor)),
-      );
-      return;
-    }
-    await _choose(state);
+  Future<void> _makePreferred() async {
+    if (_busy) return;
+    await _choose(AuryelStateScope.of(context));
   }
 
   Future<void> _choose(AuryelState state) async {
@@ -68,8 +69,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
         : null;
 
     if (activeOtherId != null) {
-      final activeName =
-          advisorByGuideKey(activeOtherId)?.name ?? 'ton guide';
+      final activeName = advisorByGuideKey(activeOtherId)?.name ?? 'ton guide';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -117,9 +117,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
       case AdvisorChangeOutcome.synced:
       case AdvisorChangeOutcome.localOnly:
         messenger.showSnackBar(
-          SnackBar(
-            content: Text('${_advisor.name} est maintenant ton guide.'),
-          ),
+          SnackBar(content: Text('${_advisor.name} est maintenant ton guide.')),
         );
         navigator.popUntil((r) => r.isFirst);
       case AdvisorChangeOutcome.unchanged:
@@ -135,9 +133,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
         );
       case AdvisorChangeOutcome.unauthorized:
         messenger.showSnackBar(
-          const SnackBar(
-            content: Text('Ta session a expiré. Reconnecte-toi.'),
-          ),
+          const SnackBar(content: Text('Ta session a expiré. Reconnecte-toi.')),
         );
         navigator.popUntil((r) => r.isFirst);
     }
@@ -147,6 +143,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
   Widget build(BuildContext context) {
     final selectedName = AuryelStateScope.of(context).selectedAdvisor;
     final isSelected = _advisor.name == selectedName;
+    final profile = guideProfileOf(_advisor.guideKey);
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -197,12 +194,43 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
                         textAlign: TextAlign.center,
                         style: AuryelText.overline(color: AuryelColors.gold),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: 10),
+                      _Availability(style: profile?.style),
+                      const SizedBox(height: 24),
                       _VoicePlayer(
                         advisorName: _advisor.name,
                         voicePath: _advisor.voicePath,
                       ),
-                      const SizedBox(height: 28),
+                      if (profile != null) ...[
+                        const SizedBox(height: 26),
+                        _SectionLabel('SES SUJETS'),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          key: const Key('advisor-themes'),
+                          spacing: 7,
+                          runSpacing: 7,
+                          children: [
+                            for (final t in profile.themes)
+                              _ThemePill(label: consultThemeLabel(t)),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        _SectionLabel('ON LUI DEMANDE SOUVENT'),
+                        const SizedBox(height: 8),
+                        for (var i = 0; i < profile.questions.length; i++)
+                          _QuestionRow(
+                            key: Key('advisor-question-$i'),
+                            question: profile.questions[i],
+                            onTap: () => _consult(draft: profile.questions[i]),
+                          ),
+                        const SizedBox(height: 22),
+                        _SectionLabel('SA FAÇON DE RÉPONDRE'),
+                        const SizedBox(height: 10),
+                        _SampleBubble(text: profile.sample),
+                      ],
+                      const SizedBox(height: 26),
+                      _SectionLabel('SA PRÉSENTATION'),
+                      const SizedBox(height: 10),
                       Text(
                         _advisor.bio,
                         textAlign: TextAlign.left,
@@ -213,15 +241,34 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(28, 0, 28, 20),
+                padding: EdgeInsets.fromLTRB(28, 0, 28, isSelected ? 20 : 6),
                 child: _GoldCta(
-                  label: isSelected
-                      ? 'Commencer ma consultation'
-                      : 'Choisir ce guide',
+                  key: const Key('advisor-consult-cta'),
+                  label: 'Consulter ${_advisor.name}',
                   busy: _busy,
-                  onTap: _onCta,
+                  onTap: () => _consult(),
                 ),
               ),
+              if (!isSelected)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: TextButton(
+                    key: const Key('advisor-make-preferred'),
+                    onPressed: _busy ? null : _makePreferred,
+                    child: Text(
+                      'En faire mon guide',
+                      style:
+                          AuryelText.body(
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                            color: AuryelColors.goldLight,
+                          ).copyWith(
+                            decoration: TextDecoration.underline,
+                            decorationColor: AuryelColors.goldLight,
+                          ),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -230,8 +277,170 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
   }
 }
 
+/// « ● Répond tout de suite · directe et posée » sous la spécialité.
+class _Availability extends StatelessWidget {
+  const _Availability({required this.style});
+
+  final String? style;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    key: const Key('advisor-availability'),
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: AuryelColors.available,
+        ),
+      ),
+      const SizedBox(width: 7),
+      Flexible(
+        child: Text(
+          style == null
+              ? 'Répond tout de suite'
+              : 'Répond tout de suite · ${style!.toLowerCase()}',
+          textAlign: TextAlign.center,
+          style: AuryelText.body(
+            fontSize: 13,
+            color: AuryelColors.textSecondary,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Text(
+      label,
+      style: AuryelText.overline(color: AuryelColors.gold)
+          .copyWith(fontSize: 10, letterSpacing: 2.4),
+    ),
+  );
+}
+
+class _ThemePill extends StatelessWidget {
+  const _ThemePill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: AuryelColors.gold.withValues(alpha: 0.08),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: AuryelColors.hairlineGold),
+    ),
+    child: Text(
+      label,
+      style: AuryelText.body(
+        fontSize: 12.5,
+        fontWeight: FontWeight.w600,
+        color: AuryelColors.textCream,
+      ),
+    ),
+  );
+}
+
+/// Question fréquente : un appui ouvre la discussion, question en brouillon.
+class _QuestionRow extends StatelessWidget {
+  const _QuestionRow({super.key, required this.question, required this.onTap});
+
+  final String question;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.fromLTRB(14, 11, 12, 11),
+          decoration: BoxDecoration(
+            color: AuryelColors.glassSurface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AuryelColors.glassBorder),
+          ),
+          child: Row(
+            children: [
+              const PhosphorIcon(
+                PhosphorIconsRegular.chatCircleText,
+                size: 16,
+                color: AuryelColors.goldLight,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  question,
+                  style: AuryelText.body(
+                    fontSize: 14,
+                    color: AuryelColors.textCream,
+                  ),
+                ),
+              ),
+              const PhosphorIcon(
+                PhosphorIconsRegular.caretRight,
+                size: 14,
+                color: AuryelColors.textMuted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Exemple de réponse, dessiné comme une bulle du guide dans la discussion.
+class _SampleBubble extends StatelessWidget {
+  const _SampleBubble({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: const Key('advisor-sample'),
+    width: double.infinity,
+    padding: const EdgeInsets.fromLTRB(14, 11, 14, 11),
+    decoration: BoxDecoration(
+      color: AuryelColors.backgroundDeep.withValues(alpha: 0.45),
+      borderRadius: const BorderRadius.only(
+        topLeft: Radius.circular(6),
+        topRight: Radius.circular(18),
+        bottomLeft: Radius.circular(18),
+        bottomRight: Radius.circular(18),
+      ),
+      border: Border.all(color: AuryelColors.hairlineGold),
+    ),
+    child: Text(
+      '« $text »',
+      style: AuryelText.quote(fontSize: 17, color: AuryelColors.textCream),
+    ),
+  );
+}
+
 class _GoldCta extends StatelessWidget {
-  const _GoldCta({required this.label, required this.onTap, this.busy = false});
+  const _GoldCta({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.busy = false,
+  });
 
   final String label;
   final VoidCallback onTap;
@@ -383,10 +592,7 @@ class _VoicePlayerState extends State<_VoicePlayer> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'PRÉSENTATION VOCALE',
-                  style: AuryelText.overline(),
-                ),
+                Text('PRÉSENTATION VOCALE', style: AuryelText.overline()),
                 const SizedBox(height: 8),
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),

@@ -45,13 +45,17 @@ void main() {
 
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
       expect(find.text('AURYEL'), findsOneWidget);
-      expect(find.text('ESPACE PRIVÉ'), findsOneWidget);
+      // 01/11/2026 : « ESPACE PRIVÉ » laisse la place à la pastille du temps.
+      expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
       expect(find.text('Séléna'), findsOneWidget);
       expect(find.text('Parler avec Séléna'), findsOneWidget);
       expect(find.byType(Image), findsWidgets); // portrait fallback chargé
       expect(find.text('Mon compte'), findsNothing);
       expect(find.text('Partager maintenant'), findsNothing);
-      expect(find.byKey(const Key('home-time-card')), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-consultation-time-value')),
+        findsOneWidget,
+      );
       expect(find.text('Temps confirmé par ton compte'), findsNothing);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Tirage du jour'), findsNothing);

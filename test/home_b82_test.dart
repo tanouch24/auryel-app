@@ -117,11 +117,13 @@ const _shareBtn = 'Partager maintenant';
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('B. plus de bouton « Partager » sur l\'accueil', (t) async {
+  testWidgets('B. plus de gros bouton « Partager » sur l\'accueil', (t) async {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
-    expect(find.text('Partager'), findsNothing);
+    // 01/11/2026 : la pensée garde un petit bouton rond « Partager » en
+    // contour (jamais doré) ; plus aucun gros bouton « Partager mon message ».
     expect(find.text('Partager mon message'), findsNothing);
+    expect(find.text('Partager la pensée'), findsNothing);
   });
 
   testWidgets('C. ancien CTA « voir l\'interprétation » supprimé ; nouveau CTA '
@@ -232,14 +234,13 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets(
-    'B8.4 §5/§P — plus de hint vertical « Découvrir les guides »',
-    (t) async {
-      await t.pumpWidget(_host());
-      await t.pump(const Duration(seconds: 1));
-      expect(find.text('Découvrir les guides'), findsNothing);
-    },
-  );
+  testWidgets('B8.4 §5/§P — plus de hint vertical « Découvrir les guides »', (
+    t,
+  ) async {
+    await t.pumpWidget(_host());
+    await t.pump(const Duration(seconds: 1));
+    expect(find.text('Découvrir les guides'), findsNothing);
+  });
 
   testWidgets('D. cœur « j\'aime » absent de l\'accueil', (t) async {
     final heartOutline = find.byWidgetPredicate(
@@ -252,9 +253,21 @@ void main() {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
 
-    // Le geste de réaction appartient aux autres espaces de contenu.
-    expect(heartOutline, findsNothing);
-    expect(heartFilled, findsNothing);
+    // Le geste de réaction appartient aux autres espaces de contenu. Le
+    // cœur du thème « Amour » (Consulter sur…, 01/11/2026) n'est pas un
+    // bouton « j'aime ».
+    final themes = find.byKey(const Key('home-theme-chips'));
+    bool outsideThemes(Finder f) => f
+        .evaluate()
+        .where(
+          (e) => find
+              .descendant(of: themes, matching: find.byWidget(e.widget))
+              .evaluate()
+              .isEmpty,
+        )
+        .isEmpty;
+    expect(outsideThemes(heartOutline), isTrue);
+    expect(outsideThemes(heartFilled), isTrue);
   });
 
   testWidgets('A. les guides ne sont plus présentés sur l\'Accueil '
@@ -285,7 +298,7 @@ void main() {
     expect(find.textContaining('AOÛT'), findsNothing);
     expect(find.textContaining('2026'), findsNothing);
     expect(find.text('AURYEL'), findsOneWidget);
-    expect(find.text('ESPACE PRIVÉ'), findsOneWidget);
+    expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
   });
 
   testWidgets('DATE — l\'aperçu de la publication n\'affiche aucune date', (

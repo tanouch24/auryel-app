@@ -487,7 +487,7 @@ class _MainNavShellState extends State<MainNavShell> {
               ),
           ],
         ),
-        bottomNavigationBar: _AuryelTabBar(
+        bottomNavigationBar: AuryelTabBar(
           currentIndex: _index,
           onTap: _goToTab,
           consultationUnread: UnreadScope.maybeOf(context)?.consultation ?? 0,
@@ -497,8 +497,10 @@ class _MainNavShellState extends State<MainNavShell> {
   }
 }
 
-class _AuryelTabBar extends StatelessWidget {
-  const _AuryelTabBar({
+/// Barre d'onglets du bas (publique pour l'outil de captures).
+class AuryelTabBar extends StatelessWidget {
+  const AuryelTabBar({
+    super.key,
     required this.currentIndex,
     required this.onTap,
     this.consultationUnread = 0,

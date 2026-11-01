@@ -185,13 +185,24 @@ class HomeYesNoTile extends StatelessWidget {
 /// Détresse (`distress` serveur) : la pensée reste affichée, mais AUCUNE
 /// invitation au partage (ni texte, ni icônes, ni bouton, ni feuille).
 class HomeThoughtCard extends StatefulWidget {
-  const HomeThoughtCard({super.key, this.repository, this.tracker});
+  const HomeThoughtCard({
+    super.key,
+    this.repository,
+    this.tracker,
+    this.compactShare = false,
+  });
 
   /// Injecté par les tests ; sinon le contenu distant / le pack local.
   final DailyThoughtRepository? repository;
 
   /// Injecté par les tests ; sinon le compteur local des jours partagés.
   final DailyShareTracker? tracker;
+
+  /// Accueil tourné vers la consultation (01/11/2026) : la carte reste
+  /// visible avec la phrase entière, mais le partage passe au second plan
+  /// (bouton en contour, sans icônes ni invitation) pour laisser le seul
+  /// bouton doré à la consultation.
+  final bool compactShare;
 
   /// Libellés visibles (repris par les tests de vocabulaire).
   static const String overline = 'PENSÉE DU JOUR';
@@ -317,6 +328,7 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
   }
 
   Widget _card({required bool distress}) {
+    if (widget.compactShare) return _compactCard(distress: distress);
     final t = _thought;
     final canOpen = t != null && !distress;
     final radius = BorderRadius.circular(26);
@@ -527,6 +539,109 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
 
   static Widget _flex(bool bounded, Widget child) =>
       bounded ? Expanded(child: child) : child;
+
+  /// Version compacte (accueil tourné vers la consultation) : la phrase
+  /// entière à gauche, un bouton rond « Partager » en contour à droite.
+  Widget _compactCard({required bool distress}) {
+    final t = _thought;
+    final canOpen = t != null && !distress;
+    final radius = BorderRadius.circular(22);
+    return Container(
+      key: const Key('home-daily-phrase'),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: AuryelColors.hairlineGold),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AuryelColors.haloViolet.withValues(alpha: 0.26),
+            AuryelColors.surface.withValues(alpha: 0.55),
+          ],
+        ),
+      ),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final bounded = box.hasBoundedHeight;
+          final roomy = bounded && box.maxHeight >= 150;
+          final phrase = t == null
+              ? const _PhraseSkeleton()
+              : Text(
+                  t.phrase,
+                  key: const Key('home-thought-phrase'),
+                  maxLines: 4,
+                  overflow: TextOverflow.ellipsis,
+                  style: _ThoughtCardPlan.phraseStyle(roomy ? 20 : 16.5),
+                );
+          final text = Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const PhosphorIcon(
+                    PhosphorIconsFill.quotes,
+                    size: 11,
+                    color: AuryelColors.gold,
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      HomeThoughtCard.overline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.overline(color: AuryelColors.gold)
+                          .copyWith(fontSize: 9.5, letterSpacing: 2.4),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              phrase,
+            ],
+          );
+          return Material(
+            color: Colors.transparent,
+            borderRadius: radius,
+            child: InkWell(
+              key: const Key('home-thought-body'),
+              borderRadius: radius,
+              onTap: canOpen ? _open : null,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: bounded
+                          ? Align(
+                              alignment: Alignment.centerLeft,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: SizedBox(
+                                  width: box.maxWidth - 16 - 12 - 12 - 58,
+                                  child: text,
+                                ),
+                              ),
+                            )
+                          : text,
+                    ),
+                    if (!distress) ...[
+                      const SizedBox(width: 12),
+                      _CompactShareButton(
+                        key: const Key('home-thought-share-button'),
+                        onTap: canOpen ? () => unawaited(_open()) : null,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 /// Ce que la carte affiche selon la hauteur dont elle dispose : tout quand
@@ -711,6 +826,66 @@ class _ShareTargetButton extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    ),
+  );
+}
+
+/// Bouton rond « Partager » en contour doré (accueil tourné vers la
+/// consultation : l'or plein reste réservé au bouton du guide).
+class _CompactShareButton extends StatelessWidget {
+  const _CompactShareButton({super.key, required this.onTap});
+
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    enabled: onTap != null,
+    label: HomeThoughtCard.shareLabel,
+    excludeSemantics: true,
+    child: SizedBox(
+      width: 58,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Material(
+            color: Colors.transparent,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: Ink(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AuryelColors.gold.withValues(alpha: 0.08),
+                  border: Border.all(
+                    color: AuryelColors.gold.withValues(alpha: 0.65),
+                  ),
+                ),
+                child: const Center(
+                  child: PhosphorIcon(
+                    PhosphorIconsRegular.shareNetwork,
+                    size: 18,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Partager',
+            maxLines: 1,
+            style: AuryelText.body(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.goldLight,
+            ),
+          ),
+        ],
       ),
     ),
   );

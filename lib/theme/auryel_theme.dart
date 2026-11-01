@@ -40,6 +40,9 @@ class AuryelColors {
   /// Bord des cartes inactives.
   static const Color glassBorder = Color(0x14FFFFFF); // blanc @ 8 %
 
+  /// Point « répond tout de suite » d'un guide (vert sauge, discret).
+  static const Color available = Color(0xFF7FC79A);
+
   /// Bouton or « métal » : dégradé vertical clair → or.
   static const LinearGradient goldMetalGradient = LinearGradient(
     begin: Alignment.topCenter,

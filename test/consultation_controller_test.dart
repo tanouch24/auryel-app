@@ -594,7 +594,7 @@ void main() {
       expect(find.text('Parler avec Séléna'), findsOneWidget);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Temps confirmé par ton compte'), findsNothing);
-      expect(find.text('3 h Premium restantes'), findsOneWidget);
+      expect(find.text('3 h'), findsOneWidget);
       expect(find.textContaining('consultations'), findsNothing);
     });
 
@@ -632,8 +632,8 @@ void main() {
         await _pumpWithin(t, rig, const HomeScreen());
         await t.pumpAndSettle();
         expect(find.text('Voir mes consultations'), findsNothing);
-        expect(find.byKey(const Key('home-time-card')), findsOneWidget);
-        expect(find.text('20 min offertes restantes'), findsOneWidget);
+        expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
+        expect(find.text('20 min'), findsOneWidget);
       },
     );
 
@@ -649,7 +649,7 @@ void main() {
       await rig.controller.refresh();
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
-      expect(find.text('0 min disponibles'), findsOneWidget);
+      expect(find.text('0 min'), findsOneWidget);
       expect(find.byKey(const Key('home-premium-offer')), findsNothing);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
@@ -688,10 +688,10 @@ void main() {
       await rig.controller.refresh();
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
-      expect(find.text('0 min disponibles'), findsOneWidget);
+      expect(find.text('0 min'), findsOneWidget);
       expect(find.byKey(const Key('home-premium-offer')), findsNothing);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
-      expect(find.byKey(const Key('home-time-premium-link')), findsOneWidget);
+      expect(find.byKey(const Key('home-time-recharge')), findsOneWidget);
     });
 
     testWidgets('Premium SANS temps restant -> solutions Premium', (t) async {
@@ -704,10 +704,10 @@ void main() {
       await rig.controller.refresh();
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
-      expect(find.text('0 min disponibles'), findsOneWidget);
+      expect(find.text('0 min'), findsOneWidget);
       expect(find.byKey(const Key('home-premium-active')), findsNothing);
       // Abonné : jamais d'incitation à s'abonner.
-      expect(find.byKey(const Key('home-time-premium-link')), findsNothing);
+      expect(find.byKey(const Key('home-time-recharge')), findsOneWidget);
     });
 
     testWidgets('Accueil 22/10 : tap CTA -> ouvre (POST /open, sans temps '

@@ -1314,9 +1314,9 @@ class _ChatScreenState extends State<ChatScreen> {
     return '${ConsultationController.formatTotalTime(seconds)} disponibles';
   }
 
-  /// TIMER-D.2 — statut d'en-tête :
-  ///  - fenêtre active  -> « Consultation en cours · X h Y min disponibles »
-  ///  - hors fenêtre    -> « X h Y min disponibles » (jamais « expirée »)
+  /// TIMER-D.2 — statut d'en-tête (le temps est dans la pastille) :
+  ///  - fenêtre active  -> « Consultation en cours »
+  ///  - hors fenêtre    -> « Répond tout de suite » (jamais « expirée »)
   ///  - temps épuisé    -> « Temps de consultation épuisé »
   ///  - pas de consultation -> invite d'ouverture.
   String _statusLine() {
@@ -1325,11 +1325,49 @@ class _ChatScreenState extends State<ChatScreen> {
     if (c == null) return 'Ton guide t’écoute';
     final controller = ConsultationScope.maybeReadOf(context);
     final total = controller?.time?.totalRemainingSeconds ?? c.secondsRemaining;
-    final base = formatRemaining(total);
-    if ((controller?.windowActive ?? false) && total > 0) {
-      return 'Consultation en cours · $base';
-    }
-    return base;
+    // Le temps lui-même est dans la pastille dorée à droite (01/11/2026).
+    if (total <= 0) return formatRemaining(total);
+    if (controller?.windowActive ?? false) return 'Consultation en cours';
+    return 'Répond tout de suite';
+  }
+
+  /// Pastille de l'en-tête (01/11/2026) : temps disponible court
+  /// (« 18 min », « Épuisé ») ; `null` tant que le temps est inconnu.
+  String? _headerTimeLabel() {
+    // Temps du compte (serveur), connu même avant le premier message d'un
+    // fil repris ; à défaut celui de la consultation ouverte.
+    final controller = ConsultationScope.maybeReadOf(context);
+    final total =
+        controller?.time?.totalRemainingSeconds ??
+        _consultation?.secondsRemaining;
+    if (total == null) return null;
+    if (total <= 0) return 'Épuisé';
+    return ConsultationController.formatTotalTime(total);
+  }
+
+  bool get _distress =>
+      _noCreditDistress ||
+      (ConsultationScope.maybeReadOf(context)?.distress ?? false);
+
+  /// Réponses rapides : la personne a déjà écrit, le dernier message est
+  /// celui du guide, rien en cours, champ vide, jamais en détresse.
+  bool get _showQuickReplies =>
+      _messages.isNotEmpty &&
+      !_messages.last.fromUser &&
+      _messages.any((m) => m.fromUser) &&
+      _pending == null &&
+      !_sending &&
+      !_introTyping &&
+      !_noCredit &&
+      !_distress &&
+      _input.text.trim().isEmpty;
+
+  /// « Tirer une carte » : l'Explorer (onglet), en quittant la discussion.
+  void _drawCard() {
+    final nav = MainNavScope.maybeOf(context);
+    if (nav == null) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    nav.goToTab(kTabExplorer);
   }
 
   void _leaveChat() {
@@ -1367,6 +1405,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   advisor: _headerAdvisor,
                   portraitVariantId: widget.portraitVariantId,
                   statusLine: _statusLine(),
+                  timeLabel: _headerTimeLabel(),
+                  onRecharge: _distress
+                      ? null
+                      : () => _openCreditPath(const PremiumScreen()),
                   onBack: _leaveChat,
                   backTooltip: widget.onboardingIntro
                       ? 'Aller à l’accueil'
@@ -1627,6 +1669,11 @@ class _ChatScreenState extends State<ChatScreen> {
             starters: _quizStarters ?? kFirstMessageStarters,
           ),
         ),
+      if (_showQuickReplies)
+        _QuickReplies(
+          onPick: _useStarter,
+          onDrawCard: MainNavScope.maybeOf(context) == null ? null : _drawCard,
+        ),
       if (_installNudgeVisible) _installNudgeBubble(),
       if (_pending != null)
         _Bubble(
@@ -1791,6 +1838,8 @@ class _Header extends StatelessWidget {
     required this.onBack,
     required this.backTooltip,
     this.portraitVariantId,
+    this.timeLabel,
+    this.onRecharge,
   });
 
   final AdvisorInfo advisor;
@@ -1798,6 +1847,13 @@ class _Header extends StatelessWidget {
   final VoidCallback onBack;
   final String backTooltip;
   final String? portraitVariantId;
+
+  /// Temps disponible (valeur serveur, jamais un décompte local) dans une
+  /// pastille dorée à droite ; `null` : pas de pastille.
+  final String? timeLabel;
+
+  /// « + » de la pastille : tarifs. `null` en détresse (aucune offre).
+  final VoidCallback? onRecharge;
 
   @override
   Widget build(BuildContext context) {
@@ -1865,19 +1921,190 @@ class _Header extends StatelessWidget {
                   style: AuryelText.guideName(fontSize: 25),
                 ),
                 const SizedBox(height: 3),
-                Text(
-                  statusLine,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AuryelText.body(
-                    fontSize: 11.5,
-                    color: AuryelColors.goldLight,
-                    letterSpacing: 0.2,
-                  ),
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AuryelColors.available,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        statusLine,
+                        key: const Key('chat-status-line'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AuryelText.body(
+                          fontSize: 11.5,
+                          color: AuryelColors.goldLight,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
+          if (timeLabel != null) ...[
+            const SizedBox(width: 8),
+            _HeaderTimePill(label: timeLabel!, onRecharge: onRecharge),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Pastille du temps disponible dans l'en-tête du chat (même dessin que
+/// sur l'accueil) : toujours visible pendant la consultation.
+class _HeaderTimePill extends StatelessWidget {
+  const _HeaderTimePill({required this.label, required this.onRecharge});
+
+  final String label;
+  final VoidCallback? onRecharge;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: onRecharge != null,
+    label: 'Temps disponible : $label',
+    excludeSemantics: true,
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        key: const Key('chat-time-pill'),
+        borderRadius: BorderRadius.circular(999),
+        onTap: onRecharge,
+        child: Ink(
+          padding: EdgeInsets.fromLTRB(9, 5, onRecharge == null ? 10 : 5, 5),
+          decoration: BoxDecoration(
+            color: AuryelColors.gold.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: AuryelColors.hairlineGold),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const PhosphorIcon(
+                PhosphorIconsLight.hourglass,
+                size: 13,
+                color: AuryelColors.goldLight,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                label,
+                key: const Key('chat-time-value'),
+                style: AuryelText.body(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+              if (onRecharge != null) ...[
+                const SizedBox(width: 5),
+                Container(
+                  width: 17,
+                  height: 17,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: AuryelColors.goldMetalGradient,
+                  ),
+                  alignment: Alignment.center,
+                  child: const PhosphorIcon(
+                    PhosphorIconsBold.plus,
+                    size: 10,
+                    color: AuryelColors.backgroundDeep,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Réponses rapides sous la dernière réponse du guide (01/11/2026) : un
+/// appui met la phrase en brouillon dans le champ (jamais d'envoi auto).
+/// « Tirer une carte » mène à l'Explorer : le guide ne tire jamais lui-même.
+const List<String> kChatQuickReplies = [
+  'Que dois-je faire maintenant ?',
+  'Et dans les semaines à venir ?',
+  'Explique-moi un peu plus',
+];
+
+class _QuickReplies extends StatelessWidget {
+  const _QuickReplies({required this.onPick, required this.onDrawCard});
+
+  final ValueChanged<String> onPick;
+  final VoidCallback? onDrawCard;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget chip(String label, VoidCallback onTap, {Key? key, IconData? icon}) =>
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            key: key,
+            borderRadius: BorderRadius.circular(999),
+            onTap: onTap,
+            child: Ink(
+              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
+              decoration: BoxDecoration(
+                color: AuryelColors.gold.withValues(alpha: 0.07),
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: AuryelColors.hairlineGold),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (icon != null) ...[
+                    PhosphorIcon(icon, size: 14, color: AuryelColors.goldLight),
+                    const SizedBox(width: 6),
+                  ],
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AuryelColors.textCream,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+    return Padding(
+      key: const Key('chat-quick-replies'),
+      padding: const EdgeInsets.only(top: 2, bottom: 8),
+      child: Wrap(
+        spacing: 7,
+        runSpacing: 7,
+        children: [
+          for (var i = 0; i < kChatQuickReplies.length; i++)
+            chip(
+              kChatQuickReplies[i],
+              () => onPick(kChatQuickReplies[i]),
+              key: Key('chat-quick-reply-$i'),
+            ),
+          if (onDrawCard != null)
+            chip(
+              'Tirer une carte',
+              onDrawCard!,
+              key: const Key('chat-quick-draw'),
+              icon: PhosphorIconsRegular.cardsThree,
+            ),
         ],
       ),
     );

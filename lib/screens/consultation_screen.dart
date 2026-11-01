@@ -14,8 +14,10 @@ import '../state/consultation_controller.dart';
 import '../state/unread_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart'
-    show AdvisorInfo, advisorByGuideKey, advisorByNameOrNull;
-import '../widgets/gold_button.dart';
+    show AdvisorInfo, advisorByGuideKey, advisorByNameOrNull, kAdvisors;
+import '../data/guide_profiles.dart';
+import '../widgets/home_consult_sections.dart';
+import '../widgets/home_guide_card.dart' show openGuideChat;
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart' show PremiumPageHeading;
@@ -23,11 +25,12 @@ import 'adult_gate.dart';
 import 'chat_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 
-/// Onglet central « CONSULTATION » — J6-F2.
+/// Onglet central « CONSULTATION » — annuaire des guides (01/11/2026,
+/// remplace J6-F2 « fil du guide personnel uniquement »).
 ///
-/// Contenu principal : le fil du guide personnel uniquement.
-/// Le changement de guide reste une action volontaire du Profil ; Consultation
-/// ne présente jamais un catalogue ni un second avis.
+/// Discussions en cours en haut, puis les 10 guides filtrables par thème,
+/// chacun avec « Consulter ». Consulter un autre guide ne change pas le
+/// guide attitré (ça reste une action volontaire de sa fiche ou du Profil).
 ///
 ///  - au chargement (et à chaque retour sur l'onglet / retour du chat) :
 ///    `ConsultationController.refreshConsultations()` ;
@@ -394,17 +397,14 @@ class _Body extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = controller;
-    final allConsultations =
-        c?.consultations ?? const <ConsultationSummaryDto>[];
-    final consultations = preferredAdvisor == null
-        ? (allConsultations.isEmpty
-              ? const <ConsultationSummaryDto>[]
-              : <ConsultationSummaryDto>[allConsultations.first])
-        : allConsultations
-              .where((item) => item.advisorId == preferredAdvisor!.guideKey)
-              .toList(growable: false);
+    // Toutes les discussions en cours (un fil par guide), dans l'ordre du
+    // serveur.
+    // (Un fil d'un guide inconnu n'est jamais présenté.)
+    final consultations = [
+      for (final item in c?.consultations ?? const <ConsultationSummaryDto>[])
+        if (advisorByGuideKey(item.advisorId) != null) item,
+    ];
     final loading = (c?.consultationsLoading ?? false) && consultations.isEmpty;
-    final timeLabel = c?.availableTimeLabel ?? 'Temps offert disponible';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -427,124 +427,369 @@ class _Body extends StatelessWidget {
             ),
           ),
         Padding(
-          padding: EdgeInsets.fromLTRB(24, showBack ? 4 : 22, 24, 6),
-          child: const PremiumPageHeading(
-            eyebrow: 'Auryel · Consultation',
-            title: 'Consultations en cours',
-          ),
-        ),
-        if (preferredAdvisor != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
-            child: Text(
-              'Avec ${preferredAdvisor!.name}',
-              style: AuryelText.quote(
-                fontSize: 17,
-                color: AuryelColors.goldLight,
+          padding: EdgeInsets.fromLTRB(24, showBack ? 4 : 18, 20, 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              const Expanded(
+                child: PremiumPageHeading(
+                  eyebrow: 'Auryel',
+                  title: 'Consulter',
+                ),
               ),
-            ),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: HomeTimePill(consultation: c),
+              ),
+            ],
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-          child: _TimePill(label: timeLabel),
         ),
         Expanded(
-          child: loading
-              ? const Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AuryelColors.gold,
-                    ),
-                  ),
-                )
-              : consultations.isEmpty
-              ? _EmptyState(
-                  advisor: preferredAdvisor,
-                  onStart: busy ? null : onStart,
-                )
-              : _ConsultationList(
-                  consultations: consultations,
-                  onOpen: onOpen,
-                  unreadAdvisorIds: unreadAdvisorIds,
-                ),
+          child: _GuideDirectory(
+            consultations: consultations,
+            loading: loading,
+            preferredAdvisor: preferredAdvisor,
+            onOpen: onOpen,
+            onStartPreferred: busy ? null : onStart,
+            unreadAdvisorIds: unreadAdvisorIds,
+          ),
         ),
       ],
     );
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  const _EmptyState({required this.advisor, required this.onStart});
-
-  final AdvisorInfo? advisor;
-  final VoidCallback? onStart;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 0, 32, 40),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const PhosphorIcon(
-              PhosphorIconsThin.chatsCircle,
-              size: 48,
-              color: AuryelColors.goldLight,
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Tu n’as pas encore de consultation en cours.',
-              textAlign: TextAlign.center,
-              style: AuryelText.quote(
-                fontSize: 19,
-                color: AuryelColors.textSecondary,
-              ),
-            ),
-            const SizedBox(height: 18),
-            const StarOrnament(),
-            const SizedBox(height: 22),
-            AuryelGoldButton(
-              label: advisor == null
-                  ? 'Ouvrir ma consultation'
-                  : 'Parler avec ${advisor!.name}',
-              enabled: onStart != null,
-              onTap: onStart ?? () {},
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ConsultationList extends StatelessWidget {
-  const _ConsultationList({
+/// Annuaire des guides (01/11/2026) : discussions en cours en haut, puis
+/// les 10 guides filtrables par thème. Chaque ligne a son bouton
+/// « Consulter » ; un appui sur la ligne ouvre la fiche du guide. Aucun
+/// compteur ni avis : le point vert dit seulement qu'un guide répond tout
+/// de suite, ce qui est vrai jour et nuit.
+class _GuideDirectory extends StatefulWidget {
+  const _GuideDirectory({
     required this.consultations,
+    required this.loading,
+    required this.preferredAdvisor,
     required this.onOpen,
+    required this.onStartPreferred,
     required this.unreadAdvisorIds,
   });
 
   final List<ConsultationSummaryDto> consultations;
+  final bool loading;
+  final AdvisorInfo? preferredAdvisor;
   final ValueChanged<ConsultationSummaryDto> onOpen;
+  final VoidCallback? onStartPreferred;
   final Set<String> unreadAdvisorIds;
 
   @override
+  State<_GuideDirectory> createState() => _GuideDirectoryState();
+}
+
+class _GuideDirectoryState extends State<_GuideDirectory> {
+  /// `null` : tous les guides.
+  String? _filter;
+
+  static const _filters = [
+    'amour',
+    'ex',
+    'travail',
+    'argent',
+    'decision',
+    'tarot',
+  ];
+
+  @override
   Widget build(BuildContext context) {
+    final preferred = widget.preferredAdvisor;
+    final guides =
+        <AdvisorInfo>[
+          // Le guide attitré d'abord, puis l'ordre habituel.
+          ?preferred,
+          for (final a in kAdvisors)
+            if (a.guideKey != preferred?.guideKey) a,
+        ].where((a) {
+          final f = _filter;
+          if (f == null) return true;
+          return guideProfileOf(a.guideKey)?.themes.contains(f) ?? false;
+        }).toList();
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+      key: const Key('consultation-directory'),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
       children: [
-        for (final summary in consultations)
-          _ConsultationCard(
-            summary: summary,
-            advisor: advisorByGuideKey(summary.advisorId),
-            onTap: () => onOpen(summary),
-            unread: unreadAdvisorIds.contains(summary.advisorId),
+        SizedBox(
+          height: 34,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            children: [
+              _FilterChip(
+                key: const Key('consultation-filter-all'),
+                label: 'Tous',
+                selected: _filter == null,
+                onTap: () => setState(() => _filter = null),
+              ),
+              for (final f in _filters) ...[
+                const SizedBox(width: 7),
+                _FilterChip(
+                  key: Key('consultation-filter-$f'),
+                  label: consultThemeLabel(f),
+                  selected: _filter == f,
+                  onTap: () =>
+                      setState(() => _filter = _filter == f ? null : f),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        if (widget.loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 18),
+            child: Center(
+              child: SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AuryelColors.gold,
+                ),
+              ),
+            ),
+          )
+        else if (widget.consultations.isNotEmpty) ...[
+          const HomeSectionTitle(label: 'EN COURS'),
+          const SizedBox(height: 8),
+          for (final summary in widget.consultations)
+            _ConsultationCard(
+              summary: summary,
+              advisor: advisorByGuideKey(summary.advisorId),
+              onTap: () => widget.onOpen(summary),
+              unread: widget.unreadAdvisorIds.contains(summary.advisorId),
+            ),
+          const SizedBox(height: 10),
+        ],
+        HomeSectionTitle(
+          label: _filter == null
+              ? 'TOUS LES GUIDES'
+              : 'GUIDES · ${consultThemeLabel(_filter!).toUpperCase()}',
+        ),
+        const SizedBox(height: 4),
+        for (final advisor in guides)
+          _GuideRow(
+            advisor: advisor,
+            isPreferred: advisor.guideKey == preferred?.guideKey,
+            onConsult:
+                advisor.guideKey == preferred?.guideKey &&
+                    widget.onStartPreferred != null
+                ? widget.onStartPreferred!
+                : () => openGuideChat(context, advisor: advisor),
           ),
       ],
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    selected: selected,
+    label: 'Filtrer : $label',
+    excludeSemantics: true,
+    child: Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: onTap,
+        child: Ink(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            gradient: selected ? AuryelColors.goldMetalGradient : null,
+            color: selected ? null : AuryelColors.glassSurface,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(
+              color: selected
+                  ? AuryelColors.goldLight
+                  : AuryelColors.hairlineGold,
+            ),
+          ),
+          child: Text(
+            label,
+            style: AuryelText.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: selected
+                  ? AuryelColors.backgroundDeep
+                  : AuryelColors.textCream,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Ligne d'un guide : portrait, prénom, point « répond tout de suite »,
+/// spécialité et style, bouton « Consulter ». La ligne ouvre la fiche.
+class _GuideRow extends StatelessWidget {
+  const _GuideRow({
+    required this.advisor,
+    required this.isPreferred,
+    required this.onConsult,
+  });
+
+  final AdvisorInfo advisor;
+  final bool isPreferred;
+  final VoidCallback onConsult;
+
+  @override
+  Widget build(BuildContext context) {
+    final profile = guideProfileOf(advisor.guideKey);
+    final subtitle = [
+      shortSpecialty(advisor.specialty),
+      ?profile?.style.toLowerCase(),
+    ].join(' · ');
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: Key('consultation-guide-${advisor.guideKey}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => openAdvisorProfile(context, advisor),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: const BoxDecoration(
+            border: Border(bottom: BorderSide(color: AuryelColors.glassBorder)),
+          ),
+          child: Row(
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Container(
+                    width: 52,
+                    height: 52,
+                    padding: const EdgeInsets.all(1.6),
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: AuryelColors.goldGradient,
+                    ),
+                    child: ClipOval(
+                      child: Image.asset(
+                        advisor.assetPath,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            const ColoredBox(color: AuryelColors.surface),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: 1,
+                    bottom: 1,
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AuryelColors.available,
+                        border: Border.all(
+                          color: AuryelColors.backgroundDeep,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            advisor.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AuryelText.guideName(fontSize: 21),
+                          ),
+                        ),
+                        if (isPreferred) ...[
+                          const SizedBox(width: 7),
+                          Text(
+                            'TON GUIDE',
+                            style: AuryelText.overline(color: AuryelColors.gold)
+                                .copyWith(fontSize: 8.5, letterSpacing: 1.6),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.body(
+                        fontSize: 12,
+                        color: AuryelColors.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(999),
+                child: InkWell(
+                  key: Key('consultation-consult-${advisor.guideKey}'),
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: onConsult,
+                  child: Ink(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 13,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: isPreferred
+                          ? AuryelColors.goldMetalGradient
+                          : null,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(
+                        color: AuryelColors.gold.withValues(alpha: 0.65),
+                      ),
+                    ),
+                    child: Text(
+                      'Consulter',
+                      style: AuryelText.body(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: isPreferred
+                            ? AuryelColors.backgroundDeep
+                            : AuryelColors.goldLight,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -704,50 +949,6 @@ class _ConsultationCard extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Temps disponible : pastille verre à liseré doré, lisible d'un coup d'œil.
-class _TimePill extends StatelessWidget {
-  const _TimePill({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: AuryelColors.glassSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AuryelColors.hairlineGold),
-      ),
-      child: Row(
-        children: [
-          const PhosphorIcon(
-            PhosphorIconsRegular.hourglassMedium,
-            size: 18,
-            color: AuryelColors.goldLight,
-          ),
-          const SizedBox(width: 10),
-          Text(
-            'Temps disponible : ',
-            style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
-          ),
-          Flexible(
-            child: Text(
-              label,
-              overflow: TextOverflow.ellipsis,
-              style: AuryelText.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: AuryelColors.goldLight,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

@@ -127,8 +127,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('2 h'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.byKey(const Key('home-time-card')), findsOneWidget);
-      expect(find.text('20 min offertes restantes'), findsOneWidget);
+      expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
+      expect(find.text('20 min'), findsOneWidget);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(
         find.byKey(const Key('home-guide-consultation-cta')),
@@ -152,8 +152,8 @@ void main() {
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.textContaining('/8'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.byKey(const Key('home-time-card')), findsOneWidget);
-      expect(find.text('7 h 42 min Premium restantes'), findsOneWidget);
+      expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
+      expect(find.text('7 h 42 min'), findsOneWidget);
     });
 
     testWidgets('Free sans temps offert affiche zéro sans inventer une offre', (
@@ -169,7 +169,7 @@ void main() {
       await rig.controller.refresh();
       await _pumpHome(t, rig);
       await t.pumpAndSettle();
-      expect(find.text('0 min disponibles'), findsOneWidget);
+      expect(find.text('0 min'), findsOneWidget);
       expect(find.text('20 minutes offertes'), findsNothing);
       expect(
         find.text('Découvre les solutions ci-dessous pour continuer.'),
@@ -209,7 +209,7 @@ void main() {
       );
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Consultation en cours'), findsNothing);
-      expect(find.text('3 h 20 min Premium restantes'), findsOneWidget);
+      expect(find.text('3 h 20 min'), findsOneWidget);
     });
   });
 
@@ -284,29 +284,28 @@ void main() {
       );
     });
 
-    testWidgets(
-      'session ET préféré = même guide -> aucune ligne en trop',
-      (t) async {
-        await t.pumpWidget(
-          const MaterialApp(
-            home: Scaffold(
-              body: ConsultationBlock(
-                state: ConsultationState.active,
-                advisorName: 'Maïa',
-                advisorAssetPath: 'assets/conseillers/maia.webp',
-                chosenAdvisorName: 'Maïa',
-                activeResumeLabel: 'Reprendre ma consultation',
-              ),
+    testWidgets('session ET préféré = même guide -> aucune ligne en trop', (
+      t,
+    ) async {
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: ConsultationBlock(
+              state: ConsultationState.active,
+              advisorName: 'Maïa',
+              advisorAssetPath: 'assets/conseillers/maia.webp',
+              chosenAdvisorName: 'Maïa',
+              activeResumeLabel: 'Reprendre ma consultation',
             ),
           ),
-        );
-        expect(
-          find.text('Ta consultation avec Maïa est en cours'),
-          findsOneWidget,
-        );
-        expect(find.textContaining('prend le relais'), findsNothing);
-      },
-    );
+        ),
+      );
+      expect(
+        find.text('Ta consultation avec Maïa est en cours'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('prend le relais'), findsNothing);
+    });
   });
 
   // -------------------------------------------------------------------------
@@ -362,26 +361,30 @@ void main() {
       await t.pump();
       await t.pump();
       expect(find.textContaining('Consultation en cours'), findsOneWidget);
-      expect(find.textContaining('7 h 42 min disponibles'), findsOneWidget);
+      // 01/11/2026 : le temps est dans la pastille dorée de l'en-tête.
+      expect(find.byKey(const Key('chat-time-value')), findsOneWidget);
+      expect(find.text('7 h 42 min'), findsOneWidget);
       expect(find.textContaining('expir'), findsNothing);
       rig.controller.dispose();
     });
 
-    testWidgets('windowInactive -> "X disponibles", jamais "expirée"', (
-      t,
-    ) async {
-      final rig = _rig(
-        (_) async => _json({'consultation_id': 'c-1', 'messages': const []}),
-      );
-      await pumpChat(t, rig, _time(premium: 27720, windowActive: false));
-      await t.pump();
-      await t.pump();
-      expect(find.textContaining('7 h 42 min disponibles'), findsOneWidget);
-      expect(find.textContaining('Consultation en cours'), findsNothing);
-      expect(find.textContaining('expir'), findsNothing);
-      expect(find.textContaining('terminée'), findsNothing);
-      rig.controller.dispose();
-    });
+    testWidgets(
+      'windowInactive -> « Répond tout de suite » + temps, jamais "expirée"',
+      (t) async {
+        final rig = _rig(
+          (_) async => _json({'consultation_id': 'c-1', 'messages': const []}),
+        );
+        await pumpChat(t, rig, _time(premium: 27720, windowActive: false));
+        await t.pump();
+        await t.pump();
+        expect(find.text('7 h 42 min'), findsOneWidget);
+        expect(find.text('Répond tout de suite'), findsOneWidget);
+        expect(find.textContaining('Consultation en cours'), findsNothing);
+        expect(find.textContaining('expir'), findsNothing);
+        expect(find.textContaining('terminée'), findsNothing);
+        rig.controller.dispose();
+      },
+    );
   });
 
   // -------------------------------------------------------------------------

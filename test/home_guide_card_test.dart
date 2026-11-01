@@ -230,22 +230,24 @@ void main() {
     });
   });
 
-  testWidgets('aucune discussion : « t’attend », 4 amorces ; une amorce '
-      'ouvre la discussion avec le champ prérempli, jamais envoyé', (t) async {
+  testWidgets('aucune discussion : « t’attend », 6 thèmes sous la carte ; un '
+      'thème ouvre la discussion avec le champ prérempli, jamais envoyé', (
+    t,
+  ) async {
     final server = _Server()..hasThread = false;
     final rig = _rig(server);
     final tabs = <int>[];
     await _pump(t, rig, tabs: tabs);
 
     expect(find.text('Séléna t’attend'), findsOneWidget);
-    for (final label in ['Amour', 'Travail', 'Argent', 'Famille']) {
-      expect(find.byKey(Key('home-starter-$label')), findsOneWidget);
+    for (final key in ['amour', 'ex', 'travail', 'argent']) {
+      expect(find.byKey(Key('home-theme-$key')), findsOneWidget);
     }
     expect(find.text('Écrire à Séléna'), findsOneWidget);
     expect(find.byKey(const Key('home-guide-unread-badge')), findsNothing);
     expect(find.byKey(const Key('home-guide-last-message')), findsNothing);
 
-    await t.tap(find.byKey(const Key('home-starter-Travail')));
+    await t.tap(find.byKey(const Key('home-theme-travail')));
     await t.pumpAndSettle();
 
     expect(server.calls, contains('POST /api/consultation/open'));
@@ -380,7 +382,7 @@ void main() {
     );
   });
 
-  testWidgets('ligne discrète : temps et série ; lien Premium au temps bas, '
+  testWidgets('pastille : temps et série ; « + » vers les tarifs, '
       'jamais en détresse', (t) async {
     StreakSync.instance.view.value = const StreakView(
       current: 4,
@@ -389,14 +391,23 @@ void main() {
       fromServer: true,
     );
     await _pump(t, _rig(_Server()..hasThread = false, seconds: 120));
-    expect(find.text('2 min disponibles'), findsOneWidget);
-    expect(find.text('4 jours'), findsOneWidget);
-    expect(find.byKey(const Key('home-time-premium-link')), findsOneWidget);
+    // 01/11/2026 : pastille en haut à droite (série + temps + « + »).
+    expect(find.text('2 min'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('home-streak')),
+        matching: find.text('4'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('home-time-recharge')), findsOneWidget);
 
     await _pump(
       t,
       _rig(_Server()..hasThread = false, seconds: 120, distress: true),
     );
-    expect(find.byKey(const Key('home-time-premium-link')), findsNothing);
+    // Détresse : le temps reste lisible, mais aucun accès aux tarifs.
+    expect(find.text('2 min'), findsOneWidget);
+    expect(find.byKey(const Key('home-time-recharge')), findsNothing);
   });
 }

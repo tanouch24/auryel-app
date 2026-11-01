@@ -30,6 +30,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/home_consult_sections.dart';
 import '../widgets/home_daily_tiles.dart';
 import '../widgets/home_guide_card.dart';
 import '../widgets/home_sky_card.dart';
@@ -61,18 +62,21 @@ Future<void> _debugResetOnboarding(BuildContext context) async {
 
 /// Hauteur utile minimale (sous la barre d'état, au-dessus des onglets)
 /// pour que l'accueil tienne sans défiler ; en dessous, la page défile.
-const double kHomeFitMinHeight = 560;
+const double kHomeFitMinHeight = 660;
 
-/// Accueil centré sur le guide et la discussion en cours (22/10/2026) :
+/// Accueil tourné vers la consultation (01/11/2026, après le 22/10) :
 ///
-///  1. la carte du guide (portrait, statut vivant, DERNIER message du fil,
-///     badge des non-lus, « Répondre à … ») — le cœur de la page ;
-///  2. une ligne discrète : temps disponible et série de jours ;
-///  3. une rangée de pastilles fines : ciel du jour + oui / non, chacune
-///     ouvre son détail existant ;
-///  4. la grande carte « Pensée du jour » et son invitation au partage
+///  1. en-tête : AURYEL, série de jours et pastille de temps disponible
+///     (le « + » ouvre les tarifs, jamais en détresse) ;
+///  2. la carte du guide (portrait, statut vivant, DERNIER message du fil,
+///     badge des non-lus, « Répondre à … ») — le seul bouton doré ;
+///  3. « Consulter sur… » : Amour, Mon ex, Travail, Argent, Famille, Une
+///     décision (brouillon dans le champ, jamais envoyé) ;
+///  4. les autres guides (fiche, puis « Consulter ») ;
+///  5. pastilles fines : ciel du jour + oui / non ;
+///  6. la carte « Pensée du jour », phrase entière et partage en contour
 ///     (jamais en détresse), qui prend la place restante : tout tient sans
-///     défiler (24/10/2026) ;
+///     défiler ;
 ///  5. les bandeaux existants (web : notifications ; widget), sous l'écran.
 ///
 /// L'offre à l'ouverture et la roue restent des fenêtres gérées par
@@ -136,31 +140,39 @@ class HomeScreen extends StatelessWidget {
                 final firstScreen = Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const _PrivateSpaceHeader(),
+                    if (consultation == null)
+                      const _PrivateSpaceHeader(consultation: null)
+                    else
+                      ListenableBuilder(
+                        listenable: consultation,
+                        builder: (context, _) =>
+                            _PrivateSpaceHeader(consultation: consultation),
+                      ),
                     const SizedBox(height: 8),
                     HomeGuideCard(
                       advisor: advisor,
                       portraitAsset: variant?.assetPath ?? advisor.assetPath,
                     ),
+                    const SizedBox(height: 12),
+                    HomeThemeChips(advisor: advisor),
+                    const SizedBox(height: 12),
+                    HomeGuidesStrip(current: advisor),
                     const SizedBox(height: 8),
-                    if (consultation == null)
-                      const HomeGuideMetaLine(consultation: null)
-                    else
-                      ListenableBuilder(
-                        listenable: consultation,
-                        builder: (context, _) =>
-                            HomeGuideMetaLine(consultation: consultation),
-                      ),
-                    const SizedBox(height: 10),
                     HomeDailyTilesRow(tiles: tiles),
                     const SizedBox(height: 10),
-                    // Grande carte « Pensée du jour » à partager.
+                    // Pensée du jour : phrase entière, partage en contour.
                     if (fit)
                       Expanded(
-                        child: HomeThoughtCard(repository: thoughtRepository),
+                        child: HomeThoughtCard(
+                          repository: thoughtRepository,
+                          compactShare: true,
+                        ),
                       )
                     else
-                      HomeThoughtCard(repository: thoughtRepository),
+                      HomeThoughtCard(
+                        repository: thoughtRepository,
+                        compactShare: true,
+                      ),
                   ],
                 );
                 const pad = EdgeInsets.fromLTRB(20, 4, 20, 10);
@@ -200,7 +212,9 @@ class HomeScreen extends StatelessWidget {
 }
 
 class _PrivateSpaceHeader extends StatelessWidget {
-  const _PrivateSpaceHeader();
+  const _PrivateSpaceHeader({required this.consultation});
+
+  final ConsultationController? consultation;
 
   @override
   Widget build(BuildContext context) => Row(
@@ -215,11 +229,7 @@ class _PrivateSpaceHeader extends StatelessWidget {
         ),
       ),
       const Spacer(),
-      Text(
-        'ESPACE PRIVÉ',
-        style: AuryelText.overline(color: AuryelColors.textMuted)
-            .copyWith(fontSize: 8.5, letterSpacing: 2.4),
-      ),
+      HomeTimePill(consultation: consultation),
     ],
   );
 }

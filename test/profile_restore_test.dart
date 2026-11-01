@@ -503,7 +503,15 @@ void main() {
       expect(state.userId, 'U-B');
       expect(repo.clears, greaterThanOrEqualTo(1), reason: 'oubli identité A');
       expect(find.text('Nathanyel'), findsNothing);
-      expect(find.text('Orion'), findsNothing);
+      // L'accueil liste aussi les autres guides (01/11/2026) : Orion peut
+      // y figurer, mais plus jamais comme guide attitré de la carte.
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home-guide-hero')),
+          matching: find.text('Orion'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('8 — retour B -> A : A retrouve son profil serveur', (t) async {

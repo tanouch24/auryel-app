@@ -173,7 +173,7 @@ void main() {
       await tester.tap(_tab('Consultation'));
       await tester.pumpAndSettle();
       expect(find.byType(ConsultationScreen), findsOneWidget);
-      expect(find.text('Consultations en cours'), findsOneWidget);
+      expect(find.byKey(const Key('consultation-directory')), findsOneWidget);
 
       // Boutique : V1 sans produit ni paiement.
       await tester.tap(_tab('Profil'));
