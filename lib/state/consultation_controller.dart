@@ -10,6 +10,7 @@ import '../analytics/meta_events.dart';
 import '../api/api_client.dart';
 import '../api/consultation_api.dart';
 import '../data/consultation.dart';
+import '../data/consultation_recap.dart';
 import '../data/consultation_state_cache.dart';
 import 'auth_controller.dart';
 
@@ -311,6 +312,65 @@ class ConsultationController extends ChangeNotifier {
       return (ok: true, last: null);
     } catch (_) {
       return failed;
+    }
+  }
+
+  /// « Ce qu'on retient » du fil (séance du jour) ; `null` si rien à
+  /// montrer ou en cas d'erreur (jamais bloquant).
+  Future<ConsultationRecap?> recapOf(String consultationId) async {
+    if (_disposed || consultationId.isEmpty) return null;
+    try {
+      final token = await _auth.currentToken();
+      if (token == null || token.isEmpty || _disposed) return null;
+      return await _api.getRecap(bearer: token, consultationId: consultationId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Journal des séances ; `null` en cas d'erreur (réseau, ancien serveur).
+  Future<List<ConsultationRecap>?> journal() async {
+    if (_disposed) return null;
+    try {
+      final token = await _auth.currentToken();
+      if (token == null || token.isEmpty || _disposed) return null;
+      return await _api.getJournal(bearer: token);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Note « c'est arrivé ? » ; `false` si l'envoi a échoué.
+  Future<bool> setRecapOutcome(String recapId, String? outcome) async {
+    try {
+      final token = await _auth.currentToken();
+      if (token == null || token.isEmpty) return false;
+      await _api.setRecapOutcome(
+        bearer: token,
+        recapId: recapId,
+        outcome: outcome,
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// « Ça t'a aidé ? » ; silencieux en cas d'échec.
+  Future<void> sendFeedback(
+    String consultationId, {
+    required bool helpful,
+  }) async {
+    try {
+      final token = await _auth.currentToken();
+      if (token == null || token.isEmpty) return;
+      await _api.sendFeedback(
+        bearer: token,
+        consultationId: consultationId,
+        helpful: helpful,
+      );
+    } catch (_) {
+      // Retour facultatif : jamais d'erreur affichée.
     }
   }
 

@@ -2,6 +2,8 @@
 // Legacy private widgets remain below for compatibility with older test hosts.
 // ignore_for_file: unused_element, unused_field, unused_element_parameter
 
+import 'journal_screen.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -594,6 +596,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onTap: () => _push(const RelativesScreen()),
                         ),
                         _row(
+                          key: const Key('profil-row-journal'),
+                          label: _L.journal,
+                          icon: PhosphorIconsRegular.notebook,
+                          onTap: () => _push(const JournalScreen()),
+                        ),
+                        _row(
                           key: const Key('profil-row-readings'),
                           label: _L.readings,
                           icon: PhosphorIconsRegular.scroll,
@@ -755,6 +763,7 @@ abstract final class _L {
   static const freeConsultation = 'Ma consultation gratuite';
   static const relatives = 'Mes proches';
   static const readings = 'Mes lectures';
+  static const journal = 'Mon journal des séances';
   static const daily = 'Mon quotidien';
   static const partnerCode = 'Code partenaire';
   static const partnerCodeTitle = 'Tu as un code partenaire ?';

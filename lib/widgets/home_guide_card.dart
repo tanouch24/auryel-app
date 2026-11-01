@@ -17,6 +17,7 @@ import '../state/unread_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'advisors_carousel.dart' show AdvisorInfo;
 import 'gold_button.dart';
+import 'home_consult_sections.dart' show hasWelcomeTime;
 import 'main_nav_scope.dart';
 import 'premium_decor.dart';
 
@@ -638,6 +639,31 @@ class _Waiting extends StatelessWidget {
         'Choisis un sujet juste en dessous, ou écris-lui librement.',
         style: AuryelText.body(fontSize: 12.5, color: AuryelColors.textMuted),
       ),
+      // Offre de bienvenue (compte gratuit, jamais en détresse).
+      if (hasWelcomeTime(ConsultationScope.maybeOf(context))) ...[
+        const SizedBox(height: 6),
+        Row(
+          key: const Key('home-guide-welcome'),
+          children: [
+            const PhosphorIcon(
+              PhosphorIconsFill.gift,
+              size: 14,
+              color: AuryelColors.goldLight,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                'Tes 20 premières minutes sont offertes.',
+                style: AuryelText.body(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
     ],
   );
 }

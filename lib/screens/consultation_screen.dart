@@ -23,6 +23,7 @@ import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart' show PremiumPageHeading;
 import 'adult_gate.dart';
 import 'chat_screen.dart';
+import 'journal_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 
 /// Onglet central « CONSULTATION » — annuaire des guides (01/11/2026,
@@ -517,6 +518,11 @@ class _GuideDirectoryState extends State<_GuideDirectory> {
       key: const Key('consultation-directory'),
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 28),
       children: [
+        // Offre de bienvenue (compte gratuit, jamais en détresse).
+        if (hasWelcomeTime(ConsultationScope.maybeOf(context))) ...[
+          WelcomeTimeBanner(consultation: ConsultationScope.maybeOf(context)),
+          const SizedBox(height: 14),
+        ],
         SizedBox(
           height: 34,
           child: ListView(
@@ -542,7 +548,34 @@ class _GuideDirectoryState extends State<_GuideDirectory> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            key: const Key('consultation-journal-link'),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 2),
+              foregroundColor: AuryelColors.goldLight,
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const JournalScreen()),
+            ),
+            icon: const PhosphorIcon(
+              PhosphorIconsRegular.notebook,
+              size: 16,
+              color: AuryelColors.goldLight,
+            ),
+            label: Text(
+              'Mon journal des séances ›',
+              style: AuryelText.body(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
         if (widget.loading)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 18),

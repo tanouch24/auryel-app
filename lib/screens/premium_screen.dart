@@ -51,6 +51,101 @@ class PremiumScreen extends StatefulWidget {
 /// Vue dédiée au consommable de temps supplémentaire. Elle réutilise
 /// exactement le même [PurchaseController] que l’écran Premium, sans afficher
 /// ni recréer le tunnel d’abonnement.
+/// Feuille « Ajouter du temps » (01/11/2026), ouverte par-dessus l'écran
+/// courant (pastille du temps de l'accueil, de Consulter, du chat) : heure
+/// supplémentaire et packs en un toucher, avec les mêmes blocs (états
+/// d'achat, web, erreurs) que [ExtraHourPurchaseScreen], plus un lien vers
+/// Premium. Jamais en détresse : ne s'ouvre pas.
+Future<void> showRechargeSheet(BuildContext context) async {
+  final consultation = ConsultationScope.maybeReadOf(context);
+  if (consultation?.distress ?? false) return;
+  final controller = PurchaseScope.maybeOf(context);
+  if (controller == null) {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
+    return;
+  }
+  final isPremium = consultation?.quota?.isPremium ?? false;
+  final navigator = Navigator.of(context);
+  await showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AuryelColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (sheetContext) => PurchaseScope(
+      controller: controller,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.85,
+        ),
+        child: ListenableBuilder(
+          listenable: controller,
+          builder: (_, _) => ListView(
+            key: const Key('recharge-sheet'),
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+            children: [
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AuryelColors.glassBorder,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Text(
+                'Ajouter du temps',
+                style: AuryelText.displaySerif(fontSize: 26),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                consultation == null
+                    ? 'Continue ta consultation sans attendre.'
+                    : 'Il te reste ${ConsultationController.formatTotalTime(consultation.time?.totalRemainingSeconds ?? 0)}. '
+                          'Ajoute du temps en un toucher.',
+                style: AuryelText.body(
+                  fontSize: 13,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+              const SizedBox(height: 6),
+              _ExtraHourBlock(controller: controller),
+              _PacksBlock(controller: controller),
+              if (!isPremium) ...[
+                const SizedBox(height: 16),
+                OutlinedButton(
+                  key: const Key('recharge-sheet-premium'),
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    navigator.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const PremiumScreen(),
+                      ),
+                    );
+                  },
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AuryelColors.goldLight,
+                    side: const BorderSide(color: AuryelColors.gold),
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                  ),
+                  child: const Text('Voir Premium : 4 h chaque mois'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class ExtraHourPurchaseScreen extends StatelessWidget {
   const ExtraHourPurchaseScreen({super.key});
 

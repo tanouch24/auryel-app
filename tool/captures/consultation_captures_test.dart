@@ -34,6 +34,8 @@ import 'package:auryel/screens/home_screen.dart';
 import 'package:auryel/screens/consultation_screen.dart';
 import 'package:auryel/screens/advisor_detail_screen.dart';
 import 'package:auryel/screens/chat_screen.dart';
+import 'package:auryel/screens/journal_screen.dart';
+import 'package:auryel/widgets/session_end_sheet.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
 import 'package:auryel/widgets/main_nav_shell.dart' show AuryelTabBar;
 import 'package:auryel/widgets/main_nav_scope.dart';
@@ -135,6 +137,52 @@ MockClient _client(String state) {
     if (p == '/api/app/unread') {
       return _json({
         'counts': {'consultation': state == 'unread' ? 1 : 0, 'wellbeing': 0},
+      });
+    }
+    if (p == '/api/consultation/recap') {
+      return _json({
+        'recap': {
+          'id': 'r-today',
+          'consultation_id': '11111111-1111-1111-1111-111111111111',
+          'advisor_id': 'selena',
+          'day': '2026-11-01',
+          'points': [
+            'Le silence de Julien vient de son hésitation, pas d’un rejet.',
+            'Laisse-lui jusqu’à jeudi avant de lui écrire.',
+            'Un message court et léger, sans reproche.',
+          ],
+          'created_at': now.toIso8601String(),
+          'outcome': null,
+        },
+      });
+    }
+    if (p == '/api/consultation/journal') {
+      return _json({
+        'entries': [
+          {
+            'id': 'r-today',
+            'consultation_id': '11111111-1111-1111-1111-111111111111',
+            'advisor_id': 'selena',
+            'day': '2026-11-01',
+            'points': [
+              'Le silence de Julien vient de son hésitation, pas d’un rejet.',
+              'Laisse-lui jusqu’à jeudi avant de lui écrire.',
+            ],
+            'outcome': null,
+          },
+          {
+            'id': 'r-old',
+            'consultation_id': '22222222-2222-2222-2222-222222222222',
+            'advisor_id': 'maia',
+            'day': '2026-10-24',
+            'points': [
+              'L’entretien de mardi se jouera sur ta façon de parler de ton '
+                  'expérience.',
+              'Une réponse arrive avant la fin du mois.',
+            ],
+            'outcome': 'yes',
+          },
+        ],
       });
     }
     return http.Response('{}', 404);
@@ -239,6 +287,8 @@ void main() {
       'consulter',
       'fiche_luna',
       'discussion',
+      'fin_de_seance',
+      'journal',
     ]) {
       testWidgets('capture $screen — $sizeName', (t) async {
         await t.runAsync(_loadFonts);
@@ -326,6 +376,8 @@ void main() {
             advisor: luna,
             selectedAdvisorName: 'Séléna',
           ),
+          'journal' => const JournalScreen(),
+          'fin_de_seance' => _EndSheetHost(advisor: selena),
           'discussion' => ChatScreen(
             advisor: selena,
             consultationId: '11111111-1111-1111-1111-111111111111',
@@ -345,7 +397,9 @@ void main() {
                   state: profile,
                   child: MaterialApp(
                     debugShowCheckedModeBanner: false,
-                    home: MediaQuery(
+                    // MediaQuery + zone capturée autour du Navigator : les
+                    // feuilles du bas sont dans l'image.
+                    builder: (context, child) => MediaQuery(
                       data: MediaQueryData(
                         size: size,
                         devicePixelRatio: 3,
@@ -354,20 +408,21 @@ void main() {
                       ),
                       child: RepaintBoundary(
                         key: const Key('capture-root'),
-                        child: MainNavScope(
-                          goToTab: (_) {},
-                          currentIndex: tab,
-                          child: Scaffold(
-                            body: page,
-                            bottomNavigationBar: withTabs
-                                ? AuryelTabBar(
-                                    currentIndex: tab,
-                                    onTap: (_) {},
-                                    consultationUnread: 1,
-                                  )
-                                : null,
-                          ),
-                        ),
+                        child: child!,
+                      ),
+                    ),
+                    home: MainNavScope(
+                      goToTab: (_) {},
+                      currentIndex: tab,
+                      child: Scaffold(
+                        body: page,
+                        bottomNavigationBar: withTabs
+                            ? AuryelTabBar(
+                                currentIndex: tab,
+                                onTap: (_) {},
+                                consultationUnread: 1,
+                              )
+                            : null,
                       ),
                     ),
                   ),
@@ -391,4 +446,36 @@ void main() {
       });
     }
   }
+}
+
+/// Ouvre la feuille de fin de séance au-dessus de la discussion.
+class _EndSheetHost extends StatefulWidget {
+  const _EndSheetHost({required this.advisor});
+
+  final AdvisorInfo advisor;
+
+  @override
+  State<_EndSheetHost> createState() => _EndSheetHostState();
+}
+
+class _EndSheetHostState extends State<_EndSheetHost> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      SessionEndSheet.show(
+        context,
+        advisor: widget.advisor,
+        consultationId: '11111111-1111-1111-1111-111111111111',
+      );
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => ChatScreen(
+    advisor: widget.advisor,
+    consultationId: '11111111-1111-1111-1111-111111111111',
+    playIntroAudio: false,
+  );
 }

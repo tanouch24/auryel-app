@@ -1,5 +1,6 @@
 import 'api_client.dart';
 import '../data/consultation.dart';
+import '../data/consultation_recap.dart';
 
 /// Endpoint de consultation (F3/F4). Réutilise l'[ApiClient] F1 — aucun second
 /// client HTTP.
@@ -9,6 +10,9 @@ import '../data/consultation.dart';
 ///   GET  /api/consultation/state      (Bearer)  — lecture seule, F4
 ///   GET  /api/consultation/messages   (Bearer)  — lecture seule, historique
 ///   GET  /api/consultation/list       (Bearer)  — lecture seule, tous les fils — J6
+///   GET  /api/consultation/recap      (Bearer)  — « Ce qu'on retient » (01/11/2026)
+///   GET  /api/consultation/journal    (Bearer)  — journal des séances
+///   POST /api/consultation/journal/<id>/outcome, POST /api/consultation/feedback
 ///
 /// T3 : `tirageId` optionnel. Fourni, il ajoute `tirage_id` au body (contexte
 /// tirage injecté serveur AVANT toute consommation de crédit). Absent, le body
@@ -128,6 +132,58 @@ class ConsultationApi {
       throw ApiException(200, message: 'open: réponse sans objet consultation');
     }
     return ConsultationDto.fromJson(c);
+  }
+
+  /// « Ce qu'on retient » de la séance du jour sur ce fil ; `null` si la
+  /// séance est trop courte ou en détresse (aucun résumé).
+  Future<ConsultationRecap?> getRecap({
+    required String bearer,
+    required String consultationId,
+  }) async {
+    final json = await _client.getJson(
+      '/api/consultation/recap?consultation_id='
+      '${Uri.encodeQueryComponent(consultationId)}',
+      bearer: bearer,
+      timeout: ApiClient.aiTimeout,
+    );
+    return ConsultationRecap.tryFromJson(json['recap']);
+  }
+
+  /// Journal des séances (50 plus récentes, tous guides).
+  Future<List<ConsultationRecap>> getJournal({required String bearer}) async {
+    final json = await _client.getJson(
+      '/api/consultation/journal',
+      bearer: bearer,
+    );
+    return [
+      for (final e in (json['entries'] as List?) ?? const [])
+        ?ConsultationRecap.tryFromJson(e),
+    ];
+  }
+
+  /// « C'est arrivé ? » : `yes` / `partly` / `no`, ou `null` pour effacer.
+  Future<void> setRecapOutcome({
+    required String bearer,
+    required String recapId,
+    required String? outcome,
+  }) async {
+    await _client.postJson(
+      '/api/consultation/journal/${Uri.encodeComponent(recapId)}/outcome',
+      {'outcome': outcome},
+      bearer: bearer,
+    );
+  }
+
+  /// « Ça t'a aidé ? » en fin de séance (suivi de la qualité des guides).
+  Future<void> sendFeedback({
+    required String bearer,
+    required String consultationId,
+    required bool helpful,
+  }) async {
+    await _client.postJson('/api/consultation/feedback', {
+      'consultation_id': consultationId,
+      'helpful': helpful,
+    }, bearer: bearer);
   }
 
   Future<void> recordRecommendationEvent({

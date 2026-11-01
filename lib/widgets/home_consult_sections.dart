@@ -4,7 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../data/guide_profiles.dart';
 import '../data/streak_sync.dart';
 import '../screens/advisor_detail_screen.dart';
-import '../screens/premium_screen.dart';
+import '../screens/premium_screen.dart' show showRechargeSheet;
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
@@ -16,22 +16,15 @@ import 'main_nav_scope.dart';
 /// carte du guide.
 ///
 ///  * [HomeTimePill] : temps disponible en haut à droite, toujours visible,
-///    série de jours à côté ; le « + » ouvre les tarifs (jamais en
-///    détresse) ;
+///    série de jours à côté ; le « + » ouvre la feuille « Ajouter du
+///    temps » (jamais en détresse) ;
 ///  * [HomeThemeChips] : « Consulter sur… » Amour, Mon ex, Travail…, un
 ///    appui ouvre la discussion avec le sujet en brouillon ;
 ///  * [HomeGuidesStrip] : les autres guides, un appui ouvre leur fiche.
 
-/// Ouvre les tarifs : l'onglet s'il existe, sinon l'écran Premium.
-void openRecharge(BuildContext context) {
-  final nav = MainNavScope.maybeOf(context);
-  if (nav != null) {
-    nav.goToTab(kTabTarifs);
-    return;
-  }
-  Navigator.of(context)
-      .push(MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
-}
+/// « + » de la pastille : feuille « Ajouter du temps » (heure, packs,
+/// lien Premium) par-dessus l'écran ; jamais en détresse.
+void openRecharge(BuildContext context) => showRechargeSheet(context);
 
 class HomeTimePill extends StatelessWidget {
   const HomeTimePill({super.key, required this.consultation});
@@ -432,6 +425,85 @@ class _GuideBubble extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Temps de bienvenue encore à utiliser (compte gratuit, jamais en
+/// détresse) : les 20 minutes offertes, ouvertes ou pas encore.
+bool hasWelcomeTime(ConsultationController? c) {
+  final quota = c?.quota;
+  if (c == null || quota == null || quota.isPremium || c.distress) {
+    return false;
+  }
+  return quota.firstFreeAvailable ||
+      (c.time?.firstFreeRemainingSeconds ?? 0) > 0;
+}
+
+/// Bandeau « offre de bienvenue » (01/11/2026) : dit clairement que les
+/// premières minutes sont offertes, avec le guide de son choix. Montré
+/// seulement à un compte gratuit qui a encore ce temps, jamais en détresse.
+class WelcomeTimeBanner extends StatelessWidget {
+  const WelcomeTimeBanner({super.key, required this.consultation});
+
+  final ConsultationController? consultation;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = consultation;
+    if (!hasWelcomeTime(c)) return const SizedBox.shrink();
+    final seconds = c!.time?.firstFreeRemainingSeconds ?? 0;
+    final label = seconds > 0
+        ? '${ConsultationController.formatTotalTime(seconds)} offertes'
+        : '20 min offertes';
+    return Container(
+      key: const Key('welcome-time-banner'),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [
+            AuryelColors.gold.withValues(alpha: 0.20),
+            AuryelColors.gold.withValues(alpha: 0.06),
+          ],
+        ),
+        border: Border.all(
+          color: AuryelColors.goldLight.withValues(alpha: 0.45),
+        ),
+      ),
+      child: Row(
+        children: [
+          const PhosphorIcon(
+            PhosphorIconsFill.gift,
+            size: 20,
+            color: AuryelColors.goldLight,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: '$label ',
+                    style: AuryelText.body(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                  TextSpan(
+                    text: 'avec le guide de ton choix, sans carte bancaire.',
+                    style: AuryelText.body(
+                      fontSize: 13,
+                      color: AuryelColors.textCream,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

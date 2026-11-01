@@ -54,6 +54,7 @@ import '../notifications/morning_permission_prompt.dart';
 import 'adult_gate.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'premium_screen.dart';
+import '../widgets/session_end_sheet.dart';
 import 'rewards_wallet_screen.dart';
 import 'ebook_reader_screen.dart';
 import 'meditation_library_screen.dart';
@@ -209,6 +210,13 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool _noCredit = false;
   QuotaDto? _noCreditQuota;
+
+  /// Une réponse du guide est arrivée pendant cette visite : en partant, on
+  /// propose « Ce qu'on retient » + « Ça t'a aidé ? » (01/11/2026).
+  bool _repliedThisVisit = false;
+
+  /// Feuille de fin de séance déjà passée : le retour se fait normalement.
+  bool _endSheetDone = false;
 
   /// Détresse signalée par le serveur (`distress` du 402 ou du quota) :
   /// panneau de fin de temps sans aucune promotion, avec la ligne d'aide.
@@ -887,6 +895,7 @@ class _ChatScreenState extends State<ChatScreen> {
           );
         }
         _consultation = res.consultation ?? _consultation;
+        _repliedThisVisit = true;
         _pending = null;
         _pendingIdempotencyKey = null;
         _pendingRewardedMicro = false;
@@ -1345,6 +1354,17 @@ class _ChatScreenState extends State<ChatScreen> {
     return ConsultationController.formatTotalTime(total);
   }
 
+  /// « + » de la pastille : feuille « Ajouter du temps » sans quitter la
+  /// discussion (question en suspens gardée pour le paiement web).
+  Future<void> _openRechargeSheet() async {
+    await _rememberPendingForPayment();
+    if (!mounted) return;
+    await showRechargeSheet(context);
+    if (!mounted) return;
+    await ConsultationScope.maybeReadOf(context)?.refresh();
+    if (mounted) setState(() {});
+  }
+
   bool get _distress =>
       _noCreditDistress ||
       (ConsultationScope.maybeReadOf(context)?.distress ?? false);
@@ -1370,7 +1390,26 @@ class _ChatScreenState extends State<ChatScreen> {
     nav.goToTab(kTabExplorer);
   }
 
-  void _leaveChat() {
+  Future<void> _leaveChat() async {
+    // Fin de séance : « Ce qu'on retient » + « Ça t'a aidé ? », une fois par
+    // fil et par jour, jamais en détresse.
+    final threadId = _threadId;
+    if (_repliedThisVisit &&
+        !_endSheetDone &&
+        !_distress &&
+        threadId != null &&
+        threadId.isNotEmpty) {
+      _endSheetDone = true;
+      if (await SessionEndSheet.shouldShow(threadId) && mounted) {
+        await SessionEndSheet.show(
+          context,
+          advisor: _headerAdvisor,
+          consultationId: threadId,
+        );
+      }
+      if (!mounted) return;
+    }
+    _endSheetDone = true;
     final navigator = Navigator.of(context);
     if (widget.onboardingIntro) {
       // The first consultation is presented above the navigation shell. Move
@@ -1390,6 +1429,17 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Geste retour d'Android : même sortie que la flèche (fin de séance).
+    return PopScope(
+      canPop: !_repliedThisVisit || _endSheetDone || _distress,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_leaveChat());
+      },
+      child: _buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AuryelColors.backgroundDeep,
       body: Stack(
@@ -1406,9 +1456,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   portraitVariantId: widget.portraitVariantId,
                   statusLine: _statusLine(),
                   timeLabel: _headerTimeLabel(),
-                  onRecharge: _distress
-                      ? null
-                      : () => _openCreditPath(const PremiumScreen()),
+                  onRecharge: _distress ? null : _openRechargeSheet,
                   onBack: _leaveChat,
                   backTooltip: widget.onboardingIntro
                       ? 'Aller à l’accueil'
