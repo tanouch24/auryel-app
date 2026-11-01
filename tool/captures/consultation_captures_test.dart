@@ -7,8 +7,11 @@
 // longue du pack, sur iPhone 15/16 (390 × 844), iPhone Pro Max / Plus
 // (440 × 956), Android 360 × 800 et web 390 × 844.
 import 'dart:convert';
+import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -100,7 +103,7 @@ MockClient _client(String state) {
                 .subtract(const Duration(minutes: 5))
                 .toIso8601String(),
             'window_active': false,
-            'preview': 'x',
+            'preview': 'Je repensais à ce que tu m’as dit sur Julien…',
           },
         ],
       });
@@ -441,6 +444,17 @@ void main() {
             '../../docs/design/consultation/${screen}_$sizeName.png',
           ),
         );
+        // Version haute définition (×3) pour le site et les stores.
+        final boundary = t.renderObject<RenderRepaintBoundary>(
+          find.byKey(const Key('capture-root')),
+        );
+        await t.runAsync(() async {
+          final image = await boundary.toImage(pixelRatio: 3);
+          final bytes = await image.toByteData(format: ui.ImageByteFormat.png);
+          File('docs/design/consultation/hd/${screen}_$sizeName.png')
+            ..createSync(recursive: true)
+            ..writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
         await t.pumpWidget(const SizedBox());
         await t.pump(const Duration(seconds: 5));
       });
