@@ -40,6 +40,7 @@ import 'data/token_store.dart';
 import 'data/wake_video.dart';
 import 'data/web_stripe_gateway.dart';
 import 'data/install_referrer.dart';
+import 'data/install_source.dart';
 import 'notifications/fcm_notification_service.dart';
 import 'notifications/local_notification_presenter.dart';
 import 'notifications/notification_coordinator.dart';
@@ -308,6 +309,11 @@ void main() async {
       if (kept != null) await WaArrival.resolve(kept);
     }());
   }
+  // Source d'installation (Play Store, pub, site) : notée au 1er lancement,
+  // envoyée une fois après connexion.
+  final installSourceCaptured = InstallSource.capture(
+    webQuery: launchUri?.query,
+  );
   final notifications = NotificationCoordinator(
     service: FcmNotificationService(
       webLaunchData: launchUri == null
@@ -329,6 +335,11 @@ void main() async {
     if (auth.isSignedIn) {
       widgetOwnedByAccount = true;
       unawaited(firstPartyAnalytics.logSessionStarted());
+      unawaited(
+        installSourceCaptured.then(
+          (_) => InstallSource.sendOnce(firstPartyAnalytics),
+        ),
+      );
       unawaited(notifications.onSignedIn());
       unawaited(wellbeingProgram.refresh());
       unawaited(wellbeingEbooks.refresh());
