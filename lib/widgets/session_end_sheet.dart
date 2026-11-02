@@ -102,9 +102,12 @@ class _SessionEndBodyState extends State<_SessionEndBody> {
   @override
   Widget build(BuildContext context) {
     final name = widget.advisor.name;
+    // Barre de navigation Android (bord à bord) : sans cette marge, les
+    // boutons passaient dessous et ne répondaient plus (02/11/2026).
+    final bottom = MediaQuery.viewPaddingOf(context).bottom;
     return SingleChildScrollView(
       key: const Key('session-end-sheet'),
-      padding: const EdgeInsets.fromLTRB(22, 10, 22, 22),
+      padding: EdgeInsets.fromLTRB(22, 10, 22, 22 + bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -280,6 +283,18 @@ class _SessionEndBodyState extends State<_SessionEndBody> {
                 onTap: () => _answer(false),
               ),
             ],
+          ),
+          const SizedBox(height: 6),
+          TextButton(
+            key: const Key('session-end-close'),
+            onPressed: () => Navigator.of(context).maybePop(),
+            child: Text(
+              'Fermer',
+              style: AuryelText.body(
+                fontSize: 13.5,
+                color: AuryelColors.textMuted,
+              ),
+            ),
           ),
         ],
       ),
