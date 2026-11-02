@@ -126,6 +126,7 @@ class FacebookMetaEvents implements MetaEvents {
 
   final FacebookAppEvents _fb;
   bool _consent = false;
+  bool _activationLogged = false;
 
   @override
   bool get isActive => _consent;
@@ -146,6 +147,13 @@ class FacebookMetaEvents implements MetaEvents {
         // / installation est journalisée automatiquement par le SDK une fois
         // l'auto-logging activé.
         await _fb.setDataProcessingOptions(const <String>[]);
+        // Le plugin n'appelle jamais activateApp et l'auto-logging, coupé
+        // au démarrage, ne rattrape pas l'ouverture en cours : sans cet
+        // événement explicite, rien ne partait (02/11/2026).
+        if (!_activationLogged) {
+          _activationLogged = true;
+          await _fb.logEvent(name: 'fb_mobile_activate_app');
+        }
         await _fb.flush();
       } else {
         await _fb.clearUserData();
@@ -167,7 +175,17 @@ class FacebookMetaEvents implements MetaEvents {
   }
 
   @override
-  Future<void> logOnboardingCompleted() => _log('onboarding_completed');
+  Future<void> logOnboardingCompleted() async {
+    await _log('onboarding_completed');
+    // Événement standard Meta, utilisable pour optimiser les campagnes.
+    if (!isActive) return;
+    try {
+      await _fb.logCompletedRegistration();
+      await _fb.flush();
+    } catch (e) {
+      if (kDebugMode) debugPrint('MetaEvents registration KO: $e');
+    }
+  }
 
   @override
   Future<void> logPaywallViewed() => _log('paywall_viewed');

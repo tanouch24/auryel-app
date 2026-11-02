@@ -154,5 +154,13 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Meta (02/11/2026) : sans ces déclarations, Android 11+ cache
+             l'appli Facebook au SDK, qui ne peut plus rattacher les
+             événements (« Événements de test » vide). -->
+        <package android:name="com.facebook.katana" />
+        <package android:name="com.facebook.lite" />
+        <package android:name="com.instagram.android" />
+        <provider android:authorities="com.facebook.katana.provider.PlatformProvider" />
+        <provider android:authorities="com.facebook.lite.provider.PlatformProvider" />
     </queries>
 </manifest>
