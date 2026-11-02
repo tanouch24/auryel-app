@@ -118,7 +118,7 @@ void main() {
     expect(privacy, contains('Auryel ne conserve pas la photo'));
     expect(
       privacy,
-      contains("identifiant publicitaire de l'appareil n'est pas transmis"),
+      contains("Avec ce même accord seulement, l'identifiant publicitaire"),
     );
 
     // Identité éditeur.

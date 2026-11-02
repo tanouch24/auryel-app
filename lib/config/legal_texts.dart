@@ -180,8 +180,9 @@ l'offre, abonnement démarré et achats intégrés avec leur montant,
 consultation démarrée) sont transmis à Meta Platforms, Inc. à des fins
 d'attribution de campagne. Aucun message, contenu de consultation, tirage,
 e-mail, téléphone, nom, prénom, date de naissance ni identifiant interne
-n'est transmis. L'identifiant publicitaire de l'appareil n'est pas transmis
-à Meta. Ce consentement n'est pas pré-coché et reste révocable à tout moment.
+n'est transmis. Avec ce même accord seulement, l'identifiant publicitaire de
+l'appareil (Android) est aussi transmis à Meta pour mesurer les campagnes ;
+vous pouvez le réinitialiser ou le supprimer dans les réglages Android. Ce consentement n'est pas pré-coché et reste révocable à tout moment.
 Version web (app.auryelvoyance.com) : la même question est posée en fin
 d'inscription. Avec votre accord seulement, le pixel Meta est chargé et
 dépose des cookies Meta (_fbp, _fbc) dans votre navigateur ; il transmet

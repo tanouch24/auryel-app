@@ -2,11 +2,11 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Requis pour les appels à l'API Auryel (auth OTP, consultations). -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Publicités coupées (12/10/2026, kAdsEnabled = false) : on retire la
-         permission identifiant publicitaire ajoutée par le SDK Google Mobile
-         Ads. À remettre si les pubs reviennent. -->
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID"
-        tools:node="remove"/>
+    <!-- 02/11/2026 (décision de Nathanyel) : identifiant publicitaire gardé
+         pour la mesure Meta, lu SEULEMENT après l'accord « Mesure
+         publicitaire » (collecte coupée au démarrage, cf. meta_events.dart).
+         Pubs AdMob toujours coupées (kAdsEnabled = false). -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
         tools:node="remove"/>
     <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"

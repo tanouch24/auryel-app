@@ -121,7 +121,7 @@ void main() {
       expect(e.isActive, isTrue);
       expect(fb.advertiserTracking, isTrue);
       expect(fb.autoLog, isTrue);
-      expect(fb.collectId, isFalse, reason: 'GAID jamais collecté');
+      expect(fb.collectId, isTrue, reason: 'GAID seulement sous consentement');
 
       await e.logOnboardingCompleted();
       await e.logPaywallViewed();

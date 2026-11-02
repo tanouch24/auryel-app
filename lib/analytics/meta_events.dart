@@ -136,11 +136,10 @@ class FacebookMetaEvents implements MetaEvents {
     _consent = granted;
     try {
       // Suivi publicitaire + auto-logging : activés SEULEMENT sous consentement.
-      // `collectId: false` -> on NE collecte PAS l'identifiant publicitaire
-      // GAID (cohérent avec AdvertiserIDCollectionEnabled=false du manifeste).
-      // GAID off = déclaration Data Safety plus simple ; une activation future
-      // = décision produit + ré-audit dédiés.
-      await _fb.setAdvertiserTracking(enabled: granted, collectId: false);
+      // Identifiant publicitaire (GAID) : collecté seulement sous ce même
+      // consentement (décision du 02/11/2026, Data Safety mise à jour) ;
+      // coupé au démarrage par AdvertiserIDCollectionEnabled=false.
+      await _fb.setAdvertiserTracking(enabled: granted, collectId: granted);
       await _fb.setAutoLogAppEventsEnabled(granted);
       if (granted) {
         // Options de traitement standard (aucune restriction LDU) ; l'activation

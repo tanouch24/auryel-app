@@ -23,7 +23,8 @@ const String kMetaConsentAppText =
     'Cela nous sert à savoir quelles publicités fonctionnent.';
 const String kMetaConsentAppDetail =
     'Jamais tes messages, ton prénom, ta date de naissance ni tes tirages. '
-    'Pas d’identifiant publicitaire. Tu peux changer d’avis à tout moment '
+    'Sur Android, l’identifiant publicitaire du téléphone aussi. '
+    'Tu peux changer d’avis à tout moment '
     'dans Profil › Confidentialité.';
 
 /// Version web (30/10/2026) : pixel Meta et son cookie, après accord.
