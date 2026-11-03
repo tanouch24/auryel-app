@@ -155,7 +155,13 @@ portrait généré localement et retour associé), suivis locaux (missions,
 contenus aimés, statistiques du Jeu, indicateurs d'intro, panier),
 préférence d'écoute, choix de consentement à la mesure publicitaire. Un
 identifiant d'installation aléatoire est stocké de façon chiffrée sur
-l'appareil ; il n'est pas transmis au serveur à ce jour.
+l'appareil. Il accompagne nos statistiques internes d'usage (étapes de
+l'inscription atteintes, premier message envoyé, réponses reçues, dernier
+écran avant de quitter l'application), y compris avant la création du
+compte, pour comprendre où l'application doit être améliorée ; le serveur
+ne le conserve que sous forme chiffrée irréversible (hachage). Ces
+statistiques ne contiennent jamais le contenu de vos messages et ne sont
+transmises à aucun tiers.
 
 NOTIFICATIONS PUSH
 

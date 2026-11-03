@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
@@ -75,6 +77,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
   @override
   void initState() {
     super.initState();
+    Journey.step('creation_compte', 22);
     // Session déjà ouverte (ex. « Continuer avec Google » depuis l'écran de
     // connexion, compte neuf) : pas de formulaire, on envoie directement le
     // profil de l'inscription à ce compte.

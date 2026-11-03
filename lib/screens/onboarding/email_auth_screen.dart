@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -45,6 +47,12 @@ class EmailAuthScreen extends StatefulWidget {
 }
 
 class _EmailAuthScreenState extends State<EmailAuthScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Journey.step('email', 23);
+  }
+
   final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _passwordFocus = FocusNode();

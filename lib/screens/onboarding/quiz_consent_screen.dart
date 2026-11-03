@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -32,6 +34,12 @@ class QuizConsentScreen extends StatefulWidget {
 }
 
 class _QuizConsentScreenState extends State<QuizConsentScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Journey.step('accord_quiz', 20);
+  }
+
   bool _adult = false;
   bool _ai = false;
   bool _saving = false;

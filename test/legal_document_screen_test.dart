@@ -102,7 +102,10 @@ void main() {
     // Confidentialité : installation_id non transmis ; notifications push +
     // mesure publicitaire Meta déclarées et sous consentement explicite.
     final privacy = flat(kPrivacyPolicyInAppText);
-    expect(privacy, contains("il n'est pas transmis au serveur à ce jour"));
+    expect(
+      privacy,
+      contains("ne le conserve que sous forme chiffrée irréversible"),
+    );
     expect(privacy, contains('Firebase Cloud Messaging'));
     // Publicités coupées (12/10/2026) : plus d'AdMob annoncé.
     expect(privacy, contains("Auryel n'affiche aucune publicité"));

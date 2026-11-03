@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -68,6 +70,12 @@ class OnboardingActivationScreen extends StatefulWidget {
 
 class _OnboardingActivationScreenState
     extends State<OnboardingActivationScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Journey.step('activation', 28);
+  }
+
   List<ActivationStep>? _steps;
   int _index = 0;
   bool _busy = false;

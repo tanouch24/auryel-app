@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -38,6 +40,12 @@ class NotificationOnboardingScreen extends StatefulWidget {
 
 class _NotificationOnboardingScreenState
     extends State<NotificationOnboardingScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Journey.step('notifications', 26);
+  }
+
   bool _busy = false;
 
   AuryelNotificationService? get _service =>

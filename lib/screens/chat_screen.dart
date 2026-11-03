@@ -1,3 +1,5 @@
+import '../analytics/journey.dart';
+
 import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
@@ -232,6 +234,9 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _introTyping = false;
   AdvisorAudio? _introAudio;
   bool _firstRealUserMessageTracked = false;
+
+  /// Réponses du guide reçues pendant cette visite (parcours, 03/11/2026).
+  int _repliesThisVisit = 0;
   final Set<String> _recommendationBusy = <String>{};
 
   /// Chargement de l'historique backend : tenté au plus une fois par ouverture
@@ -261,6 +266,7 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    Journey.at('chat');
     _pendingTirageId =
         widget.tirageId ?? widget.explorerContext?.payload['tirage_id'];
     _pendingExplorerContextId = widget.explorerContext?.sourceId;
@@ -915,6 +921,13 @@ class _ChatScreenState extends State<ChatScreen> {
       if (kIsWeb) unawaited(_maybeShowInstallNudge(res));
       // Série de jours : un message au guide valide la journée.
       unawaited(StreakSync.instance.record(StreakAction.chat));
+      // Parcours : 1er message (une fois par installation), réponse reçue.
+      _repliesThisVisit++;
+      Journey.once('first_message_sent');
+      Journey.log('guide_reply_received', {'replies': _repliesThisVisit});
+      if (showCreditChoices && !res.quota.isPremium) {
+        Journey.once('free_time_ended');
+      }
       if (!_firstRealUserMessageTracked) {
         _firstRealUserMessageTracked = true;
         unawaited(
@@ -967,6 +980,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _noCreditQuota = quota;
         _noCreditDistress = distress;
       });
+      if (quota?.isPremium != true) Journey.once('free_time_ended');
       // Détresse : ni roue, ni aperçu, ni relance (garde-fou serveur doublé
       // côté app).
       if (distress) return;
@@ -1391,6 +1405,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _leaveChat() async {
+    Journey.log('chat_exit', {'replies': _repliesThisVisit});
     // Fin de séance : « Ce qu'on retient » + « Ça t'a aidé ? », une fois par
     // fil et par jour, jamais en détresse.
     final threadId = _threadId;

@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -41,6 +43,7 @@ class _GuideAssignmentEntryScreenState
   @override
   void initState() {
     super.initState();
+    Journey.step('guide_attribue', 21);
     WidgetsBinding.instance.addPostFrameCallback((_) => _prepare());
   }
 

@@ -1,3 +1,5 @@
+import '../analytics/journey.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -117,6 +119,7 @@ class _MainNavShellState extends State<MainNavShell> {
     super.initState();
     MainNavShell.mountedCount.value++;
     _index = widget.initialTabIndex.clamp(0, 4);
+    Journey.at(_journeyTabs[_index]);
     _tarifsOpened = _index == kTabTarifs;
     AuryelAds.instance.setPrimaryDestinationProtected(
       _index == kTabHome ? false : true,
@@ -154,8 +157,17 @@ class _MainNavShellState extends State<MainNavShell> {
     });
   }
 
+  static const List<String> _journeyTabs = <String>[
+    'onglet:accueil',
+    'onglet:explorer',
+    'onglet:consultation',
+    'onglet:tarifs',
+    'onglet:profil',
+  ];
+
   void _goToTab(int i) {
     if (i < 0 || i >= _screens.length) return;
+    if (i < _journeyTabs.length) Journey.at(_journeyTabs[i]);
     final changed = _index != i;
     if (changed) {
       setState(() {

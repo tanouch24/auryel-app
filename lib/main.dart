@@ -50,6 +50,7 @@ import 'analytics/ad_attribution.dart';
 import 'data/purchase.dart';
 import 'analytics/meta_events.dart';
 import 'analytics/first_party_analytics.dart';
+import 'analytics/journey.dart';
 import 'ads/ad_service.dart';
 import 'config/ads_config.dart';
 import 'state/meta_consent_controller.dart';
@@ -164,7 +165,9 @@ void main() async {
   final firstPartyAnalytics = FirstPartyAnalytics(
     api: apiClient,
     tokenProvider: auth.currentToken,
+    installationIdProvider: auth.installationId,
   );
+  Journey.attach(firstPartyAnalytics);
 
   // UX-B §6 — changement de conseiller préféré : synchro `guide` seul via
   // l'`AuthController` existant (aucun second client HTTP).
@@ -658,6 +661,7 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       _wasBackgrounded = true;
+      Journey.backgrounded();
     }
     // Retour de l'arrière-plan : une seule resynchro par passage au premier
     // plan — portefeuille (`/state`) ET liste des consultations (`/list`, J6-F2)

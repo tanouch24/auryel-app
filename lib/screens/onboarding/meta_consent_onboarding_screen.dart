@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -80,6 +82,12 @@ class MetaConsentOnboardingScreen extends StatefulWidget {
 
 class _MetaConsentOnboardingScreenState
     extends State<MetaConsentOnboardingScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Journey.step('mesure_pub', 27);
+  }
+
   bool _busy = false;
 
   Future<void> _choose(bool granted) async {

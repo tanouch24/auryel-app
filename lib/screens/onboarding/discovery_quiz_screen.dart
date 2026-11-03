@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -155,7 +157,12 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
       if (mounted && v != null && _genre == null) setState(() => _genre = v);
     });
     if (_step == QuizStep.guide) _prepareGuide();
+    _trackStep(_step);
   }
+
+  /// Parcours (03/11/2026) : question du quiz atteinte.
+  void _trackStep(QuizStep step) =>
+      Journey.step('quiz:${step.name}', _order.indexOf(step) + 1);
 
   @override
   void dispose() {
@@ -178,6 +185,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
       _step = step;
       _advancing = false;
     });
+    _trackStep(step);
     if (step == QuizStep.guide) _prepareGuide();
   }
 

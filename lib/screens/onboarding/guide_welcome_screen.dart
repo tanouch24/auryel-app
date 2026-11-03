@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -43,6 +45,12 @@ class GuideWelcomeScreen extends StatefulWidget {
 }
 
 class _GuideWelcomeScreenState extends State<GuideWelcomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Journey.step('accueil_guide', 25);
+  }
+
   late final AdvisorAudio _audio =
       widget.audioOverride ?? AudioPlayersAdvisorAudio();
   bool _soundOn = true;

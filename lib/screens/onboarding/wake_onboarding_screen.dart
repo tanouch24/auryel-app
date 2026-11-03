@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'dart:async';
 import 'dart:io';
 
@@ -39,6 +41,7 @@ class _WakeOnboardingScreenState extends State<WakeOnboardingScreen> {
   @override
   void initState() {
     super.initState();
+    Journey.step('reveil', 29);
     AuryelAds.instance.setOnboardingFlowActive(true);
   }
 

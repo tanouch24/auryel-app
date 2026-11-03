@@ -1,3 +1,5 @@
+import '../analytics/journey.dart';
+
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -75,6 +77,9 @@ class _SplashScreenState extends State<SplashScreen> {
     StartupTrace.mark('splash/restore-start');
     await auth.restoreFast();
     StartupTrace.mark('auth/local-restore-finished:${auth.status.name}');
+    // Ouverture avant inscription (03/11/2026) : seule trace de ceux qui
+    // partent pendant le quiz. Connecté : `logSessionStarted` (main).
+    if (!auth.isSignedIn) Journey.log('app_opened');
     final introSeen = await introSeenFuture;
     StartupTrace.mark('storage/intro-read');
     if (!mounted) return;

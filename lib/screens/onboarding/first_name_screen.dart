@@ -1,3 +1,5 @@
+import '../../analytics/journey.dart';
+
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
@@ -32,6 +34,12 @@ class FirstNameScreen extends StatefulWidget {
 }
 
 class _FirstNameScreenState extends State<FirstNameScreen> {
+  @override
+  void initState() {
+    super.initState();
+    Journey.step('prenom_whatsapp', 24);
+  }
+
   final _nameCtrl = TextEditingController();
   final _dateCtrl = TextEditingController();
   final _dateFocus = FocusNode();
