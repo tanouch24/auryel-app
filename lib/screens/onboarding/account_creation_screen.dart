@@ -133,6 +133,12 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
           emailTaken: true,
         );
       }
+      if (e.statusCode == 409 && e.code == 'installation_already_registered') {
+        return _failForm(
+          'Un compte existe déjà sur ce téléphone. Connecte-toi avec ce compte.',
+          emailTaken: true,
+        );
+      }
       if (e.statusCode == 429) {
         return _failForm(
           'Trop de tentatives. Patiente quelques minutes avant de réessayer.',

@@ -238,14 +238,12 @@ class AuthController extends ChangeNotifier {
   /// `true` si la suppression réelle de compte est disponible (endpoint câblé).
   bool get accountDeletionAvailable => _accountApi != null;
 
-  /// SEAM anti-abus « heure gratuite » — identifiant d'INSTALLATION (pas de
+  /// Anti-abus temps offert — identifiant d'INSTALLATION (pas de
   /// compte), conservé au logout / changement de compte / suppression.
   ///
-  /// AUJOURD'HUI : rien n'est envoyé au backend. `installation_id` N'EST PAS
-  /// ajouté aux payloads (`register` / `login` / `profile` inchangés) tant que
-  /// le contrat backend ne l'accepte pas officiellement. Ce getter permet à un
-  /// lot ultérieur de faire `await auth.installationId()` et de transmettre le
-  /// champ exact — cf. `docs/installation_id_anti_abuse.md`.
+  /// Envoyé à l'inscription et à la connexion : le serveur le hache et refuse
+  /// une 2e inscription sur la même installation. Il décide seul du temps
+  /// offert — cf. `docs/installation_id_anti_abuse.md`.
   Future<String?> installationId() async => _installationIdStore?.getOrCreate();
 
   /// Jeton Bearer courant (ou null). Passthrough vers le stockage sécurisé.
@@ -320,11 +318,23 @@ class AuthController extends ChangeNotifier {
   /// - erreurs métier (400/409/503) -> lèvent [ApiException] (aucun jeton écrit) ;
   /// - jeton OK mais réseau KO sur /account -> session ouverte en mode dégradé.
   Future<void> registerWithPassword(String email, String password) =>
-      _authWithToken(() => _repo.registerWithPasswordAndStore(email, password));
+      _authWithToken(
+        () async => _repo.registerWithPasswordAndStore(
+          email,
+          password,
+          installationId: await installationId(),
+        ),
+      );
 
   /// AUTH V2 — connexion (email + mot de passe). Voir [registerWithPassword].
   Future<void> loginWithPassword(String email, String password) =>
-      _authWithToken(() => _repo.loginWithPasswordAndStore(email, password));
+      _authWithToken(
+        () async => _repo.loginWithPasswordAndStore(
+          email,
+          password,
+          installationId: await installationId(),
+        ),
+      );
 
   /// Socle commun register/login/verify-code : obtient+stocke un jeton via
   /// [obtainToken], puis résout le compte. Ne touche jamais au mot de passe.

@@ -48,12 +48,13 @@ identifiant **valide pour la session en cours** (mis en cache mémoire), mais
 **régénéré au prochain lancement**. **Aucun repli `SharedPreferences`
 silencieux** : cette clé ne doit vivre que dans le stockage chiffré.
 
-## Usage réseau — AUJOURD'HUI
+## Usage réseau
 
-**AUCUN.** `installation_id` n'est ajouté à **aucun** payload
-(`POST /api/app/auth/register`, `login`, `PATCH /api/app/profile` : **inchangés**).
-`AuthController.installationId()` existe comme **seam** : un lot ultérieur le
-branchera quand le contrat backend acceptera officiellement le champ.
+`installation_id` part dans `POST /api/app/auth/register` et `login`. Le serveur
+le hache et le garde dans `account_installs`, même après suppression du compte :
+2e inscription refusée (409 `installation_already_registered`) si un compte vivant
+existe sur cette installation ; après suppression, nouveau compte sans minutes
+offertes. Une désinstallation Android crée un nouvel identifiant : limite connue.
 
 ## L'heure gratuite reste serveur-autoritaire
 

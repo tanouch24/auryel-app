@@ -1383,27 +1383,6 @@ class _ChatScreenState extends State<ChatScreen> {
       _noCreditDistress ||
       (ConsultationScope.maybeReadOf(context)?.distress ?? false);
 
-  /// Réponses rapides : la personne a déjà écrit, le dernier message est
-  /// celui du guide, rien en cours, champ vide, jamais en détresse.
-  bool get _showQuickReplies =>
-      _messages.isNotEmpty &&
-      !_messages.last.fromUser &&
-      _messages.any((m) => m.fromUser) &&
-      _pending == null &&
-      !_sending &&
-      !_introTyping &&
-      !_noCredit &&
-      !_distress &&
-      _input.text.trim().isEmpty;
-
-  /// « Tirer une carte » : l'Explorer (onglet), en quittant la discussion.
-  void _drawCard() {
-    final nav = MainNavScope.maybeOf(context);
-    if (nav == null) return;
-    Navigator.of(context).popUntil((r) => r.isFirst);
-    nav.goToTab(kTabExplorer);
-  }
-
   Future<void> _leaveChat() async {
     Journey.log('chat_exit', {'replies': _repliesThisVisit});
     // Fin de séance : « Ce qu'on retient » + « Ça t'a aidé ? », une fois par
@@ -1731,11 +1710,6 @@ class _ChatScreenState extends State<ChatScreen> {
             title: 'RÉPONDS EN UN TOUCHER',
             starters: _quizStarters ?? kFirstMessageStarters,
           ),
-        ),
-      if (_showQuickReplies)
-        _QuickReplies(
-          onPick: _useStarter,
-          onDrawCard: MainNavScope.maybeOf(context) == null ? null : _drawCard,
         ),
       if (_installNudgeVisible) _installNudgeBubble(),
       if (_pending != null)
@@ -2091,87 +2065,6 @@ class _HeaderTimePill extends StatelessWidget {
       ),
     ),
   );
-}
-
-/// Réponses rapides sous la dernière réponse du guide (01/11/2026) : un
-/// appui met la phrase en brouillon dans le champ (jamais d'envoi auto).
-/// « Tirer une carte » mène à l'Explorer : le guide ne tire jamais lui-même.
-const List<String> kChatQuickReplies = [
-  'Que dois-je faire maintenant ?',
-  'Et dans les semaines à venir ?',
-  'Explique-moi un peu plus',
-];
-
-class _QuickReplies extends StatelessWidget {
-  const _QuickReplies({required this.onPick, required this.onDrawCard});
-
-  final ValueChanged<String> onPick;
-  final VoidCallback? onDrawCard;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget chip(String label, VoidCallback onTap, {Key? key, IconData? icon}) =>
-        Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: key,
-            borderRadius: BorderRadius.circular(999),
-            onTap: onTap,
-            child: Ink(
-              padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 8),
-              decoration: BoxDecoration(
-                color: AuryelColors.gold.withValues(alpha: 0.07),
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(color: AuryelColors.hairlineGold),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon != null) ...[
-                    PhosphorIcon(icon, size: 14, color: AuryelColors.goldLight),
-                    const SizedBox(width: 6),
-                  ],
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AuryelText.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w600,
-                        color: AuryelColors.textCream,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-    return Padding(
-      key: const Key('chat-quick-replies'),
-      padding: const EdgeInsets.only(top: 2, bottom: 8),
-      child: Wrap(
-        spacing: 7,
-        runSpacing: 7,
-        children: [
-          for (var i = 0; i < kChatQuickReplies.length; i++)
-            chip(
-              kChatQuickReplies[i],
-              () => onPick(kChatQuickReplies[i]),
-              key: Key('chat-quick-reply-$i'),
-            ),
-          if (onDrawCard != null)
-            chip(
-              'Tirer une carte',
-              onDrawCard!,
-              key: const Key('chat-quick-draw'),
-              icon: PhosphorIconsRegular.cardsThree,
-            ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Bandeau discret sous l'en-tête : chargement de l'historique en cours, ou
@@ -2850,7 +2743,9 @@ class _NoCreditPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final product = PurchaseScope.maybeOf(context)?.premiumProduct;
+    final purchases = PurchaseScope.maybeOf(context);
+    final product = purchases?.premiumProduct;
+    final extraHourPrice = purchases?.extraHourProduct?.price;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
@@ -2960,7 +2855,9 @@ class _NoCreditPanel extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '+1 h de consultation',
+              extraHourPrice == null
+                  ? '+1 h de consultation'
+                  : '+1 h de consultation · $extraHourPrice',
               style: AuryelText.body(
                 fontSize: 12,
                 color: AuryelColors.textMuted,

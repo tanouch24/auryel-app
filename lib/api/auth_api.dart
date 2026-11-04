@@ -62,8 +62,13 @@ class AuthApi {
   /// AUTH V2 — crée un compte (email + mot de passe) et renvoie le jeton de
   /// session. Le mot de passe n'est ni loggé ni conservé après l'appel.
   /// Erreurs relayées telles quelles : 400 `invalid_email` / `weak_password`,
-  /// 409 `email_taken`, 503 `temporarily_unavailable`.
-  Future<String> registerWithPassword(String email, String password) async {
+  /// 409 `email_taken` / `installation_already_registered`, 503
+  /// `temporarily_unavailable`.
+  Future<String> registerWithPassword(
+    String email,
+    String password, {
+    String? installationId,
+  }) async {
     // Code d'arrivée WhatsApp (web `?wa=`, Android referrer Play ; 7 jours),
     // envoyé une seule fois. iOS natif : jamais chargé, donc absent.
     final waCode = WaCodeStore.current;
@@ -71,6 +76,7 @@ class AuthApi {
       'email': email,
       'password': password,
       'wa_code': ?waCode,
+      'installation_id': ?installationId,
     });
     final token = _extractToken(json);
     if (waCode != null) await WaCodeStore.clear();
@@ -80,10 +86,15 @@ class AuthApi {
   /// AUTH V2 — connexion (email + mot de passe) -> jeton de session.
   /// Erreurs : 401 `invalid_credentials` (générique), 409 `password_not_set`
   /// (ancien compte OTP sans mot de passe), 503 `temporarily_unavailable`.
-  Future<String> loginWithPassword(String email, String password) async {
+  Future<String> loginWithPassword(
+    String email,
+    String password, {
+    String? installationId,
+  }) async {
     final json = await _client.postJson('/api/app/auth/login', {
       'email': email,
       'password': password,
+      'installation_id': ?installationId,
     });
     return _extractToken(json);
   }

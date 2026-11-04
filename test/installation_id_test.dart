@@ -279,7 +279,7 @@ void main() {
   // 16 — AUCUN champ installation_id envoyé par register / login
   // -------------------------------------------------------------------------
   test(
-    '16 — register/login n\'envoient PAS installation_id (contrat inchangé)',
+    '16 — register/login envoient installation_id, rien de plus',
     () async {
       final bodies = <String, Map<String, dynamic>>{};
       final client = ApiClient(
@@ -310,10 +310,12 @@ void main() {
 
       for (final path in ['/api/app/auth/register', '/api/app/auth/login']) {
         final b = bodies[path]!;
-        expect(b.keys.toSet(), {'email', 'password'}, reason: path);
-        expect(b.containsKey('installation_id'), isFalse);
-        expect(b.containsKey('installationId'), isFalse);
-        expect(b.containsKey('device_id'), isFalse);
+        expect(b.keys.toSet(), {
+          'email',
+          'password',
+          'installation_id',
+        }, reason: path);
+        expect(isValidInstallationId(b['installation_id'] as String), isTrue);
       }
     },
   );

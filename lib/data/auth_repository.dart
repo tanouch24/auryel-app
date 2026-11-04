@@ -48,9 +48,14 @@ class AuthRepository {
   /// Lève [ApiException] (400/409/503…) sans écrire de jeton.
   Future<String> registerWithPasswordAndStore(
     String email,
-    String password,
-  ) async {
-    final token = await _api.registerWithPassword(email.trim(), password);
+    String password, {
+    String? installationId,
+  }) async {
+    final token = await _api.registerWithPassword(
+      email.trim(),
+      password,
+      installationId: installationId,
+    );
     await _tokens.write(token);
     return token;
   }
@@ -60,9 +65,14 @@ class AuthRepository {
   /// sans écrire de jeton.
   Future<String> loginWithPasswordAndStore(
     String email,
-    String password,
-  ) async {
-    final token = await _api.loginWithPassword(email.trim(), password);
+    String password, {
+    String? installationId,
+  }) async {
+    final token = await _api.loginWithPassword(
+      email.trim(),
+      password,
+      installationId: installationId,
+    );
     await _tokens.write(token);
     return token;
   }
