@@ -1383,6 +1383,18 @@ class _ChatScreenState extends State<ChatScreen> {
       _noCreditDistress ||
       (ConsultationScope.maybeReadOf(context)?.distress ?? false);
 
+  Widget _noCreditPanel() => _NoCreditPanel(
+    advisorName: _headerAdvisor.name,
+    quota: _noCreditQuota,
+    distress: _noCreditDistress || (_noCreditQuota?.distress ?? false),
+    onClose: () => setState(() => _noCredit = false),
+    onPremium: () => _openCreditPath(const PremiumScreen()),
+    onExtraHour: () => _openCreditPath(const ExtraHourPurchaseScreen()),
+    onUseQuestion: () => setState(() => _noCredit = false),
+    onRewarded: () =>
+        _openCreditPath(const RewardsWalletScreen(), rewarded: true),
+  );
+
   Future<void> _leaveChat() async {
     Journey.log('chat_exit', {'replies': _repliesThisVisit});
     // Fin de séance : « Ce qu'on retient » + « Ça t'a aidé ? », une fois par
@@ -1467,24 +1479,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     onRetry: _historyError ? _retryHistory : null,
                   ),
                 Expanded(child: _messageList()),
-                if (_noCredit)
-                  _NoCreditPanel(
-                    advisorName: _headerAdvisor.name,
-                    quota: _noCreditQuota,
-                    distress:
-                        _noCreditDistress ||
-                        (_noCreditQuota?.distress ?? false),
-                    onClose: () => setState(() => _noCredit = false),
-                    onPremium: () => _openCreditPath(const PremiumScreen()),
-                    onExtraHour: () =>
-                        _openCreditPath(const ExtraHourPurchaseScreen()),
-                    onUseQuestion: () => setState(() => _noCredit = false),
-                    onRewarded: () => _openCreditPath(
-                      const RewardsWalletScreen(),
-                      rewarded: true,
-                    ),
-                  )
-                else ...[
+                // Réponse en suspens visible : le panneau reste sous elle.
+                if (_noCredit && _teaserSentence != null) _noCreditPanel(),
+                if (!_noCredit) ...[
                   if (_lowTimeSeconds() case final seconds?)
                     _LowTimeBanner(
                       advisorName: _headerAdvisor.name,
@@ -1505,6 +1502,21 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
             ),
           ),
+          // Fin du temps : fenêtre au-dessus de la discussion.
+          if (_noCredit && _teaserSentence == null)
+            Positioned.fill(
+              child: ColoredBox(
+                color: AuryelColors.backgroundDeep.withValues(alpha: 0.72),
+                child: SafeArea(
+                  child: Center(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: _noCreditPanel(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -2751,7 +2763,8 @@ class _NoCreditPanel extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
       decoration: BoxDecoration(
         color: AuryelColors.surface,
-        border: const Border(top: BorderSide(color: AuryelColors.hairlineGold)),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AuryelColors.hairlineGold),
       ),
       child: SafeArea(
         top: false,
@@ -2778,7 +2791,9 @@ class _NoCreditPanel extends StatelessWidget {
             const SizedBox(height: 18),
             AuryelGoldButton(
               key: const Key('no-credit-premium'),
-              label: 'Passer Premium',
+              label: distress
+                  ? 'Passer Premium'
+                  : '4 h pour ${premiumPriceLabel(product)}',
               onTap: onPremium,
             ),
             const SizedBox(height: 8),
@@ -2850,17 +2865,11 @@ class _NoCreditPanel extends StatelessWidget {
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: onExtraHour,
-                child: const Text('Ajouter 1 heure'),
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              extraHourPrice == null
-                  ? '+1 h de consultation'
-                  : '+1 h de consultation · $extraHourPrice',
-              style: AuryelText.body(
-                fontSize: 12,
-                color: AuryelColors.textMuted,
+                child: Text(
+                  distress || extraHourPrice == null
+                      ? 'Ajouter 1 heure'
+                      : '1 h pour $extraHourPrice',
+                ),
               ),
             ),
             // Détresse ou publicités coupées : pas de publicité proposée (une
