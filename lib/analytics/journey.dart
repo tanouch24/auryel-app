@@ -64,6 +64,14 @@ class Journey {
     );
   }
 
+  /// Fin du temps offert : l'offre s'affiche dans le chat, sauf en détresse
+  /// (aucune offre). Étapes de l'entonnoir d'Auryel Control (06/11/2026).
+  static void freeTimeEnded({required bool distress}) {
+    once('free_time_ended');
+    once('free_consultation_used');
+    if (!distress) log('paywall_viewed', {'source': 'fin_temps_offert'});
+  }
+
   /// Tests uniquement.
   static void resetForTest() {
     _analytics = null;

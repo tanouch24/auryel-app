@@ -1,3 +1,5 @@
+import '../analytics/journey.dart';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
@@ -185,6 +187,7 @@ class _PremiumScreenState extends State<PremiumScreen> {
     // Meta : « paywall vu » (une fois par ouverture d'écran). No-op sans
     // consentement. Aucune donnée personnelle.
     AnalyticsScope.eventsOf(context).logPaywallViewed();
+    Journey.log('paywall_viewed', {'source': 'ecran_premium'});
   }
 
   @override

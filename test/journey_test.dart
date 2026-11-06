@@ -65,6 +65,24 @@ void main() {
     expect(body(0)['installation_id'], 'inst-1');
   });
 
+  test('fin du temps offert : offre vue, sauf en détresse', () async {
+    Journey.attach(make(token: 'tok'));
+    Journey.freeTimeEnded(distress: false);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(sent.map((r) => jsonDecode(r.body)['event_name']), [
+      'free_time_ended',
+      'free_consultation_used',
+      'paywall_viewed',
+    ]);
+    Journey.attach(make(token: 'tok'));
+    Journey.freeTimeEnded(distress: true);
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+    expect(
+      sent.map((r) => jsonDecode(r.body)['event_name']),
+      isNot(contains('paywall_viewed')),
+    );
+  });
+
   test('arrière-plan : dernier écran envoyé', () async {
     Journey.attach(make());
     Journey.at('quiz:mood');

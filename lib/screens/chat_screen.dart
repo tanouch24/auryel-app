@@ -924,9 +924,10 @@ class _ChatScreenState extends State<ChatScreen> {
       // Parcours : 1er message (une fois par installation), réponse reçue.
       _repliesThisVisit++;
       Journey.once('first_message_sent');
+      if (!res.quota.isPremium) Journey.once('free_consultation_started');
       Journey.log('guide_reply_received', {'replies': _repliesThisVisit});
       if (showCreditChoices && !res.quota.isPremium) {
-        Journey.once('free_time_ended');
+        Journey.freeTimeEnded(distress: res.quota.distress);
       }
       if (!_firstRealUserMessageTracked) {
         _firstRealUserMessageTracked = true;
@@ -980,7 +981,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _noCreditQuota = quota;
         _noCreditDistress = distress;
       });
-      if (quota?.isPremium != true) Journey.once('free_time_ended');
+      if (quota?.isPremium != true) Journey.freeTimeEnded(distress: distress);
       // Détresse : ni roue, ni aperçu, ni relance (garde-fou serveur doublé
       // côté app).
       if (distress) return;
