@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/analytics/meta_events.dart';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/consultation_api.dart';
@@ -24,12 +25,14 @@ import 'package:auryel/notifications/notification_service.dart';
 import 'package:auryel/screens/advisor_chooser_screen.dart';
 import 'package:auryel/screens/onboarding/account_creation_screen.dart';
 import 'package:auryel/screens/onboarding/discovery_quiz_screen.dart';
+import 'package:auryel/screens/onboarding/meta_consent_onboarding_screen.dart';
 import 'package:auryel/screens/onboarding/notification_onboarding_screen.dart';
 import 'package:auryel/screens/onboarding/onboarding_activation_screen.dart';
 import 'package:auryel/screens/onboarding/quiz_consent_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/state/meta_consent_controller.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
 import 'package:auryel/widgets/main_nav_shell.dart';
 
@@ -98,6 +101,31 @@ Widget _app(AuryelState state, Widget home) => AuryelStateScope(
   state: state,
   child: MaterialApp(home: home),
 );
+
+class _MetaEvents implements MetaEvents {
+  bool consent = false;
+  final List<String> logged = [];
+
+  @override
+  bool get isActive => consent;
+
+  @override
+  Future<void> setConsent(bool granted) async => consent = granted;
+
+  @override
+  Future<void> logOnboardingCompleted() async {
+    if (consent) logged.add('onboarding_completed');
+  }
+
+  @override
+  Future<void> logPaywallViewed() async {}
+
+  @override
+  Future<void> logSubscriptionStarted() async {}
+
+  @override
+  Future<void> logConsultationStarted() async {}
+}
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -552,6 +580,39 @@ void main() {
       expect(finished, isTrue);
     });
 
+    testWidgets('accord Meta posé avant la 1re discussion (régression)', (
+      t,
+    ) async {
+      final events = _MetaEvents();
+      final controller = MetaConsentController(events: events);
+      var finished = false;
+      await t.pumpWidget(
+        AnalyticsScope(
+          events: events,
+          controller: controller,
+          child: _app(
+            AuryelState(repository: _MemoryRepo()),
+            OnboardingActivationScreen(
+              advisor: advisorByGuideKey('selena')!,
+              steps: const [ActivationStep.offers],
+              canPinOverride: false,
+              onFinished: () => finished = true,
+            ),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Non merci'));
+      await t.pumpAndSettle();
+      expect(finished, isFalse);
+      expect(find.byType(MetaConsentOnboardingScreen), findsOneWidget);
+      await t.tap(find.text('Accepter'));
+      await t.pumpAndSettle();
+      expect(finished, isTrue);
+      expect(controller.granted, isTrue);
+      expect(events.logged, ['onboarding_completed']);
+    });
+
     testWidgets(
       'Réveil : heure par défaut 07:00, « Plus tard » ne règle rien',
       (t) async {
@@ -674,15 +735,7 @@ void main() {
       findsOneWidget,
     );
     expect(find.textContaining('C’est Luna.'), findsOneWidget);
-    expect(find.byKey(const Key('chat-starter-Amour')), findsNothing);
-    final chip = find.byKey(const Key('chat-starter-Une relation floue'));
-    expect(chip, findsOneWidget);
-    await t.tap(chip);
-    await t.pumpAndSettle();
-    expect(
-      t.widget<TextField>(find.byType(TextField)).controller!.text,
-      'Je vis une relation floue… ',
-    );
+    expect(find.byKey(const Key('chat-first-starters')), findsNothing);
     expect(userMessages, 0);
   });
 }

@@ -49,30 +49,49 @@ class MetaConsentOnboardingScreen extends StatefulWidget {
 
   static const String askedPrefsKey = 'auryel_meta_consent_asked_v1';
 
-  /// Ouvre l'écran si : Meta configuré, accord pas encore donné, question
-  /// jamais posée sur cet appareil. Ne bloque jamais la suite.
-  static Future<void> maybeShowOnce(
+  /// Inscription terminée mais accord pas encore répondu (onglet fermé sur
+  /// cet écran) : `CompleteRegistration` reste à transmettre si l'accord
+  /// arrive à une visite suivante.
+  static const String registrationPendingKey =
+      'auryel_meta_registration_pending_v1';
+
+  static bool _open = false;
+
+  /// Ouvre l'écran si : Meta configuré, accord pas encore donné, pas de
+  /// réponse enregistrée sur cet appareil. `true` s'il s'est affiché. La
+  /// question n'est marquée « posée » qu'une fois répondue : fermer l'onglet
+  /// sur cet écran ne l'enterre plus. Ne bloque jamais la suite.
+  static Future<bool> maybeShowOnce(
     BuildContext context, {
     bool afterSignup = false,
   }) async {
     final controller = AnalyticsScope.consentOf(context);
     final events = AnalyticsScope.eventsOf(context);
-    if (controller == null || events is NoopMetaEvents || controller.granted) {
-      return;
+    if (_open ||
+        controller == null ||
+        events is NoopMetaEvents ||
+        controller.granted) {
+      return false;
     }
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(askedPrefsKey) ?? false) return;
-      await prefs.setBool(askedPrefsKey, true);
+      if (prefs.getBool(askedPrefsKey) ?? false) return false;
+      if (afterSignup) await prefs.setBool(registrationPendingKey, true);
     } catch (_) {
-      return;
+      return false;
     }
-    if (!context.mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => MetaConsentOnboardingScreen(afterSignup: afterSignup),
-      ),
-    );
+    if (!context.mounted || _open) return false;
+    _open = true;
+    try {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => MetaConsentOnboardingScreen(afterSignup: afterSignup),
+        ),
+      );
+    } finally {
+      _open = false;
+    }
+    return true;
   }
 
   @override
@@ -95,9 +114,23 @@ class _MetaConsentOnboardingScreenState
     setState(() => _busy = true);
     final controller = AnalyticsScope.consentOf(context);
     final events = AnalyticsScope.eventsOf(context);
+    var registrationPending = widget.afterSignup;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(MetaConsentOnboardingScreen.askedPrefsKey, true);
+      registrationPending =
+          registrationPending ||
+          (prefs.getBool(MetaConsentOnboardingScreen.registrationPendingKey) ??
+              false);
+      await prefs.remove(MetaConsentOnboardingScreen.registrationPendingKey);
+    } catch (_) {
+      /* jamais bloquant */
+    }
+    // Compté chez nous : taux d'accord, sans contenu ni donnée personnelle.
+    Journey.step(granted ? 'mesure_pub_accepte' : 'mesure_pub_refuse', 27);
     if (granted && controller != null) {
       await controller.setGranted(true);
-      if (widget.afterSignup) await events.logOnboardingCompleted();
+      if (registrationPending) await events.logOnboardingCompleted();
     }
     if (!mounted) return;
     Navigator.of(context).pop();

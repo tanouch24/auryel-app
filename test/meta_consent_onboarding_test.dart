@@ -91,6 +91,63 @@ void main() {
     expect(find.text('Aide-nous à faire connaître Auryel'), findsNothing);
   });
 
+  testWidgets('onglet fermé sans répondre : reposée, inscription transmise', (
+    tester,
+  ) async {
+    // Écran quitté sans réponse : seule l'inscription en attente est notée.
+    SharedPreferences.setMockInitialValues({
+      MetaConsentOnboardingScreen.registrationPendingKey: true,
+    });
+    final events = _RecordingEvents();
+    final controller = MetaConsentController(events: events);
+    await tester.pumpWidget(
+      AnalyticsScope(
+        events: events,
+        controller: controller,
+        child: MaterialApp(
+          home: Builder(
+            builder: (context) => TextButton(
+              onPressed: () =>
+                  MetaConsentOnboardingScreen.maybeShowOnce(context),
+              child: const Text('retour'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('retour'));
+    await tester.pumpAndSettle();
+    expect(find.text('Aide-nous à faire connaître Auryel'), findsOneWidget);
+    await tester.tap(find.text('Accepter'));
+    await tester.pumpAndSettle();
+    expect(events.logged, ['onboarding_completed']);
+
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(MetaConsentOnboardingScreen.askedPrefsKey), isTrue);
+    expect(
+      prefs.getBool(MetaConsentOnboardingScreen.registrationPendingKey),
+      isNull,
+    );
+  });
+
+  testWidgets('écran affiché sans réponse : la question n’est pas enterrée', (
+    tester,
+  ) async {
+    final events = _RecordingEvents();
+    final controller = MetaConsentController(events: events);
+    await tester.pumpWidget(_app(events, controller));
+
+    await tester.tap(find.text('fin'));
+    await tester.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(MetaConsentOnboardingScreen.askedPrefsKey), isNull);
+    expect(
+      prefs.getBool(MetaConsentOnboardingScreen.registrationPendingKey),
+      isTrue,
+    );
+  });
+
   testWidgets('sans configuration Meta : la question n’est jamais posée', (
     tester,
   ) async {

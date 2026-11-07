@@ -381,7 +381,7 @@ class _ChatScreenState extends State<ChatScreen> {
     // toute première rencontre, quel que soit le chemin.
     DateTime? birthDate;
     // Quiz de découverte : la toute 1re rencontre s'ouvre sur le sujet
-    // choisi (question + amorces adaptées), une seule fois par compte.
+    // choisi (question adaptée), une seule fois par compte.
     QuizAnswers? quiz;
     if (fresh && !await store.isSketchShown(userId: accountId)) {
       if (!mounted) return;
@@ -476,32 +476,6 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
     if (!mounted) return;
-    // Amorces du sujet choisi au quiz (fil de la 1re rencontre).
-    final quizThread =
-        quiz != null ||
-        (!fresh &&
-            await store.isQuizThread(
-              userId: accountId,
-              consultationId: threadId,
-            ));
-    if (!mounted) return;
-    if (quizThread) {
-      final stateElement = context
-          .getElementForInheritedWidgetOfExactType<AuryelStateScope>();
-      final answers =
-          quiz ??
-          (stateElement?.widget is AuryelStateScope
-              ? (stateElement!.widget as AuryelStateScope).notifier?.quizAnswers
-              : null);
-      final starters = answers == null
-          ? const <QuizStarter>[]
-          : quizStarters(answers);
-      if (starters.isNotEmpty) {
-        _quizStarters = [
-          for (final st in starters) (st.label, null, st.prefill),
-        ];
-      }
-    }
     final lines = [
       for (final text in texts) _ChatMessage(fromUser: false, text: text),
     ];
@@ -785,19 +759,6 @@ class _ChatScreenState extends State<ChatScreen> {
 
   String? _teaserId;
   String? _teaserSentence;
-
-  /// Amorces propres au sujet du quiz de découverte (sinon les 4 thèmes).
-  List<(String, IconData?, String)>? _quizStarters;
-
-  /// Amorce du premier message : pré-remplit le champ, sans envoyer.
-  void _useStarter(String text) {
-    _input.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: text.length),
-    );
-    setState(() {});
-    _inputFocus.requestFocus();
-  }
 
   KeyEventResult _onInputKey(FocusNode node, KeyEvent event) {
     if (!isSendShortcut(
@@ -1707,23 +1668,6 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
           ],
         ),
-      // Amorces gardées sous l'accueil du guide tant que la personne n'a
-      // rien écrit (avant : visibles seulement fil vide, donc disparues
-      // dès l'arrivée des messages d'accueil, sans le temps de les toucher).
-      if (_messages.isNotEmpty &&
-          !_messages.any((m) => m.fromUser) &&
-          _pending == null &&
-          !_sending &&
-          !_introTyping &&
-          !_noCredit)
-        Padding(
-          padding: const EdgeInsets.only(top: 6, bottom: 8),
-          child: _FirstMessageStarters(
-            onPick: _useStarter,
-            title: 'RÉPONDS EN UN TOUCHER',
-            starters: _quizStarters ?? kFirstMessageStarters,
-          ),
-        ),
       if (_installNudgeVisible) _installNudgeBubble(),
       if (_pending != null)
         _Bubble(
@@ -1760,10 +1704,6 @@ class _ChatScreenState extends State<ChatScreen> {
                   color: AuryelColors.textMuted,
                 ),
               ),
-              if (!_noCredit) ...[
-                const SizedBox(height: 18),
-                _FirstMessageStarters(onPick: _useStarter),
-              ],
             ],
           ),
         ),
@@ -1776,107 +1716,6 @@ class _ChatScreenState extends State<ChatScreen> {
       children: items.reversed.toList(growable: false),
     );
   }
-}
-
-/// Amorces du premier message (11/10/2026) : Amour, Travail, Argent, Famille.
-/// Un appui pré-remplit le champ avec une phrase naturelle, jamais d'envoi
-/// automatique. Visibles tant que la personne n'a rien écrit.
-const List<(String, IconData?, String)> kFirstMessageStarters = [
-  (
-    'Amour',
-    PhosphorIconsRegular.heart,
-    'J’aimerais que tu regardes ma situation amoureuse… ',
-  ),
-  (
-    'Travail',
-    PhosphorIconsRegular.briefcase,
-    'J’aimerais que tu regardes ma situation au travail… ',
-  ),
-  (
-    'Argent',
-    PhosphorIconsRegular.coins,
-    'J’aimerais que tu regardes ma situation financière… ',
-  ),
-  (
-    'Famille',
-    PhosphorIconsRegular.usersThree,
-    'J’aimerais que tu regardes ce qui se passe dans ma famille… ',
-  ),
-];
-
-class _FirstMessageStarters extends StatelessWidget {
-  const _FirstMessageStarters({
-    required this.onPick,
-    this.title = 'OU COMMENCE PAR',
-    this.starters = kFirstMessageStarters,
-  });
-
-  final ValueChanged<String> onPick;
-  final String title;
-
-  /// (libellé, icône facultative, texte pré-rempli).
-  final List<(String, IconData?, String)> starters;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    key: const Key('chat-first-starters'),
-    children: [
-      Text(
-        title,
-        style: AuryelText.overline(color: AuryelColors.goldLight)
-            .copyWith(fontSize: 9.5, letterSpacing: 2.2),
-      ),
-      const SizedBox(height: 12),
-      Wrap(
-        alignment: WrapAlignment.center,
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          for (final (label, icon, phrase) in starters)
-            Material(
-              color: Colors.transparent,
-              child: InkWell(
-                key: Key('chat-starter-$label'),
-                borderRadius: BorderRadius.circular(999),
-                onTap: () => onPick(phrase),
-                child: Ink(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AuryelColors.glassSurface,
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: AuryelColors.hairlineGold),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (icon != null) ...[
-                        PhosphorIcon(
-                          icon,
-                          size: 16,
-                          color: AuryelColors.goldLight,
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Text(
-                        label,
-                        style: AuryelText.body(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
-                          color: AuryelColors.textCream,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    ],
-  );
 }
 
 // ---------------------------------------------------------------------------

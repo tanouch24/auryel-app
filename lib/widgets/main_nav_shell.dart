@@ -16,6 +16,7 @@ import '../ads/ad_service.dart';
 import '../screens/consultation_screen.dart';
 import '../screens/explorer_screen.dart';
 import '../screens/home_screen.dart';
+import '../screens/onboarding/meta_consent_onboarding_screen.dart';
 import '../screens/onboarding/notification_onboarding_screen.dart';
 import '../screens/premium_screen.dart';
 import 'daily_message_sheet.dart' show showTodayThoughtSheet;
@@ -271,6 +272,10 @@ class _MainNavShellState extends State<MainNavShell> {
         // widget) de l'inscription n'a pas eu lieu. Rien d'autre ce jour-là.
         if (await _notificationStepShown) return;
         if (!mounted) return;
+        // Accord à la mesure Meta jamais répondu (connexion sur un nouveau
+        // navigateur, onglet fermé) : même écran, rien d'autre ce jour-là.
+        if (await _askMetaConsentOnce()) return;
+        if (!mounted) return;
         // Un cadeau en attente passe avant l'offre : jamais les deux.
         if (await _runQuestionWheel()) return;
         if (!mounted) return;
@@ -352,6 +357,17 @@ class _MainNavShellState extends State<MainNavShell> {
       ),
     );
     return true;
+  }
+
+  /// Jamais par-dessus la 1re consultation ou un autre écran, jamais en
+  /// détresse.
+  Future<bool> _askMetaConsentOnce() async {
+    if (widget.initialConsultationOnboardingEntry ||
+        !(ModalRoute.of(context)?.isCurrent ?? true) ||
+        (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
+      return false;
+    }
+    return MetaConsentOnboardingScreen.maybeShowOnce(context);
   }
 
   String? _guideName() => context

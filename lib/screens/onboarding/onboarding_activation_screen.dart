@@ -28,6 +28,7 @@ import '../../widgets/quiz_widgets.dart';
 import '../../widgets/widget_install_prompt.dart';
 import '../ai_consent_screen.dart';
 import '../wake_settings_screen.dart';
+import 'meta_consent_onboarding_screen.dart';
 import 'notification_onboarding_screen.dart';
 
 /// Activations après la création du compte (22/10/2026), une par écran,
@@ -166,6 +167,8 @@ class _OnboardingActivationScreenState
     );
   }
 
+  bool _finishing = false;
+
   void _next() {
     final steps = _steps;
     if (!mounted || steps == null) return;
@@ -180,7 +183,14 @@ class _OnboardingActivationScreenState
   }
 
   /// Fin : la 1re discussion s'ouvre directement sur le sujet choisi.
-  void _finish() {
+  ///
+  /// Avant elle, l'accord à la mesure Meta : le parcours par quiz ne passe
+  /// plus par la fin de `AccountCreationScreen`, la question n'était donc
+  /// jamais posée à une nouvelle inscription (rien ne partait chez Meta).
+  Future<void> _finish() async {
+    if (!mounted || _finishing) return;
+    _finishing = true;
+    await MetaConsentOnboardingScreen.maybeShowOnce(context, afterSignup: true);
     if (!mounted) return;
     final done = widget.onFinished;
     if (done != null) {
