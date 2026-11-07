@@ -324,15 +324,15 @@ void main() {
     final c = _consController(firstFreeAvailable: true); // tous les buckets = 0
     expect(
       c.availableTimeLabel,
-      'Temps offert disponible',
+      '20 min offertes',
     ); // source unique côté controller
     await t.pumpWidget(_dash(consultation: c));
     await t.pump();
-    expect(find.text('Temps offert disponible'), findsOneWidget);
+    expect(find.text('20 min offertes'), findsOneWidget);
     expect(find.text('0 min'), findsNothing);
     await _openSub(t, 'Abonnement & achats');
     expect(find.text('Temps disponible'), findsOneWidget);
-    expect(find.text('Temps offert disponible'), findsOneWidget);
+    expect(find.text('20 min offertes'), findsOneWidget);
     expect(find.text('0 min'), findsNothing);
   });
 

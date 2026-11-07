@@ -364,7 +364,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
         experienceType: 'crystal_ball',
         showVideo: _restoreResolved,
         title: 'Une question, un peu d’espace.',
-        subtitle: 'Pose une intention courte. La lecture te proposera un angle à regarder, pas une certitude.',
+        subtitle: 'Pose ta question, je te dis ce que je vois.',
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),

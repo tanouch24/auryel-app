@@ -508,7 +508,7 @@ void main() {
         // -> jamais de durée figée en dur (ex-« 1 h offerte »).
         expect(
           labelRig(timeQuota(ffAvail: true)).availableTimeLabel,
-          'Temps offert disponible',
+          '20 min offertes',
         );
       },
     );

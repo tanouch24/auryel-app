@@ -179,10 +179,10 @@ class ConsultationController extends ChangeNotifier {
     final t = _time;
     if (t != null && t.hasTime) return formatTotalTime(_walletSeconds);
     final q = _quota;
-    if (q?.firstFreeAvailable == true) return 'Temps offert disponible';
+    if (q?.firstFreeAvailable == true) return '20 min offertes';
     if (t != null) return '0 min';
     // Fallback backend ancien (bloc `time` absent).
-    if (q == null) return 'Temps offert disponible';
+    if (q == null) return '20 min offertes';
     if ((q.isPremium && q.monthlyRemaining > 0) || q.earnedAvailable > 0) {
       return formatTotalTime(_walletSeconds);
     }

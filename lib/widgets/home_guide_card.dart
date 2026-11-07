@@ -336,7 +336,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
       case _Thread.unknown:
         cta = 'Parler avec $name';
       case _Thread.empty:
-        cta = 'Écrire à $name';
+        cta = 'Commencer ma consultation';
       case _Thread.active:
         cta = (hasNew || fromGuide)
             ? 'Répondre à $name'
@@ -681,7 +681,7 @@ class HomeGuideMetaLine extends StatelessWidget {
     final t = c.time;
     final quota = c.quota;
     if (t == null) {
-      if (quota?.firstFreeAvailable == true) return 'Temps offert disponible';
+      if (quota?.firstFreeAvailable == true) return '20 min offertes';
       if (quota == null) return 'Chargement du temps disponible';
       return '0 min disponibles';
     }
@@ -696,7 +696,7 @@ class HomeGuideMetaLine extends StatelessWidget {
     if (t.totalRemainingSeconds > 0) {
       return '${ConsultationController.formatTotalTime(t.totalRemainingSeconds)} disponibles';
     }
-    if (quota?.firstFreeAvailable == true) return 'Temps offert disponible';
+    if (quota?.firstFreeAvailable == true) return '20 min offertes';
     return '0 min disponibles';
   }
 

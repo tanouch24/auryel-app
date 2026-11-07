@@ -338,6 +338,8 @@ void main() async {
     if (auth.isSignedIn) {
       widgetOwnedByAccount = true;
       unawaited(firstPartyAnalytics.logSessionStarted());
+      // Nouveau compte : l'accueil affichait « … » faute de solde chargé.
+      consultation.refreshAll();
       unawaited(
         installSourceCaptured.then(
           (_) => InstallSource.sendOnce(firstPartyAnalytics),

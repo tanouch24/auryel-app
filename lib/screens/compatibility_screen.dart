@@ -235,7 +235,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
         experienceType: 'compatibility',
         showVideo: _restoreResolved,
         title: 'Lire une dynamique',
-        subtitle: 'Une lecture symbolique pour observer ce qui circule entre vous, sans prédire les intentions de l’autre.',
+        subtitle: 'Ce qui circule vraiment entre vous deux, et où ça va.',
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),
@@ -269,7 +269,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
               onSubmitted: (_) => FocusManager.instance.primaryFocus?.unfocus(),
               decoration: explorerInputDecoration(
                 label: 'Contexte (facultatif)',
-                hint: 'Ami·e, rencontre, relation…',
+                hint: 'Ami, rencontre, relation…',
               ),
             ),
             if (_error != null)

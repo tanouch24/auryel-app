@@ -221,7 +221,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
         experienceType: 'dreams',
         showVideo: _restoreResolved,
         title: 'Ce qui a traversé ta nuit',
-        subtitle: 'Dépose les images dont tu te souviens. Cette lecture propose un angle de réflexion, pas une certitude.',
+        subtitle: 'Raconte ton rêve, je te dis ce qu’il annonce.',
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),

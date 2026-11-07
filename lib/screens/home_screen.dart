@@ -162,10 +162,18 @@ class HomeScreen extends StatelessWidget {
                     const SizedBox(height: 10),
                     // Pensée du jour : phrase entière, partage en contour.
                     if (fit)
+                      // Bandeau court : une grande carte vide prenait la place
+                      // de la consultation (07/11/2026).
                       Expanded(
-                        child: HomeThoughtCard(
-                          repository: thoughtRepository,
-                          compactShare: true,
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxHeight: 150),
+                            child: HomeThoughtCard(
+                              repository: thoughtRepository,
+                              compactShare: true,
+                            ),
+                          ),
                         ),
                       )
                     else

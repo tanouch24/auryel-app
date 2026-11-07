@@ -243,7 +243,7 @@ void main() {
     for (final key in ['amour', 'ex', 'travail', 'argent']) {
       expect(find.byKey(Key('home-theme-$key')), findsOneWidget);
     }
-    expect(find.text('Écrire à Séléna'), findsOneWidget);
+    expect(find.text('Commencer ma consultation'), findsOneWidget);
     expect(find.byKey(const Key('home-guide-unread-badge')), findsNothing);
     expect(find.byKey(const Key('home-guide-last-message')), findsNothing);
 

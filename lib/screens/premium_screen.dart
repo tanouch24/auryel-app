@@ -512,7 +512,7 @@ class _PlanCard extends StatelessWidget {
                 child: Text(
                   price,
                   style: AuryelText.body(
-                    fontSize: strikePrice != null ? 20 : 17,
+                    fontSize: 28,
                     fontWeight: FontWeight.w700,
                     color: AuryelColors.goldLight,
                   ),

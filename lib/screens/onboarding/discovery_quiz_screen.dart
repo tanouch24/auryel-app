@@ -166,6 +166,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
 
   @override
   void dispose() {
+    _signTimer?.cancel();
     _search.dispose();
     _nameCtrl.dispose();
     _dateCtrl.dispose();
@@ -186,6 +187,13 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
       _advancing = false;
     });
     _trackStep(step);
+    _signTimer?.cancel();
+    // Le signe s'annonce puis on avance tout seul (écran presque vide).
+    if (step == QuizStep.sign && _forward) {
+      _signTimer = Timer(const Duration(milliseconds: 1600), () {
+        if (mounted && _step == QuizStep.sign) _next();
+      });
+    }
     if (step == QuizStep.guide) _prepareGuide();
   }
 
@@ -200,6 +208,8 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
     final i = order.indexOf(_step);
     if (i > 0) _go(order[i - 1]);
   }
+
+  Timer? _signTimer;
 
   /// Choix sur une carte : on montre la sélection, puis on avance.
   void _pickThen(VoidCallback apply) {
