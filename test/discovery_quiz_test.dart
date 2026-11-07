@@ -606,7 +606,7 @@ void main() {
       await t.pumpAndSettle();
       expect(finished, isFalse);
       expect(find.byType(MetaConsentOnboardingScreen), findsOneWidget);
-      await t.tap(find.text('Accepter'));
+      await t.tap(find.text('Oui, avec plaisir'));
       await t.pumpAndSettle();
       expect(finished, isTrue);
       expect(controller.granted, isTrue);

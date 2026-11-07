@@ -62,14 +62,14 @@ void main() {
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    expect(find.text('Aide-nous à faire connaître Auryel'), findsOneWidget);
+    expect(find.text('Un petit coup de pouce ?'), findsOneWidget);
     expect(controller.granted, isFalse);
 
-    await tester.tap(find.text('Accepter'));
+    await tester.tap(find.text('Oui, avec plaisir'));
     await tester.pumpAndSettle();
     expect(controller.granted, isTrue);
     expect(events.logged, ['onboarding_completed']);
-    expect(find.text('Aide-nous à faire connaître Auryel'), findsNothing);
+    expect(find.text('Un petit coup de pouce ?'), findsNothing);
   });
 
   testWidgets('Refuser : rien ne part, et la question n’est plus reposée', (
@@ -81,14 +81,14 @@ void main() {
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Refuser'));
+    await tester.tap(find.text('Non merci'));
     await tester.pumpAndSettle();
     expect(controller.granted, isFalse);
     expect(events.logged, isEmpty);
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    expect(find.text('Aide-nous à faire connaître Auryel'), findsNothing);
+    expect(find.text('Un petit coup de pouce ?'), findsNothing);
   });
 
   testWidgets('onglet fermé sans répondre : reposée, inscription transmise', (
@@ -118,8 +118,8 @@ void main() {
 
     await tester.tap(find.text('retour'));
     await tester.pumpAndSettle();
-    expect(find.text('Aide-nous à faire connaître Auryel'), findsOneWidget);
-    await tester.tap(find.text('Accepter'));
+    expect(find.text('Un petit coup de pouce ?'), findsOneWidget);
+    await tester.tap(find.text('Oui, avec plaisir'));
     await tester.pumpAndSettle();
     expect(events.logged, ['onboarding_completed']);
 
@@ -157,6 +157,6 @@ void main() {
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    expect(find.text('Aide-nous à faire connaître Auryel'), findsNothing);
+    expect(find.text('Un petit coup de pouce ?'), findsNothing);
   });
 }
