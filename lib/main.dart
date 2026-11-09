@@ -73,6 +73,7 @@ import 'state/web_payment_return.dart';
 import 'theme/auryel_theme.dart';
 import 'startup_trace.dart';
 import 'web/url_cleaner.dart';
+import 'screens/onboarding/password_reset_screens.dart';
 import 'web/web_platform.dart' as web_platform;
 import 'web/wa_arrival.dart';
 import 'web/wa_code.dart';
@@ -282,6 +283,14 @@ void main() async {
   // Web : adresse d'arrivée (`?paiement=`, `?notif=`, `?wa=`), lue AVANT
   // son nettoyage plus bas.
   final launchUri = kIsWeb ? Uri.base : null;
+  // Lien de l'e-mail « mot de passe oublié » (`?reset=…`), lu avant le
+  // nettoyage de l'adresse.
+  final resetParam = launchUri?.queryParameters['reset'];
+  final passwordResetToken =
+      resetParam != null &&
+          RegExp(r'^[A-Za-z0-9_-]{20,200}$').hasMatch(resetParam)
+      ? resetParam
+      : null;
   // Accueil WhatsApp : contexte lu à la 1re consultation (repli : accueil
   // normal si la route n'existe pas ou ne répond pas).
   WaArrival.api = WaApi(apiClient);
@@ -386,8 +395,9 @@ void main() async {
         ),
       ).handle(stripeReturn);
     }
-    // Un rechargement ne rejoue ni le paiement ni la notification.
-    final clean = stripQueryParams(launchUri, kWebLaunchParams);
+    // Un rechargement ne rejoue ni le paiement ni la notification, et le
+    // jeton du lien « mot de passe oublié » ne reste pas dans l'adresse.
+    final clean = stripQueryParams(launchUri, {...kWebLaunchParams, 'reset'});
     if (clean != launchUri) replaceBrowserUrl(clean);
   }
   StartupTrace.mark('initializations/scheduled');
@@ -409,6 +419,7 @@ void main() async {
       content: content,
       unread: unread,
       webPaymentOutcome: webPaymentOutcome,
+      passwordResetToken: passwordResetToken,
     ),
   );
   StartupTrace.mark('runApp-called');
@@ -432,7 +443,12 @@ class AuryelApp extends StatefulWidget {
     this.content,
     this.unread,
     this.webPaymentOutcome,
+    this.passwordResetToken,
   });
+
+  /// Web : jeton du lien « mot de passe oublié » -> l'app s'ouvre sur le
+  /// choix du nouveau mot de passe.
+  final String? passwordResetToken;
 
   /// Web uniquement : résultat d'un retour de paiement Stripe, affiché en
   /// bandeau dès qu'il est connu. `null` partout ailleurs.
@@ -716,7 +732,9 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
           locale: const Locale('fr', 'FR'),
           supportedLocales: const [Locale('fr', 'FR')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          home: const SplashScreen(),
+          home: widget.passwordResetToken != null
+              ? NewPasswordScreen(token: widget.passwordResetToken!)
+              : const SplashScreen(),
           // Web : marges de l'iPhone (icône d'écran d'accueil).
           builder: kIsWeb
               ? (context, child) =>

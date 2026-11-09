@@ -99,6 +99,21 @@ class AuthApi {
     return _extractToken(json);
   }
 
+  /// Mot de passe oublié : demande un lien par e-mail. Le serveur répond
+  /// pareil que l'adresse ait un compte ou non. Erreur : 400 `invalid_email`.
+  Future<void> requestPasswordReset(String email) async {
+    await _client.postJson('/api/app/auth/password/forgot', {'email': email});
+  }
+
+  /// Nouveau mot de passe avec le jeton du lien. Erreurs : 400
+  /// `invalid_or_expired` / `weak_password`, 503.
+  Future<void> resetPassword(String token, String password) async {
+    await _client.postJson('/api/app/auth/password/reset', {
+      'token': token,
+      'password': password,
+    });
+  }
+
   /// GOOGLE — configuration publique (aucun jeton requis).
   Future<GoogleAuthConfig> googleConfig() async {
     final json = await _client.getJson('/api/app/auth/google/config');

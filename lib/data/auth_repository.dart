@@ -39,6 +39,12 @@ class AuthRepository {
 
   Future<String?> currentToken() => _tokens.read();
 
+  Future<void> requestPasswordReset(String email) =>
+      _api.requestPasswordReset(email);
+
+  Future<void> resetPassword(String token, String password) =>
+      _api.resetPassword(token, password);
+
   /// Purge locale du jeton, sans appel réseau. Utilisé quand un 401 est
   /// rencontré hors du flux de login (ex. PATCH profil).
   Future<void> clearSession() => _tokens.clear();

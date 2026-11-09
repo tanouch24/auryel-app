@@ -296,7 +296,7 @@ void main() {
   // R9/R10 — password_not_set : message spécifique, aucun faux reset
   // -------------------------------------------------------------------------
   testWidgets('9/10 — 409 password_not_set : message legacy + « Définir mon '
-      'mot de passe » ouvre un message honnête, aucun endpoint appelé', (
+      'mot de passe » ouvre la demande de lien par e-mail', (
     t,
   ) async {
     final b = _build((_) async => _json({'error': 'password_not_set'}, 409));
@@ -310,8 +310,10 @@ void main() {
 
     await t.tap(find.text('Définir mon mot de passe'));
     await t.pumpAndSettle();
-    expect(find.textContaining('arrive très bientôt'), findsOneWidget);
-    // aucun nouvel appel réseau (pas de faux endpoint reset)
+    // 09/11/2026 : lien par e-mail, l'adresse saisie est reprise.
+    expect(find.text('Mot de passe oublié'), findsOneWidget);
+    expect(find.text('Recevoir le lien'), findsOneWidget);
+    // rien n'est envoyé tant que la personne ne le demande pas
     expect(b.hits, hitsAfterLogin);
     expect(await b.tokens.read(), isNull);
   });

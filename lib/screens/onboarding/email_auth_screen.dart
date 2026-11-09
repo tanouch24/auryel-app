@@ -16,6 +16,7 @@ import '../../widgets/google_sign_in_button.dart';
 import '../adult_gate.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import 'first_name_screen.dart';
+import 'password_reset_screens.dart';
 
 /// Connexion AUTH V2 — email + mot de passe, AUCUN code OTP.
 ///
@@ -193,6 +194,16 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     });
   }
 
+  /// Lien par e-mail (aussi pour un ancien compte sans mot de passe).
+  void _openForgot() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            ForgotPasswordScreen(initialEmail: _emailCtrl.text.trim()),
+      ),
+    );
+  }
+
   void _goCreateAccount() {
     if (widget.returnToOnboarding) {
       Navigator.of(context).pop(false);
@@ -281,19 +292,16 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
             const SizedBox(height: 12),
             AuthSecondaryLink(
               label: 'Définir mon mot de passe',
-              onTap: () {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'La définition d’un mot de passe pour les anciens comptes '
-                      'arrive très bientôt.',
-                    ),
-                  ),
-                );
-              },
+              onTap: _openForgot,
             ),
           ],
-          const SizedBox(height: 18),
+          const SizedBox(height: 12),
+          AuthSecondaryLink(
+            key: const Key('email-auth-forgot'),
+            label: 'Mot de passe oublié ?',
+            onTap: _loading ? null : _openForgot,
+          ),
+          const SizedBox(height: 6),
           AuthSecondaryLink(
             label: 'Créer un compte',
             onTap: _loading ? null : _goCreateAccount,

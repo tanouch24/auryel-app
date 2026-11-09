@@ -336,6 +336,13 @@ class AuthController extends ChangeNotifier {
         ),
       );
 
+  /// Mot de passe oublié (aucune session requise).
+  Future<void> requestPasswordReset(String email) =>
+      _repo.requestPasswordReset(email);
+
+  Future<void> resetPassword(String token, String password) =>
+      _repo.resetPassword(token, password);
+
   /// Socle commun register/login/verify-code : obtient+stocke un jeton via
   /// [obtainToken], puis résout le compte. Ne touche jamais au mot de passe.
   Future<void> _authWithToken(Future<String> Function() obtainToken) async {
