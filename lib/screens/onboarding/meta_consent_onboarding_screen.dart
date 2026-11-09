@@ -9,37 +9,36 @@ import '../../analytics/meta_events.dart';
 import '../../config/legal_texts.dart';
 import '../../state/meta_consent_controller.dart';
 import '../../theme/auryel_theme.dart';
-import '../../widgets/gold_button.dart';
 import '../../widgets/premium_decor.dart';
 import '../legal_document_screen.dart';
 
 /// Fin d'inscription : demande d'accord EXPLICITE à la mesure publicitaire
-/// Meta. Rien n'est pré-coché ; « Oui » en grand et « Non merci » en petit,
-/// d'un seul appui (choix de Nathanyel, 07/11/2026) ; modifiable dans
+/// Meta. Rien n'est pré-coché, « Refuser » et « Accepter » sont deux boutons
+/// identiques (recommandation CNIL), et le choix reste modifiable dans
 /// Profil › Confidentialité ([MetaConsentTile]).
 ///
 /// Montré une seule fois par appareil, et seulement si le SDK Meta est
 /// configuré au build (sinon la question n'aurait aucun effet).
 const String kMetaConsentAppText =
-    'Tes échanges avec ton guide ne sont jamais transmis à Meta (Facebook, '
-    'Instagram). Nous lui indiquons seulement les grandes étapes : '
-    'installation, inscription, consultation, page Premium, abonnement. '
-    'C’est ainsi que nous savons quelles publicités font découvrir Auryel.';
+    'Avec ton accord, Auryel indique à Meta (Facebook, Instagram) certaines '
+    'étapes de ton parcours : installation, inscription, consultation, page '
+    'Premium, abonnement. Cela sert à mesurer l’efficacité de nos publicités.';
 const String kMetaConsentAppDetail =
-    'Avec ton accord, Meta reçoit l’identifiant publicitaire du téléphone. '
-    'Ni ton prénom, ni ta date de naissance, ni tes tirages. '
-    'Tu peux changer d’avis à tout moment dans Profil › Confidentialité.';
+    'Cela inclut l’identifiant publicitaire du téléphone. Tes messages et tes '
+    'tirages ne sont pas transmis à Meta. C’est facultatif et ne change rien '
+    'à ton accès à Auryel. Modifiable à tout moment dans Profil › '
+    'Confidentialité.';
 
 /// Version web (30/10/2026) : pixel Meta et son cookie, après accord.
 const String kMetaConsentWebText =
-    'Tes échanges avec ton guide ne sont jamais transmis à Meta (Facebook, '
-    'Instagram). Nous lui indiquons seulement les grandes étapes : '
-    'inscription, consultation, page Premium, abonnement. C’est ainsi que '
-    'nous savons quelles publicités font découvrir Auryel.';
+    'Avec ton accord, Auryel indique à Meta (Facebook, Instagram) certaines '
+    'étapes de ton parcours : inscription, consultation, page Premium, '
+    'abonnement. Cela sert à mesurer l’efficacité de nos publicités.';
 const String kMetaConsentWebDetail =
-    'Un cookie Meta est alors déposé dans ton navigateur. Ni ton prénom, ni '
-    'ton e-mail, ni ta date de naissance, ni tes tirages. '
-    'Tu peux changer d’avis à tout moment dans Profil › Confidentialité.';
+    'Un cookie Meta est alors déposé dans ton navigateur. Tes messages et tes '
+    'tirages ne sont pas transmis à Meta. C’est facultatif et ne change rien '
+    'à ton accès à Auryel. Modifiable à tout moment dans Profil › '
+    'Confidentialité.';
 
 class MetaConsentOnboardingScreen extends StatefulWidget {
   const MetaConsentOnboardingScreen({super.key, this.afterSignup = false});
@@ -198,7 +197,7 @@ class _MetaConsentOnboardingScreenState
                               ),
                               const SizedBox(height: 28),
                               Text(
-                                'Un petit coup de pouce ?',
+                                'Aider Auryel à se faire connaître ?',
                                 textAlign: TextAlign.center,
                                 style: AuryelText.displaySerif(
                                   fontSize: 32,
@@ -227,27 +226,27 @@ class _MetaConsentOnboardingScreenState
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      child: AuryelGoldButton(
-                        label: 'Oui, avec plaisir',
-                        enabled: !_busy,
-                        onTap: () => _choose(true),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        TextButton(
-                          onPressed: _busy ? null : () => _choose(false),
-                          child: const Text('Non merci'),
+                        Expanded(
+                          child: _ChoiceButton(
+                            label: 'Refuser',
+                            onTap: _busy ? null : () => _choose(false),
+                          ),
                         ),
-                        TextButton(
-                          onPressed: _openPrivacy,
-                          child: const Text('En savoir plus'),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _ChoiceButton(
+                            label: 'Accepter',
+                            onTap: _busy ? null : () => _choose(true),
+                          ),
                         ),
                       ],
+                    ),
+                    const SizedBox(height: 6),
+                    TextButton(
+                      onPressed: _openPrivacy,
+                      child: const Text('En savoir plus'),
                     ),
                   ],
                 ),
@@ -257,5 +256,26 @@ class _MetaConsentOnboardingScreenState
         ),
       ),
     ),
+  );
+}
+
+/// Les deux choix ont EXACTEMENT le même style (refuser aussi simple
+/// qu'accepter).
+class _ChoiceButton extends StatelessWidget {
+  const _ChoiceButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onTap,
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(52),
+      foregroundColor: AuryelColors.goldLight,
+      side: const BorderSide(color: AuryelColors.gold),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    ),
+    child: Text(label, style: AuryelText.button(color: AuryelColors.goldLight)),
   );
 }

@@ -62,14 +62,14 @@ void main() {
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    expect(find.text('Un petit coup de pouce ?'), findsOneWidget);
+    expect(find.text('Aider Auryel à se faire connaître ?'), findsOneWidget);
     expect(controller.granted, isFalse);
 
-    await tester.tap(find.text('Oui, avec plaisir'));
+    await tester.tap(find.text('Accepter'));
     await tester.pumpAndSettle();
     expect(controller.granted, isTrue);
     expect(events.logged, ['onboarding_completed']);
-    expect(find.text('Un petit coup de pouce ?'), findsNothing);
+    expect(find.text('Aider Auryel à se faire connaître ?'), findsNothing);
   });
 
   testWidgets('Refuser : rien ne part, et la question n’est plus reposée', (
@@ -81,14 +81,14 @@ void main() {
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Non merci'));
+    await tester.tap(find.text('Refuser'));
     await tester.pumpAndSettle();
     expect(controller.granted, isFalse);
     expect(events.logged, isEmpty);
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    expect(find.text('Un petit coup de pouce ?'), findsNothing);
+    expect(find.text('Aider Auryel à se faire connaître ?'), findsNothing);
   });
 
   testWidgets('onglet fermé sans répondre : reposée, inscription transmise', (
@@ -118,8 +118,8 @@ void main() {
 
     await tester.tap(find.text('retour'));
     await tester.pumpAndSettle();
-    expect(find.text('Un petit coup de pouce ?'), findsOneWidget);
-    await tester.tap(find.text('Oui, avec plaisir'));
+    expect(find.text('Aider Auryel à se faire connaître ?'), findsOneWidget);
+    await tester.tap(find.text('Accepter'));
     await tester.pumpAndSettle();
     expect(events.logged, ['onboarding_completed']);
 
@@ -157,6 +157,6 @@ void main() {
 
     await tester.tap(find.text('fin'));
     await tester.pumpAndSettle();
-    expect(find.text('Un petit coup de pouce ?'), findsNothing);
+    expect(find.text('Aider Auryel à se faire connaître ?'), findsNothing);
   });
 }

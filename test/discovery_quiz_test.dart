@@ -393,7 +393,7 @@ void main() {
       expect(find.text('Luna'), findsOneWidget);
       await _tap(t, 'quiz-guide-continue');
 
-      // Accord IA + 18 ans : bouton actif seulement avec les deux cases.
+      // Accord IA + 18 ans : un seul bouton.
       expect(find.byType(QuizConsentScreen), findsOneWidget);
       expect(
         find.text(
@@ -402,12 +402,8 @@ void main() {
         ),
         findsOneWidget,
       );
-      await _tap(t, 'quiz-consent-accept');
-      expect(find.byType(QuizConsentScreen), findsOneWidget);
-      await _tap(t, 'quiz-consent-adult');
-      await _tap(t, 'quiz-consent-accept');
-      expect(find.byType(QuizConsentScreen), findsOneWidget);
-      await _tap(t, 'quiz-consent-ai');
+      expect(find.byKey(const Key('quiz-consent-terms')), findsOneWidget);
+      expect(find.text('J’ai 18 ans et j’accepte'), findsOneWidget);
       await _tap(t, 'quiz-consent-accept');
 
       // Compte : le guide est déjà connu et nommé.
@@ -606,7 +602,7 @@ void main() {
       await t.pumpAndSettle();
       expect(finished, isFalse);
       expect(find.byType(MetaConsentOnboardingScreen), findsOneWidget);
-      await t.tap(find.text('Oui, avec plaisir'));
+      await t.tap(find.text('Accepter'));
       await t.pumpAndSettle();
       expect(finished, isTrue);
       expect(controller.granted, isTrue);

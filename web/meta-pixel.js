@@ -41,6 +41,8 @@
         s = b.getElementsByTagName(e)[0]; s.parentNode.insertBefore(t, s);
       }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
       window.fbq('consent', 'grant');
+      // Pas de collecte automatique (clics, contenu de page, formulaires).
+      window.fbq('set', 'autoConfig', false, String(pixelId).replace(/[^0-9]/g, ''));
       window.fbq('init', String(pixelId).replace(/[^0-9]/g, ''));
       window.fbq('track', 'PageView');
     },
