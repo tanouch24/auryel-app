@@ -326,7 +326,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
 
     final String status;
     if (_thread == _Thread.active && fromGuide && last.timestamp != null) {
-      status = 't’a écrit ${guideRelativeTime(last.timestamp!)}';
+      status = 'votre échange, ${guideRelativeTime(last.timestamp!)}';
     } else {
       status = 'disponible';
     }
@@ -339,7 +339,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
         cta = 'Commencer ma consultation';
       case _Thread.active:
         cta = (hasNew || fromGuide)
-            ? 'Répondre à $name'
+            ? 'Reprendre avec $name'
             : 'Continuer la discussion';
     }
 

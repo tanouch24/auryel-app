@@ -277,7 +277,7 @@ void main() {
     final rig = _rig(server);
     await _pump(t, rig);
 
-    expect(find.text('t’a écrit il y a 5 min'), findsOneWidget);
+    expect(find.text('votre échange, il y a 5 min'), findsOneWidget);
     expect(find.text('1 nouveau message'), findsOneWidget);
     expect(
       find.descendant(
@@ -286,10 +286,10 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Répondre à Séléna'), findsOneWidget);
+    expect(find.text('Reprendre avec Séléna'), findsOneWidget);
     expect(find.byKey(const Key('home-guide-starters')), findsNothing);
 
-    await t.tap(find.text('Répondre à Séléna'));
+    await t.tap(find.text('Reprendre avec Séléna'));
     await t.pumpAndSettle();
     final chat = t.widget<ChatScreen>(find.byType(ChatScreen));
     expect(chat.consultationId, _cid);
@@ -345,7 +345,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(find.text('1 nouveau message'), findsOneWidget);
-    expect(find.text('Répondre à Séléna'), findsOneWidget);
+    expect(find.text('Reprendre avec Séléna'), findsOneWidget);
     expect(
       find.textContaining('comment s’est passée', findRichText: true),
       findsOneWidget,
@@ -375,7 +375,7 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    expect(find.text('t’a écrit il y a 2 min'), findsOneWidget);
+    expect(find.text('votre échange, il y a 2 min'), findsOneWidget);
     expect(
       find.textContaining('une pensée pour toi', findRichText: true),
       findsOneWidget,

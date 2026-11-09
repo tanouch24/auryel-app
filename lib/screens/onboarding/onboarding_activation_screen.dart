@@ -127,21 +127,9 @@ class _OnboardingActivationScreenState
       if (mounted) setState(() => _steps = forced);
       return;
     }
+    // 09/11/2026 : notifications, widget et réveil ne passent plus avant la
+    // 1re consultation (proposés ensuite : accueil, Profil › Mon quotidien).
     final steps = <ActivationStep>[];
-    if (!kIsWeb) {
-      final service = _notifications;
-      var status = NotificationPermissionStatus.unavailable;
-      try {
-        if (service != null) status = await service.permissionStatus();
-      } catch (_) {}
-      if (status == NotificationPermissionStatus.notDetermined) {
-        steps.add(ActivationStep.notifications);
-      }
-      steps.add(ActivationStep.widget);
-      if (defaultTargetPlatform == TargetPlatform.android) {
-        steps.add(ActivationStep.wake);
-      }
-    }
     if (auth != null && auth.isSignedIn && auth.rewardsApi != null) {
       steps.add(ActivationStep.offers);
     }

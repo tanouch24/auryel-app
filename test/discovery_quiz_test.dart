@@ -349,7 +349,7 @@ void main() {
   });
 
   group('écrans du quiz', () {
-    testWidgets('parcours astro : signe, sujet, guide, accord + 18 ans, '
+    testWidgets('parcours astro court : sujet, guide, accord + 18 ans, '
         'puis compte', (t) async {
       final state = AuryelState(repository: _MemoryRepo());
       await t.pumpWidget(
@@ -377,15 +377,13 @@ void main() {
       expect(state.firstName, 'Natha');
       expect(state.birthDate, DateTime(1995, 6, 12));
 
-      // Révélation du signe.
-      expect(find.text('Gémeaux'), findsOneWidget);
-      await _tap(t, 'quiz-sign-continue');
+      // Plus d'écran du signe (09/11/2026) : il est calculé en silence.
+      expect(find.byKey(const Key('quiz-sign-name')), findsNothing);
 
       await _tap(t, 'quiz-theme-amour');
       expect(find.text('En amour, en ce moment…'), findsOneWidget);
       await _tap(t, 'quiz-sub-complique');
-      await _tap(t, 'quiz-mood-2');
-      await _tap(t, 'quiz-expect-claire');
+      // Ni humeur ni attentes : directement le guide.
 
       // Recherche (animée) puis guide recommandé.
       await t.pumpAndSettle();
@@ -414,8 +412,8 @@ void main() {
       final saved = state.quizAnswers!;
       expect(saved.theme, 'amour');
       expect(saved.subTheme, 'complique');
-      expect(saved.mood, 2);
-      expect(saved.expectation, 'claire');
+      expect(saved.mood, isNull);
+      expect(saved.expectation, isNull);
       expect(saved.chosenGuide, 'luna');
       expect(saved.sign, 'Gémeaux');
       final prefs = await SharedPreferences.getInstance();
@@ -440,8 +438,6 @@ void main() {
       expect(find.byKey(const Key('quiz-theme-amour')), findsNothing);
       await _tap(t, 'quiz-theme-sommeil');
       await _tap(t, 'quiz-sub-reveils');
-      await _tap(t, 'quiz-skip'); // humeur passée
-      await _tap(t, 'quiz-expect-dormir');
       await t.pumpAndSettle();
       expect(find.text('Luna'), findsOneWidget);
       await _tap(t, 'quiz-guide-continue');

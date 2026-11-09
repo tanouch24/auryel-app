@@ -1451,6 +1451,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       onPremium: () => _openCreditPath(const PremiumScreen()),
                     ),
                   _InputBar(
+                    guideName: _headerAdvisor.name,
                     controller: _input,
                     focusNode: _inputFocus,
                     enabled: _pending == null && !_sending,
@@ -2362,10 +2363,14 @@ class _InputBar extends StatelessWidget {
     required this.error,
     required this.onSend,
     required this.onChanged,
+    this.guideName,
   });
 
   final TextEditingController controller;
   final FocusNode? focusNode;
+
+  /// Invite du champ : « Écris ta question à Séléna… ».
+  final String? guideName;
   final bool enabled;
   final bool canSend;
   final bool sending;
@@ -2442,7 +2447,9 @@ class _InputBar extends StatelessWidget {
                         horizontal: 16,
                         vertical: 12,
                       ),
-                      hintText: 'Écris ton message…',
+                      hintText: guideName == null
+                          ? 'Écris ta question…'
+                          : 'Écris ta question à $guideName…',
                       hintStyle: AuryelText.body(
                         fontSize: 14,
                         color: AuryelColors.textMuted,
@@ -2700,6 +2707,18 @@ class _NoCreditPanel extends StatelessWidget {
                 color: AuryelColors.textMuted,
               ),
             ),
+            if (!distress) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Abonnement mensuel renouvelé automatiquement, résiliable à '
+                'tout moment. Formule annuelle dans Tarifs.',
+                key: const Key('no-credit-terms'),
+                style: AuryelText.body(
+                  fontSize: 12,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,

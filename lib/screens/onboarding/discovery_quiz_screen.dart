@@ -32,7 +32,7 @@ import 'quiz_consent_screen.dart';
 enum QuizStep { name, birth, sign, theme, followUp, mood, expectation, guide }
 
 /// Nombre d'unités de la barre de progression : 7 questions + l'accord.
-const int kQuizProgressUnits = 8;
+const int kQuizProgressUnits = 6;
 
 /// Quiz de découverte (22/10/2026) — remplace l'écran d'identité unique pour
 /// une arrivée normale (l'arrivée WhatsApp garde [FirstNameScreen]).
@@ -100,14 +100,14 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
   /// Choix en cours d'animation (évite un double appui pendant l'avance).
   bool _advancing = false;
 
+  /// 09/11/2026 (audit ChatGPT, arrivée par une pub) : signe, humeur et
+  /// attentes retirés du parcours, le premier message passe avant. Leurs
+  /// écrans restent dans le code (accès direct par `initialStep`).
   List<QuizStep> get _order => [
     QuizStep.name,
     QuizStep.birth,
-    if (!_wellbeing) QuizStep.sign,
     QuizStep.theme,
     QuizStep.followUp,
-    QuizStep.mood,
-    QuizStep.expectation,
     QuizStep.guide,
   ];
 
