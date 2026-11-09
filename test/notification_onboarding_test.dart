@@ -77,7 +77,7 @@ void main() {
     expect(service.permissionRequests, 1);
   });
 
-  testWidgets('après la réponse : widget proposé une fois, puis onDone', (
+  testWidgets('depuis l’accueil : pas de widget à la suite, onDone direct', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
@@ -104,15 +104,12 @@ void main() {
 
     await tester.tap(find.text('Plus tard'));
     await tester.pumpAndSettle();
-    expect(find.text('Ta pensée du jour, sans ouvrir l’app'), findsOneWidget);
-    expect(done, 0);
-
-    await tester.tap(find.byKey(const Key('widget-later')));
-    await tester.pumpAndSettle();
+    // Une seule fenêtre par visite (09/11/2026) : le widget attend.
+    expect(find.text('Ta pensée du jour, sans ouvrir l’app'), findsNothing);
     expect(done, 1);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getBool(NotificationOnboardingScreen.shownPrefsKey), isTrue);
-    expect(prefs.getBool('widget_prompt_shown'), isTrue);
+    expect(prefs.getBool('widget_prompt_shown'), isNull);
   });
 
   testWidgets('widget déjà proposé : onDone directement', (tester) async {

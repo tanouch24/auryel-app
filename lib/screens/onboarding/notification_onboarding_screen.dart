@@ -74,13 +74,17 @@ class _NotificationOnboardingScreenState
       /* jamais bloquant */
     }
     if (!mounted) return;
-    await WidgetInstallPrompt.maybeShowOnce(
-      context,
-      guideName: context
-          .findAncestorWidgetOfExactType<AuryelStateScope>()
-          ?.notifier
-          ?.selectedAdvisor,
-    );
+    // Depuis l'accueil (onDone) : une seule fenêtre par visite, le widget
+    // sera proposé un autre jour.
+    if (widget.onDone == null) {
+      await WidgetInstallPrompt.maybeShowOnce(
+        context,
+        guideName: context
+            .findAncestorWidgetOfExactType<AuryelStateScope>()
+            ?.notifier
+            ?.selectedAdvisor,
+      );
+    }
     if (!mounted) return;
     // Fin d'inscription : accord à la mesure publicitaire (une fois).
     await MetaConsentOnboardingScreen.maybeShowOnce(
