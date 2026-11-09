@@ -78,13 +78,21 @@ class _QuizConsentScreenState extends State<QuizConsentScreen> {
         child: QuizPage(
           overline: 'AVANT DE COMMENCER',
           title: 'Un dernier mot, et ton guide t’attend',
-          footer: Text(
-            'En continuant, tu confirmes avoir 18 ans ou plus et tu acceptes '
-            'que tes informations soient transmises à ces prestataires d’IA '
-            'pour obtenir les réponses de ton guide.',
-            key: const Key('quiz-consent-terms'),
-            textAlign: TextAlign.center,
-            style: AuryelText.bodySecondary(),
+          // Filet : le texte défilant au-dessus ne se colle plus à la phrase.
+          footer: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(height: 1, color: AuryelColors.hairlineGold),
+              const SizedBox(height: 12),
+              Text(
+                'En continuant, tu confirmes avoir 18 ans ou plus et tu '
+                'acceptes que tes informations soient transmises à ces '
+                'prestataires d’IA pour obtenir les réponses de ton guide.',
+                key: const Key('quiz-consent-terms'),
+                textAlign: TextAlign.center,
+                style: AuryelText.bodySecondary(),
+              ),
+            ],
           ),
           ctaKey: const Key('quiz-consent-accept'),
           ctaLabel: _saving ? 'Un instant…' : 'J’ai 18 ans et j’accepte',
