@@ -467,6 +467,32 @@ class PurchaseController extends ChangeNotifier {
     }
   }
 
+  /// Recharge l'offre quand elle manque (Google Play n'avait pas répondu au
+  /// démarrage, réseau coupé…) : à l'ouverture de l'écran Tarifs et au retour
+  /// dans l'appli. Sans effet si tout est chargé, si un chargement est déjà
+  /// en cours ou si un achat / une vérification est en cours.
+  Future<void> reloadProductsIfNeeded() async {
+    if (_disposed) return;
+    if (_premiumProduct != null && _extraHourProduct != null) return;
+    const calmes = <PurchaseState>{
+      PurchaseState.idle,
+      PurchaseState.productsUnavailable,
+      PurchaseState.storeUnavailable,
+      PurchaseState.canceled,
+      PurchaseState.storeError,
+    };
+    if (!calmes.contains(_state)) return;
+    const heureOccupee = <ExtraHourPurchaseState>{
+      ExtraHourPurchaseState.purchasing,
+      ExtraHourPurchaseState.pendingStore,
+      ExtraHourPurchaseState.verifying,
+      ExtraHourPurchaseState.verifyRetryable,
+      ExtraHourPurchaseState.requiresAuthentication,
+    };
+    if (heureOccupee.contains(_extraHourState)) return;
+    await loadProducts();
+  }
+
   // --- achat / restore ------------------------------------------------
 
   /// Lance l'achat de l'abonnement Premium. Le résultat arrive via
@@ -606,6 +632,21 @@ class PurchaseController extends ChangeNotifier {
     if (kConsumableProductIds.contains(pd.productID)) {
       await _handleExtraHourOne(pd);
       return;
+    }
+    // Google Play annonce une annulation ou une erreur SANS identifiant de
+    // produit : elle revient au circuit du dernier produit choisi (sinon
+    // les boutons « 1 heure » / packs / lectures restaient bloqués).
+    if (pd.productID.isEmpty &&
+        (pd.status == PurchaseStatus.canceled ||
+            pd.status == PurchaseStatus.error)) {
+      if (kReadingProductIds.contains(_dernierAchat)) {
+        await _handleReadingOne(pd);
+        return;
+      }
+      if (kConsumableProductIds.contains(_dernierAchat)) {
+        await _handleExtraHourOne(pd);
+        return;
+      }
     }
     _produitPremium = _produitDe(pd);
     switch (pd.status) {

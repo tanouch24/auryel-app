@@ -39,12 +39,16 @@ class _FakeGateway implements IapGateway {
 
   @override
   Future<bool> isAvailable() async => available;
+  int queryCalls = 0;
   @override
-  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async =>
-      ProductDetailsResponse(
-        productDetails: products,
-        notFoundIDs: notFoundIDs,
-      );
+  Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async {
+    queryCalls++;
+    return ProductDetailsResponse(
+      productDetails: products,
+      notFoundIDs: notFoundIDs,
+    );
+  }
+
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => _ctrl.stream;
   @override
@@ -262,6 +266,79 @@ void main() {
       );
     },
   );
+
+  testWidgets(
+    'offre non chargée -> « Réessayer » recharge, puis « S’abonner » marche',
+    (t) async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.notFoundIDs = [kPremiumMonthlyProductId];
+      await rig.controller.initialize();
+      await _pump(t, rig.controller);
+      await t.pump();
+      await t.pump();
+
+      final reessayer = find.byKey(const Key('premium-reload-products'));
+      expect(reessayer, findsOneWidget);
+      expect(find.text('S’abonner'), findsNothing);
+
+      // Google Play répond enfin.
+      rig.gateway.notFoundIDs = [];
+      rig.gateway.products = [_product()];
+      await t.ensureVisible(reessayer);
+      await t.tap(reessayer);
+      await t.pump();
+      await t.pump();
+
+      expect(find.byKey(const Key('premium-reload-products')), findsNothing);
+      expect(
+        find.text('L’abonnement n’est pas encore disponible.'),
+        findsNothing,
+      );
+      await t.ensureVisible(find.text('S’abonner'));
+      await t.tap(find.text('S’abonner'));
+      await t.pump();
+      expect(rig.gateway.buyCalls, 1);
+    },
+  );
+
+  testWidgets('ouverture de Tarifs -> l’offre manquante est rechargée seule', (
+    t,
+  ) async {
+    final rig = _rig(handler: _happy);
+    rig.gateway.notFoundIDs = [kPremiumMonthlyProductId];
+    await rig.controller.initialize();
+    expect(rig.controller.state, PurchaseState.productsUnavailable);
+    final avant = rig.gateway.queryCalls;
+
+    rig.gateway.notFoundIDs = [];
+    rig.gateway.products = [_product()];
+    await _pump(t, rig.controller);
+    await t.pump();
+    await t.pump();
+
+    expect(rig.gateway.queryCalls, avant + 1);
+    expect(rig.controller.state, PurchaseState.idle);
+    expect(find.text('S’abonner'), findsOneWidget);
+
+    // Pas de boucle : de nouveaux affichages ne relancent rien.
+    await t.pump(const Duration(seconds: 1));
+    expect(rig.gateway.queryCalls, avant + 1);
+  });
+
+  testWidgets('Google Play muet -> une seule tentative à l’ouverture', (
+    t,
+  ) async {
+    final rig = _rig(handler: _happy);
+    rig.gateway.notFoundIDs = [kPremiumMonthlyProductId];
+    await rig.controller.initialize();
+    final avant = rig.gateway.queryCalls;
+    await _pump(t, rig.controller);
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 200));
+    }
+    expect(rig.gateway.queryCalls, avant + 1);
+    expect(find.byKey(const Key('premium-reload-products')), findsOneWidget);
+  });
 
   testWidgets('C bouton S’abonner -> buyPremium (aucun InAppPurchase direct)', (
     t,

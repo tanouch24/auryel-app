@@ -53,8 +53,11 @@ class FakeIapGateway implements IapGateway {
   @override
   Future<bool> isAvailable() async => available;
 
+  int queryCalls = 0;
+
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async {
+    queryCalls++;
     if (queryError != null) throw queryError!;
     return ProductDetailsResponse(
       productDetails: products,
@@ -1120,6 +1123,104 @@ void main() {
         rig.gateway.emit([_pd()]);
         await pumpEventQueue();
         expect(rig.controller.state, PurchaseState.active);
+        expect(rig.controller.extraHourState, ExtraHourPurchaseState.idle);
+      },
+    );
+  });
+
+  // -------------------------------------------------------------------------
+  // Rechargement de l'offre + annulation sans identifiant (10/11/2026)
+  // -------------------------------------------------------------------------
+  group('rechargement de l’offre', () {
+    ProductDetails heure() => ProductDetails(
+      id: kExtraHourProductId,
+      title: '1 heure',
+      description: '1 heure',
+      price: '1,99 €',
+      rawPrice: 1.99,
+      currencyCode: 'EUR',
+      currencySymbol: '€',
+    );
+
+    test('offre absente au démarrage puis rechargée', () async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.available = false;
+      await rig.controller.initialize();
+      expect(rig.controller.state, PurchaseState.storeUnavailable);
+
+      rig.gateway.available = true;
+      rig.gateway.products = [_product(), heure()];
+      await rig.controller.reloadProductsIfNeeded();
+      expect(rig.controller.state, PurchaseState.idle);
+      expect(rig.controller.canBuy, isTrue);
+      expect(rig.controller.canBuyExtraHour, isTrue);
+    });
+
+    test('tout est chargé -> aucun rechargement', () async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.products = [_product(), heure()];
+      await rig.controller.initialize();
+      final avant = rig.gateway.queryCalls;
+      await rig.controller.reloadProductsIfNeeded();
+      expect(rig.gateway.queryCalls, avant);
+    });
+
+    test('achat en cours -> aucun rechargement (rien n’est effacé)', () async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.products = [_product()]; // heure absente
+      await rig.controller.initialize();
+      await rig.controller.buyPremium();
+      expect(rig.controller.state, PurchaseState.purchasing);
+      final avant = rig.gateway.queryCalls;
+      await rig.controller.reloadProductsIfNeeded();
+      expect(rig.gateway.queryCalls, avant);
+      expect(rig.controller.state, PurchaseState.purchasing);
+    });
+
+    test('vérification à reprendre -> aucun rechargement', () async {
+      final rig = _rig(
+        handler: (req) async => req.url.path == '/api/billing/verify'
+            ? _json({'error': 'store_verification_unavailable'}, 503)
+            : _json(_stateBody()),
+      );
+      await rig.controller.initialize();
+      rig.gateway.emit([_pd()]);
+      await pumpEventQueue();
+      expect(rig.controller.state, PurchaseState.verifyRetryable);
+      final avant = rig.gateway.queryCalls;
+      await rig.controller.reloadProductsIfNeeded();
+      expect(rig.gateway.queryCalls, avant);
+      expect(rig.controller.hasPendingRetry, isTrue);
+    });
+
+    test('annulation de « 1 heure » sans identifiant -> boutons débloqués, '
+        'abonnement intact', () async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.products = [_product(), heure()];
+      await rig.controller.initialize();
+      await rig.controller.buyExtraHour();
+      expect(rig.controller.canBuyExtraHour, isFalse);
+      rig.gateway.emit([
+        _pd(productID: '', purchaseID: '', status: PurchaseStatus.canceled),
+      ]);
+      await pumpEventQueue();
+      expect(rig.controller.extraHourState, ExtraHourPurchaseState.canceled);
+      expect(rig.controller.canBuyExtraHour, isTrue);
+      expect(rig.controller.state, PurchaseState.idle);
+    });
+
+    test(
+      'annulation d’abonnement sans identifiant -> reste sur Premium',
+      () async {
+        final rig = _rig(handler: _happy);
+        rig.gateway.products = [_product(), heure()];
+        await rig.controller.initialize();
+        await rig.controller.buyPremium();
+        rig.gateway.emit([
+          _pd(productID: '', purchaseID: '', status: PurchaseStatus.canceled),
+        ]);
+        await pumpEventQueue();
+        expect(rig.controller.state, PurchaseState.canceled);
         expect(rig.controller.extraHourState, ExtraHourPurchaseState.idle);
       },
     );

@@ -172,17 +172,58 @@ class ExtraHourPurchaseScreen extends StatelessWidget {
   }
 }
 
-class _PremiumScreenState extends State<PremiumScreen> {
+class _PremiumScreenState extends State<PremiumScreen>
+    with WidgetsBindingObserver {
   bool _paywallLogged = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool get _visible =>
+      !widget.embedded ||
+      MainNavScope.maybeOf(context)?.currentIndex == kTabTarifs;
+
+  /// Retour dans l'appli avec Tarifs à l'écran : l'offre est rechargée si
+  /// elle manquait (10/11/2026).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !mounted || !_visible) return;
+    _purchase?.reloadProductsIfNeeded();
+  }
+
+  /// Lu SANS dépendance : le rechargement ne doit pas se relancer à chaque
+  /// changement d'état de l'achat (boucle si Google Play ne répond pas).
+  PurchaseController? get _purchase =>
+      context.getInheritedWidgetOfExactType<PurchaseScope>()?.notifier;
+
+  bool _etaitVisible = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_paywallLogged) return;
-    if (widget.embedded &&
-        MainNavScope.maybeOf(context)?.currentIndex != kTabTarifs) {
-      return;
+    final visible = _visible;
+    final vientDOuvrir = visible && !_etaitVisible;
+    _etaitVisible = visible;
+    if (!visible) return;
+    // Chaque OUVERTURE de Tarifs : l'offre est rechargée si elle manquait.
+    if (vientDOuvrir) {
+      final purchase = _purchase;
+      if (purchase != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) purchase.reloadProductsIfNeeded();
+        });
+      }
     }
+    if (_paywallLogged) return;
     _paywallLogged = true;
     // Meta : « paywall vu » (une fois par ouverture d'écran). No-op sans
     // consentement. Aucune donnée personnelle.
@@ -1161,6 +1202,17 @@ class _PrimaryAction extends StatelessWidget {
       return AuryelGoldButton(
         label: 'Réessayer',
         onTap: controller.retryVerification,
+      );
+    }
+    // Offre non chargée (Google Play n'a pas répondu, réseau coupé) : on
+    // propose de recharger au lieu d'un bouton grisé (10/11/2026).
+    if (!kIsWeb &&
+        (controller.state == PurchaseState.productsUnavailable ||
+            controller.state == PurchaseState.storeUnavailable)) {
+      return AuryelGoldButton(
+        key: const Key('premium-reload-products'),
+        label: 'Réessayer',
+        onTap: controller.loadProducts,
       );
     }
     return AuryelGoldButton(

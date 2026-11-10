@@ -19,6 +19,7 @@ import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/daily_thought.dart';
 import 'package:auryel/data/iap_gateway.dart';
 import 'package:auryel/data/onboarding_record.dart';
+import 'package:auryel/data/purchase.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/dashboard_screen.dart';
@@ -68,13 +69,27 @@ Map<String, dynamic> _stateJson({required bool isPremium}) => {
 };
 
 /// Gateway IAP factice : ne sert qu'à satisfaire `PurchaseController`, aucun
-/// de ces tests ne déclenche d'achat.
+/// de ces tests ne déclenche d'achat. L'offre Premium est chargée, comme en
+/// vrai (sans offre, l'écran propose « Réessayer » au lieu de « S’abonner »).
 class _NoopGateway implements IapGateway {
   @override
-  Future<bool> isAvailable() async => false;
+  Future<bool> isAvailable() async => true;
   @override
   Future<ProductDetailsResponse> queryProductDetails(Set<String> ids) async =>
-      ProductDetailsResponse(productDetails: [], notFoundIDs: []);
+      ProductDetailsResponse(
+        productDetails: [
+          ProductDetails(
+            id: kPremiumMonthlyProductId,
+            title: 'Auryel Premium',
+            description: '4 h par mois',
+            price: '6,99 €',
+            rawPrice: 6.99,
+            currencyCode: 'EUR',
+            currencySymbol: '€',
+          ),
+        ],
+        notFoundIDs: [],
+      );
   @override
   Stream<List<PurchaseDetails>> get purchaseStream => const Stream.empty();
   @override
