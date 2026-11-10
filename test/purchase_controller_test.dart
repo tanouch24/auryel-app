@@ -1184,6 +1184,24 @@ void main() {
       });
     });
 
+    test(
+      'annulation sans identifiant (Google Play) -> produit du dernier clic',
+      () async {
+        final events = <(String, Map<String, dynamic>)>[];
+        final rig = _rig(handler: _happy, events: events);
+        rig.gateway.products = [_product(), heure()];
+        await rig.controller.initialize();
+        await rig.controller.buyExtraHour();
+        rig.gateway.emit([
+          _pd(productID: '', purchaseID: '', status: PurchaseStatus.canceled),
+        ]);
+        await pumpEventQueue();
+        expect(props(events, 'purchase_canceled'), {
+          'product': kExtraHourProductId,
+        });
+      },
+    );
+
     test('erreur Google Play -> purchase_error avec le code', () async {
       final events = <(String, Map<String, dynamic>)>[];
       final rig = _rig(handler: _happy, events: events);

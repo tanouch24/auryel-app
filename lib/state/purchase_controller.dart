@@ -179,6 +179,14 @@ class PurchaseController extends ChangeNotifier {
   String _produitLecture = '';
   bool _achatNeuf = true;
 
+  /// Dernier produit choisi par la personne. Google Play annonce une
+  /// annulation ou une erreur SANS identifiant de produit : la mesure
+  /// retombe alors sur celui-ci.
+  String _dernierAchat = '';
+
+  String _produitDe(PurchaseDetails pd) =>
+      pd.productID.isNotEmpty ? pd.productID : _dernierAchat;
+
   final BillingApi _billing;
   final ReadingsApi? _readings;
   final IapGateway _gateway;
@@ -471,6 +479,7 @@ class PurchaseController extends ChangeNotifier {
         : _premiumProduct;
     if (product == null || !canBuy) return;
     _produitPremium = product.id;
+    _dernierAchat = product.id;
     _track('purchase_tap', product.id, ecran: true);
     _set(PurchaseState.purchasing);
     try {
@@ -521,6 +530,7 @@ class PurchaseController extends ChangeNotifier {
         _extraHourState == ExtraHourPurchaseState.verifying;
     if (product == null || busy) return;
     _produitHeure = product.id;
+    _dernierAchat = product.id;
     _track('purchase_tap', product.id, ecran: true);
     _setExtra(ExtraHourPurchaseState.purchasing);
     try {
@@ -540,6 +550,7 @@ class PurchaseController extends ChangeNotifier {
     _readingRelative[productId] = relativeId;
     _deliveredReading = null;
     _produitLecture = product.id;
+    _dernierAchat = product.id;
     _track('purchase_tap', product.id, ecran: true);
     _setReading(ReadingPurchaseState.purchasing);
     try {
@@ -596,7 +607,7 @@ class PurchaseController extends ChangeNotifier {
       await _handleExtraHourOne(pd);
       return;
     }
-    _produitPremium = pd.productID;
+    _produitPremium = _produitDe(pd);
     switch (pd.status) {
       case PurchaseStatus.pending:
         // Aucune vérif backend, aucun completePurchase.
@@ -629,7 +640,7 @@ class PurchaseController extends ChangeNotifier {
     required bool isNewPurchase,
   }) async {
     if (_disposed) return;
-    _produitPremium = pd.productID;
+    _produitPremium = _produitDe(pd);
     _achatNeuf = isNewPurchase;
 
     final platform = _platform;
@@ -771,7 +782,7 @@ class PurchaseController extends ChangeNotifier {
   // --- « 1 heure supplémentaire » : flux + verify (ordre STRICT) ----------
 
   Future<void> _handleExtraHourOne(PurchaseDetails pd) async {
-    _produitHeure = pd.productID;
+    _produitHeure = _produitDe(pd);
     switch (pd.status) {
       case PurchaseStatus.pending:
         _setExtra(ExtraHourPurchaseState.pendingStore);
@@ -809,7 +820,7 @@ class PurchaseController extends ChangeNotifier {
 
   Future<void> _verifyAndCompleteExtraHour(PurchaseDetails pd) async {
     if (_disposed) return;
-    _produitHeure = pd.productID;
+    _produitHeure = _produitDe(pd);
 
     final isAndroid = _platform == TargetPlatform.android;
     final isIOS = _platform == TargetPlatform.iOS;
@@ -923,7 +934,7 @@ class PurchaseController extends ChangeNotifier {
   // --- Lectures approfondies : flux + enregistrement (ordre STRICT) -------
 
   Future<void> _handleReadingOne(PurchaseDetails pd) async {
-    _produitLecture = pd.productID;
+    _produitLecture = _produitDe(pd);
     switch (pd.status) {
       case PurchaseStatus.pending:
         _setReading(ReadingPurchaseState.pendingStore);
@@ -953,7 +964,7 @@ class PurchaseController extends ChangeNotifier {
   Future<void> _verifyAndCompleteReading(PurchaseDetails pd) async {
     final readings = _readings;
     if (_disposed || readings == null) return;
-    _produitLecture = pd.productID;
+    _produitLecture = _produitDe(pd);
     final isAndroid = _platform == TargetPlatform.android;
     final isIOS = _platform == TargetPlatform.iOS;
     if (!isAndroid && !isIOS) {
