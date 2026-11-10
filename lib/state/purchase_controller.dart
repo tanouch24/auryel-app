@@ -11,12 +11,24 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import '../api/api_client.dart';
 import '../api/billing_api.dart';
 import '../api/readings_api.dart';
+import '../analytics/journey.dart';
 import '../analytics/meta_events.dart';
 import '../data/iap_gateway.dart';
 import '../data/purchase.dart';
 import '../data/reading.dart';
 import 'auth_controller.dart';
 import 'consultation_controller.dart';
+
+/// Mesure du tunnel d'achat (10/11/2026, plan 90 jours étape 1) : chaque
+/// étape part dans la mesure maison ([Journey.log]) : `purchase_tap`,
+/// `purchase_store_opened`, `purchase_pending`, `purchase_canceled`,
+/// `purchase_error`, `purchase_verify_failed`, `purchase_success`,
+/// `products_unavailable`. Propriétés : identifiant du produit, code d'erreur
+/// court, écran, restauration. Jamais de prix, de reçu ni de jeton d'achat.
+typedef PurchaseEventLogger = void Function(
+  String event,
+  Map<String, dynamic> properties,
+);
 
 /// États du parcours d'achat Premium. AUCUNE UI dans ce lot — F5-C s'appuiera
 /// dessus.
@@ -149,13 +161,23 @@ class PurchaseController extends ChangeNotifier {
     ReadingsApi? readings,
     TargetPlatform? platformOverride,
     MetaEvents metaEvents = const NoopMetaEvents(),
+    PurchaseEventLogger? onEvent,
   }) : _billing = billing,
        _readings = readings,
        _gateway = gateway,
        _auth = auth,
        _consultation = consultation,
        _platformOverride = platformOverride,
-       _meta = metaEvents;
+       _meta = metaEvents,
+       _onEvent = onEvent ?? Journey.log;
+
+  final PurchaseEventLogger _onEvent;
+
+  // Produit concerné par l'étape en cours, par circuit (mesure seulement).
+  String _produitPremium = kPremiumMonthlyProductId;
+  String _produitHeure = kExtraHourProductId;
+  String _produitLecture = '';
+  bool _achatNeuf = true;
 
   final BillingApi _billing;
   final ReadingsApi? _readings;
@@ -361,6 +383,8 @@ class PurchaseController extends ChangeNotifier {
   /// Aucune exception non gérée ne remonte à l'UI.
   Future<void> loadProducts() async {
     if (_disposed) return;
+    _produitPremium = kPremiumMonthlyProductId;
+    _produitHeure = kExtraHourProductId;
     _set(PurchaseState.loadingProducts);
     _setExtra(ExtraHourPurchaseState.idle);
     try {
@@ -446,9 +470,12 @@ class PurchaseController extends ChangeNotifier {
         ? (_yearlyProduct ?? _premiumProduct)
         : _premiumProduct;
     if (product == null || !canBuy) return;
+    _produitPremium = product.id;
+    _track('purchase_tap', product.id, ecran: true);
     _set(PurchaseState.purchasing);
     try {
-      await _gateway.buyNonConsumable(product);
+      final ouvert = await _gateway.buyNonConsumable(product);
+      _trackOuverture(ouvert, product.id);
     } on Object catch (e) {
       _set(PurchaseState.storeError, errorCode: 'buy_failed:$e');
     }
@@ -493,9 +520,12 @@ class PurchaseController extends ChangeNotifier {
         _extraHourState == ExtraHourPurchaseState.pendingStore ||
         _extraHourState == ExtraHourPurchaseState.verifying;
     if (product == null || busy) return;
+    _produitHeure = product.id;
+    _track('purchase_tap', product.id, ecran: true);
     _setExtra(ExtraHourPurchaseState.purchasing);
     try {
-      await _gateway.buyConsumable(product);
+      final ouvert = await _gateway.buyConsumable(product);
+      _trackOuverture(ouvert, product.id);
     } on Object catch (e) {
       _setExtra(ExtraHourPurchaseState.storeError, errorCode: 'buy_failed:$e');
     }
@@ -509,9 +539,12 @@ class PurchaseController extends ChangeNotifier {
     if (product == null || _readings == null || _readingBusy) return;
     _readingRelative[productId] = relativeId;
     _deliveredReading = null;
+    _produitLecture = product.id;
+    _track('purchase_tap', product.id, ecran: true);
     _setReading(ReadingPurchaseState.purchasing);
     try {
-      await _gateway.buyConsumable(product);
+      final ouvert = await _gateway.buyConsumable(product);
+      _trackOuverture(ouvert, product.id);
     } on Object catch (e) {
       _setReading(ReadingPurchaseState.storeError, errorCode: 'buy_failed:$e');
     }
@@ -563,6 +596,7 @@ class PurchaseController extends ChangeNotifier {
       await _handleExtraHourOne(pd);
       return;
     }
+    _produitPremium = pd.productID;
     switch (pd.status) {
       case PurchaseStatus.pending:
         // Aucune vérif backend, aucun completePurchase.
@@ -595,6 +629,8 @@ class PurchaseController extends ChangeNotifier {
     required bool isNewPurchase,
   }) async {
     if (_disposed) return;
+    _produitPremium = pd.productID;
+    _achatNeuf = isNewPurchase;
 
     final platform = _platform;
     final isAndroid = platform == TargetPlatform.android;
@@ -735,6 +771,7 @@ class PurchaseController extends ChangeNotifier {
   // --- « 1 heure supplémentaire » : flux + verify (ordre STRICT) ----------
 
   Future<void> _handleExtraHourOne(PurchaseDetails pd) async {
+    _produitHeure = pd.productID;
     switch (pd.status) {
       case PurchaseStatus.pending:
         _setExtra(ExtraHourPurchaseState.pendingStore);
@@ -772,6 +809,7 @@ class PurchaseController extends ChangeNotifier {
 
   Future<void> _verifyAndCompleteExtraHour(PurchaseDetails pd) async {
     if (_disposed) return;
+    _produitHeure = pd.productID;
 
     final isAndroid = _platform == TargetPlatform.android;
     final isIOS = _platform == TargetPlatform.iOS;
@@ -885,6 +923,7 @@ class PurchaseController extends ChangeNotifier {
   // --- Lectures approfondies : flux + enregistrement (ordre STRICT) -------
 
   Future<void> _handleReadingOne(PurchaseDetails pd) async {
+    _produitLecture = pd.productID;
     switch (pd.status) {
       case PurchaseStatus.pending:
         _setReading(ReadingPurchaseState.pendingStore);
@@ -914,6 +953,7 @@ class PurchaseController extends ChangeNotifier {
   Future<void> _verifyAndCompleteReading(PurchaseDetails pd) async {
     final readings = _readings;
     if (_disposed || readings == null) return;
+    _produitLecture = pd.productID;
     final isAndroid = _platform == TargetPlatform.android;
     final isIOS = _platform == TargetPlatform.iOS;
     if (!isAndroid && !isIOS) {
@@ -1004,6 +1044,23 @@ class PurchaseController extends ChangeNotifier {
     _state = state;
     _errorCode = errorCode;
     notifyListeners();
+    _trackEtat(
+      switch (state) {
+        PurchaseState.productsUnavailable ||
+        PurchaseState.storeUnavailable => 'products_unavailable',
+        PurchaseState.pendingStore => 'purchase_pending',
+        PurchaseState.canceled => 'purchase_canceled',
+        PurchaseState.storeError => 'purchase_error',
+        PurchaseState.verifyRetryable ||
+        PurchaseState.verifyFatal ||
+        PurchaseState.requiresAuthentication => 'purchase_verify_failed',
+        PurchaseState.active => 'purchase_success',
+        _ => null,
+      },
+      _produitPremium,
+      errorCode,
+      restaure: !_achatNeuf,
+    );
   }
 
   void _setReading(ReadingPurchaseState state, {String? errorCode}) {
@@ -1011,6 +1068,20 @@ class PurchaseController extends ChangeNotifier {
     _readingState = state;
     _readingError = errorCode;
     notifyListeners();
+    _trackEtat(
+      switch (state) {
+        ReadingPurchaseState.pendingStore => 'purchase_pending',
+        ReadingPurchaseState.canceled => 'purchase_canceled',
+        ReadingPurchaseState.storeError => 'purchase_error',
+        ReadingPurchaseState.verifyRetryable ||
+        ReadingPurchaseState.verifyFatal ||
+        ReadingPurchaseState.requiresAuthentication => 'purchase_verify_failed',
+        ReadingPurchaseState.delivered => 'purchase_success',
+        _ => null,
+      },
+      _produitLecture,
+      errorCode,
+    );
   }
 
   void _setExtra(ExtraHourPurchaseState state, {String? errorCode}) {
@@ -1018,6 +1089,80 @@ class PurchaseController extends ChangeNotifier {
     _extraHourState = state;
     _extraHourError = errorCode;
     notifyListeners();
+    _trackEtat(
+      switch (state) {
+        ExtraHourPurchaseState.unavailable => 'products_unavailable',
+        ExtraHourPurchaseState.pendingStore => 'purchase_pending',
+        ExtraHourPurchaseState.canceled => 'purchase_canceled',
+        ExtraHourPurchaseState.storeError => 'purchase_error',
+        ExtraHourPurchaseState.verifyRetryable ||
+        ExtraHourPurchaseState.verifyFatal ||
+        ExtraHourPurchaseState.requiresAuthentication =>
+          'purchase_verify_failed',
+        ExtraHourPurchaseState.credited => 'purchase_success',
+        ExtraHourPurchaseState.alreadyCredited => 'purchase_success',
+        _ => null,
+      },
+      _produitHeure,
+      errorCode,
+      restaure: state == ExtraHourPurchaseState.alreadyCredited,
+    );
+  }
+
+  // --- mesure du tunnel d'achat ----------------------------------------
+
+  void _trackEtat(
+    String? event,
+    String produit,
+    String? errorCode, {
+    bool restaure = false,
+  }) {
+    if (event == null) return;
+    _track(
+      event,
+      produit,
+      code: event == 'purchase_success' ? null : errorCode,
+      restaure: event == 'purchase_success' ? restaure : null,
+    );
+  }
+
+  /// Le magasin a-t-il ouvert sa fenêtre de paiement ?
+  void _trackOuverture(bool ouvert, String produit) {
+    if (_disposed) return;
+    if (ouvert) {
+      _track('purchase_store_opened', produit);
+    } else {
+      _track('purchase_error', produit, code: 'launch_refused');
+    }
+  }
+
+  void _track(
+    String event,
+    String produit, {
+    String? code,
+    bool? restaure,
+    bool ecran = false,
+  }) {
+    try {
+      _onEvent(event, <String, dynamic>{
+        if (produit.isNotEmpty) 'product': produit,
+        if (code != null) 'code': codeCourt(code),
+        'restored': ?restaure,
+        if (ecran) 'screen': Journey.screen,
+      });
+    } on Object {
+      // La mesure ne doit jamais gêner un achat.
+    }
+  }
+
+  /// Code d'erreur court et sans contenu : caractères simples, 80 au plus.
+  @visibleForTesting
+  static String codeCourt(String code) {
+    final propre = code
+        .replaceAll(RegExp(r'[^A-Za-z0-9_.:()\-]+'), '_')
+        .replaceAll(RegExp(r'_+'), '_');
+    if (propre.isEmpty) return 'inconnu';
+    return propre.length > 80 ? propre.substring(0, 80) : propre;
   }
 }
 

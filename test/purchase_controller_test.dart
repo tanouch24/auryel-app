@@ -36,6 +36,9 @@ class FakeIapGateway implements IapGateway {
   Object? buyError;
   Object? completeError;
 
+  /// Valeur rendue par buy* : `false` = fenêtre de paiement non ouverte.
+  bool buyResult = true;
+
   int buyCalls = 0;
   int restoreCalls = 0;
   int streamAccesses = 0;
@@ -70,7 +73,7 @@ class FakeIapGateway implements IapGateway {
     buyCalls++;
     log.add('buy');
     if (buyError != null) throw buyError!;
-    return true;
+    return buyResult;
   }
 
   int buyConsumableCalls = 0;
@@ -80,7 +83,7 @@ class FakeIapGateway implements IapGateway {
     buyConsumableCalls++;
     log.add('buyConsumable');
     if (buyError != null) throw buyError!;
-    return true;
+    return buyResult;
   }
 
   @override
@@ -199,6 +202,8 @@ _Rig _rig({
   String? token = 'tok',
   TargetPlatform platform = TargetPlatform.android,
   required Future<http.Response> Function(http.Request req) handler,
+  List<(String, Map<String, dynamic>)>? events,
+  PurchaseEventLogger? onEvent,
 }) {
   final log = <String>[];
   final tokens = InMemoryTokenStore(token);
@@ -224,6 +229,8 @@ _Rig _rig({
     auth: auth,
     consultation: consultation,
     platformOverride: platform,
+    onEvent:
+        onEvent ?? (events == null ? (_, _) {} : (e, p) => events.add((e, p))),
   );
   addTearDown(() async {
     controller.dispose();
@@ -1116,5 +1123,216 @@ void main() {
         expect(rig.controller.extraHourState, ExtraHourPurchaseState.idle);
       },
     );
+  });
+
+  // -------------------------------------------------------------------------
+  // Mesure du tunnel d'achat (10/11/2026)
+  // -------------------------------------------------------------------------
+  group('mesure du tunnel d’achat', () {
+    ProductDetails heure() => ProductDetails(
+      id: kExtraHourProductId,
+      title: '1 heure',
+      description: '1 heure',
+      price: '1,99 €',
+      rawPrice: 1.99,
+      currencyCode: 'EUR',
+      currencySymbol: '€',
+    );
+
+    List<String> noms(List<(String, Map<String, dynamic>)> e) => [
+      for (final x in e) x.$1,
+    ];
+
+    Map<String, dynamic> props(
+      List<(String, Map<String, dynamic>)> e,
+      String nom,
+    ) => e.lastWhere((x) => x.$1 == nom).$2;
+
+    test('abonnement : clic, ouverture Google Play, achat réussi', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(handler: _happy, events: events);
+      rig.gateway.products = [_product()];
+      await rig.controller.initialize();
+      await rig.controller.buyPremium();
+      rig.gateway.emit([_pd()]);
+      await pumpEventQueue();
+      expect(noms(events), [
+        'products_unavailable', // l'heure n'est pas dans la liste du test
+        'purchase_tap',
+        'purchase_store_opened',
+        'purchase_success',
+      ]);
+      expect(props(events, 'purchase_tap'), {
+        'product': kPremiumMonthlyProductId,
+        'screen': 'demarrage',
+      });
+      expect(props(events, 'purchase_success'), {
+        'product': kPremiumMonthlyProductId,
+        'restored': false,
+      });
+    });
+
+    test('abonnement annulé dans Google Play -> purchase_canceled', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(handler: _happy, events: events);
+      rig.gateway.products = [_product()];
+      await rig.controller.initialize();
+      rig.gateway.emit([_pd(status: PurchaseStatus.canceled)]);
+      await pumpEventQueue();
+      expect(props(events, 'purchase_canceled'), {
+        'product': kPremiumMonthlyProductId,
+      });
+    });
+
+    test('erreur Google Play -> purchase_error avec le code', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(handler: _happy, events: events);
+      await rig.controller.initialize();
+      rig.gateway.emit([
+        _pd(
+          status: PurchaseStatus.error,
+          error: IAPError(
+            source: 'google_play',
+            code: 'purchase_error',
+            message: 'x',
+          ),
+        ),
+      ]);
+      await pumpEventQueue();
+      expect(props(events, 'purchase_error'), {
+        'product': kPremiumMonthlyProductId,
+        'code': 'purchase_error',
+      });
+    });
+
+    test('fenêtre de paiement non ouverte -> purchase_error', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(handler: _happy, events: events);
+      rig.gateway.products = [_product()];
+      rig.gateway.buyResult = false;
+      await rig.controller.initialize();
+      await rig.controller.buyPremium();
+      expect(noms(events), isNot(contains('purchase_store_opened')));
+      expect(props(events, 'purchase_error'), {
+        'product': kPremiumMonthlyProductId,
+        'code': 'launch_refused',
+      });
+    });
+
+    test('vérification serveur échouée -> purchase_verify_failed', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(
+        events: events,
+        handler: (req) async => req.url.path == '/api/billing/verify'
+            ? _json({'error': 'store_verification_unavailable'}, 503)
+            : _json(_stateBody()),
+      );
+      await rig.controller.initialize();
+      rig.gateway.emit([_pd()]);
+      await pumpEventQueue();
+      expect(props(events, 'purchase_verify_failed'), {
+        'product': kPremiumMonthlyProductId,
+        'code': 'store_verification_unavailable',
+      });
+      expect(noms(events), isNot(contains('purchase_success')));
+    });
+
+    test(
+      'produit introuvable / magasin indisponible -> products_unavailable',
+      () async {
+        final events = <(String, Map<String, dynamic>)>[];
+        final rig = _rig(handler: _happy, events: events);
+        rig.gateway.notFoundIDs = [
+          kPremiumMonthlyProductId,
+          kExtraHourProductId,
+        ];
+        await rig.controller.initialize();
+        expect(noms(events), ['products_unavailable', 'products_unavailable']);
+        expect(events.map((e) => e.$2).toList(), [
+          {'product': kExtraHourProductId, 'code': 'product_not_found'},
+          {'product': kPremiumMonthlyProductId, 'code': 'product_not_found'},
+        ]);
+        events.clear();
+        rig.gateway.available = false;
+        await rig.controller.loadProducts();
+        expect(
+          props(events, 'products_unavailable')['code'],
+          'store_unavailable',
+        );
+      },
+    );
+
+    test('restauration réussie -> purchase_success restored', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(handler: _happy, events: events);
+      await rig.controller.initialize();
+      rig.gateway.emit([_pd(status: PurchaseStatus.restored)]);
+      await pumpEventQueue();
+      expect(props(events, 'purchase_success'), {
+        'product': kPremiumMonthlyProductId,
+        'restored': true,
+      });
+    });
+
+    test('1 heure : clic, ouverture, achat crédité', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(
+        events: events,
+        handler: (req) async {
+          if (req.url.path == '/api/billing/purchase') {
+            return _json({
+              'purchase': {
+                'store': 'google_play',
+                'product_id': kExtraHourProductId,
+                'credited_seconds': 3600,
+                'already_credited': false,
+              },
+              'quota': _stateBody(isPremium: false)['quota'],
+            });
+          }
+          return _json(_stateBody());
+        },
+      );
+      rig.gateway.products = [_product(), heure()];
+      await rig.controller.initialize();
+      await rig.controller.buyExtraHour();
+      rig.gateway.emit([
+        _pd(productID: kExtraHourProductId, pendingComplete: false),
+      ]);
+      await pumpEventQueue();
+      expect(noms(events), [
+        'purchase_tap',
+        'purchase_store_opened',
+        'purchase_success',
+      ]);
+      expect(props(events, 'purchase_success'), {
+        'product': kExtraHourProductId,
+        'restored': false,
+      });
+    });
+
+    test('une mesure en panne ne bloque jamais l’achat', () async {
+      final rig = _rig(
+        handler: _happy,
+        onEvent: (_, _) => throw StateError('mesure en panne'),
+      );
+      rig.gateway.products = [_product()];
+      await rig.controller.initialize();
+      await rig.controller.buyPremium();
+      rig.gateway.emit([_pd()]);
+      await pumpEventQueue();
+      expect(rig.controller.state, PurchaseState.active);
+    });
+
+    test('codes courts : sans espace ni texte long', () {
+      final c = PurchaseController.codeCourt(
+        'buy_failed:PlatformException(BILLING_UNAVAILABLE, Le service '
+        "d'achat est indisponible, null, null)",
+      );
+      expect(c, startsWith('buy_failed:PlatformException(BILLING_UNAVAILABLE'));
+      expect(c.contains(' '), isFalse);
+      expect(c.length <= 80, isTrue);
+      expect(PurchaseController.codeCourt('  '), '_');
+    });
   });
 }
