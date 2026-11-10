@@ -359,16 +359,48 @@ class PurchaseController extends ChangeNotifier {
           (pd.productID == kPremiumMonthlyProductId ||
               pd.productID == kPremiumYearlyProductId) &&
           pd.pendingCompletePurchase;
-      if (!isConsumable && !abonnementNonConfirme) continue;
+      final abonnementEnCours =
+          (pd.productID == kPremiumMonthlyProductId ||
+              pd.productID == kPremiumYearlyProductId) &&
+          !pd.pendingCompletePurchase;
+      if (!isConsumable && !abonnementNonConfirme && !abonnementEnCours) {
+        continue;
+      }
       try {
         if (abonnementNonConfirme) {
           await _verifyAndComplete(pd, isNewPurchase: false);
+        } else if (abonnementEnCours) {
+          await _actualiserAbonnement(pd);
         } else {
           await _handleOne(pd);
         }
       } on Object {
         // Un achat fautif n'empêche pas les suivants.
       }
+    }
+  }
+
+  /// Abonnement déjà confirmé et toujours actif chez Google (10/11/2026) :
+  /// renvoyé au serveur EN SILENCE à chaque démarrage, pour qu'un
+  /// renouvellement soit pris en compte tout de suite (sinon l'abonné pouvait
+  /// perdre Premium jusqu'au contrôle suivant du serveur). Aucun message,
+  /// aucun changement d'état, aucune mesure : en cas d'échec (réseau, autre
+  /// compte Auryel sur le même compte Google), on ne fait rien.
+  Future<void> _actualiserAbonnement(PurchaseDetails pd) async {
+    final proof = pd.verificationData.serverVerificationData;
+    if (proof.isEmpty || _platform != TargetPlatform.android) return;
+    try {
+      final token = await _auth.currentToken();
+      if (_disposed || token == null || token.isEmpty) return;
+      await _billing.verifyGooglePlay(
+        bearer: token,
+        productId: pd.productID,
+        purchaseToken: proof,
+      );
+      if (_disposed) return;
+      await _consultation.refresh();
+    } on Object {
+      // Silencieux : le contrôle du serveur prendra le relais.
     }
   }
 

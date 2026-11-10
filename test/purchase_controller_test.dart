@@ -1063,30 +1063,38 @@ void main() {
       expect(rig.controller.extraHourState, ExtraHourPurchaseState.credited);
     });
 
-    test('démarrage : achats consommables non consommés renvoyés au serveur '
-        'puis consommés ; abonnement déjà confirmé ignoré', () async {
-      final rig = _rig(handler: happyExtra);
-      rig.gateway.products = [_product(), extraProduct()];
-      rig.gateway.unconsumed = [
-        pdExtra(serverData: 'tok-oublie'),
-        _pd(serverData: 'tok-abo', pendingComplete: false),
-        pdExtra(serverData: 'tok-attente', status: PurchaseStatus.pending),
-      ];
-      await rig.controller.initialize();
-      await pumpEventQueue();
-      expect(rig.gateway.unconsumedQueries, 1);
-      expect(
-        rig.gateway.consumed.map(
-          (p) => p.verificationData.serverVerificationData,
-        ),
-        ['tok-oublie'],
-      );
-      expect(rig.log.contains('POST /api/billing/verify'), isFalse);
-      expect(
-        rig.log.where((l) => l == 'POST /api/billing/purchase'),
-        hasLength(1),
-      );
-    });
+    test(
+      'démarrage : achats consommables non consommés renvoyés au serveur '
+      'puis consommés ; abonnement déjà confirmé seulement actualisé',
+      () async {
+        final rig = _rig(handler: happyExtra);
+        rig.gateway.products = [_product(), extraProduct()];
+        rig.gateway.unconsumed = [
+          pdExtra(serverData: 'tok-oublie'),
+          _pd(serverData: 'tok-abo', pendingComplete: false),
+          pdExtra(serverData: 'tok-attente', status: PurchaseStatus.pending),
+        ];
+        await rig.controller.initialize();
+        await pumpEventQueue();
+        expect(rig.gateway.unconsumedQueries, 1);
+        expect(
+          rig.gateway.consumed.map(
+            (p) => p.verificationData.serverVerificationData,
+          ),
+          ['tok-oublie'],
+        );
+        // L'abonnement déjà confirmé est seulement actualisé, en silence.
+        expect(
+          rig.log.where((l) => l == 'POST /api/billing/verify'),
+          hasLength(1),
+        );
+        expect(rig.gateway.completed, isEmpty);
+        expect(
+          rig.log.where((l) => l == 'POST /api/billing/purchase'),
+          hasLength(1),
+        );
+      },
+    );
 
     test(
       'échec de consommation après crédit -> pas d\'erreur affichée',
@@ -1163,14 +1171,40 @@ void main() {
       expect(rig.gateway.completed, hasLength(1));
     });
 
-    test('déjà confirmé -> rien n’est renvoyé', () async {
-      final rig = _rig(handler: _happy);
+    test('déjà confirmé -> actualisé en silence (renouvellement), '
+        'sans confirmation ni message', () async {
+      final events = <(String, Map<String, dynamic>)>[];
+      final rig = _rig(handler: _happy, events: events);
+      rig.gateway.products = [_product()];
       rig.gateway.unconsumed = [_pd(pendingComplete: false)];
       await rig.controller.initialize();
       await pumpEventQueue();
-      expect(rig.log.contains('POST /api/billing/verify'), isFalse);
-      expect(rig.controller.state, isNot(PurchaseState.active));
+      expect(
+        rig.log.where((l) => l == 'POST /api/billing/verify'),
+        hasLength(1),
+      );
+      expect(rig.log.contains('GET /api/consultation/state'), isTrue);
+      expect(rig.gateway.completed, isEmpty);
+      expect(rig.controller.state, PurchaseState.idle);
+      expect(events.map((e) => e.$1), isNot(contains('purchase_success')));
     });
+
+    test(
+      'actualisation silencieuse refusée (autre compte) -> rien affiché',
+      () async {
+        final rig = _rig(
+          handler: (req) async => req.url.path == '/api/billing/verify'
+              ? _json({'error': 'account_mismatch'}, 409)
+              : _json(_stateBody()),
+        );
+        rig.gateway.products = [_product()];
+        rig.gateway.unconsumed = [_pd(pendingComplete: false)];
+        await rig.controller.initialize();
+        await pumpEventQueue();
+        expect(rig.controller.state, PurchaseState.idle);
+        expect(rig.controller.hasPendingRetry, isFalse);
+      },
+    );
 
     test('paiement en attente -> rien n’est renvoyé', () async {
       final rig = _rig(handler: _happy);
