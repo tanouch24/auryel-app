@@ -333,7 +333,11 @@ class PurchaseController extends ChangeNotifier {
   /// Achats consommables payés mais jamais consommés (ex. réseau coupé puis
   /// appli fermée avant la réponse du serveur) : renvoyés au serveur
   /// (idempotent), puis consommés seulement si le serveur répond OK.
-  /// Les abonnements ne sont PAS concernés (circuit Premium inchangé).
+  ///
+  /// Abonnements (10/11/2026) : un abonnement payé mais JAMAIS confirmé à
+  /// Google (vérification ratée puis appli fermée) est revérifié ici, par le
+  /// même circuit que « Réessayer ». Sans cela, Google le rembourse tout seul
+  /// au bout de 3 jours. Un abonnement déjà confirmé n'est jamais renvoyé.
   Future<void> recoverUnconsumedPurchases() async {
     if (_disposed) return;
     List<PurchaseDetails> pending;
@@ -350,9 +354,18 @@ class PurchaseController extends ChangeNotifier {
       final delivered =
           pd.status == PurchaseStatus.purchased ||
           pd.status == PurchaseStatus.restored;
-      if (!isConsumable || !delivered) continue;
+      if (!delivered) continue;
+      final abonnementNonConfirme =
+          (pd.productID == kPremiumMonthlyProductId ||
+              pd.productID == kPremiumYearlyProductId) &&
+          pd.pendingCompletePurchase;
+      if (!isConsumable && !abonnementNonConfirme) continue;
       try {
-        await _handleOne(pd);
+        if (abonnementNonConfirme) {
+          await _verifyAndComplete(pd, isNewPurchase: false);
+        } else {
+          await _handleOne(pd);
+        }
       } on Object {
         // Un achat fautif n'empêche pas les suivants.
       }

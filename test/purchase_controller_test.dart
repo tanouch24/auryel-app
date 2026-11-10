@@ -1064,12 +1064,12 @@ void main() {
     });
 
     test('démarrage : achats consommables non consommés renvoyés au serveur '
-        'puis consommés ; abonnement ignoré', () async {
+        'puis consommés ; abonnement déjà confirmé ignoré', () async {
       final rig = _rig(handler: happyExtra);
       rig.gateway.products = [_product(), extraProduct()];
       rig.gateway.unconsumed = [
         pdExtra(serverData: 'tok-oublie'),
-        _pd(serverData: 'tok-abo'),
+        _pd(serverData: 'tok-abo', pendingComplete: false),
         pdExtra(serverData: 'tok-attente', status: PurchaseStatus.pending),
       ];
       await rig.controller.initialize();
@@ -1126,6 +1126,85 @@ void main() {
         expect(rig.controller.extraHourState, ExtraHourPurchaseState.idle);
       },
     );
+  });
+
+  // -------------------------------------------------------------------------
+  // Abonnement payé mais jamais confirmé, repris au démarrage (10/11/2026)
+  // -------------------------------------------------------------------------
+  group('abonnement non confirmé repris au démarrage', () {
+    test(
+      'payé, jamais confirmé -> revérifié, confirmé à Google, Premium actif',
+      () async {
+        final rig = _rig(handler: _happy);
+        rig.gateway.products = [_product()];
+        rig.gateway.unconsumed = [_pd(serverData: 'tok-oublie')];
+        await rig.controller.initialize();
+        await pumpEventQueue();
+        expect(
+          rig.log.where((l) => l == 'POST /api/billing/verify'),
+          hasLength(1),
+        );
+        expect(
+          rig.gateway.completed.single.verificationData.serverVerificationData,
+          'tok-oublie',
+        );
+        expect(rig.controller.state, PurchaseState.active);
+      },
+    );
+
+    test('annuel payé, jamais confirmé -> revérifié aussi', () async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.unconsumed = [
+        _pd(productID: kPremiumYearlyProductId, serverData: 'tok-annuel'),
+      ];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(rig.log.contains('POST /api/billing/verify'), isTrue);
+      expect(rig.gateway.completed, hasLength(1));
+    });
+
+    test('déjà confirmé -> rien n’est renvoyé', () async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.unconsumed = [_pd(pendingComplete: false)];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(rig.log.contains('POST /api/billing/verify'), isFalse);
+      expect(rig.controller.state, isNot(PurchaseState.active));
+    });
+
+    test('paiement en attente -> rien n’est renvoyé', () async {
+      final rig = _rig(handler: _happy);
+      rig.gateway.unconsumed = [_pd(status: PurchaseStatus.pending)];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(rig.log.contains('POST /api/billing/verify'), isFalse);
+    });
+
+    test(
+      'serveur encore en panne -> « Réessayer » proposé, rien confirmé',
+      () async {
+        final rig = _rig(
+          handler: (req) async => req.url.path == '/api/billing/verify'
+              ? _json({'error': 'store_verification_unavailable'}, 503)
+              : _json(_stateBody()),
+        );
+        rig.gateway.unconsumed = [_pd()];
+        await rig.controller.initialize();
+        await pumpEventQueue();
+        expect(rig.controller.state, PurchaseState.verifyRetryable);
+        expect(rig.controller.hasPendingRetry, isTrue);
+        expect(rig.gateway.completed, isEmpty);
+      },
+    );
+
+    test('pas connecté -> demande de reconnexion, rien confirmé', () async {
+      final rig = _rig(handler: _happy, token: null);
+      rig.gateway.unconsumed = [_pd()];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(rig.controller.state, PurchaseState.requiresAuthentication);
+      expect(rig.gateway.completed, isEmpty);
+    });
   });
 
   // -------------------------------------------------------------------------
