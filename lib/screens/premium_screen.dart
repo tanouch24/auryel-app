@@ -463,16 +463,11 @@ class _PlanCard extends StatelessWidget {
     required this.price,
     required this.lines,
     required this.child,
-    this.strikePrice,
-    this.badge,
   });
 
   final String title;
   final String price;
 
-  /// Ancien prix affiché barré devant [price] (offre exceptionnelle).
-  final String? strikePrice;
-  final String? badge;
   final List<String> lines;
   final Widget child;
 
@@ -506,49 +501,12 @@ class _PlanCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (badge != null) ...[
-            Container(
-              key: const Key('premium-offer-badge'),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                gradient: AuryelColors.goldMetalGradient,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                badge!,
-                style: AuryelText.body(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4,
-                  color: AuryelColors.backgroundDeep,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-          ],
           Text(title, style: AuryelText.displaySerif(fontSize: 28)),
           const SizedBox(height: 6),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              if (strikePrice != null) ...[
-                Text(
-                  strikePrice!,
-                  key: const Key('premium-strike-price'),
-                  style:
-                      AuryelText.body(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w500,
-                        color: AuryelColors.textMuted,
-                      ).copyWith(
-                        decoration: TextDecoration.lineThrough,
-                        decorationColor: AuryelColors.textMuted,
-                        decorationThickness: 2,
-                      ),
-                ),
-                const SizedBox(width: 8),
-              ],
               Flexible(
                 child: Text(
                   price,
@@ -808,16 +766,10 @@ class _OfferBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = controller.state;
-    // Prix barré + badge : jamais en détresse, et seulement face à un prix
-    // Store réellement chargé en euros.
-    final showOffer =
-        !distress && showPremiumStrikePrice(controller.premiumProduct);
     return _PlanCard(
       key: const Key('premium-plan'),
       title: 'Auryel Premium',
       price: priceLabel,
-      strikePrice: showOffer ? kPremiumStrikePriceLabel : null,
-      badge: showOffer ? kPremiumOfferBadge : null,
       lines: [
         guideName == null
             ? '4 h de consultation par mois'

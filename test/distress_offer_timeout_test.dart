@@ -315,7 +315,9 @@ void main() {
       expect(e.consultation.distress, isTrue);
     });
 
-    testWidgets('sans détresse + prix en euros -> offre inchangée', (t) async {
+    testWidgets('sans détresse + prix en euros -> prix réel, sans barré', (
+      t,
+    ) async {
       final e = await _env(
         (req) async => _json(_exhausted(distress: false), 402),
         products: [_monthly()],
@@ -324,8 +326,13 @@ void main() {
       await _sendFirstMessage(t);
       await t.pumpAndSettle();
 
-      expect(find.byKey(const Key('no-credit-offer')), findsOneWidget);
-      expect(find.textContaining('29,99', findRichText: true), findsOneWidget);
+      expect(find.byKey(const Key('no-credit-offer')), findsNothing);
+      expect(find.byKey(const Key('no-credit-price')), findsOneWidget);
+      expect(find.textContaining('29,99', findRichText: true), findsNothing);
+      expect(
+        find.textContaining('Offre exceptionnelle', findRichText: true),
+        findsNothing,
+      );
       expect(find.byKey(const Key('no-credit-help-3114')), findsNothing);
       expect(find.text('Regarder une publicité'), findsOneWidget);
       expect(e.consultation.distress, isFalse);
@@ -347,13 +354,17 @@ void main() {
   });
 
   group('Écran Premium', () {
-    testWidgets('prix Store en euros -> badge + prix barré', (t) async {
+    // 10/11/2026 (étape 3, légal) : plus jamais de badge ni de prix barré.
+    testWidgets('prix Store en euros -> prix réel seul, sans badge ni barré', (
+      t,
+    ) async {
       final e = await _env(_noRoute, products: [_monthly()]);
       await _pumpPremium(t, e);
       await t.pump();
-      expect(find.byKey(const Key('premium-offer-badge')), findsOneWidget);
-      expect(find.byKey(const Key('premium-strike-price')), findsOneWidget);
-      expect(find.text('29,99 €'), findsOneWidget);
+      expect(find.byKey(const Key('premium-offer-badge')), findsNothing);
+      expect(find.byKey(const Key('premium-strike-price')), findsNothing);
+      expect(find.text('29,99 €'), findsNothing);
+      expect(find.text('OFFRE EXCEPTIONNELLE'), findsNothing);
       expect(find.byKey(const Key('premium-price-compare')), findsOneWidget);
     });
 
@@ -412,15 +423,5 @@ void main() {
       expect(packs.data, contains('achat unique'));
       expect(packs.data, contains('sans abonnement ni renouvellement'));
     });
-  });
-
-  test('showPremiumStrikePrice : seulement prix chargé en euros', () {
-    expect(showPremiumStrikePrice(null), isFalse);
-    expect(showPremiumStrikePrice(_monthly()), isTrue);
-    expect(showPremiumStrikePrice(_monthly(price: '')), isFalse);
-    expect(
-      showPremiumStrikePrice(_monthly(price: r'$4.99', currency: 'USD')),
-      isFalse,
-    );
   });
 }

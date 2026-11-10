@@ -76,23 +76,6 @@ class OpenOfferSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-              decoration: BoxDecoration(
-                gradient: AuryelColors.goldMetalGradient,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                kPremiumOfferBadge,
-                style: AuryelText.body(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.4,
-                  color: AuryelColors.backgroundDeep,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
             Text(
               '$name t’attend',
               textAlign: TextAlign.center,
@@ -106,15 +89,9 @@ class OpenOfferSheet extends StatelessWidget {
               TextSpan(
                 children: [
                   TextSpan(
-                    text: kPremiumStrikePriceLabel,
-                    style: AuryelText.body(
-                      fontSize: 16,
-                      color: AuryelColors.textMuted,
-                    ).copyWith(decoration: TextDecoration.lineThrough),
-                  ),
-                  TextSpan(
-                    text:
-                        '  ${premiumPriceLabel(PurchaseScope.maybeOf(context)?.premiumProduct)}',
+                    text: premiumPriceLabel(
+                      PurchaseScope.maybeOf(context)?.premiumProduct,
+                    ),
                     style: AuryelText.body(
                       fontSize: 20,
                       fontWeight: FontWeight.w700,

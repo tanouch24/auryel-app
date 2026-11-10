@@ -678,7 +678,6 @@ class _ConsultationOffers extends StatelessWidget {
     }
     if (distress) return const SizedBox.shrink();
     final purchase = PurchaseScope.maybeOf(context);
-    final showOffer = showPremiumStrikePrice(purchase?.premiumProduct);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -687,8 +686,6 @@ class _ConsultationOffers extends StatelessWidget {
           title: 'Auryel Premium',
           detail: '4 h de consultation par mois',
           price: premiumPriceLabel(purchase?.premiumProduct),
-          strikePrice: showOffer ? kPremiumStrikePriceLabel : null,
-          badge: showOffer ? kPremiumOfferBadge : null,
           footnote: adsEnabled ? 'Sans publicité' : null,
           primary: true,
           cta: 'Découvrir Premium',

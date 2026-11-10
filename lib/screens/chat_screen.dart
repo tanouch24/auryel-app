@@ -2656,37 +2656,6 @@ class _NoCreditPanel extends StatelessWidget {
                   color: AuryelColors.textSecondary,
                 ),
               )
-            else if (showPremiumStrikePrice(product))
-              Text.rich(
-                key: const Key('no-credit-offer'),
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'Offre exceptionnelle · ',
-                      style: AuryelText.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AuryelColors.goldLight,
-                      ),
-                    ),
-                    TextSpan(
-                      text: kPremiumStrikePriceLabel,
-                      style: AuryelText.body(
-                        fontSize: 12.5,
-                        color: AuryelColors.textMuted,
-                      ).copyWith(decoration: TextDecoration.lineThrough),
-                    ),
-                    TextSpan(
-                      text: '  ${premiumPriceLabel(product)}',
-                      style: AuryelText.body(
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w700,
-                        color: AuryelColors.goldLight,
-                      ),
-                    ),
-                  ],
-                ),
-              )
             else
               Text(
                 premiumPriceLabel(product),

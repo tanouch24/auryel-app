@@ -78,9 +78,8 @@ void main() {
       expect(webProductDetails('inconnu'), isNull);
     });
 
-    test('prix barré et libellé identiques à Android (prix en euros)', () {
+    test('libellé identique à Android (prix en euros)', () {
       final monthly = webProductDetails(kPremiumMonthlyProductId);
-      expect(showPremiumStrikePrice(monthly), isTrue);
       expect(premiumPriceLabel(monthly), '6,99 €/mois');
     });
   });

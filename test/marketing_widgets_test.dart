@@ -72,15 +72,18 @@ void main() {
     expect(ok.firstSentence, 'Un.');
   });
 
-  testWidgets('offre à l’ouverture : prix barré et guide', (t) async {
+  testWidgets('offre à l’ouverture : guide et prix réel, sans barré', (
+    t,
+  ) async {
     await t.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: OpenOfferSheet(guideName: 'Orion')),
       ),
     );
     expect(find.text('Orion t’attend'), findsOneWidget);
-    expect(find.text('OFFRE EXCEPTIONNELLE'), findsOneWidget);
-    expect(find.textContaining('29,99 €', findRichText: true), findsOneWidget);
+    expect(find.text('OFFRE EXCEPTIONNELLE'), findsNothing);
+    expect(find.textContaining('29,99 €', findRichText: true), findsNothing);
+    expect(find.textContaining('6,99 €', findRichText: true), findsOneWidget);
     expect(find.byKey(const Key('open-offer-cta')), findsOneWidget);
   });
 }

@@ -18,24 +18,10 @@ const String kPremiumYearlyProductId = 'auryel_premium_yearly';
 
 const String kPremiumFallbackPriceLabel = '6,99 €/mois';
 
-/// Prix barré de l'« offre exceptionnelle » (décision de Nathanyel, 09/10/2026) :
-/// 29,99 €/mois était le prix appliqué à la sortie, avant le passage à 4,99 €
-/// fin septembre 2026 (puis 6,99 € le 12/10/2026). Règle Omnibus : un prix barré doit être le plus bas
-/// pratiqué dans les 30 jours avant la baisse ; conserver la preuve (historique
-/// Play Console) et ne pas laisser l'offre affichée indéfiniment.
-const String kPremiumStrikePriceLabel = '29,99 €';
-const String kPremiumOfferBadge = 'OFFRE EXCEPTIONNELLE';
-
-/// Le prix barré n'est montré que si le prix Store est réellement chargé ET
-/// en euros : sinon « 29,99 € » barré côtoierait un prix dans une autre
-/// devise (ou le simple libellé de secours), ce qui serait trompeur. La
-/// valeur du prix barré, elle, ne change pas.
-bool showPremiumStrikePrice(ProductDetails? product) {
-  if (product == null) return false;
-  final price = product.price.trim();
-  if (price.isEmpty || price == 'NaN' || price == '0') return false;
-  return product.currencyCode.trim().toUpperCase() == 'EUR';
-}
+// 10/11/2026 (plan 90 jours, étape 3, corrections légales) : plus de prix
+// barré « 29,99 € » ni de badge « OFFRE EXCEPTIONNELLE » (règle Omnibus : un
+// prix barré doit être le plus bas des 30 jours précédant la baisse). Seul le
+// prix réel du Store est affiché.
 
 /// Prix Store avec un libellé de secours explicite si Google Play est
 /// momentanément indisponible.
