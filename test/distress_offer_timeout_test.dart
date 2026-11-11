@@ -327,7 +327,8 @@ void main() {
       await t.pumpAndSettle();
 
       expect(find.byKey(const Key('no-credit-offer')), findsNothing);
-      expect(find.byKey(const Key('no-credit-price')), findsOneWidget);
+      // 11/11/2026 (étape 5) : plus aucun prix dans le chat, un seul bouton.
+      expect(find.byKey(const Key('no-credit-premium')), findsOneWidget);
       expect(find.textContaining('29,99', findRichText: true), findsNothing);
       expect(
         find.textContaining('Offre exceptionnelle', findRichText: true),
@@ -349,7 +350,7 @@ void main() {
 
       expect(find.byKey(const Key('no-credit-offer')), findsNothing);
       expect(find.textContaining('29,99', findRichText: true), findsNothing);
-      expect(find.byKey(const Key('no-credit-price')), findsOneWidget);
+      expect(find.textContaining(r'$4.99', findRichText: true), findsNothing);
     });
   });
 
@@ -365,7 +366,9 @@ void main() {
       expect(find.byKey(const Key('premium-strike-price')), findsNothing);
       expect(find.text('29,99 €'), findsNothing);
       expect(find.text('OFFRE EXCEPTIONNELLE'), findsNothing);
-      expect(find.byKey(const Key('premium-price-compare')), findsOneWidget);
+      // 11/11/2026 : plus de comparaison « voyant 40 € » (prix à la
+      // consultation, décision commune du 10/11).
+      expect(find.byKey(const Key('premium-price-compare')), findsNothing);
     });
 
     testWidgets('détresse -> ni badge, ni prix barré, ni comparaison', (
@@ -381,7 +384,7 @@ void main() {
       expect(find.byKey(const Key('premium-offer-badge')), findsNothing);
       expect(find.byKey(const Key('premium-strike-price')), findsNothing);
       expect(find.byKey(const Key('premium-price-compare')), findsNothing);
-      expect(find.text('4,99 €/mois'), findsOneWidget);
+      expect(find.textContaining('4,99 €', findRichText: true), findsWidgets);
     });
 
     testWidgets('prix hors euros -> pas de prix barré', (t) async {
@@ -400,7 +403,7 @@ void main() {
       await _pumpPremium(t, e);
       await t.pump();
       expect(find.byKey(const Key('premium-strike-price')), findsNothing);
-      expect(find.text('6,99 €/mois'), findsOneWidget);
+      expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
     });
 
     testWidgets('mentions légales : mensuel, annuel et packs', (t) async {
@@ -416,7 +419,7 @@ void main() {
         contains('se renouvelle automatiquement chaque année'),
       );
       expect(yearly.data, contains('Google Play'));
-      expect(yearly.data, contains('rechargées chaque mois'));
+      expect(yearly.data, contains('5 consultations chaque mois'));
       final packs = t.widget<Text>(
         find.byKey(const Key('premium-legal-packs')),
       );

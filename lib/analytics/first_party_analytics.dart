@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import '../api/api_client.dart';
+import '../data/explorer_du_jour_memo.dart';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
@@ -75,6 +76,19 @@ class FirstPartyAnalytics {
           .timeout(const Duration(seconds: 3));
     } catch (_) {
       // Analytics must never affect authentication, navigation, billing or UX.
+    }
+    // 11/11/2026 : une expérience terminée qui est celle du jour compte
+    // aussi comme « lecture du jour faite » (tableau de bord, parcours).
+    if (eventName == 'explorer_experience_completed' &&
+        properties['source_type'] != null &&
+        properties['source_type'] == ExplorerDuJourMemo.typeDuJour) {
+      await log(
+        'explorer_daily_reading_done',
+        properties: {'experience_type': properties['source_type']},
+        idempotencyKey: idempotencyKey == null
+            ? null
+            : 'daily_done:$idempotencyKey',
+      );
     }
   }
 

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:auryel/config/roue_config.dart';
 import 'package:auryel/web/pending_question_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -194,6 +195,10 @@ Future<void> _pumpPremium(WidgetTester t, _Env e) => t.pumpWidget(
 Future<http.Response> _noRoute(http.Request _) async => _json({}, 404);
 
 void main() {
+  // Roue et réponse floutée coupées depuis le 11/11/2026 : ces tests
+  // vérifient l'ancien comportement, gardé derrière l'interrupteur.
+  setUp(() => debugSetRoueEtApercu(true));
+  tearDown(() => debugSetRoueEtApercu(null));
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('PendingQuestionStore', () {

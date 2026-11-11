@@ -1,4 +1,5 @@
 import '../analytics/journey.dart';
+import '../config/roue_config.dart';
 
 import 'dart:async';
 
@@ -277,6 +278,9 @@ class _MainNavShellState extends State<MainNavShell> {
   /// Jamais quand l'app a été ouverte par une notification.
   void _scheduleOpenOffer() {
     if (_openOfferScheduled || widget.notificationsOverride != null) return;
+    // Juste après l'inscription (1re réponse en cours) : ni offre ni roue
+    // ni widget sur ce lancement (11/11/2026).
+    if (widget.suppressStartupPrompts) return;
     unawaited(StreakSync.instance.refresh());
     if (AuthScope.maybeOf(context)?.rewardsApi == null) return;
     _openOfferScheduled = true;
@@ -395,6 +399,7 @@ class _MainNavShellState extends State<MainNavShell> {
 
   /// Roue « question offerte » ; gagnée -> direction la consultation.
   Future<bool> _runQuestionWheel() async {
+    if (!roueEtApercuActifs) return false; // roue retirée (11/11/2026)
     if (_questionWheelRunning || !mounted) return false;
     _questionWheelRunning = true;
     try {

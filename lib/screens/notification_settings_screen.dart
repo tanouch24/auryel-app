@@ -244,7 +244,7 @@ class _NotificationSettingsScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Offres et cadeaux',
+                                'Offres Premium',
                                 style: AuryelText.body(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -253,7 +253,7 @@ class _NotificationSettingsScreenState
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Offres Premium et tirages offerts',
+                                'Une notification de temps en temps quand une offre peut t’intéresser (au plus 2 par semaine).',
                                 style: AuryelText.body(
                                   fontSize: 12,
                                   color: AuryelColors.textMuted,

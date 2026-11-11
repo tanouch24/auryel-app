@@ -86,7 +86,7 @@ void main() {
       expect(find.text(advisor.name), findsOneWidget);
       expect(find.text(advisor.specialty), findsOneWidget);
       expect(find.text(advisor.tagline), findsOneWidget);
-      expect(find.text('Démarrer mes 20 minutes gratuites'), findsOneWidget);
+      expect(find.text('Poser ma première question'), findsOneWidget);
       expect(find.text('Découvrir Auryel'), findsOneWidget);
       expect(audio.played, [advisor.voicePath]);
       expect(state.onboardingCompleted, isTrue);

@@ -13,6 +13,7 @@ import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'daily_message_sheet.dart';
 import 'gold_button.dart';
+import 'main_nav_scope.dart';
 import 'premium_decor.dart';
 
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
@@ -61,7 +62,58 @@ class HomeDailyTile extends StatelessWidget {
   static const double height = 48;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    // 11/11/2026 (maquette écran 6) : trois vignettes côte à côte -> icône
+    // au-dessus, titre dessous sur deux lignes, sans extrait.
+    builder: (context, box) =>
+        box.maxWidth < 150 ? _vertical(context) : _horizontal(context),
+  );
+
+  Widget _vertical(BuildContext context) {
+    final radius = BorderRadius.circular(18);
+    return Semantics(
+      button: true,
+      label: semanticsLabel ?? title,
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Ink(
+            height: 104,
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: AuryelColors.hairlineGold),
+              color: AuryelColors.glassSurface,
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                PhosphorIcon(icon, size: 22, color: AuryelColors.goldLight),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuryelText.body(
+                    fontSize: 14,
+                    height: 1.2,
+                    color: AuryelColors.textCream,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _horizontal(BuildContext context) {
     final radius = BorderRadius.circular(18);
     return Semantics(
       button: true,
@@ -909,5 +961,21 @@ class _PhraseSkeleton extends StatelessWidget {
           ),
         ),
     ],
+  );
+}
+
+/// Vignette « Ta carte du jour » (11/11/2026, maquette écran 6) : ouvre
+/// l'Explorer, où se tire la carte.
+class HomeCardOfDayTile extends StatelessWidget {
+  const HomeCardOfDayTile({super.key});
+
+  @override
+  Widget build(BuildContext context) => HomeDailyTile(
+    key: const Key('home-card-of-day-tile'),
+    icon: PhosphorIconsRegular.sparkle,
+    title: 'Ta carte du jour',
+    snippet: 'Tire ta carte',
+    semanticsLabel: 'Ta carte du jour',
+    onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabExplorer),
   );
 }

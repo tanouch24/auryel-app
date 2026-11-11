@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../analytics/first_party_analytics.dart';
-import '../../data/ai_consent_store.dart';
 import '../../data/birth_date_parser.dart';
 import '../../data/gender_prefs.dart';
 import '../../state/auryel_state.dart';
@@ -13,7 +12,6 @@ import '../../widgets/gender_choice.dart';
 import '../../web/wa_arrival.dart';
 import '../../widgets/advisors_carousel.dart';
 import '../../widgets/onboarding_scaffold.dart';
-import '../ai_consent_screen.dart';
 import 'guide_assignment_entry_screen.dart';
 import '../../widgets/birth_date_input_formatter.dart';
 
@@ -140,28 +138,11 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
     if (_genre != null) await GenderPrefs.save(_genre!);
     await state.setOnboardingStep('assignment');
     analytics?.log('identity_completed');
-    // Accord IA (Apple 5.1.2(i)) AVANT l'attribution du guide et toute
-    // consultation : rien n'a encore été envoyé à l'IA ici.
-    final consented = await AiConsentStore.hasConsented();
     _busy = false;
     if (!mounted) return;
-    final navigator = Navigator.of(context);
-    if (consented) {
-      navigator.push(
-        MaterialPageRoute(builder: (_) => const GuideAssignmentEntryScreen()),
-      );
-      return;
-    }
-    navigator.push(
-      MaterialPageRoute(
-        builder: (_) => AiConsentScreen(
-          onAccepted: () => navigator.pushReplacement(
-            MaterialPageRoute(
-              builder: (_) => const GuideAssignmentEntryScreen(),
-            ),
-          ),
-        ),
-      ),
+    // 11/11/2026 : plus d'écran d'accord IA (conditions générales).
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const GuideAssignmentEntryScreen()),
     );
   }
 

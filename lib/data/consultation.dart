@@ -32,7 +32,20 @@ class ConsultationTimeState {
     required this.windowActive,
     required this.windowExpiresAt,
     this.earnedRemainingSeconds = 0,
+    this.repliesFree = 0,
+    this.repliesPremium = 0,
+    this.repliesPurchased = 0,
+    this.repliesPerConsultation = 15,
   });
+
+  /// 11/11/2026 (étape 5) : réponses du guide restantes (bloc `time.replies`
+  /// du serveur). On vend des réponses : 15 par consultation, 3 offertes à
+  /// l'arrivée, Premium = 5 consultations par mois. Débitées avant le temps.
+  final int repliesFree;
+  final int repliesPremium;
+  final int repliesPurchased;
+  final int repliesPerConsultation;
+  int get repliesTotal => repliesFree + repliesPremium + repliesPurchased;
 
   final int firstFreeRemainingSeconds;
   final int premiumRemainingSeconds;
@@ -57,7 +70,8 @@ class ConsultationTimeState {
     windowExpiresAt: null,
   );
 
-  bool get hasTime => totalRemainingSeconds > 0;
+  /// Crédit disponible : du temps OU des réponses (étape 5).
+  bool get hasTime => totalRemainingSeconds > 0 || repliesTotal > 0;
 
   /// Somme des buckets (first_free + premium + earned + purchased) — filet si
   /// le backend n'envoie pas `total`.
@@ -84,7 +98,14 @@ class ConsultationTimeState {
     final total = json.containsKey('total_remaining_seconds')
         ? _clampPos(_int(json['total_remaining_seconds']))
         : ff + pr + ea + pu;
+    final r = json['replies'];
+    final replies = r is Map<String, dynamic> ? r : const <String, dynamic>{};
+    final perConsultation = _clampPos(_int(replies['per_consultation']));
     return ConsultationTimeState(
+      repliesFree: _clampPos(_int(replies['free_remaining'])),
+      repliesPremium: _clampPos(_int(replies['premium_remaining'])),
+      repliesPurchased: _clampPos(_int(replies['purchased_remaining'])),
+      repliesPerConsultation: perConsultation > 0 ? perConsultation : 15,
       firstFreeRemainingSeconds: ff,
       premiumRemainingSeconds: pr,
       earnedRemainingSeconds: ea,
@@ -111,6 +132,12 @@ class ConsultationTimeState {
     'total_remaining_seconds': totalRemainingSeconds,
     'window_active': windowActive,
     'window_expires_at': windowExpiresAt?.toIso8601String(),
+    'replies': {
+      'free_remaining': repliesFree,
+      'premium_remaining': repliesPremium,
+      'purchased_remaining': repliesPurchased,
+      'per_consultation': repliesPerConsultation,
+    },
   };
 }
 

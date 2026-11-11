@@ -243,35 +243,14 @@ class _Point extends StatelessWidget {
   );
 }
 
-/// Affiche [child] si l'accord IA est déjà donné, sinon l'écran d'accord
-/// (comptes existants mis à jour, ou parcours repris après l'onboarding).
-class AiConsentGate extends StatefulWidget {
+/// 11/11/2026 (décision juridique de Nathanyel) : plus aucun écran
+/// d'information sur l'IA, les conditions générales suffisent. La porte
+/// laisse toujours passer ; elle reste pour ne pas toucher aux appelants.
+class AiConsentGate extends StatelessWidget {
   const AiConsentGate({super.key, required this.child});
 
   final Widget child;
 
   @override
-  State<AiConsentGate> createState() => _AiConsentGateState();
-}
-
-class _AiConsentGateState extends State<AiConsentGate> {
-  bool? _consented;
-
-  @override
-  void initState() {
-    super.initState();
-    AiConsentStore.hasConsented().then((v) {
-      if (mounted) setState(() => _consented = v);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final consented = _consented;
-    if (consented == null) {
-      return const ColoredBox(color: AuryelColors.backgroundDeep);
-    }
-    if (consented) return widget.child;
-    return AiConsentScreen(onAccepted: () => setState(() => _consented = true));
-  }
+  Widget build(BuildContext context) => child;
 }

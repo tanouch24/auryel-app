@@ -75,8 +75,7 @@ class ExplorerShareContent {
   }
 
   /// Coupe à la fin d'une phrase si possible, sinon sur un mot, sous
-  /// [_maxPhrase] caractères.
-  @visibleForTesting
+  /// [_maxPhrase] caractères. Aussi utilisé par la carte du jour (étape 7).
   static String shorten(String text) {
     final t = text.replaceAll(RegExp(r'\s+'), ' ').trim();
     if (t.length <= _maxPhrase) return t;

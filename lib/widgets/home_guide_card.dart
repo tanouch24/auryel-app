@@ -681,9 +681,17 @@ class HomeGuideMetaLine extends StatelessWidget {
     final t = c.time;
     final quota = c.quota;
     if (t == null) {
-      if (quota?.firstFreeAvailable == true) return '20 min offertes';
+      if (quota?.firstFreeAvailable == true) return '3 réponses offertes';
       if (quota == null) return 'Chargement du temps disponible';
       return '0 min disponibles';
+    }
+    // Étape 5 (11/11/2026) : réponses du guide d'abord.
+    if (t.repliesTotal > 0) {
+      final n = ConsultationController.formatReplies(t.repliesTotal);
+      if (t.repliesFree > 0 && t.repliesPremium + t.repliesPurchased == 0) {
+        return t.repliesFree > 1 ? '$n offertes' : '$n offerte';
+      }
+      return t.repliesTotal > 1 ? '$n restantes' : '$n restante';
     }
     final premium = t.premiumRemainingSeconds;
     if (quota?.isPremium == true && premium > 0) {
@@ -696,7 +704,7 @@ class HomeGuideMetaLine extends StatelessWidget {
     if (t.totalRemainingSeconds > 0) {
       return '${ConsultationController.formatTotalTime(t.totalRemainingSeconds)} disponibles';
     }
-    if (quota?.firstFreeAvailable == true) return '20 min offertes';
+    if (quota?.firstFreeAvailable == true) return '3 réponses offertes';
     return '0 min disponibles';
   }
 
@@ -707,7 +715,8 @@ class HomeGuideMetaLine extends StatelessWidget {
     if (quota == null || quota.isPremium || quota.distress) return false;
     if (quota.firstFreeAvailable) return false;
     final total = c?.time?.totalRemainingSeconds ?? 0;
-    return total <= 5 * 60;
+    final reponses = c?.time?.repliesTotal ?? 0;
+    return total <= 5 * 60 && reponses <= 1;
   }
 
   @override
@@ -791,6 +800,108 @@ class HomeGuideMetaLine extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Accueil (11/11/2026, maquette écran 6) : UNE carte, UN bouton principal.
+/// « Retrouve Luna · Ta consultation est prête à reprendre » +
+/// « Reprendre ma consultation » ; sans consultation : « Parle à Luna ».
+class HomeRetrouveGuide extends StatelessWidget {
+  const HomeRetrouveGuide({
+    super.key,
+    required this.advisor,
+    required this.portraitAsset,
+  });
+
+  final AdvisorInfo advisor;
+  final String portraitAsset;
+
+  @override
+  Widget build(BuildContext context) {
+    final consultation = ConsultationScope.maybeOf(context);
+    final unread = UnreadScope.maybeOf(context)?.consultation ?? 0;
+    final active = consultation?.hasResumableConsultation ?? false;
+    final name = advisor.name;
+    final titre = active ? 'Retrouve $name' : 'Parle à $name';
+    final sousTitre = unread > 0
+        ? '$name t’a répondu.'
+        : active
+        ? 'Ta consultation est prête à reprendre.'
+        : 'Pose ta question, $name garde le fil.';
+    final bouton = active
+        ? 'Reprendre ma consultation'
+        : 'Commencer ma consultation';
+    final radius = BorderRadius.circular(24);
+    return Container(
+      key: const Key('home-guide-hero'),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(
+          color: unread > 0
+              ? AuryelColors.goldLight.withValues(alpha: 0.75)
+              : AuryelColors.hairlineGold,
+        ),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [
+            Color.alphaBlend(
+              AuryelColors.haloViolet.withValues(alpha: 0.38),
+              AuryelColors.backgroundMid,
+            ),
+            AuryelColors.surface,
+          ],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AuryelColors.gold, width: 1.5),
+                  image: DecorationImage(
+                    image: AssetImage(portraitAsset),
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(titre, style: AuryelText.displaySerif(fontSize: 28)),
+                    const SizedBox(height: 2),
+                    Text(
+                      sousTitre,
+                      key: const Key('home-retrouve-sous-titre'),
+                      style: AuryelText.body(
+                        fontSize: 15,
+                        height: 1.35,
+                        color: AuryelColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          AuryelGoldButton(
+            key: const Key('home-guide-consultation-cta'),
+            label: bouton,
+            height: 50,
+            onTap: () => openGuideChat(context, advisor: advisor),
+          ),
+        ],
+      ),
     );
   }
 }

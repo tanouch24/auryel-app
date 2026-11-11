@@ -405,10 +405,9 @@ class _ReadingsCatalogScreenState extends State<ReadingsCatalogScreen> {
             ),
           const SizedBox(height: 6),
           Text(
-            'Achat unique, sans abonnement. Lecture générée par une '
-            'intelligence artificielle, à visée de divertissement et de '
-            'bien-être : elle ne remplace pas un avis médical, juridique ou '
-            'financier.',
+            'Achat unique, sans abonnement. Lecture à visée de '
+            'divertissement et de bien-être : elle ne remplace pas un avis '
+            'médical, juridique ou financier.',
             style: AuryelText.body(
               fontSize: 11.5,
               height: 1.4,
@@ -1144,8 +1143,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
       const StarOrnament(),
       const SizedBox(height: 12),
       Text(
-        'Lecture générée par une intelligence artificielle, à visée de '
-        'divertissement et de bien-être.',
+        'Lecture à visée de divertissement et de bien-être.',
         textAlign: TextAlign.center,
         style: AuryelText.body(fontSize: 11.5, color: AuryelColors.textMuted),
       ),

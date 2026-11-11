@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 
+import 'package:auryel/config/roue_config.dart';
 import 'package:auryel/config/ads_config.dart';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
@@ -197,6 +198,10 @@ Future<void> _pumpPremium(WidgetTester t, _Env e) => t.pumpWidget(
 Future<http.Response> _noRoute(http.Request _) async => _json({}, 404);
 
 void main() {
+  // Roue et réponse floutée coupées depuis le 11/11/2026 : ces tests
+  // vérifient l'ancien comportement, gardé derrière l'interrupteur.
+  setUp(() => debugSetRoueEtApercu(true));
+  tearDown(() => debugSetRoueEtApercu(null));
   testWidgets('roue cadeau : Continuer ferme et relance, un seul tirage', (
     t,
   ) async {

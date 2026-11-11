@@ -14,6 +14,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/action_feedback.dart';
 import '../widgets/auryel_banner.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/lune_dessinee.dart';
 import '../widgets/premium_decor.dart';
 import 'consultation_screen.dart';
 import 'yes_no_screen.dart';
@@ -134,7 +135,7 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                     : Padding(
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
-                          '🔥 ${streak.current} jours de suite avec Auryel',
+                          '${streak.current} jours de suite avec Auryel',
                           key: const Key('wellbeing-streak'),
                           style: AuryelText.body(
                             fontSize: 13,
@@ -244,7 +245,11 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
         padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
         child: Row(
           children: [
-            const Text('🃏', style: TextStyle(fontSize: 26)),
+            const PhosphorIcon(
+              PhosphorIconsLight.cards,
+              size: 28,
+              color: AuryelColors.goldLight,
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -306,13 +311,24 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
             const SizedBox(height: 14),
             const StarOrnament(),
             const SizedBox(height: 12),
-            Text(
-              '${moon.$1}  ${moon.$2}',
-              style: AuryelText.body(
-                fontSize: 13.5,
-                fontWeight: FontWeight.w600,
-                color: AuryelColors.textCream,
-              ),
+            Row(
+              children: [
+                LuneDessinee(
+                  fraction: sky.moonFractionAffichee ?? 0,
+                  taille: 18,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    moon,
+                    style: AuryelText.body(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                      color: AuryelColors.textCream,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ],

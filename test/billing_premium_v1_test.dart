@@ -269,6 +269,8 @@ void main() {
       expect(ids, {
         'auryel_premium_monthly',
         'auryel_premium_yearly',
+        'auryel_consultation',
+        'auryel_pack_3_consultations',
         'auryel_extra_hour',
         'auryel_pack_3h',
         'auryel_pack_10h',
@@ -331,7 +333,7 @@ void main() {
         await _pumpPremium(t, rig, manager: _FakeSubscriptionManager());
         await t.pump();
 
-        expect(find.text('S’abonner'), findsOneWidget);
+        expect(find.text('Continuer avec Premium'), findsOneWidget);
         expect(find.text('Premium actif'), findsNothing);
         expect(find.text('Gérer mon abonnement'), findsNothing);
         // disclosure obligatoire présente
@@ -361,8 +363,8 @@ void main() {
 
       expect(find.text('Premium actif'), findsOneWidget);
       expect(find.text('Gérer mon abonnement'), findsOneWidget);
-      expect(find.text('S’abonner'), findsNothing);
-      expect(find.text('Temps disponible'), findsOneWidget);
+      expect(find.text('Continuer avec Premium'), findsNothing);
+      expect(find.text('Disponible'), findsOneWidget);
       // pas de bouton « Annuler » / « Résilier » fake (Partie L)
       expect(find.widgetWithText(TextButton, 'Annuler'), findsNothing);
       expect(find.textContaining('Résilier mon abonnement'), findsNothing);

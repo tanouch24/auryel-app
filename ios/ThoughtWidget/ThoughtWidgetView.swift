@@ -46,8 +46,8 @@ struct ThoughtContent {
 
     static let sample = ThoughtContent(
         thought: "Ce que tu cherches avec douceur finit toujours par te trouver.",
-        moon: "🌔",
-        guide: "Raphaël ✨ · 🔥 4 jours",
+        moon: "",
+        guide: "Raphaël · 4 jours de suite",
         skyLabel: "TON CIEL DU JOUR · GÉMEAUX",
         skyText: "Une conversation éclaire une décision que tu repoussais. "
             + "Écoute ton intuition en fin de journée : elle voit juste."

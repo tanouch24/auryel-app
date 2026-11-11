@@ -763,10 +763,16 @@ class _GuideRow extends StatelessWidget {
                         ),
                         if (isPreferred) ...[
                           const SizedBox(width: 7),
-                          Text(
-                            'TON GUIDE',
-                            style: AuryelText.overline(color: AuryelColors.gold)
-                                .copyWith(fontSize: 8.5, letterSpacing: 1.6),
+                          Flexible(
+                            child: Text(
+                              'TON GUIDE',
+                              maxLines: 1,
+                              overflow: TextOverflow.fade,
+                              softWrap: false,
+                              style: AuryelText.overline(
+                                color: AuryelColors.gold,
+                              ).copyWith(fontSize: 8.5, letterSpacing: 1.6),
+                            ),
                           ),
                         ],
                       ],

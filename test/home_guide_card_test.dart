@@ -24,11 +24,13 @@ import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
 import 'package:auryel/state/unread_controller.dart';
+import 'package:auryel/widgets/gold_button.dart';
 import 'package:auryel/widgets/home_guide_card.dart';
 import 'package:auryel/widgets/main_nav_scope.dart';
 
 // ===========================================================================
 // Accueil 22/10/2026 — carte du guide centrée sur la discussion en cours.
+// 11/11/2026 : accueil refait (maquette écran 6) : carte « Retrouve / Parle à ».
 // ===========================================================================
 
 const _cid = '11111111-1111-1111-1111-111111111111';
@@ -111,7 +113,12 @@ typedef _Rig = ({
   AuthController auth,
 });
 
-_Rig _rig(_Server server, {bool distress = false, int seconds = 1200}) {
+_Rig _rig(
+  _Server server, {
+  bool distress = false,
+  int seconds = 1200,
+  bool active = false,
+}) {
   final client = ApiClient(
     httpClient: MockClient(server.handle),
     baseUrl: 'http://test.local',
@@ -130,7 +137,17 @@ _Rig _rig(_Server server, {bool distress = false, int seconds = 1200}) {
     ..updateFromMessageResponse(
       ConsultationMessageResponse.fromJson({
         'reply': 'x',
-        'consultation': null,
+        // 11/11/2026 : une consultation à reprendre pilote « Retrouve … ».
+        'consultation': active
+            ? {
+                'id': _cid,
+                'advisor_id': 'selena',
+                'started_at': '2026-10-20T08:00:00Z',
+                'expires_at': null,
+                'seconds_remaining': seconds,
+                'credit_source': 'time',
+              }
+            : null,
         'time': {
           'first_free_remaining_seconds': 0,
           'premium_remaining_seconds': 0,
@@ -230,43 +247,49 @@ void main() {
     });
   });
 
-  testWidgets('aucune discussion : « t’attend », 6 thèmes sous la carte ; un '
-      'thème ouvre la discussion avec le champ prérempli, jamais envoyé', (
-    t,
-  ) async {
+  // 11/11/2026 : accueil refait (maquette écran 6). L'ancienne carte
+  // (statut « votre échange, il y a… », dernière bulle, badge des non-lus,
+  // « Répondre à… », sujets, pastille de temps) n'est plus montée : les tests
+  // ci-dessous vérifient la nouvelle carte unique « Retrouve / Parle à ».
+
+  testWidgets('aucune consultation : « Parle à Séléna », un seul bouton doré '
+      '« Commencer ma consultation » qui ouvre la discussion, jamais envoyé, '
+      'sans changer d’onglet ; plus de sujets', (t) async {
     final server = _Server()..hasThread = false;
     final rig = _rig(server);
     final tabs = <int>[];
     await _pump(t, rig, tabs: tabs);
 
-    expect(find.text('Séléna t’attend'), findsOneWidget);
-    for (final key in ['amour', 'ex', 'travail', 'argent']) {
-      expect(find.byKey(Key('home-theme-$key')), findsOneWidget);
-    }
+    expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
+    expect(find.text('Parle à Séléna'), findsOneWidget);
+    expect(find.text('Pose ta question, Séléna garde le fil.'), findsOneWidget);
     expect(find.text('Commencer ma consultation'), findsOneWidget);
+    expect(find.byType(AuryelGoldButton), findsOneWidget);
+    for (final key in ['amour', 'ex', 'travail', 'argent']) {
+      expect(find.byKey(Key('home-theme-$key')), findsNothing);
+    }
     expect(find.byKey(const Key('home-guide-unread-badge')), findsNothing);
     expect(find.byKey(const Key('home-guide-last-message')), findsNothing);
 
-    await t.tap(find.byKey(const Key('home-theme-travail')));
+    final cta = find.byKey(const Key('home-guide-consultation-cta'));
+    await t.ensureVisible(cta);
+    await t.tap(cta);
     await t.pumpAndSettle();
 
     expect(server.calls, contains('POST /api/consultation/open'));
-    expect(find.byType(ChatScreen), findsOneWidget);
-    final field = t.widget<TextField>(find.byType(TextField));
-    expect(
-      field.controller!.text,
-      // ChatScreen rogne le brouillon reçu (même phrase que ses amorces).
-      'J’aimerais que tu regardes ma situation au travail…',
-    );
+    final chat = t.widget<ChatScreen>(find.byType(ChatScreen));
+    expect(chat.consultationId, _cid);
+    expect(chat.initialMessage, isNull);
     expect(server.messagePosts, 0);
     expect(tabs, isEmpty);
   });
 
-  testWidgets('message du guide non lu : statut, badge, bulle, « Répondre à » '
-      'ouvre CE fil et marque lu', (t) async {
+  testWidgets('message du guide non lu : « Séléna t’a répondu. » et '
+      '« Reprendre ma consultation » ouvre le fil, sans badge ni bulle', (
+    t,
+  ) async {
     final server = _Server()
       ..messages = [
-        _msg('user', 'Il ne répond plus.', const Duration(days: 1)),
         _msg(
           'assistant',
           'Je repensais à ce que tu m’as dit sur Julien.',
@@ -274,116 +297,66 @@ void main() {
         ),
       ]
       ..unread = 1;
-    final rig = _rig(server);
+    final rig = _rig(server, active: true);
     await _pump(t, rig);
 
-    expect(find.text('votre échange, il y a 5 min'), findsOneWidget);
-    expect(find.text('1 nouveau message'), findsOneWidget);
+    expect(find.text('Retrouve Séléna'), findsOneWidget);
     expect(
-      find.descendant(
-        of: find.byKey(const Key('home-guide-last-message')),
-        matching: find.textContaining('Julien', findRichText: true),
-      ),
-      findsOneWidget,
+      t.widget<Text>(find.byKey(const Key('home-retrouve-sous-titre'))).data,
+      'Séléna t’a répondu.',
     );
-    expect(find.text('Reprendre avec Séléna'), findsOneWidget);
-    expect(find.byKey(const Key('home-guide-starters')), findsNothing);
+    expect(find.text('Reprendre ma consultation'), findsOneWidget);
+    expect(find.byType(AuryelGoldButton), findsOneWidget);
+    expect(find.byKey(const Key('home-guide-unread-badge')), findsNothing);
+    expect(find.byKey(const Key('home-guide-last-message')), findsNothing);
+    expect(find.textContaining('Julien', findRichText: true), findsNothing);
 
-    await t.tap(find.text('Reprendre avec Séléna'));
+    final cta = find.byKey(const Key('home-guide-consultation-cta'));
+    await t.ensureVisible(cta);
+    await t.tap(cta);
     await t.pumpAndSettle();
     final chat = t.widget<ChatScreen>(find.byType(ChatScreen));
     expect(chat.consultationId, _cid);
     expect(chat.initialMessage, isNull);
-    expect(server.markReads, greaterThanOrEqualTo(1));
-    expect(server.calls, isNot(contains('POST /api/consultation/open')));
     expect(server.messagePosts, 0);
   });
 
-  testWidgets('discussion lue, dernier mot de l’utilisatrice : « disponible », '
-      '« Toi : », « Continuer la discussion », aucun badge', (t) async {
-    final server = _Server()
-      ..messages = [
-        _msg('assistant', 'Laisse-lui du temps.', const Duration(hours: 2)),
-        _msg('user', 'Merci, je te dis.', const Duration(minutes: 1)),
-      ];
-    await _pump(t, _rig(server));
-
-    expect(find.text('disponible'), findsOneWidget);
-    expect(find.textContaining('Toi : ', findRichText: true), findsOneWidget);
-    expect(find.text('Continuer la discussion'), findsOneWidget);
-    expect(find.byKey(const Key('home-guide-unread-badge')), findsNothing);
-  });
-
-  testWidgets('nouveau message reçu (compteur non-lus rafraîchi par la '
-      'notification) : la carte affiche tout de suite le nouveau mot', (
+  testWidgets('consultation lue : « Ta consultation est prête à reprendre. »', (
     t,
   ) async {
     final server = _Server()
       ..messages = [
-        _msg('user', 'Merci, je te dis.', const Duration(hours: 3)),
+        _msg('user', 'Merci, je te dis.', const Duration(minutes: 1)),
       ];
-    final rig = _rig(server);
-    await _pump(t, rig);
-    expect(find.text('Continuer la discussion'), findsOneWidget);
+    await _pump(t, _rig(server, active: true));
 
-    // Le serveur écrit le petit mot du guide puis envoie la notification ;
-    // l'app rafraîchit le compteur à la réception (main.dart).
-    server.messages = [
-      ...server.messages,
-      _msg(
-        'assistant',
-        'Petit mot : comment s’est passée ta semaine ?',
-        Duration.zero,
-      ),
-    ];
+    expect(find.text('Retrouve Séléna'), findsOneWidget);
+    expect(find.text('Ta consultation est prête à reprendre.'), findsOneWidget);
+    expect(find.text('Reprendre ma consultation'), findsOneWidget);
+    expect(find.text('Continuer la discussion'), findsNothing);
+    expect(find.text('disponible'), findsNothing);
+  });
+
+  testWidgets('nouveau message reçu (compteur non-lus rafraîchi par la '
+      'notification) : le sous-titre passe tout de suite à « t’a répondu »', (
+    t,
+  ) async {
+    final server = _Server();
+    final rig = _rig(server, active: true);
+    await _pump(t, rig);
+    expect(find.text('Ta consultation est prête à reprendre.'), findsOneWidget);
+
     server.unread = 1;
     await t.runAsync(rig.unread.refresh);
     await t.pumpAndSettle();
-    await t.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
-    await t.pumpAndSettle();
 
-    expect(find.text('1 nouveau message'), findsOneWidget);
-    expect(find.text('Reprendre avec Séléna'), findsOneWidget);
-    expect(
-      find.textContaining('comment s’est passée', findRichText: true),
-      findsOneWidget,
-    );
+    expect(find.text('Séléna t’a répondu.'), findsOneWidget);
+    expect(find.text('Reprendre ma consultation'), findsOneWidget);
   });
 
-  testWidgets('retour au premier plan : la carte relit le fil', (t) async {
-    final server = _Server()
-      ..messages = [_msg('user', 'Bonne nuit.', const Duration(hours: 9))];
-    final rig = _rig(server);
-    await _pump(t, rig);
-    expect(find.text('disponible'), findsOneWidget);
-
-    server.messages = [
-      ...server.messages,
-      _msg(
-        'assistant',
-        'Bonjour, une pensée pour toi ce matin.',
-        const Duration(minutes: 2),
-      ),
-    ];
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
-    t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
-    await t.pumpAndSettle();
-    await t.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 50)),
-    );
-    await t.pumpAndSettle();
-
-    expect(find.text('votre échange, il y a 2 min'), findsOneWidget);
-    expect(
-      find.textContaining('une pensée pour toi', findRichText: true),
-      findsOneWidget,
-    );
-  });
-
-  testWidgets('pastille : temps et série ; « + » vers les tarifs, '
-      'jamais en détresse', (t) async {
+  testWidgets('aucun temps, série ni « + » sur l’accueil, même en détresse', (
+    t,
+  ) async {
     StreakSync.instance.view.value = const StreakView(
       current: 4,
       best: 4,
@@ -391,23 +364,18 @@ void main() {
       fromServer: true,
     );
     await _pump(t, _rig(_Server()..hasThread = false, seconds: 120));
-    // 01/11/2026 : pastille en haut à droite (série + temps + « + »).
-    expect(find.text('2 min'), findsOneWidget);
-    expect(
-      find.descendant(
-        of: find.byKey(const Key('home-streak')),
-        matching: find.text('4'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('home-time-recharge')), findsOneWidget);
+    expect(find.byKey(const Key('home-time-pill')), findsNothing);
+    expect(find.text('2 min'), findsNothing);
+    expect(find.byKey(const Key('home-streak')), findsNothing);
+    expect(find.byKey(const Key('home-time-recharge')), findsNothing);
+    expect(find.text('BONJOUR CAMILLE'), findsOneWidget);
 
     await _pump(
       t,
       _rig(_Server()..hasThread = false, seconds: 120, distress: true),
     );
-    // Détresse : le temps reste lisible, mais aucun accès aux tarifs.
-    expect(find.text('2 min'), findsOneWidget);
+    expect(find.byKey(const Key('home-time-pill')), findsNothing);
+    expect(find.text('2 min'), findsNothing);
     expect(find.byKey(const Key('home-time-recharge')), findsNothing);
   });
 }

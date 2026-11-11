@@ -283,13 +283,31 @@ void main() {
   ) async {
     await _pump(t, _rig());
     await t.pumpAndSettle();
-    await t.ensureVisible(find.byKey(const Key('consultation-filter-tarot')));
+    // 11/11/2026 : textes plus grands (lisibilité) -> la puce peut être
+    // hors de la zone construite de la liste horizontale : on fait défiler.
+    await t.dragUntilVisible(
+      find.byKey(const Key('consultation-filter-tarot')),
+      find
+          .byWidgetPredicate(
+            (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+          )
+          .first,
+      const Offset(-120, 0),
+    );
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('consultation-filter-tarot')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('consultation-guide-myriam')), findsOneWidget);
     expect(find.byKey(const Key('consultation-guide-luna')), findsNothing);
-    await t.ensureVisible(find.byKey(const Key('consultation-filter-all')));
+    await t.dragUntilVisible(
+      find.byKey(const Key('consultation-filter-all')),
+      find
+          .byWidgetPredicate(
+            (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+          )
+          .first,
+      const Offset(120, 0),
+    );
     await t.pumpAndSettle();
     await t.tap(find.byKey(const Key('consultation-filter-all')));
     await t.pumpAndSettle();

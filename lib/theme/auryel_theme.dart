@@ -22,7 +22,9 @@ class AuryelColors {
   // Texte
   static const Color textCream = Color(0xFFF0E9DA);
   static const Color textSecondary = Color(0xFFECE4D4);
-  static const Color textMuted = Color(0xFF9A8FA6);
+  // 11/11/2026 (lisibilité, audit DeepSeek) : gris secondaire éclairci
+  // (avant 0xFF9A8FA6) pour un meilleur contraste sur le fond nuit.
+  static const Color textMuted = Color(0xFFB7ADC2);
 
   // Liseré
   static const Color warmBorder = Color(0xFF3A2E20);
@@ -90,6 +92,16 @@ class AuryelText {
     'sans-serif',
   ];
 
+  /// Lisibilité (11/11/2026, audit DeepSeek) : les petits textes gagnent en
+  /// taille sans toucher aux titres ni aux pastilles minuscules (< 9) :
+  /// < 12 -> 12,5 ; 12 à 14 -> +1.
+  static double lisible(double fontSize) {
+    if (fontSize < 9) return fontSize;
+    if (fontSize < 12) return 12.5;
+    if (fontSize < 14) return fontSize + 1;
+    return fontSize;
+  }
+
   static TextStyle _inter({
     required double fontSize,
     required FontWeight fontWeight,
@@ -106,7 +118,7 @@ class AuryelText {
     return TextStyle(
       fontFamily: fontFamily,
       fontFamilyFallback: fontFamilyFallback,
-      fontSize: fontSize,
+      fontSize: lisible(fontSize),
       fontWeight: fontWeight,
       fontStyle: fontStyle,
       color: color,
@@ -143,7 +155,7 @@ class AuryelText {
 
   /// Corps de texte / UI.
   static TextStyle body({
-    double fontSize = 14,
+    double fontSize = 15,
     FontWeight fontWeight = FontWeight.w400,
     Color color = AuryelColors.textSecondary,
     double? letterSpacing,
@@ -192,16 +204,16 @@ class AuryelText {
   /// Texte principal — 15.5 / 400.
   static TextStyle bodyText({Color color = AuryelColors.textSecondary}) =>
       _inter(
-        fontSize: 15.5,
+        fontSize: 16,
         fontWeight: FontWeight.w400,
         color: color,
         height: 1.5,
       );
 
-  /// Texte secondaire — 13.5 / 400.
+  /// Texte secondaire — 15 / 400 (13.5 avant le 11/11/2026, lisibilité).
   static TextStyle bodySecondary({Color color = AuryelColors.textMuted}) =>
       _inter(
-        fontSize: 13.5,
+        fontSize: 15,
         fontWeight: FontWeight.w400,
         color: color,
         height: 1.45,

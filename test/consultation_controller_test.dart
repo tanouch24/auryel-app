@@ -508,7 +508,7 @@ void main() {
         // -> jamais de durée figée en dur (ex-« 1 h offerte »).
         expect(
           labelRig(timeQuota(ffAvail: true)).availableTimeLabel,
-          '20 min offertes',
+          '3 réponses offertes',
         );
       },
     );
@@ -570,9 +570,11 @@ void main() {
   // D. Accueil
   // =========================================================================
   group('D. Accueil', () {
-    testWidgets('consultation active -> compteur serveur + CTA consultation', (
-      t,
-    ) async {
+    // 11/11/2026 : accueil refait (maquette écran 6) : plus aucun temps sur
+    // l'accueil ; une consultation à reprendre donne « Retrouve … » et
+    // « Reprendre ma consultation ».
+    testWidgets('consultation active -> « Retrouve », CTA « Reprendre », '
+        'aucun temps affiché', (t) async {
       final rig = _rig((req) async {
         if (req.url.path == '/api/consultation/state') {
           return _json(
@@ -591,16 +593,20 @@ void main() {
       rig.controller.dispose(); // coupe le Timer.periodic avant les invariants
       await t.pumpAndSettle(); // vide les timers flutter_animate de l'accueil
 
-      expect(find.text('Parler avec Séléna'), findsOneWidget);
+      expect(find.text('Retrouve Séléna'), findsOneWidget);
+      expect(
+        find.text('Ta consultation est prête à reprendre.'),
+        findsOneWidget,
+      );
+      expect(find.text('Reprendre ma consultation'), findsOneWidget);
       expect(find.text('Voir mes consultations'), findsNothing);
-      expect(find.text('Temps confirmé par ton compte'), findsNothing);
-      expect(find.text('3 h'), findsOneWidget);
-      expect(find.textContaining('consultations'), findsNothing);
+      expect(find.text('3 h'), findsNothing);
+      expect(find.byKey(const Key('home-time-pill')), findsNothing);
     });
 
-    testWidgets('aucune session, Premium avec quota restant -> CTA abonné', (
-      t,
-    ) async {
+    // 11/11/2026 : accueil refait (maquette écran 6).
+    testWidgets('aucune session, Premium avec quota restant -> « Parle à », '
+        'CTA « Commencer ma consultation »', (t) async {
       // _noState() = Premium, 9 consultations restantes -> subscriberAvailable.
       final rig = _rig((req) async {
         if (req.url.path == '/api/consultation/state') {
@@ -614,13 +620,20 @@ void main() {
       await t.pumpAndSettle();
 
       expect(find.text('Voir mes consultations'), findsNothing);
-      expect(find.text('Parler avec Séléna'), findsOneWidget);
-      expect(find.text('Reprendre'), findsNothing);
+      expect(find.text('Parle à Séléna'), findsOneWidget);
+      expect(
+        find.text('Pose ta question, Séléna garde le fil.'),
+        findsOneWidget,
+      );
+      expect(find.text('Commencer ma consultation'), findsOneWidget);
+      expect(find.text('Reprendre ma consultation'), findsNothing);
     });
 
     // F5-C — états du bloc consultation dérivés du quota RÉEL (lecture seule).
+    // 11/11/2026 : accueil refait (maquette écran 6) : les minutes offertes
+    // ne sont plus affichées sur l'accueil.
     testWidgets(
-      'first_free disponible -> minutes restantes du bucket serveur',
+      'first_free disponible -> aucune minute affichée sur l’accueil',
       (t) async {
         final rig = _rig((req) async {
           if (req.url.path == '/api/consultation/state') {
@@ -632,14 +645,15 @@ void main() {
         await _pumpWithin(t, rig, const HomeScreen());
         await t.pumpAndSettle();
         expect(find.text('Voir mes consultations'), findsNothing);
-        expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
-        expect(find.text('20 min'), findsOneWidget);
+        expect(find.byKey(const Key('home-time-pill')), findsNothing);
+        expect(find.text('20 min'), findsNothing);
+        expect(find.text('Commencer ma consultation'), findsOneWidget);
       },
     );
 
-    testWidgets('TIMER-D.1 : crédit gagné sans temps -> zéro affiché', (
-      t,
-    ) async {
+    // 11/11/2026 : accueil refait (maquette écran 6) : plus de « 0 min ».
+    testWidgets('TIMER-D.1 : crédit gagné sans temps -> aucun compteur, '
+        'carte du guide présente', (t) async {
       final rig = _rig((req) async {
         if (req.url.path == '/api/consultation/state') {
           return _json(_noState(isPremium: false, earned: 1, timeTotal: 0));
@@ -649,12 +663,14 @@ void main() {
       await rig.controller.refresh();
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
-      expect(find.text('0 min'), findsOneWidget);
+      expect(find.text('0 min'), findsNothing);
+      expect(find.byKey(const Key('home-time-pill')), findsNothing);
       expect(find.byKey(const Key('home-premium-offer')), findsNothing);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
 
-    testWidgets('temps disponible -> CTA "Commencer une consultation"', (
+    // 11/11/2026 : accueil refait (maquette écran 6).
+    testWidgets('temps disponible -> CTA "Commencer ma consultation"', (
       t,
     ) async {
       final rig = _rig((req) async {
@@ -667,10 +683,13 @@ void main() {
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
       expect(find.text('Voir mes consultations'), findsNothing);
-      expect(find.text('Parler avec Séléna'), findsOneWidget);
+      expect(find.text('Commencer ma consultation'), findsOneWidget);
     });
 
-    testWidgets('ni gratuite, ni temps -> solutions Premium', (t) async {
+    // 11/11/2026 : accueil refait (maquette écran 6) : sans temps, l'accueil
+    // ne montre ni « 0 min » ni « + » de recharge ; le bouton du guide reste.
+    testWidgets('ni gratuite, ni temps -> ni compteur ni recharge, bouton du '
+        'guide présent', (t) async {
       final rig = _rig((req) async {
         if (req.url.path == '/api/consultation/state') {
           return _json(
@@ -688,13 +707,20 @@ void main() {
       await rig.controller.refresh();
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
-      expect(find.text('0 min'), findsOneWidget);
+      expect(find.text('0 min'), findsNothing);
       expect(find.byKey(const Key('home-premium-offer')), findsNothing);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
-      expect(find.byKey(const Key('home-time-recharge')), findsOneWidget);
+      expect(find.byKey(const Key('home-time-recharge')), findsNothing);
+      expect(
+        find.byKey(const Key('home-guide-consultation-cta')),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('Premium SANS temps restant -> solutions Premium', (t) async {
+    // 11/11/2026 : accueil refait (maquette écran 6).
+    testWidgets('Premium SANS temps restant -> ni compteur ni recharge', (
+      t,
+    ) async {
       final rig = _rig((req) async {
         if (req.url.path == '/api/consultation/state') {
           return _json(_noState(timeTotal: 0)); // Premium mais time.total = 0
@@ -704,10 +730,11 @@ void main() {
       await rig.controller.refresh();
       await _pumpWithin(t, rig, const HomeScreen());
       await t.pumpAndSettle();
-      expect(find.text('0 min'), findsOneWidget);
+      expect(find.text('0 min'), findsNothing);
       expect(find.byKey(const Key('home-premium-active')), findsNothing);
       // Abonné : jamais d'incitation à s'abonner.
-      expect(find.byKey(const Key('home-time-recharge')), findsOneWidget);
+      expect(find.byKey(const Key('home-time-recharge')), findsNothing);
+      expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
     });
 
     testWidgets('Accueil 22/10 : tap CTA -> ouvre (POST /open, sans temps '
@@ -762,8 +789,12 @@ void main() {
       );
       await t.pump();
 
-      await t.ensureVisible(find.text('Parler avec Séléna'));
-      await t.tap(find.text('Parler avec Séléna'));
+      // 11/11/2026 : accueil refait (maquette écran 6) : bouton
+      // « Reprendre ma consultation » de la carte du guide.
+      final cta = find.byKey(const Key('home-guide-consultation-cta'));
+      expect(find.text('Reprendre ma consultation'), findsOneWidget);
+      await t.ensureVisible(cta);
+      await t.tap(cta);
       await t.pumpAndSettle();
 
       expect(tabs, isNot(contains(kTabConsultation)));
@@ -1004,9 +1035,11 @@ void main() {
         await t.pumpAndSettle();
 
         // _noCreditBody() est Premium -> achat prioritaire et missions.
-        expect(find.textContaining('Continue avec '), findsOneWidget);
+        expect(find.byKey(const Key('no-credit-message')), findsOneWidget);
         expect(find.text('Premium — 4,99 €/mois'), findsNothing);
-        expect(find.text('Ajouter 1 heure'), findsOneWidget);
+        // 11/11/2026 (étape 5) : un seul bouton vers les formules.
+        expect(find.byKey(const Key('no-credit-premium')), findsOneWidget);
+        expect(find.text('Ajouter 1 heure'), findsNothing);
         expect(find.text('Regarder une publicité'), findsOneWidget);
         expect(rig.controller.active, isNull);
         // TIMER-D.1 — le corps du 402 resynchronise `time` (0) + `quota`.

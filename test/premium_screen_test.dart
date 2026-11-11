@@ -208,7 +208,6 @@ void main() {
     await t.pump();
 
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
-    expect(find.text('Continuer gratuitement'), findsOneWidget);
     expect(find.textContaining('publicité'), findsNothing);
   });
 
@@ -221,20 +220,17 @@ void main() {
     await _pump(t, rig.controller);
     await t.pump();
 
+    // Étape 5 (11/11/2026) : on vend des consultations, plus des heures.
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
-    expect(
-      find.text('20 minutes de consultation offertes à ton arrivée'),
-      findsOneWidget,
-    );
-    expect(find.text('Continuer gratuitement'), findsOneWidget);
-    expect(find.text('4 h de consultation par mois'), findsOneWidget);
-    expect(find.text('Sans publicité'), findsOneWidget);
-    expect(find.text('5,49 €/mois'), findsOneWidget);
-    expect(find.text('S’abonner'), findsOneWidget);
+    expect(find.textContaining('20 min'), findsNothing);
+    expect(find.text('5 consultations par mois'), findsOneWidget);
+    expect(find.textContaining('5,49 €', findRichText: true), findsWidgets);
+    expect(find.textContaining('heure'), findsNothing);
+    expect(find.text('Continuer avec Premium'), findsOneWidget);
     expect(find.text('Restaurer mes achats'), findsOneWidget);
   });
 
-  testWidgets('offre gratuite et cadeau commun visibles sans abonnement', (
+  testWidgets('offre Premium visible même si le Store est indisponible', (
     t,
   ) async {
     final rig = _rig(handler: _happy);
@@ -243,11 +239,9 @@ void main() {
     await _pump(t, rig.controller);
     await t.pump();
 
-    expect(find.byKey(const Key('premium-welcome-gift')), findsOneWidget);
-    expect(find.byKey(const Key('premium-free-plan')), findsOneWidget);
-    expect(find.text('Continuer gratuitement'), findsOneWidget);
-    expect(find.text('4 h de consultation par mois'), findsOneWidget);
-    expect(find.text('6,99 €/mois'), findsOneWidget);
+    expect(find.byKey(const Key('premium-plan')), findsOneWidget);
+    expect(find.text('5 consultations par mois'), findsOneWidget);
+    expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
   });
 
   testWidgets(
@@ -259,7 +253,7 @@ void main() {
       await _pump(t, rig.controller);
       await t.pump();
 
-      expect(find.text('6,99 €/mois'), findsOneWidget);
+      expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
       expect(
         find.text('L’abonnement n’est pas encore disponible.'),
         findsOneWidget,
@@ -279,7 +273,7 @@ void main() {
 
       final reessayer = find.byKey(const Key('premium-reload-products'));
       expect(reessayer, findsOneWidget);
-      expect(find.text('S’abonner'), findsNothing);
+      expect(find.text('Continuer avec Premium'), findsNothing);
 
       // Google Play répond enfin.
       rig.gateway.notFoundIDs = [];
@@ -294,8 +288,8 @@ void main() {
         find.text('L’abonnement n’est pas encore disponible.'),
         findsNothing,
       );
-      await t.ensureVisible(find.text('S’abonner'));
-      await t.tap(find.text('S’abonner'));
+      await t.ensureVisible(find.text('Continuer avec Premium'));
+      await t.tap(find.text('Continuer avec Premium'));
       await t.pump();
       expect(rig.gateway.buyCalls, 1);
     },
@@ -318,7 +312,7 @@ void main() {
 
     expect(rig.gateway.queryCalls, avant + 1);
     expect(rig.controller.state, PurchaseState.idle);
-    expect(find.text('S’abonner'), findsOneWidget);
+    expect(find.text('Continuer avec Premium'), findsOneWidget);
 
     // Pas de boucle : de nouveaux affichages ne relancent rien.
     await t.pump(const Duration(seconds: 1));
@@ -349,8 +343,8 @@ void main() {
     await _pump(t, rig.controller);
     await t.pump();
 
-    await t.ensureVisible(find.text('S’abonner'));
-    await t.tap(find.text('S’abonner'));
+    await t.ensureVisible(find.text('Continuer avec Premium'));
+    await t.tap(find.text('Continuer avec Premium'));
     await t.pump();
     expect(rig.gateway.buyCalls, 1);
   });
@@ -405,10 +399,11 @@ void main() {
     await t.pump(const Duration(milliseconds: 50));
 
     expect(rig.controller.state, PurchaseState.verifyRetryable);
-    expect(find.text('Réessayer'), findsOneWidget);
+    final retry = find.byKey(const Key('premium-retry-verify'));
+    expect(retry, findsOneWidget);
 
-    await t.ensureVisible(find.text('Réessayer'));
-    await t.tap(find.text('Réessayer'));
+    await t.ensureVisible(retry);
+    await t.tap(retry);
     await t.pump();
     await t.pump(const Duration(milliseconds: 50));
     expect(verifyCalls, 2);
@@ -429,7 +424,7 @@ void main() {
     await t.pump();
     expect(find.text('Premium est activé.'), findsOneWidget);
     // bouton principal masqué en succès
-    expect(find.text('S’abonner'), findsNothing);
+    expect(find.text('Continuer avec Premium'), findsNothing);
   });
 
   testWidgets('canceled -> aucun message alarmant', (t) async {
@@ -443,7 +438,7 @@ void main() {
 
     expect(rig.controller.state, PurchaseState.canceled);
     expect(find.textContaining('erreur'), findsNothing);
-    expect(find.text('S’abonner'), findsOneWidget);
+    expect(find.text('Continuer avec Premium'), findsOneWidget);
   });
 
   testWidgets('J3 — accès aux textes juridiques + infos essentielles, sans '
@@ -455,7 +450,7 @@ void main() {
     await t.pump();
 
     // Rappel juridique essentiel présent sur l'écran d'achat.
-    expect(find.text('4,99 €/mois'), findsOneWidget);
+    expect(find.textContaining('4,99 €', findRichText: true), findsWidgets);
     expect(
       find.textContaining('renouvellement automatique via Google Play'),
       findsOneWidget,
@@ -477,7 +472,7 @@ void main() {
     // Écran de lecture in-app, AUCUN achat déclenché par la navigation.
     expect(find.byType(LegalDocumentScreen), findsOneWidget);
     expect(
-      find.textContaining('4 heures de consultation par mois'),
+      find.textContaining('5 consultations par mois'),
       findsWidgets,
     );
     expect(rig.gateway.buyCalls, buyBefore);

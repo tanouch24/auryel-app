@@ -25,6 +25,8 @@ import 'package:auryel/screens/tirage_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/widgets/explorer_du_jour.dart'
+    show kExplorerPremiumRequis;
 import 'package:auryel/widgets/explorer_generation_transition.dart';
 
 /// Interprétation SERVEUR volontairement différente du texte local
@@ -212,16 +214,14 @@ void main() {
     expect(e.posts, isEmpty);
   });
 
-  group('porte « nouveau tirage » (récompense requise)', () {
-    AuthController rewardAuth() {
+  // 11/11/2026 : plus de déblocage par vidéo dans l'Explorer. Hors
+  // abonnement, seule l'expérience du jour est ouverte.
+  group('porte « nouveau tirage » (hors abonnement)', () {
+    AuthController statutAuth(Map<String, dynamic> statut) {
       final client = ApiClient(
         httpClient: MockClient((req) async {
           if (req.url.path == '/api/app/explorer/generation-status') {
-            return _json({
-              'experience_type': 'tarot',
-              'can_generate': false,
-              'reward_required': true,
-            });
+            return _json({'experience_type': 'tarot', ...statut});
           }
           return _json({}, 404);
         }),
@@ -241,23 +241,31 @@ void main() {
 
     tearDown(() => debugSetAdsEnabled(null));
 
-    testWidgets('pubs coupées -> ni vidéo ni bouton, rendez-vous demain', (
+    testWidgets('pas l’expérience du jour -> Premium, jamais de vidéo', (
       tester,
     ) async {
-      debugSetAdsEnabled(false);
-      await _pump(tester, rewardAuth(), explorerGeneration: true);
-
+      debugSetAdsEnabled(true);
+      await _pump(
+        tester,
+        statutAuth({'can_generate': false, 'premium_required': true}),
+        explorerGeneration: true,
+      );
       expect(find.text('Un nouveau tirage'), findsOneWidget);
-      expect(find.text('Regarder la vidéo'), findsNothing);
+      expect(find.text(kExplorerPremiumRequis), findsOneWidget);
       expect(find.textContaining('vidéo'), findsNothing);
-      expect(find.textContaining('demain'), findsOneWidget);
     });
 
-    testWidgets('pubs actives -> « Regarder la vidéo »', (tester) async {
-      debugSetAdsEnabled(true);
-      await _pump(tester, rewardAuth(), explorerGeneration: true);
-
-      expect(find.text('Regarder la vidéo'), findsOneWidget);
+    testWidgets('lecture du jour faite -> « Reviens demain »', (tester) async {
+      await _pump(
+        tester,
+        statutAuth({'can_generate': false, 'daily_quota_exhausted': true}),
+        explorerGeneration: true,
+      );
+      expect(
+        find.text('Reviens demain pour l’expérience du jour.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('vidéo'), findsNothing);
     });
   });
 

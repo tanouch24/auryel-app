@@ -139,7 +139,13 @@ class ConsultationController extends ChangeNotifier {
   /// `true` quand le portefeuille de temps est vide alors qu'une consultation
   /// existe. N'a plus rien à voir avec `expiresAt` : c'est « plus de temps »,
   /// pas « 2 h écoulées ».
-  bool get isExpired => _active != null && _walletSeconds <= 0;
+  bool get isExpired => _active != null && !_aDuCredit;
+
+  /// Réponses du guide restantes (étape 5, 11/11/2026).
+  int get repliesRemaining => _time?.repliesTotal ?? 0;
+
+  /// Du temps OU des réponses.
+  bool get _aDuCredit => _walletSeconds > 0 || repliesRemaining > 0;
 
   /// Il existe une consultation logique à reprendre (indépendant de la fenêtre
   /// de 5 min et de `expiresAt`). Sert au chargement de l'historique.
@@ -148,7 +154,7 @@ class ConsultationController extends ChangeNotifier {
   /// Session exploitable maintenant : consultation présente ET du temps
   /// disponible. Pilote la bannière « Reprendre ma consultation » et l'entrée
   /// directe dans le chat.
-  bool get hasActiveSession => _active != null && _walletSeconds > 0;
+  bool get hasActiveSession => _active != null && _aDuCredit;
 
   /// Fenêtre de facturation de 5 min en cours (statut « consultation en
   /// cours »). Hors fenêtre, la consultation N'est PAS finie.
@@ -175,19 +181,24 @@ class ConsultationController extends ChangeNotifier {
   ///   portefeuille vide                       -> « 0 min »
   ///   sinon (fallback backend ancien, bloc `time` absent) -> idem
   String get availableTimeLabel {
+    // Étape 5 (11/11/2026) : on vend des réponses ; elles priment.
+    if (repliesRemaining > 0) return formatReplies(repliesRemaining);
     if (hasActiveSession) return formatTotalTime(_walletSeconds);
     final t = _time;
     if (t != null && t.hasTime) return formatTotalTime(_walletSeconds);
     final q = _quota;
-    if (q?.firstFreeAvailable == true) return '20 min offertes';
+    if (q?.firstFreeAvailable == true) return '3 réponses offertes';
     if (t != null) return '0 min';
     // Fallback backend ancien (bloc `time` absent).
-    if (q == null) return '20 min offertes';
+    if (q == null) return '3 réponses offertes';
     if ((q.isPremium && q.monthlyRemaining > 0) || q.earnedAvailable > 0) {
       return formatTotalTime(_walletSeconds);
     }
     return '0 min';
   }
+
+  /// « 1 réponse », « 3 réponses ».
+  static String formatReplies(int n) => n <= 1 ? '$n réponse' : '$n réponses';
 
   /// Portefeuille d'heures : « 8 h », « 7 h 42 min », « 42 min », « < 1 min »,
   /// « 0 min ». Pas de countdown seconde par seconde sur ce total.

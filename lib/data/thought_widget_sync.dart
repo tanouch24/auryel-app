@@ -4,7 +4,6 @@ import 'package:home_widget/home_widget.dart';
 
 import 'daily_streak.dart';
 import 'daily_thought.dart';
-import 'moon_phase.dart';
 
 /// Widget « Pensée du jour » (Android `ThoughtWidgetProvider`, iOS
 /// WidgetKit `ThoughtWidget` via l'App Group [iosAppGroupId]) (11/10/2026) : phrase du jour, ciel du
@@ -38,26 +37,26 @@ class ThoughtWidgetSync {
       HomeWidget.updateWidget(androidName: androidName, iOSName: iOSName);
   static int? _streak;
 
-  /// Ligne « guide · 🔥 N jours » affichée sous la phrase.
+  /// Ligne « guide · N jours de suite » affichée sous la phrase.
   static String guideLine(String guide, int streak) =>
-      streak >= 2 ? '$guide · 🔥 $streak jours' : guide;
+      streak >= 2 ? '$guide · $streak jours de suite' : guide;
 
   static Future<void> update(DailyThought thought, {String? guideName}) async {
     if (thought.phrase.isEmpty) return;
     try {
       await ensureAppGroup();
-      final moon = moonPhaseLabel(moonFraction(DateTime.now()));
       final streak = _streak ?? await DailyStreak.current();
       final guide = (guideName == null || guideName.isEmpty)
           ? 'Auryel'
-          : '$guideName ✨';
+          : guideName;
       _guide = guide;
       await HomeWidget.saveWidgetData<String>('thought_text', thought.phrase);
       await HomeWidget.saveWidgetData<String>(
         'thought_guide',
         guideLine(guide, streak),
       );
-      await HomeWidget.saveWidgetData<String>('thought_moon', moon.$1);
+      // 11/11/2026 : plus d'émoticône de lune sur le widget.
+      await HomeWidget.saveWidgetData<String>('thought_moon', '');
       await _reload();
     } catch (_) {
       // Pas de widget / plateforme non gérée : aucune conséquence.

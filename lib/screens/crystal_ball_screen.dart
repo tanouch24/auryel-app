@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/explorer_du_jour.dart'
+    show kExplorerPremiumRequis, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
@@ -204,7 +206,8 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
           ? switch (error.code) {
               'question_required' => 'Écris une question ou une intention.',
               'question_too_long' => 'Ta question doit rester courte.',
-              'explorer_daily_quota_exhausted' => 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.',
+              'explorer_daily_quota_exhausted' => messageQuotaExplorer(context),
+              'explorer_premium_required' => kExplorerPremiumRequis,
               _ => 'La boule ne peut pas répondre pour le moment. Réessaie.',
             }
           : error is ApiNetworkException

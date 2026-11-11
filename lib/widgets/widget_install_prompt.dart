@@ -7,6 +7,7 @@ import '../data/moon_phase.dart';
 import '../data/thought_widget_sync.dart';
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
+import 'lune_dessinee.dart';
 
 /// Proposition d'ajouter le widget « Pensée du jour » (11/10/2026) : une fois
 /// après l'onboarding, et à la demande depuis le Profil. Sur Android 8+, le
@@ -95,10 +96,10 @@ class WidgetInstallPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final moon = moonPhaseLabel(moonFraction(DateTime.now())).$1;
+    final lune = moonFraction(DateTime.now());
     final guide = (guideName == null || guideName!.isEmpty)
         ? 'Auryel'
-        : '$guideName ✨';
+        : guideName!;
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),
       decoration: const BoxDecoration(
@@ -172,7 +173,7 @@ class WidgetInstallPrompt extends StatelessWidget {
                           ),
                         ),
                       ),
-                      Text(moon, style: const TextStyle(fontSize: 16)),
+                      LuneDessinee(fraction: lune, taille: 16),
                     ],
                   ),
                   const SizedBox(height: 8),

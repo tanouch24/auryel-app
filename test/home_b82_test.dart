@@ -290,15 +290,22 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('signature Auryel privée visible sans date', (t) async {
+  // 11/11/2026 : accueil refait (maquette écran 6) : l'en-tête « AURYEL » et
+  // la pastille de temps sont retirés ; le surtitre « BONJOUR <PRÉNOM> »
+  // ouvre l'accueil, toujours sans date.
+  testWidgets('surtitre « BONJOUR » visible sans date ni pastille de temps', (
+    t,
+  ) async {
     await t.pumpWidget(_host());
     await t.pump(const Duration(seconds: 1));
 
     expect(find.textContaining('25 AOÛT'), findsNothing);
     expect(find.textContaining('AOÛT'), findsNothing);
     expect(find.textContaining('2026'), findsNothing);
-    expect(find.text('AURYEL'), findsOneWidget);
-    expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
+    expect(find.byKey(const Key('home-bonjour')), findsOneWidget);
+    expect(find.text('BONJOUR N'), findsOneWidget);
+    expect(find.text('AURYEL'), findsNothing);
+    expect(find.byKey(const Key('home-time-pill')), findsNothing);
   });
 
   testWidgets('DATE — l\'aperçu de la publication n\'affiche aucune date', (

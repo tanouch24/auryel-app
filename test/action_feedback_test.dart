@@ -52,7 +52,8 @@ void main() {
     for (final path in const [
       'lib/screens/relatives_screen.dart',
       'lib/screens/wellbeing_program_screen.dart',
-      'lib/screens/tirage_screen.dart',
+      // tirage_screen : son seul appel (déblocage par vidéo) est retiré le
+      // 11/11/2026.
       'lib/screens/rewards_wallet_screen.dart',
     ]) {
       expect(

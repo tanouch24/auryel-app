@@ -24,7 +24,10 @@ void main() {
   });
 
   test('les packs passent par le pipeline des consommables', () {
+    // 11/11/2026 (étape 5) : consultations + anciens produits en heures.
     expect(kConsumableProductIds, {
+      'auryel_consultation',
+      'auryel_pack_3_consultations',
       'auryel_extra_hour',
       'auryel_pack_3h',
       'auryel_pack_10h',

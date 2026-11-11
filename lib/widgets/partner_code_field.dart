@@ -7,7 +7,7 @@ import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
 
 /// Programme partenaires (30/10/2026) : code saisi AVANT le premier achat,
-/// 1 heure offerte une seule fois. Conditions :
+/// 1 consultation (15 réponses) offerte une seule fois. Conditions :
 /// auryelvoyance.com/conditions-partenaires. Jamais proposé dans le chat
 /// (garde-fou détresse inchangé).
 
@@ -19,7 +19,7 @@ String? normalizePartnerCode(String raw) {
 }
 
 String partnerCodeSuccessMessage(String code) =>
-    'Code $code activé : 1 heure offerte';
+    'Code $code activé : 1 consultation offerte';
 
 /// Message affiché pour un refus du serveur (ou une panne réseau).
 String partnerCodeErrorMessage(Object error) {

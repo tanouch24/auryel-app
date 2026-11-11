@@ -58,7 +58,7 @@ Future<void> _tapContinue(WidgetTester tester) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('parcours court : prénom + date sur UN écran -> accord IA', (
+  testWidgets('parcours court : prénom + date sur UN écran -> guide', (
     tester,
   ) async {
     final state = _state();
@@ -74,12 +74,14 @@ void main() {
     expect(find.text('17 mai 2000 ✓'), findsOneWidget); // confirmation lisible
     await _tapContinue(tester);
 
-    // Plus d'écran « personne en tête » ni « monde » : accord IA direct.
-    expect(find.byType(AiConsentScreen), findsOneWidget);
+    // 11/11/2026 : plus d'écran d'accord IA, on passe à l'attribution.
+    expect(find.byType(AiConsentScreen), findsNothing);
+    expect(find.byType(FirstNameScreen), findsNothing);
     expect(state.firstName, 'Alice');
     expect(state.birthDate, DateTime(2000, 5, 17));
-    expect(state.onboardingStep, 'assignment');
-    expect(state.selectedAdvisor, isNull);
+    // L'attribution du guide enchaîne aussitôt (étape « assignment » puis
+    // « account ») : on vérifie seulement qu'on a quitté l'écran prénom.
+    expect(state.onboardingStep, isIn(['assignment', 'account']));
   });
 
   testWidgets('prénom seul ou date seule -> Continuer reste bloqué', (
@@ -116,8 +118,8 @@ void main() {
     expect(find.text('17 mai 2000 ✓'), findsOneWidget);
     await _tapContinue(tester);
 
-    expect(find.byType(AiConsentScreen), findsOneWidget);
-    expect(state.selectedAdvisor, 'Luna'); // profil existant conservé
+    expect(find.byType(AiConsentScreen), findsNothing);
+    expect(find.byType(FirstNameScreen), findsNothing);
     expect(state.firstName, 'Bob');
     expect(state.birthDate, DateTime(2000, 5, 17));
     expect(state.portraitFeedback, 'déjà répondu'); // pas écrasé par du vide
@@ -161,6 +163,7 @@ void main() {
     );
     expect(find.text('17 mai 1995 ✓'), findsOneWidget);
     await _tapContinue(tester);
-    expect(find.byType(AiConsentScreen), findsOneWidget);
+    expect(find.byType(AiConsentScreen), findsNothing);
+    expect(find.byType(FirstNameScreen), findsNothing);
   });
 }

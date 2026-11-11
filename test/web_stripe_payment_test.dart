@@ -71,6 +71,8 @@ void main() {
       expect(monthly.currencyCode, 'EUR');
       expect(webProductDetails(kPremiumYearlyProductId)!.rawPrice, 49.99);
       expect(webProductDetails(kExtraHourProductId)!.price, '1,99 €');
+      expect(webProductDetails(kConsultationProductId)!.price, '1,99 €');
+      expect(webProductDetails(kPack3ConsultationsProductId)!.rawPrice, 4.99);
       expect(webProductDetails(kPack3hProductId)!.rawPrice, 4.99);
       expect(webProductDetails(kPack10hProductId)!.rawPrice, 14.99);
       expect(webProductDetails(kReportYearProductId)!.rawPrice, 5.99);

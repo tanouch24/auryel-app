@@ -251,7 +251,7 @@ void main() {
     );
     await t.pump();
     // Résumé de la page principale : total seul.
-    expect(find.text('TEMPS DISPONIBLE'), findsOneWidget);
+    expect(find.text('DISPONIBLE'), findsOneWidget);
     expect(find.text('8 h 42 min'), findsOneWidget); // total
     // Détail dans « Abonnement & achats ».
     await _openSub(t, 'Abonnement & achats');
@@ -324,15 +324,15 @@ void main() {
     final c = _consController(firstFreeAvailable: true); // tous les buckets = 0
     expect(
       c.availableTimeLabel,
-      '20 min offertes',
+      '3 réponses offertes',
     ); // source unique côté controller
     await t.pumpWidget(_dash(consultation: c));
     await t.pump();
-    expect(find.text('20 min offertes'), findsOneWidget);
+    expect(find.text('3 réponses offertes'), findsOneWidget);
     expect(find.text('0 min'), findsNothing);
     await _openSub(t, 'Abonnement & achats');
     expect(find.text('Temps disponible'), findsOneWidget);
-    expect(find.text('20 min offertes'), findsOneWidget);
+    expect(find.text('3 réponses offertes'), findsOneWidget);
     expect(find.text('0 min'), findsNothing);
   });
 
@@ -347,7 +347,7 @@ void main() {
       expect(find.text('Gratuit'), findsOneWidget);
       await _openSub(t, 'Abonnement & achats');
       expect(find.text('Auryel Premium'), findsOneWidget);
-      expect(find.text('4 h de consultation par mois'), findsOneWidget);
+      expect(find.text('5 consultations par mois'), findsOneWidget);
       expect(find.text('6,99 €/mois'), findsOneWidget);
       expect(find.text('S’abonner'), findsOneWidget);
     },

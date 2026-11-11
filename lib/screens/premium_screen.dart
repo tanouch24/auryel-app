@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
-import '../config/ads_config.dart';
 import '../config/legal_texts.dart';
 import '../data/subscription_manager.dart';
 import '../data/purchase.dart';
@@ -102,22 +101,19 @@ Future<void> showRechargeSheet(BuildContext context) async {
               ),
               const SizedBox(height: 14),
               Text(
-                'Ajouter du temps',
+                'Continuer ma consultation',
                 style: AuryelText.displaySerif(fontSize: 26),
               ),
               const SizedBox(height: 2),
               Text(
-                consultation == null
-                    ? 'Continue ta consultation sans attendre.'
-                    : 'Il te reste ${ConsultationController.formatTotalTime(consultation.time?.totalRemainingSeconds ?? 0)}. '
-                          'Ajoute du temps en un toucher.',
+                'Ajoute une consultation en un toucher.',
                 style: AuryelText.body(
                   fontSize: 13,
                   color: AuryelColors.textMuted,
                 ),
               ),
-              const SizedBox(height: 6),
-              _ExtraHourBlock(controller: controller),
+              const SizedBox(height: 10),
+              _ConsultationBlock(controller: controller),
               _PacksBlock(controller: controller),
               if (!isPremium) ...[
                 const SizedBox(height: 16),
@@ -137,7 +133,7 @@ Future<void> showRechargeSheet(BuildContext context) async {
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
-                  child: const Text('Voir Premium : 4 h chaque mois'),
+                  child: const Text('Voir Premium : 5 consultations par mois'),
                 ),
               ],
             ],
@@ -155,14 +151,14 @@ class ExtraHourPurchaseScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final controller = PurchaseScope.of(context);
     return PremiumPageScaffold(
-      title: 'Ajouter du temps',
+      title: 'Ajouter une consultation',
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => ListView(
             children: [
-              _ExtraHourBlock(controller: controller),
+              _ConsultationBlock(controller: controller),
               _PacksBlock(controller: controller),
             ],
           ),
@@ -289,10 +285,6 @@ class _Body extends StatelessWidget {
   final String? timeLabel;
   final SubscriptionManager subscriptionManager;
 
-  String get _priceLabel {
-    return premiumPriceLabel(controller.premiumProduct);
-  }
-
   Future<void> _manage(BuildContext context) async {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await subscriptionManager.openManagement();
@@ -338,6 +330,17 @@ class _Body extends StatelessWidget {
           const SizedBox(height: 16),
           const StarOrnament(),
           const SizedBox(height: 20),
+          // Étape 5 (11/11/2026, maquette écran 5) : Premium (offre du 1er
+          // mois si Google la propose), une seule consultation, puis les
+          // autres formules. Plus aucune mention d'heures.
+          if (!isPremium && guideName != null) ...[
+            Text(
+              '$guideName garde le fil de ton histoire.',
+              key: const Key('premium-sous-titre'),
+              style: AuryelText.bodySecondary(),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (isPremium)
             _ActiveBlock(
               timeLabel: timeLabel,
@@ -347,29 +350,11 @@ class _Body extends StatelessWidget {
                   ? controller.restorePurchases
                   : null,
             )
-          else ...[
-            // Les 20 min offertes ne sont annoncées qu'à qui ne les a pas
-            // encore utilisées (constaté sur le Samsung le 09/10/2026).
-            if ((ConsultationScope.maybeReadOf(context)
-                        ?.time
-                        ?.firstFreeRemainingSeconds ??
-                    1) >
-                0)
-              const _WelcomeBlock(),
-            const SizedBox(height: 10),
-            _OfferBlock(
-              priceLabel: _priceLabel,
-              controller: controller,
-              guideName: guideName,
-              distress: distress,
-            ),
-            const SizedBox(height: 6),
-            if (!embedded) const _FreeOfferBlock(),
-          ],
-          const SizedBox(height: 24),
-          _ExtraHourBlock(controller: controller),
-          // Tous les tarifs au même endroit (onglet Tarifs, 14/10/2026).
-          _PacksBlock(controller: controller),
+          else
+            _OfferBlock(controller: controller),
+          const SizedBox(height: 14),
+          _ConsultationBlock(controller: controller),
+          _AutresFormules(controller: controller, isPremium: isPremium),
           const SizedBox(height: 16),
           const ReadingsEntryCard(),
           const SizedBox(height: 20),
@@ -380,162 +365,6 @@ class _Body extends StatelessWidget {
   }
 }
 
-class _WelcomeBlock extends StatelessWidget {
-  const _WelcomeBlock();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      key: const Key('premium-welcome-gift'),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AuryelColors.gold.withValues(alpha: 0.16),
-            AuryelColors.glassSurface,
-          ],
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AuryelColors.hairlineGold),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '20 minutes de consultation offertes à ton arrivée',
-            style: AuryelText.displaySerif(fontSize: 22, height: 1.15),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            'Un cadeau commun à tous les nouveaux comptes',
-            style: AuryelText.body(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: AuryelColors.goldLight,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FreeOfferBlock extends StatelessWidget {
-  const _FreeOfferBlock();
-
-  @override
-  Widget build(BuildContext context) {
-    // Option gratuite volontairement discrète : un lien, pas une offre.
-    return Center(
-      key: const Key('premium-free-plan'),
-      child: Column(
-        children: [
-          TextButton(
-            onPressed: () => Navigator.of(context).maybePop(),
-            child: Text(
-              'Continuer gratuitement',
-              style: AuryelText.body(
-                fontSize: 14,
-                color: AuryelColors.textCream,
-              ),
-            ),
-          ),
-          // Publicités coupées (`kAdsEnabled`) : le lien reste, sans mention.
-          if (adsEnabled)
-            Text(
-              'Avec publicité : une publicité pour poser une question',
-              textAlign: TextAlign.center,
-              style: AuryelText.body(
-                fontSize: 12,
-                color: AuryelColors.textMuted,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PlanCard extends StatelessWidget {
-  const _PlanCard({
-    super.key,
-    required this.title,
-    required this.price,
-    required this.lines,
-    required this.child,
-  });
-
-  final String title;
-  final String price;
-
-  final List<String> lines;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    // Carte offre « verre doré » : voile or très léger, liseré or, lueur
-    // violette (même famille que l'arche du guide).
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            AuryelColors.gold.withValues(alpha: 0.12),
-            AuryelColors.backgroundMid.withValues(alpha: 0.86),
-          ],
-        ),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AuryelColors.goldLight.withValues(alpha: 0.55),
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AuryelColors.haloViolet.withValues(alpha: 0.45),
-            blurRadius: 40,
-            spreadRadius: -4,
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: AuryelText.displaySerif(fontSize: 28)),
-          const SizedBox(height: 6),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Flexible(
-                child: Text(
-                  price,
-                  style: AuryelText.body(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: AuryelColors.goldLight,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(height: 1, color: AuryelColors.hairlineGold),
-          const SizedBox(height: 12),
-          for (final line in lines) ...[
-            _OfferLine(line),
-            const SizedBox(height: 6),
-          ],
-          const SizedBox(height: 4),
-          SizedBox(width: double.infinity, child: child),
-        ],
-      ),
-    );
-  }
-}
-
-/// Rappel juridique de l'écran Premium + accès aux textes DANS l'app.
-/// Ces boutons NE déclenchent aucun achat : ils ouvrent [LegalDocumentScreen].
 class _LegalFooter extends StatelessWidget {
   const _LegalFooter();
 
@@ -569,15 +398,15 @@ class _LegalFooter extends StatelessWidget {
                 ? 'Abonnement mensuel à renouvellement automatique, payé sur '
                       'le site. Paiement sécurisé par Stripe : le prix est '
                       'celui indiqué sur la page de paiement avant validation. '
-                      '4 h de consultation par mois, messages illimités '
-                      'pendant le temps disponible. Résiliation à tout moment '
+                      '5 consultations par mois (15 réponses chacune). '
+                      'Résiliation à tout moment '
                       'avec « Gérer mon abonnement » ; l’abonnement reste '
                       'actif jusqu’à la fin de la période déjà payée. Détails '
                       'dans les Conditions Premium.'
                 : 'Abonnement mensuel à renouvellement automatique via Google '
                       'Play ou l’App Store. Le prix est celui indiqué par le '
-                      'Store avant l’achat. 4 h de consultation par mois, '
-                      'messages illimités pendant le temps disponible. '
+                      'Store avant l’achat. 5 consultations par mois (15 '
+                      'réponses chacune). '
                       'Résiliation à tout moment depuis le Store. Restauration '
                       'des achats disponible ci-dessus. Détails dans les '
                       'Conditions Premium.',
@@ -592,13 +421,13 @@ class _LegalFooter extends StatelessWidget {
             kIsWeb
                 ? 'Abonnement annuel : il se renouvelle automatiquement chaque '
                       'année, au prix indiqué sur la page de paiement Stripe. '
-                      '4 h de consultation rechargées chaque mois pendant '
-                      'l’année. Résiliable à tout moment avec « Gérer mon '
+                      '5 consultations chaque mois pendant l’année. '
+                      'Résiliable à tout moment avec « Gérer mon '
                       'abonnement » ; il reste actif jusqu’à la fin de '
                       'l’année déjà payée.'
                 : 'Abonnement annuel : il se renouvelle automatiquement chaque '
-                      'année via Google Play, au prix indiqué par le Store. 4 h '
-                      'de consultation rechargées chaque mois pendant l’année. '
+                      'année via Google Play, au prix indiqué par le Store. '
+                      '5 consultations chaque mois pendant l’année. '
                       'Résiliable à tout moment dans Google Play → Abonnements '
                       '; il reste actif jusqu’à la fin de l’année déjà payée.',
             key: const Key('premium-legal-yearly'),
@@ -610,9 +439,10 @@ class _LegalFooter extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Heure supplémentaire et packs de temps (3 h, 10 h) : achat '
-            'unique, sans abonnement ni renouvellement. Le temps acheté '
-            's’ajoute à ton solde.',
+            'Consultation à l’unité (15 réponses) et pack de 3 '
+            'consultations : achat unique, sans abonnement ni '
+            'renouvellement. Les réponses achetées s’ajoutent à ton compte ; '
+            'le temps acheté avant reste valable.',
             key: const Key('premium-legal-packs'),
             style: AuryelText.body(
               fontSize: 10.5,
@@ -702,7 +532,7 @@ class _ActiveBlock extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Text(
-          'Temps disponible',
+          'Disponible',
           style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
         ),
         const SizedBox(height: 2),
@@ -751,59 +581,101 @@ class _ActiveBlock extends StatelessWidget {
 
 /// Utilisateur NON Premium : présentation de l'offre + tunnel d'achat.
 class _OfferBlock extends StatelessWidget {
-  const _OfferBlock({
-    required this.priceLabel,
-    required this.controller,
-    this.guideName,
-    this.distress = false,
-  });
+  const _OfferBlock({required this.controller});
 
-  final String priceLabel;
   final PurchaseController controller;
-  final String? guideName;
-  final bool distress;
 
   @override
   Widget build(BuildContext context) {
-    final s = controller.state;
-    return _PlanCard(
+    final offre = controller.offreMensuelle;
+    final mensuel = offre?.prixMensuel ?? '6,99 €';
+    final premier = offre?.prixPremierMois;
+    return Container(
       key: const Key('premium-plan'),
-      title: 'Auryel Premium',
-      price: priceLabel,
-      lines: [
-        guideName == null
-            ? '4 h de consultation par mois'
-            : '4 h par mois avec $guideName',
-        'Ton guide garde le fil de ton histoire',
-        // Avantage seulement s'il y a des publicités en gratuit.
-        if (adsEnabled) 'Sans publicité',
-        kIsWeb
-            ? 'Résiliable à tout moment en un clic'
-            : 'Résiliable à tout moment depuis Google Play',
-      ],
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AuryelColors.gold.withValues(alpha: 0.12),
+            AuryelColors.backgroundMid.withValues(alpha: 0.86),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AuryelColors.goldLight.withValues(alpha: 0.55),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AuryelColors.haloViolet.withValues(alpha: 0.45),
+            blurRadius: 40,
+            spreadRadius: -4,
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (!distress)
-            Padding(
-              key: const Key('premium-price-compare'),
-              padding: const EdgeInsets.only(top: 2, bottom: 8),
-              child: Text(
-                'Chez un voyant, une demi-heure coûte souvent plus de 40 €. '
-                'Ici, 4 h par mois pour moins de 2 € par semaine.',
-                style: AuryelText.body(
-                  fontSize: 12,
-                  height: 1.4,
-                  color: AuryelColors.textMuted,
-                ),
+          if (premier != null)
+            Text(
+              'Premier mois',
+              key: const Key('premium-premier-mois'),
+              style: AuryelText.body(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                color: AuryelColors.goldLight,
               ),
             ),
-          _StatusArea(state: s, errorCode: controller.errorCode),
+          const SizedBox(height: 2),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: premier ?? mensuel,
+                  style: AuryelText.displaySerif(
+                    fontSize: 36,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+                TextSpan(
+                  text: premier != null ? '  puis $mensuel / mois' : ' / mois',
+                  style: AuryelText.body(
+                    fontSize: 14,
+                    color: AuryelColors.textCream,
+                  ),
+                ),
+              ],
+            ),
+            key: const Key('premium-prix'),
+          ),
+          const SizedBox(height: 10),
+          const _OfferLine('5 consultations par mois'),
+          const SizedBox(height: 6),
+          const _OfferLine('Ton ciel, ta carte et la pensée du jour'),
+          const SizedBox(height: 6),
+          _OfferLine(
+            kIsWeb
+                ? 'Résiliable à tout moment en un clic'
+                : 'Résiliable à tout moment dans Google Play',
+          ),
+          const SizedBox(height: 12),
+          _StatusArea(state: controller.state, errorCode: controller.errorCode),
           const SizedBox(height: 6),
           _PrimaryAction(controller: controller),
-          if (controller.yearlyProduct != null &&
-              controller.state != PurchaseState.active)
-            _YearlyOption(controller: controller),
+          const SizedBox(height: 8),
+          Text(
+            premier != null
+                ? 'Renouvellement automatique à $mensuel/mois après le '
+                      'premier mois.'
+                : 'Renouvellement automatique à $mensuel/mois.',
+            key: const Key('premium-renouvellement'),
+            textAlign: TextAlign.center,
+            style: AuryelText.body(
+              fontSize: 11.5,
+              color: AuryelColors.textMuted,
+            ),
+          ),
           if (kIsWeb)
             const WebSecurePaymentNote()
           else
@@ -811,7 +683,13 @@ class _OfferBlock extends StatelessWidget {
               onPressed: controller.canRestore
                   ? controller.restorePurchases
                   : null,
-              child: const Text('Restaurer mes achats'),
+              child: Text(
+                'Restaurer mes achats',
+                style: AuryelText.body(
+                  fontSize: 14,
+                  color: AuryelColors.textSecondary,
+                ),
+              ),
             ),
         ],
       ),
@@ -976,22 +854,13 @@ class _StatusArea extends StatelessWidget {
   }
 }
 
-/// Achat « 1 heure supplémentaire » (consommable, RÉPÉTABLE). Visible pour
-/// tous — abonné ou non. Le crédit de 3600 s est décidé par le serveur ; ici
-/// on n'affiche qu'un état. Le prix vient de `ProductDetails.price` (« 1,99 € »
-/// est un repli).
-class _ExtraHourBlock extends StatelessWidget {
-  const _ExtraHourBlock({required this.controller});
+/// « Une seule consultation ? » (11/11/2026, étape 5) : 15 réponses sans
+/// abonnement, consommable répétable. Le crédit est décidé par le serveur ;
+/// prix du Store uniquement.
+class _ConsultationBlock extends StatelessWidget {
+  const _ConsultationBlock({required this.controller});
 
   final PurchaseController controller;
-
-  /// Prix STORE uniquement (régionalisé, autoritaire). Aucun prix inventé si
-  /// le produit n'est pas chargé — le « 1,99 € » de référence vit dans les
-  /// Conditions Premium.
-  String? get _price {
-    final p = controller.extraHourProduct?.price;
-    return (p != null && p.isNotEmpty) ? p : null;
-  }
 
   ({String message, bool busy})? get _status => switch (controller
       .extraHourState) {
@@ -1008,11 +877,11 @@ class _ExtraHourBlock extends StatelessWidget {
       busy: true,
     ),
     ExtraHourPurchaseState.credited => (
-      message: 'Ton temps de consultation a bien été ajouté.',
+      message: 'C’est ajouté : tu peux continuer ta consultation.',
       busy: false,
     ),
     ExtraHourPurchaseState.alreadyCredited => (
-      message: 'Cet achat a déjà été crédité — ton temps est à jour.',
+      message: 'Cet achat a déjà été ajouté.',
       busy: false,
     ),
     ExtraHourPurchaseState.verifyRetryable => (
@@ -1037,105 +906,157 @@ class _ExtraHourBlock extends StatelessWidget {
           : 'Une erreur est survenue avec le magasin. Réessaie.',
       busy: false,
     ),
-    ExtraHourPurchaseState.unavailable => (
-      message:
-          'L’achat d’une heure supplémentaire n’est pas disponible pour '
-          'le moment.',
-      busy: false,
-    ),
-    ExtraHourPurchaseState.idle || ExtraHourPurchaseState.canceled => null,
+    ExtraHourPurchaseState.unavailable ||
+    ExtraHourPurchaseState.idle ||
+    ExtraHourPurchaseState.canceled => null,
   };
 
   @override
   Widget build(BuildContext context) {
+    final product = controller.packProduct(kConsultationProductId);
     final s = controller.extraHourState;
+    final busy =
+        s == ExtraHourPurchaseState.purchasing ||
+        s == ExtraHourPurchaseState.pendingStore ||
+        s == ExtraHourPurchaseState.verifying;
     final status = _status;
-    final unavailable =
-        s == ExtraHourPurchaseState.unavailable ||
-        controller.extraHourProduct == null;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AuryelColors.glassSurface,
-        border: Border.all(color: AuryelColors.hairlineGold),
+    final achetable = product != null && !busy;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: const Key('tarifs-consultation-acheter'),
         borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '1 heure supplémentaire',
-            style: AuryelText.displaySerif(
-              fontSize: 22,
-              color: AuryelColors.goldLight,
-            ),
+        onTap: achetable
+            ? () => controller.buyConsumable(kConsultationProductId)
+            : null,
+        child: Container(
+          key: const Key('tarifs-consultation'),
+          padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+          decoration: BoxDecoration(
+            color: AuryelColors.glassSurface,
+            border: Border.all(color: AuryelColors.hairlineGold),
+            borderRadius: BorderRadius.circular(20),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Ajoute 1 heure de consultation à ton temps disponible. Achat '
-            'unique, renouvelable autant de fois que tu veux.',
-            style: AuryelText.body(
-              fontSize: 12,
-              height: 1.4,
-              color: AuryelColors.textMuted,
-            ),
-          ),
-          if (_price != null) ...[
-            const SizedBox(height: 12),
-            Text(
-              _price!,
-              style: AuryelText.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AuryelColors.goldLight,
-              ),
-            ),
-          ],
-          if (status != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                if (status.busy) ...[
-                  const SizedBox(
-                    width: 15,
-                    height: 15,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AuryelColors.goldLight,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Une seule consultation ?',
+                          style: AuryelText.body(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AuryelColors.textCream,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '15 réponses, sans abonnement',
+                          style: AuryelText.body(
+                            fontSize: 12.5,
+                            color: AuryelColors.textMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  if (product != null)
+                    Text(
+                      product.price,
+                      key: const Key('tarifs-consultation-prix'),
+                      style: AuryelText.body(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
                 ],
-                Expanded(
-                  child: Text(
-                    status.message,
-                    style: AuryelText.body(
-                      fontSize: 12.5,
-                      color: s == ExtraHourPurchaseState.credited
-                          ? AuryelColors.goldLight
-                          : AuryelColors.textMuted,
+              ),
+              if (status != null) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    if (status.busy) ...[
+                      const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: AuryelColors.goldLight,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: Text(
+                        status.message,
+                        style: AuryelText.body(
+                          fontSize: 12.5,
+                          color: s == ExtraHourPurchaseState.credited
+                              ? AuryelColors.goldLight
+                              : AuryelColors.textMuted,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
-            ),
-          ],
-          const SizedBox(height: 14),
-          if (s == ExtraHourPurchaseState.verifyRetryable)
-            AuryelGoldButton(
-              label: 'Réessayer',
-              onTap: controller.retryExtraHourVerification,
-            )
-          else
-            AuryelGoldButton(
-              label: 'Ajouter 1 heure',
-              enabled: !unavailable && controller.canBuyExtraHour,
-              onTap: controller.buyExtraHour,
-            ),
-        ],
+              if (s == ExtraHourPurchaseState.verifyRetryable) ...[
+                const SizedBox(height: 10),
+                _BoutonSecondaire(
+                  label: 'Réessayer',
+                  onPressed: controller.retryExtraHourVerification,
+                ),
+              ] else if (product == null && !kIsWeb) ...[
+                const SizedBox(height: 10),
+                _BoutonSecondaire(
+                  key: const Key('tarifs-consultation-recharger'),
+                  label: 'Réessayer',
+                  onPressed: controller.loadProducts,
+                ),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Bouton secondaire (contour doré, police Auryel).
+class _BoutonSecondaire extends StatelessWidget {
+  const _BoutonSecondaire({
+    super.key,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: AuryelColors.goldLight,
+      side: const BorderSide(color: AuryelColors.gold),
+      shape: const StadiumBorder(),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+    ),
+    child: Text(
+      label,
+      style: AuryelText.body(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AuryelColors.goldLight,
+      ),
+    ),
+  );
 }
 
 /// Bouton principal : « S'abonner », ou « Réessayer » quand la vérification
@@ -1152,6 +1073,7 @@ class _PrimaryAction extends StatelessWidget {
     }
     if (controller.state == PurchaseState.verifyRetryable) {
       return AuryelGoldButton(
+        key: const Key('premium-retry-verify'),
         label: 'Réessayer',
         onTap: controller.retryVerification,
       );
@@ -1168,15 +1090,62 @@ class _PrimaryAction extends StatelessWidget {
       );
     }
     return AuryelGoldButton(
-      label: 'S’abonner',
+      key: const Key('premium-continuer'),
+      label: 'Continuer avec Premium',
       enabled: controller.canBuy,
       onTap: controller.buyPremium,
     );
   }
 }
 
-/// Option annuelle (11/10/2026) : prix Store, équivalent mensuel et remise
-/// calculée sur le prix mensuel réel.
+/// « Voir les autres formules » (11/11/2026) : pack de 3 consultations et
+/// abonnement annuel, repliés par défaut.
+class _AutresFormules extends StatefulWidget {
+  const _AutresFormules({required this.controller, required this.isPremium});
+
+  final PurchaseController controller;
+  final bool isPremium;
+
+  @override
+  State<_AutresFormules> createState() => _AutresFormulesState();
+}
+
+class _AutresFormulesState extends State<_AutresFormules> {
+  bool _ouvert = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.controller;
+    final annuel =
+        !widget.isPremium &&
+        c.yearlyProduct != null &&
+        c.state != PurchaseState.active;
+    final pack = c.packProduct(kPack3ConsultationsProductId) != null;
+    if (!annuel && !pack) return const SizedBox(height: 4);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextButton(
+          key: const Key('tarifs-autres-formules'),
+          onPressed: () => setState(() => _ouvert = !_ouvert),
+          child: Text(
+            _ouvert
+                ? 'Masquer les autres formules'
+                : 'Voir les autres formules',
+            style: AuryelText.body(fontSize: 14, color: AuryelColors.goldLight),
+          ),
+        ),
+        if (_ouvert) ...[
+          _PacksBlock(controller: c),
+          if (annuel) _YearlyOption(controller: c),
+        ],
+      ],
+    );
+  }
+}
+
+/// Abonnement annuel : prix Store et équivalent mensuel (pas de remise
+/// calculée ni de badge).
 class _YearlyOption extends StatelessWidget {
   const _YearlyOption({required this.controller});
 
@@ -1185,78 +1154,50 @@ class _YearlyOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final yearly = controller.yearlyProduct!;
-    final monthly = controller.premiumProduct;
     final perMonth = yearlyMonthlyEquivalent(yearly);
-    int? saving;
-    if (monthly != null && monthly.rawPrice > 0 && yearly.rawPrice > 0) {
-      final pct = 100 - (yearly.rawPrice / (monthly.rawPrice * 12) * 100);
-      if (pct >= 5) saving = pct.round();
-    }
     return Container(
       key: const Key('premium-yearly'),
-      margin: const EdgeInsets.only(top: 10),
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
       decoration: BoxDecoration(
         color: AuryelColors.glassSurface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: AuryelColors.hairlineGold),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   'Annuel · ${yearly.price}/an',
                   style: AuryelText.body(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: AuryelColors.textCream,
+                    color: AuryelColors.goldLight,
                   ),
                 ),
-              ),
-              if (saving != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    gradient: AuryelColors.goldMetalGradient,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '-$saving %',
-                    style: AuryelText.body(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: AuryelColors.backgroundDeep,
-                    ),
+                const SizedBox(height: 2),
+                Text(
+                  [
+                    '5 consultations par mois',
+                    if (perMonth != null) 'soit $perMonth',
+                  ].join(' · '),
+                  style: AuryelText.body(
+                    fontSize: 12.5,
+                    color: AuryelColors.textMuted,
                   ),
                 ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 3),
-          Text(
-            [
-              if (perMonth != null) 'soit $perMonth',
-              '4 h chaque mois pendant 12 mois',
-            ].join(' · '),
-            style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
+          _BoutonSecondaire(
             key: const Key('premium-yearly-buy'),
+            label: 'Choisir',
             onPressed: controller.canBuy
                 ? () => controller.buyPremium(yearly: true)
                 : null,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AuryelColors.goldLight,
-              side: const BorderSide(color: AuryelColors.gold),
-              shape: const StadiumBorder(),
-            ),
-            child: const Text('Choisir l’annuel'),
           ),
         ],
       ),
@@ -1264,77 +1205,59 @@ class _YearlyOption extends StatelessWidget {
   }
 }
 
-/// Packs de minutes (11/10/2026), affichés seulement s'ils existent dans le
-/// Store. Même suivi d'état que l'heure supplémentaire.
+/// Pack de 3 consultations (45 réponses), affiché seulement s'il existe dans
+/// le Store. Même suivi d'état que la consultation à l'unité.
 class _PacksBlock extends StatelessWidget {
   const _PacksBlock({required this.controller});
 
   final PurchaseController controller;
 
-  static const _packs = [
-    (kPack3hProductId, '3 heures de consultation'),
-    (kPack10hProductId, '10 heures de consultation'),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final available = [
-      for (final (id, label) in _packs)
-        if (controller.packProduct(id) != null)
-          (id, label, controller.packProduct(id)!),
-    ];
-    if (available.isEmpty) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final (id, label, product) in available)
-          Container(
-            key: Key('pack-$id'),
-            margin: const EdgeInsets.only(top: 12),
-            padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
-            decoration: BoxDecoration(
-              color: AuryelColors.glassSurface,
-              border: Border.all(color: AuryelColors.hairlineGold),
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
+    final product = controller.packProduct(kPack3ConsultationsProductId);
+    if (product == null) return const SizedBox.shrink();
+    return Container(
+      key: const Key('pack-$kPack3ConsultationsProductId'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(16, 12, 12, 12),
+      decoration: BoxDecoration(
+        color: AuryelColors.glassSurface,
+        border: Border.all(color: AuryelColors.hairlineGold),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: AuryelText.body(
-                          fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
-                          color: AuryelColors.goldLight,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        product.price,
-                        style: AuryelText.body(
-                          fontSize: 13,
-                          color: AuryelColors.textCream,
-                        ),
-                      ),
-                    ],
+                Text(
+                  '3 consultations · ${product.price}',
+                  style: AuryelText.body(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.w700,
+                    color: AuryelColors.goldLight,
                   ),
                 ),
-                OutlinedButton(
-                  onPressed: () => controller.buyConsumable(id),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AuryelColors.goldLight,
-                    side: const BorderSide(color: AuryelColors.gold),
-                    shape: const StadiumBorder(),
+                const SizedBox(height: 2),
+                Text(
+                  '45 réponses, sans abonnement',
+                  style: AuryelText.body(
+                    fontSize: 12.5,
+                    color: AuryelColors.textMuted,
                   ),
-                  child: const Text('Acheter'),
                 ),
               ],
             ),
           ),
-      ],
+          _BoutonSecondaire(
+            key: const Key('pack-acheter'),
+            label: 'Choisir',
+            onPressed: () =>
+                controller.buyConsumable(kPack3ConsultationsProductId),
+          ),
+        ],
+      ),
     );
   }
 }

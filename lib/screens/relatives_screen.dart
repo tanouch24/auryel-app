@@ -139,7 +139,7 @@ class _RelativesScreenState extends State<RelativesScreen> {
     ShareParams(
       text:
           '${r.name}, je t’ai pensé·e en découvrant Auryel : un guide '
-          'personnel qui garde le fil de tes échanges. 20 minutes offertes '
+          'personnel qui garde le fil de tes échanges. 3 réponses offertes '
           'pour commencer → $_kPlayStoreUrl',
     ),
   );

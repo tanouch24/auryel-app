@@ -223,6 +223,9 @@ class ApiClient {
   Map<String, String> _headers({String? bearer, bool json = false}) {
     return {
       'Accept': 'application/json',
+      // 11/11/2026 (étape 5) : cette version lit les réponses du guide
+      // (`time.replies`) ; sans cet en-tête le serveur les montre en minutes.
+      'X-Auryel-Billing': 'replies',
       if (json) 'Content-Type': 'application/json',
       if (bearer != null && bearer.isNotEmpty)
         'Authorization': 'Bearer $bearer',

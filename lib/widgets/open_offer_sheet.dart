@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../config/ads_config.dart';
 import '../data/purchase.dart';
 import '../screens/premium_screen.dart';
 import '../state/auth_controller.dart';
@@ -50,6 +49,18 @@ class OpenOfferSheet extends StatelessWidget {
     }
   }
 
+  /// « Premier mois : 2,99 €, puis 6,99 €/mois » si Google propose l'offre
+  /// de lancement, sinon « 6,99 €/mois » (prix du Store).
+  static String _prix(BuildContext context) {
+    final purchases = PurchaseScope.maybeOf(context);
+    final offre = purchases?.offreMensuelle;
+    if (offre?.prixPremierMois != null) {
+      return 'Premier mois : ${offre!.prixPremierMois}, puis '
+          '${offre.prixMensuel}/mois';
+    }
+    return premiumPriceLabel(purchases?.premiumProduct);
+  }
+
   @override
   Widget build(BuildContext context) {
     final name = (guideName == null || guideName!.isEmpty)
@@ -85,31 +96,23 @@ class OpenOfferSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: premiumPriceLabel(
-                      PurchaseScope.maybeOf(context)?.premiumProduct,
-                    ),
-                    style: AuryelText.body(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w700,
-                      color: AuryelColors.goldLight,
-                    ),
-                  ),
-                ],
+            Text(
+              _prix(context),
+              key: const Key('open-offer-price'),
+              textAlign: TextAlign.center,
+              style: AuryelText.body(
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                color: AuryelColors.goldLight,
               ),
             ),
             const SizedBox(height: 10),
             Text(
-              adsEnabled
-                  ? '4 h avec $name chaque mois · Sans publicité · '
-                        'Résiliable à tout moment'
-                  : '4 h avec $name chaque mois · Résiliable à tout moment',
+              // 11/11/2026 (étape 5) : on vend des consultations.
+              '5 consultations par mois avec $name · Résiliable à tout moment',
               textAlign: TextAlign.center,
               style: AuryelText.body(
-                fontSize: 13,
+                fontSize: 14,
                 height: 1.4,
                 color: AuryelColors.textSecondary,
               ),

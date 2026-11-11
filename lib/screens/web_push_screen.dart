@@ -423,8 +423,8 @@ class _Benefits extends StatelessWidget {
         row(
           PhosphorIconsRegular.gift,
           name.isEmpty
-              ? '20 minutes offertes avec ton guide'
-              : '20 minutes offertes avec $name',
+              ? '3 réponses offertes de ton guide'
+              : '3 réponses offertes de $name',
           'Pour commencer à parler tout de suite.',
         ),
         row(

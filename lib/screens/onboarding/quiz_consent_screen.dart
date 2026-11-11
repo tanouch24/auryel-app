@@ -1,13 +1,11 @@
 import '../../analytics/journey.dart';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../analytics/first_party_analytics.dart';
 import '../../config/legal_texts.dart';
 import '../../data/ai_consent_store.dart';
 import '../../theme/auryel_theme.dart';
-import '../../widgets/ai_transparency_note.dart';
 import '../../widgets/quiz_widgets.dart';
 import '../ai_consent_screen.dart';
 import '../legal_document_screen.dart';
@@ -15,7 +13,7 @@ import '../legal_document_screen.dart';
 /// Quiz de découverte, dernière étape (22/10/2026) : accord IA ET 18 ans en
 /// un seul bouton (09/11/2026, avant : deux cases) sur
 /// UN écran. Même fond juridique que [AiConsentScreen] ([AiConsentDetails],
-/// phrase IA canonique [kAiTransparencyText], politique de confidentialité),
+/// politique de confidentialité),
 /// sans case à cocher. La date de naissance a déjà été
 /// vérifiée (≥ 18 ans) ; [AdultGate] et le serveur restent les garde-fous.
 class QuizConsentScreen extends StatefulWidget {
@@ -101,36 +99,6 @@ class _QuizConsentScreenState extends State<QuizConsentScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                decoration: BoxDecoration(
-                  color: AuryelColors.haloViolet.withValues(alpha: 0.28),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AuryelColors.hairlineGold),
-                ),
-                child: Row(
-                  children: [
-                    const PhosphorIcon(
-                      PhosphorIconsLight.sparkle,
-                      size: 20,
-                      color: AuryelColors.goldLight,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        kAiTransparencyText,
-                        style: AuryelText.body(
-                          fontSize: 14,
-                          height: 1.4,
-                          fontWeight: FontWeight.w600,
-                          color: AuryelColors.textCream,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
               Text(
                 'Pour te répondre, certaines de tes informations sont '
                 'transmises à nos prestataires d’intelligence artificielle. '

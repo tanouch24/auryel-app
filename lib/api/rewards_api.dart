@@ -426,14 +426,21 @@ class SkyToday {
     );
   }
 
-  /// Nom et symbole de la phase de lune.
-  (String, String)? get moonLabel {
+  /// Nom de la phase de lune.
+  String? get moonLabel {
     final f = moonFraction;
     if (f == null) return null;
-    if (moonEvent == 'full') return ('🌕', 'Pleine lune ce soir');
-    if (moonEvent == 'new') return ('🌑', 'Nouvelle lune aujourd’hui');
+    if (moonEvent == 'full') return 'Pleine lune ce soir';
+    if (moonEvent == 'new') return 'Nouvelle lune aujourd’hui';
     return moonPhaseLabel(f);
   }
+
+  /// Fraction à dessiner (le jour de l'événement, la lune exacte).
+  double? get moonFractionAffichee => switch (moonEvent) {
+    'full' => 0.5,
+    'new' => 0.0,
+    _ => moonFraction,
+  };
 }
 
 /// Série de jours côté serveur (11/10/2026) : une série par compte, validée
@@ -539,6 +546,23 @@ class RewardsApi {
       'code': code,
     }, bearer: bearer);
     return ReferralResult.fromJson(json);
+  }
+
+  // --- Parrainage entre amies (11/11/2026, étape 8) -------------------
+
+  /// Code et lien personnels + récompenses du mois (plafond 3).
+  Future<InviteStatus> getInvite(String bearer) async {
+    final json = await _client.getJson('/api/app/invite', bearer: bearer);
+    return InviteStatus.fromJson(json);
+  }
+
+  /// Code d'une amie : 3 réponses offertes. Refus : [ApiException] avec
+  /// `code` `invalid_code`, `own_code`, `already_invited` ou `too_late`.
+  Future<int> applyInvite(String bearer, String code) async {
+    final json = await _client.postJson('/api/app/invite/apply', {
+      'code': code,
+    }, bearer: bearer);
+    return (json['replies'] is int) ? json['replies'] as int : 0;
   }
 
   // --- Mes proches (11/10/2026) ---------------------------------------
@@ -748,6 +772,7 @@ class ExplorerGenerationStatus {
     required this.canGenerate,
     required this.rewardRequired,
     this.dailyQuotaExhausted = false,
+    this.premiumRequired = false,
   });
 
   final String experienceType;
@@ -758,6 +783,9 @@ class ExplorerGenerationStatus {
   final bool canGenerate;
   final bool rewardRequired;
   final bool dailyQuotaExhausted;
+
+  /// 11/11/2026 : hors abonnement, expérience autre que celle du jour.
+  final bool premiumRequired;
 
   factory ExplorerGenerationStatus.fromJson(Map<String, dynamic> json) =>
       ExplorerGenerationStatus(
@@ -770,6 +798,7 @@ class ExplorerGenerationStatus {
         canGenerate: json['can_generate'] == true,
         rewardRequired: json['reward_required'] == true,
         dailyQuotaExhausted: json['daily_quota_exhausted'] == true,
+        premiumRequired: json['premium_required'] == true,
       );
 }
 
@@ -797,4 +826,35 @@ class ReferralResult {
     code: j['code']?.toString() ?? '',
     bonusSeconds: _asInt(j['bonus_seconds']),
   );
+}
+
+/// Parrainage (`GET /api/app/invite`).
+class InviteStatus {
+  const InviteStatus({
+    required this.code,
+    required this.link,
+    required this.rewardsThisMonth,
+    required this.monthlyCap,
+    required this.friendReplies,
+    required this.inviterReplies,
+  });
+
+  final String code;
+  final String link;
+  final int rewardsThisMonth;
+  final int monthlyCap;
+  final int friendReplies;
+  final int inviterReplies;
+
+  factory InviteStatus.fromJson(Map<String, dynamic> j) {
+    int n(Object? v, int d) => v is int ? v : d;
+    return InviteStatus(
+      code: (j['code'] ?? '').toString(),
+      link: (j['link'] ?? '').toString(),
+      rewardsThisMonth: n(j['rewards_this_month'], 0),
+      monthlyCap: n(j['monthly_cap'], 3),
+      friendReplies: n(j['friend_replies'], 3),
+      inviterReplies: n(j['inviter_replies'], 3),
+    );
+  }
 }

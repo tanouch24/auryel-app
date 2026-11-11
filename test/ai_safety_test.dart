@@ -22,7 +22,6 @@ import 'package:auryel/screens/dashboard_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
-import 'package:auryel/widgets/ai_transparency_note.dart';
 
 // ===========================================================================
 // LOT AUDIT IA / GARDE-FOUS / CONFORMITÉ STORE — transparence IA + signalement.
@@ -156,60 +155,40 @@ void main() {
   // -------------------------------------------------------------------------
   // TRANSPARENCE IA
   // -------------------------------------------------------------------------
-  group('Transparence IA', () {
-    test('wording canonique exact', () {
-      expect(
-        kAiTransparencyText,
-        'Une partie de nos échanges est gérée par une intelligence '
-        'artificielle.',
-      );
-    });
-
-    testWidgets('AiTransparencyNote affiche le texte canonique', (t) async {
-      await t.pumpWidget(
-        const MaterialApp(home: Scaffold(body: AiTransparencyNote())),
-      );
-      expect(find.text(kAiTransparencyText), findsOneWidget);
-    });
-
-    testWidgets('14 — présente dans le Chat, sous l\'en-tête, sans envoyer '
-        'de message', (t) async {
+  group('Transparence IA (11/11/2026 : plus de ligne permanente)', () {
+    testWidgets('aucune mention IA dans le Chat', (t) async {
       final rig = _ChatRig();
       addTearDown(rig.auth.dispose);
       await _pumpChat(t, rig);
-      expect(find.text(kAiTransparencyText), findsOneWidget);
+      expect(find.textContaining('intelligence artificielle'), findsNothing);
     });
 
-    testWidgets(
-      'présente dans « Mon compte » (Informations & confidentialité)',
-      (t) async {
-        await t.pumpWidget(
-          AuryelStateScope(
-            state: _state(),
-            child: MaterialApp(
-              home: DashboardScreen(
-                thoughtRepository: DailyThoughtRepository(
-                  seed: [
-                    DailyThought(
-                      id: 1,
-                      publishDate: DateTime(2026, 9, 4),
-                      phrase: 'x',
-                      interpretation: 'y',
-                      imageAsset:
-                          'assets/pensees/publications/01_2026-09-04.webp',
-                    ),
-                  ],
-                ),
-                showBackButton: false,
+    testWidgets('aucune mention IA dans « Mon compte »', (t) async {
+      await t.pumpWidget(
+        AuryelStateScope(
+          state: _state(),
+          child: MaterialApp(
+            home: DashboardScreen(
+              thoughtRepository: DailyThoughtRepository(
+                seed: [
+                  DailyThought(
+                    id: 1,
+                    publishDate: DateTime(2026, 9, 4),
+                    phrase: 'x',
+                    interpretation: 'y',
+                    imageAsset:
+                        'assets/pensees/publications/01_2026-09-04.webp',
+                  ),
+                ],
               ),
+              showBackButton: false,
             ),
           ),
-        );
-        await t.pump();
-        await t.ensureVisible(find.text(kAiTransparencyText));
-        expect(find.text(kAiTransparencyText), findsOneWidget);
-      },
-    );
+        ),
+      );
+      await t.pump();
+      expect(find.textContaining('intelligence artificielle'), findsNothing);
+    });
   });
 
   // -------------------------------------------------------------------------

@@ -201,6 +201,7 @@ class PurchaseController extends ChangeNotifier {
 
   PurchaseState _state = PurchaseState.idle;
   ProductDetails? _premiumProduct;
+  OffreMensuelle? _offreMensuelle;
   ProductDetails? _yearlyProduct;
 
   /// Packs de minutes chargés (id -> produit).
@@ -236,6 +237,9 @@ class PurchaseController extends ChangeNotifier {
 
   PurchaseState get state => _state;
   ProductDetails? get premiumProduct => _premiumProduct;
+
+  /// Mensuel tel que proposé (offre « premier mois » comprise), ou `null`.
+  OffreMensuelle? get offreMensuelle => _offreMensuelle;
 
   /// Abonnement annuel, `null` tant qu'il n'est pas configuré dans le Store.
   ProductDetails? get yearlyProduct => _yearlyProduct;
@@ -460,14 +464,14 @@ class PurchaseController extends ChangeNotifier {
       });
       if (_disposed) return;
 
-      ProductDetails? premium;
+      final mensuels = <ProductDetails>[];
       ProductDetails? extraHour;
       _yearlyProduct = null;
       _packs.clear();
       _readingProducts.clear();
       for (final p in resp.productDetails) {
         if (p.id == kPremiumMonthlyProductId) {
-          premium = p;
+          mensuels.add(p);
         } else if (p.id == kPremiumYearlyProductId) {
           _yearlyProduct = p;
         } else if (p.id == kExtraHourProductId) {
@@ -491,18 +495,22 @@ class PurchaseController extends ChangeNotifier {
         _setExtra(ExtraHourPurchaseState.idle);
       }
 
-      // --- Premium ---
-      if (premium == null ||
+      // --- Premium --- (11/11/2026 : offre « premier mois » si proposée)
+      final offre = choisirOffreMensuelle(mensuels);
+      _offreMensuelle = offre;
+      if (offre == null ||
           resp.notFoundIDs.contains(kPremiumMonthlyProductId)) {
         _premiumProduct = null;
+        _offreMensuelle = null;
         _set(PurchaseState.productsUnavailable, errorCode: 'product_not_found');
         return;
       }
-      _premiumProduct = premium;
+      _premiumProduct = offre.produit;
       _set(PurchaseState.idle);
     } on Object catch (e) {
       // Toute panne de query (plateforme, plugin) -> indisponible, pas de crash.
       _premiumProduct = null;
+      _offreMensuelle = null;
       _extraHourProduct = null;
       _set(PurchaseState.productsUnavailable, errorCode: 'query_failed:$e');
       _setExtra(

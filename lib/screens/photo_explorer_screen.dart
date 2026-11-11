@@ -7,6 +7,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/explorer_du_jour.dart'
+    show kExplorerPremiumRequis, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
@@ -213,7 +215,8 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       _phase = _PhotoPhase.entry;
       _error = error is ApiException
           ? switch (error.code) {
-              'explorer_daily_quota_exhausted' => 'Ton exploration du jour est terminée. Tu pourras en faire une autre demain.',
+              'explorer_daily_quota_exhausted' => messageQuotaExplorer(context),
+              'explorer_premium_required' => kExplorerPremiumRequis,
               'photo_quality_insufficient' => 'La photo ne permet pas une lecture fiable. Reprends-la avec plus de lumière et un cadrage net.',
               _ => 'Cette lecture ne peut pas être préparée pour le moment.',
             }

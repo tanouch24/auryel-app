@@ -25,6 +25,7 @@ import '../../state/post_login.dart';
 import '../../widgets/auth_fields.dart';
 import '../../widgets/google_sign_in_button.dart';
 import '../../data/ai_consent_store.dart';
+import '../../data/invitation_auto.dart';
 import '../../state/auryel_state.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/auryel_theme.dart';
@@ -555,10 +556,8 @@ class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 11/11/2026 (Nathanyel) : plus la phrase sur l'IA ici ; la mention
-          // reste la petite ligne en haut de la discussion.
-          // 11/11/2026 (Nathanyel) : seule la phrase « divertissement » ;
-          // l'envoi au prestataire est dans la politique de confidentialité.
+          // 11/11/2026 : décision de l'éditeur (avis de son avocat) : aucune
+          // mention IA dans l'appli, l'information figure dans les CGU.
           for (final ligne in const [kEntreeInfoDivertissement])
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
@@ -791,6 +790,8 @@ class _EntreeCompteScreenState extends State<EntreeCompteScreen> {
       return _echec('Pas de connexion. Vérifie ton réseau et réessaie.');
     }
     if (nouveauCompte) {
+      // Installée par le lien d'une amie : 3 réponses offertes (étape 8).
+      await InvitationAuto.appliquer(auth);
       await auth.syncGuide(guide: guide.guideKey);
       if (saisie.prenom.isNotEmpty) await state.setFirstName(saisie.prenom);
       state.selectAdvisor(guide.name);

@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../analytics/first_party_analytics.dart';
 import '../data/explorer_experience.dart';
+import '../state/auth_controller.dart';
+import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/explorer_du_jour.dart';
 import '../widgets/home_featured_experience.dart';
 import '../widgets/premium_decor.dart';
-import 'crystal_ball_screen.dart';
-import 'compatibility_screen.dart';
-import 'dreams_screen.dart';
-import 'photo_explorer_screen.dart';
 import 'readings_screen.dart';
-import 'tirage_screen.dart';
 
 /// Catalogue Explorer : grille premium de cartes images (une image extraite
 /// de la vidéo de chaque expérience). Seules les expériences réellement
@@ -34,33 +32,62 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     'dreams',
   ];
 
+  /// Expérience du jour lue sur le serveur (11/11/2026) : source unique,
+  /// la même que l'accueil. `null` tant qu'elle n'est pas connue.
+  ExplorerDuJourEtat? _etat;
+  bool _chargement = true;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       FirstPartyAnalyticsScope.maybeReadOf(context)?.log('explorer_opened');
+      _charger();
     });
   }
 
-  void _open(ExplorerExperience experience) {
-    FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+  Future<void> _charger() async {
+    final etat = await ExplorerDuJour.charger(AuthScope.maybeOf(context));
+    if (!mounted) return;
+    setState(() {
+      _etat = etat;
+      _chargement = false;
+    });
+  }
+
+  bool get _premium =>
+      (_etat?.isPremium ?? false) ||
+      (ConsultationScope.maybeOf(context)?.quota?.isPremium ?? false);
+
+  bool _verrouillee(String type) =>
+      _etat != null && !_premium && type != _etat!.experienceType;
+
+  Future<void> _open(ExplorerExperience experience) async {
+    final type = experience.sourceType;
+    final etat = _etat;
+    if (etat != null && _verrouillee(type)) {
+      await ouvrirExperienceVerrouillee(
+        context,
+        experienceType: type,
+        typeDuJour: etat.experienceType,
+      );
+      return;
+    }
+    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
+    analytics?.log(
       'explorer_experience_opened',
-      properties: {'source_type': experience.sourceType},
+      properties: {'source_type': type},
     );
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => switch (experience.sourceType) {
-          'tarot' => const TirageScreen(explorerGeneration: true),
-          'crystal_ball' => const CrystalBallScreen(),
-          'dreams' => const DreamsScreen(),
-          'compatibility' => const CompatibilityScreen(),
-          'palm' => const PhotoExplorerScreen(experienceType: 'palm'),
-          'coffee' => const PhotoExplorerScreen(experienceType: 'coffee'),
-          _ => const TirageScreen(explorerGeneration: true),
-        },
-      ),
-    );
+    if (etat != null && type == etat.experienceType) {
+      analytics?.log(
+        'explorer_daily_opened',
+        properties: {'experience_type': type, 'from': 'explorer'},
+      );
+    }
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => ecranExperience(type)));
+    if (mounted) _charger(); // lecture du jour peut-être faite entre-temps
   }
 
   int _rank(String type) {
@@ -73,17 +100,15 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     final experiences =
         kExplorerExperiences.where((e) => e.isAvailable).toList()
           ..sort((a, b) => _rank(a.sourceType) - _rank(b.sourceType));
-    // « À la une » : une expérience mise en avant chaque jour (même choix
-    // pour toutes), en vidéo ; un toucher l'ouvre directement.
-    final now = DateTime.now();
-    final dayIndex = DateTime.utc(
-      now.year,
-      now.month,
-      now.day,
-    ).difference(DateTime.utc(2026)).inDays;
-    final featured = experiences.isEmpty
-        ? null
-        : experiences[dayIndex % experiences.length];
+    // « Aujourd'hui » : l'expérience du jour du SERVEUR (la même que sur
+    // l'accueil), gratuite pour tous ; un toucher l'ouvre directement.
+    ExplorerExperience? featured;
+    for (final e in experiences) {
+      if (e.sourceType == _etat?.experienceType) featured = e;
+    }
+    final attendDemain =
+        featured != null && !_premium && (_etat?.lectureFaite ?? false);
+    final detresse = ConsultationScope.maybeOf(context)?.distress ?? false;
     final screenH = MediaQuery.sizeOf(context).height;
     final heroH = (screenH * 0.24).clamp(150.0, 220.0);
     return Container(
@@ -120,7 +145,33 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                       title: featured.title,
                       subtitle: featured.subtitle,
                       height: heroH,
-                      onTap: () => _open(featured),
+                      note: attendDemain
+                          ? 'Reviens demain pour l’expérience du jour'
+                          : null,
+                      onTap: () => _open(featured!),
+                    )
+                  else if (_chargement)
+                    SizedBox(height: heroH),
+                  if (attendDemain && !detresse)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        key: const Key('explorer-demain-premium'),
+                        onPressed: () => ouvrirTarifsDepuisExplorer(
+                          context,
+                          from: 'daily_done',
+                        ),
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.only(top: 6),
+                        ),
+                        child: Text(
+                          'Toutes les expériences avec Premium',
+                          style: AuryelText.body(
+                            fontSize: 14,
+                            color: AuryelColors.goldLight,
+                          ),
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 14),
                   GridView.count(
@@ -140,6 +191,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                           experienceType: e.sourceType,
                           title: e.title,
                           subtitle: e.subtitle,
+                          duJour: e.sourceType == _etat?.experienceType,
+                          verrouillee: _verrouillee(e.sourceType),
                           onTap: () => _open(e),
                         ),
                     ],
@@ -164,6 +217,8 @@ class _ExperienceTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.duJour = false,
+    this.verrouillee = false,
   });
 
   final String experienceType;
@@ -171,12 +226,22 @@ class _ExperienceTile extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// Expérience du jour (pastille « Aujourd'hui »).
+  final bool duJour;
+
+  /// Compte gratuit : expérience fermée (cadenas discret).
+  final bool verrouillee;
+
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(22);
     return Semantics(
       button: true,
-      label: '$title. $subtitle',
+      label: verrouillee
+          ? '$title. Disponible avec Premium'
+          : duJour
+          ? '$title. Expérience du jour'
+          : '$title. $subtitle',
       excludeSemantics: true,
       child: ClipRRect(
         borderRadius: radius,
@@ -247,10 +312,23 @@ class _ExperienceTile extends StatelessWidget {
                 ],
               ),
             ),
+            if (verrouillee) const ColoredBox(color: Color(0x59120E17)),
+            if (duJour)
+              const Positioned(
+                top: 8,
+                left: 8,
+                child: BadgeAujourdhui(compact: true),
+              ),
+            if (verrouillee)
+              const Positioned(top: 8, right: 8, child: CadenasDiscret()),
             DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: radius,
-                border: Border.all(color: AuryelColors.glassBorder),
+                border: Border.all(
+                  color: duJour
+                      ? AuryelColors.gold.withValues(alpha: 0.75)
+                      : AuryelColors.glassBorder,
+                ),
               ),
             ),
             Material(

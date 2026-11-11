@@ -6,10 +6,11 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/explorer_du_jour.dart'
+    show kExplorerPremiumRequis, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../ads/ad_service.dart';
-import '../config/ads_config.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/advisor_audio.dart';
 import '../data/consultation.dart';
@@ -25,8 +26,8 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
-import '../widgets/action_feedback.dart';
 import '../widgets/advisors_carousel.dart';
+import '../widgets/carte_a_partager.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/tarot_card_back.dart';
 import '../widgets/tarot_fan.dart';
@@ -79,7 +80,6 @@ class _TirageScreenState extends State<TirageScreen> {
   _SaveState _save = _SaveState.idle;
   bool _generationReady = true;
   bool _generationLoading = false;
-  bool _rewardBusy = false;
   String? _generationError;
   String? _generationRequestKey;
   bool _generationAccessRequested = false;
@@ -141,19 +141,13 @@ class _TirageScreenState extends State<TirageScreen> {
         experienceType: 'tarot',
       );
       if (!mounted) return;
-      if (status.rewardRequired) {
-        unawaited(
-          FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-            'explorer_reward_required',
-            properties: const {'experience_type': 'tarot'},
-          ),
-        );
-      }
       setState(() {
         _generationReady = status.canGenerate;
         _dailyQuotaExhausted = status.dailyQuotaExhausted;
-        if (_dailyQuotaExhausted) {
-          _generationError = 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.';
+        if (status.premiumRequired) {
+          _generationError = kExplorerPremiumRequis;
+        } else if (_dailyQuotaExhausted) {
+          _generationError = messageQuotaExplorer(context);
         }
       });
     } on ApiException catch (e) {
@@ -175,109 +169,9 @@ class _TirageScreenState extends State<TirageScreen> {
     }
   }
 
-  /// Déblocage d'un tirage supplémentaire : une vidéo récompensée. Publicités
-  /// coupées (`kAdsEnabled`) : aucune vidéo, rendez-vous le lendemain.
-  String get _rewardRequiredMessage => adsEnabled
-      ? 'Regarde une courte vidéo pour débloquer un nouveau tirage.'
-      : 'Ton tirage du jour est fait. Un nouveau tirage sera disponible '
-            'demain.';
-
-  Future<void> _unlockExplorerGeneration() async {
-    if (_rewardBusy) return;
-    final auth = AuthScope.maybeOf(context);
-    final rewards = auth?.rewardsApi;
-    final account = auth?.account;
-    final token = await auth?.currentToken();
-    if (rewards == null || account == null || token == null || token.isEmpty) {
-      if (mounted)
-        setState(() => _generationError = 'Connecte-toi pour continuer.');
-      return;
-    }
-    setState(() {
-      _rewardBusy = true;
-      _generationError = null;
-    });
-    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
-    unawaited(
-      analytics?.log(
-        'explorer_reward_started',
-        properties: const {'experience_type': 'tarot'},
-      ),
-    );
-    String? session;
-    try {
-      session = await rewards.createExplorerRewardSession(
-        bearer: token,
-        experienceType: 'tarot',
-      );
-    } catch (_) {
-      if (mounted) {
-        showRetrySnackBar(context, 'La vidéo n’a pas pu démarrer. Réessaie.');
-      }
-    }
-    if (!mounted || session == null) {
-      if (mounted) {
-        setState(() {
-          _rewardBusy = false;
-          _generationError = 'La vidéo est indisponible pour le moment.';
-        });
-      }
-      return;
-    }
-    var credited = false;
-    final shown = await AuryelAds.instance.showRewarded(
-      ssvOptions: rewardedSsvOptions(
-        userId: account.userId,
-        customData: session,
-      ),
-      onReward: () async {
-        for (var i = 0; i < 8 && mounted; i++) {
-          if (i > 0) await Future<void>.delayed(const Duration(seconds: 2));
-          try {
-            final current = await auth!.currentToken();
-            if (current == null) break;
-            credited = await rewards.isAdmobRewardCredited(
-              bearer: current,
-              sessionId: session!,
-            );
-          } catch (_) {}
-          if (credited) break;
-        }
-      },
-    );
-    if (!mounted) return;
-    if (credited) {
-      unawaited(
-        analytics?.log(
-          'explorer_reward_completed',
-          properties: const {'experience_type': 'tarot'},
-        ),
-      );
-      unawaited(
-        analytics?.log(
-          'explorer_generation_unlocked',
-          properties: const {'experience_type': 'tarot'},
-        ),
-      );
-      setState(() {
-        _rewardBusy = false;
-        _generationReady = true;
-      });
-    } else {
-      unawaited(
-        analytics?.log(
-          'explorer_reward_failed',
-          properties: const {'experience_type': 'tarot'},
-        ),
-      );
-      setState(() {
-        _rewardBusy = false;
-        _generationError = shown
-            ? 'Validation serveur en cours. Réessaie dans un instant.'
-            : 'La vidéo n’a pas été validée.';
-      });
-    }
-  }
+  /// 11/11/2026 : plus de déblocage par vidéo récompensée dans l'Explorer.
+  /// Hors abonnement, seule l'expérience du jour est ouverte.
+  String get _rewardRequiredMessage => kExplorerPremiumRequis;
 
   @override
   void dispose() {
@@ -365,13 +259,7 @@ class _TirageScreenState extends State<TirageScreen> {
       setState(() => _save = _SaveState.saveRetryable);
     } on ApiException catch (e) {
       if (!mounted) return;
-      if (e.code == 'explorer_reward_required') {
-        unawaited(
-          FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-            'explorer_reward_required',
-            properties: const {'experience_type': 'tarot'},
-          ),
-        );
+      if (e.code == 'explorer_premium_required') {
         setState(() {
           _save = _SaveState.idle;
           _generationReady = false;
@@ -384,7 +272,7 @@ class _TirageScreenState extends State<TirageScreen> {
           _save = _SaveState.idle;
           _generationReady = false;
           _dailyQuotaExhausted = true;
-          _generationError = 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.';
+          _generationError = messageQuotaExplorer(context);
         });
         return;
       }
@@ -426,13 +314,7 @@ class _TirageScreenState extends State<TirageScreen> {
       });
       return;
     }
-    if (error is ApiException && error.code == 'explorer_reward_required') {
-      unawaited(
-        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-          'explorer_reward_required',
-          properties: const {'experience_type': 'tarot'},
-        ),
-      );
+    if (error is ApiException && error.code == 'explorer_premium_required') {
       setState(() {
         _explorerGeneration = null;
         _save = _SaveState.idle;
@@ -448,7 +330,7 @@ class _TirageScreenState extends State<TirageScreen> {
         _save = _SaveState.idle;
         _generationReady = false;
         _dailyQuotaExhausted = true;
-        _generationError = 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.';
+        _generationError = messageQuotaExplorer(context);
       });
       return;
     }
@@ -608,13 +490,7 @@ class _TirageScreenState extends State<TirageScreen> {
                 style: AuryelText.body(color: AuryelColors.textMuted),
               ),
               const SizedBox(height: 22),
-              if (loading || _rewardBusy)
-                const CircularProgressIndicator()
-              else if (!_dailyQuotaExhausted && adsEnabled)
-                AuryelGoldButton(
-                  label: 'Regarder la vidéo',
-                  onTap: _unlockExplorerGeneration,
-                ),
+              if (loading) const CircularProgressIndicator(),
             ],
           ),
         ),
@@ -1008,6 +884,43 @@ class _TirageScreenState extends State<TirageScreen> {
                     label: 'En parler à mon guide',
                     onTap: () => _talkAboutTirage(result),
                   ),
+                  // Étape 7 (11/11/2026) : la carte réellement tirée à
+                  // partager (jamais en détresse, jamais la lecture perso).
+                  if (cards.isNotEmpty &&
+                      !(ConsultationScope.maybeReadOf(context)?.distress ??
+                          false))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: OutlinedButton(
+                        key: const Key('tirage-carte-du-jour'),
+                        onPressed: () {
+                          final nom = AuryelStateScope.of(context)
+                              .selectedAdvisor;
+                          final carte = CarteDuJour.depuis(
+                            cards.last.key,
+                            guide: (nom == null || nom.isEmpty)
+                                ? 'ton guide'
+                                : nom,
+                          );
+                          if (carte != null) {
+                            ouvrirCarteAPartager(context, carte: carte);
+                          }
+                        },
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                          side: const BorderSide(color: AuryelColors.gold),
+                          shape: const StadiumBorder(),
+                        ),
+                        child: Text(
+                          'Créer ma carte du jour',
+                          style: AuryelText.body(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            color: AuryelColors.goldLight,
+                          ),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 12),
                   Center(
                     child: TextButton(

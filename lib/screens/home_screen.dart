@@ -27,6 +27,7 @@ import '../data/purchase.dart';
 import '../state/rewards_controller.dart';
 import '../state/wellbeing_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/explorer_du_jour.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, advisorByName;
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
@@ -87,6 +88,7 @@ class HomeScreen extends StatelessWidget {
     this.thoughtRepository,
     this.skyLoader,
     this.dailyTiles,
+    this.experienceDuJour,
   });
 
   /// Injecté par les tests ; en production la source est le pack local
@@ -95,6 +97,10 @@ class HomeScreen extends StatelessWidget {
 
   /// Injecté par les tests ; en production `GET /api/app/sky/today`.
   final SkyLoader? skyLoader;
+
+  /// Injecté par les tests ; en production `GET /api/app/explorer/
+  /// daily-feature` (expérience du jour).
+  final Future<ExplorerDuJourEtat?> Function()? experienceDuJour;
 
   /// Pastilles de remplacement. `null` : ciel du jour, oui / non.
   /// La grande carte « Pensée du jour » est toujours ajoutée dessous.
@@ -108,7 +114,6 @@ class HomeScreen extends StatelessWidget {
     // serveur au login). `advisorByName('')` retombe alors sur le conseiller
     // par défaut (Séléna = `guide=selena` côté backend) au lieu de crasher.
     final advisor = advisorByName(state.selectedAdvisor ?? '');
-    final consultation = ConsultationScope.maybeReadOf(context);
     final variant = portraitVariantFor(
       advisor.guideKey,
       state.portraitVariantId,
@@ -125,62 +130,67 @@ class HomeScreen extends StatelessWidget {
           SafeArea(
             child: LayoutBuilder(
               builder: (context, box) {
-                final tiles =
-                    dailyTiles ??
-                    [
-                      HomeSkyCard(loader: skyLoader, compact: true),
-                      const HomeYesNoTile(),
-                    ];
-                // Écran assez haut : la page tient EXACTEMENT dans l'écran
-                // (aucun défilement pour voir « Partager la pensée ») ; la
-                // carte de la pensée prend la place restante. Les bandeaux
-                // éventuels (widget, notifications web) viennent dessous.
-                final fit =
-                    box.hasBoundedHeight && box.maxHeight >= kHomeFitMinHeight;
+                final prenom = state.firstName?.trim() ?? '';
+                // 11/11/2026 (maquette écran 6, validée le 10/11) : bonjour,
+                // UNE carte du guide et UN bouton principal, puis
+                // « Aujourd'hui pour toi » et la pensée du jour. Plus de
+                // pastille de temps ni de sujets ni de bande des guides.
                 final firstScreen = Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (consultation == null)
-                      const _PrivateSpaceHeader(consultation: null)
-                    else
-                      ListenableBuilder(
-                        listenable: consultation,
-                        builder: (context, _) =>
-                            _PrivateSpaceHeader(consultation: consultation),
-                      ),
-                    const SizedBox(height: 8),
-                    HomeGuideCard(
+                    const SizedBox(height: 10),
+                    Text(
+                      prenom.isEmpty
+                          ? 'BONJOUR'
+                          : 'BONJOUR ${prenom.toUpperCase()}',
+                      key: const Key('home-bonjour'),
+                      style: AuryelText.overline(color: AuryelColors.gold),
+                    ),
+                    const SizedBox(height: 12),
+                    HomeRetrouveGuide(
                       advisor: advisor,
                       portraitAsset: variant?.assetPath ?? advisor.assetPath,
                     ),
-                    const SizedBox(height: 12),
-                    HomeThemeChips(advisor: advisor),
-                    const SizedBox(height: 12),
-                    HomeGuidesStrip(current: advisor),
-                    const SizedBox(height: 8),
-                    HomeDailyTilesRow(tiles: tiles),
+                    const SizedBox(height: 22),
+                    Text(
+                      'AUJOURD’HUI POUR TOI',
+                      style: AuryelText.overline(color: AuryelColors.gold),
+                    ),
                     const SizedBox(height: 10),
-                    // Pensée du jour : phrase entière, partage en contour.
-                    if (fit)
-                      // Bandeau court : une grande carte vide prenait la place
-                      // de la consultation (07/11/2026).
-                      Expanded(
-                        child: Align(
-                          alignment: Alignment.topCenter,
-                          child: ConstrainedBox(
-                            constraints: const BoxConstraints(maxHeight: 150),
-                            child: HomeThoughtCard(
-                              repository: thoughtRepository,
-                              compactShare: true,
-                            ),
+                    HomeDailyTilesRow(
+                      tiles:
+                          dailyTiles ??
+                          [
+                            HomeSkyCard(loader: skyLoader, compact: true),
+                            const HomeCardOfDayTile(),
+                            const HomeYesNoTile(),
+                          ],
+                    ),
+                    const SizedBox(height: 12),
+                    HomeThoughtCard(
+                      repository: thoughtRepository,
+                      compactShare: true,
+                    ),
+                    // 11/11/2026 : l'expérience du jour de l'Explorer
+                    // (source unique : le serveur).
+                    HomeExperienceDuJour(chargeur: experienceDuJour),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        key: const Key('home-explorer-link'),
+                        onPressed: () =>
+                            MainNavScope.maybeOf(context)
+                                ?.goToTab(kTabExplorer),
+                        style: TextButton.styleFrom(padding: EdgeInsets.zero),
+                        child: Text(
+                          'Explorer toutes les expériences →',
+                          style: AuryelText.body(
+                            fontSize: 15,
+                            color: AuryelColors.goldLight,
                           ),
                         ),
-                      )
-                    else
-                      HomeThoughtCard(
-                        repository: thoughtRepository,
-                        compactShare: true,
                       ),
+                    ),
                   ],
                 );
                 const pad = EdgeInsets.fromLTRB(20, 4, 20, 10);
@@ -188,13 +198,7 @@ class HomeScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (fit)
-                        SizedBox(
-                          height: box.maxHeight,
-                          child: Padding(padding: pad, child: firstScreen),
-                        )
-                      else
-                        Padding(padding: pad, child: firstScreen),
+                      Padding(padding: pad, child: firstScreen),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: Column(
@@ -521,7 +525,11 @@ class _FreeConsultationPill extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text('💬', style: TextStyle(fontSize: 14)),
+                    const PhosphorIcon(
+                      PhosphorIconsLight.chatCircleDots,
+                      size: 16,
+                      color: AuryelColors.goldLight,
+                    ),
                     const SizedBox(width: 6),
                     Column(
                       mainAxisSize: MainAxisSize.min,
@@ -684,7 +692,7 @@ class _ConsultationOffers extends StatelessWidget {
         _OfferCard(
           key: const Key('home-premium-offer'),
           title: 'Auryel Premium',
-          detail: '4 h de consultation par mois',
+          detail: '5 consultations par mois',
           price: premiumPriceLabel(purchase?.premiumProduct),
           footnote: adsEnabled ? 'Sans publicité' : null,
           primary: true,

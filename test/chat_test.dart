@@ -445,8 +445,10 @@ void main() {
     await t.pumpAndSettle();
 
     // TIMER-D.2 — Premium : achat prioritaire et missions en alternative.
-    expect(find.textContaining('Continue avec '), findsOneWidget);
-    expect(find.text('Ajouter 1 heure'), findsOneWidget);
+    expect(find.byKey(const Key('no-credit-message')), findsOneWidget);
+    // 11/11/2026 (étape 5) : un seul bouton vers les formules, plus d'heure.
+    expect(find.byKey(const Key('no-credit-premium')), findsOneWidget);
+    expect(find.text('Ajouter 1 heure'), findsNothing);
     expect(find.text('Regarder une publicité'), findsOneWidget);
     expect(find.textContaining('Connexion impossible'), findsNothing);
     expect(find.text('Premium — 4,99 €/mois'), findsNothing);
@@ -485,8 +487,10 @@ void main() {
       await t.tap(find.text('Commencer'));
       await t.pumpAndSettle();
 
-      expect(find.textContaining('Continue avec '), findsOneWidget);
-      expect(find.text('Ajouter 1 heure'), findsOneWidget);
+      expect(find.byKey(const Key('no-credit-message')), findsOneWidget);
+      // 11/11/2026 (étape 5) : un seul bouton vers les formules, plus d'heure.
+      expect(find.byKey(const Key('no-credit-premium')), findsOneWidget);
+      expect(find.text('Ajouter 1 heure'), findsNothing);
       expect(find.textContaining('publicité'), findsNothing);
       expect(find.text('Utiliser ma question'), findsNothing);
     });
@@ -531,8 +535,10 @@ void main() {
       await t.tap(find.text('Commencer'));
       await t.pumpAndSettle();
 
-      expect(find.textContaining('Continue avec '), findsOneWidget);
-      expect(find.text('Ajouter 1 heure'), findsOneWidget);
+      expect(find.byKey(const Key('no-credit-message')), findsOneWidget);
+      // 11/11/2026 (étape 5) : un seul bouton vers les formules, plus d'heure.
+      expect(find.byKey(const Key('no-credit-premium')), findsOneWidget);
+      expect(find.text('Ajouter 1 heure'), findsNothing);
       expect(find.text('Regarder une publicité'), findsOneWidget);
       expect(find.textContaining('4 consultations'), findsNothing);
       expect(find.textContaining('consultations de 2 h'), findsNothing);
@@ -561,16 +567,15 @@ void main() {
       await t.pumpAndSettle();
 
       // fallback : variante non-Premium du texte V1.
-      expect(find.textContaining('Continue avec '), findsOneWidget);
+      expect(find.byKey(const Key('no-credit-message')), findsOneWidget);
       expect(find.text('coucou'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
     },
   );
 
   testWidgets(
-    'I — "Ajouter 1 heure" ouvre le parcours +1 h (plus de snackbar)',
+    'I — fin des réponses : « Continuer avec … » ouvre les formules (Tarifs)',
     (t) async {
-      // non-Premium : le CTA « Acheter du temps » est présent.
       const body = {
         'error': 'time_exhausted',
         'consultation': null,
@@ -583,12 +588,17 @@ void main() {
       await t.tap(find.text('Commencer'));
       await t.pumpAndSettle();
 
-      await t.tap(find.text('Ajouter 1 heure'));
+      expect(
+        find.text(
+          'Tes réponses sont utilisées. Tu peux relire toute ta '
+          'consultation.',
+        ),
+        findsOneWidget,
+      );
+      await t.tap(find.byKey(const Key('no-credit-premium')));
       await t.pumpAndSettle();
 
-      expect(find.byType(ExtraHourPurchaseScreen), findsOneWidget);
-      expect(find.text('Ajouter du temps'), findsOneWidget);
-      expect(find.text('1 heure supplémentaire'), findsOneWidget);
+      expect(find.byType(PremiumScreen), findsOneWidget);
       expect(find.text('Premium arrive bientôt.'), findsNothing);
     },
   );
@@ -669,8 +679,12 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    await t.ensureVisible(find.text('Parler avec Maïa'));
-    await t.tap(find.text('Parler avec Maïa'));
+    // 11/11/2026 : accueil refait (maquette écran 6) : un seul bouton doré
+    // « Commencer ma consultation » sur la carte du guide.
+    final cta = find.byKey(const Key('home-guide-consultation-cta'));
+    expect(find.text('Commencer ma consultation'), findsOneWidget);
+    await t.ensureVisible(cta);
+    await t.tap(cta);
     await t.pumpAndSettle();
 
     expect(tabs, isNot(contains(kTabConsultation)));

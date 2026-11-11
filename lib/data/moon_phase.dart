@@ -9,14 +9,15 @@ double moonFraction(DateTime now) {
   return (days % _synodicDays) / _synodicDays;
 }
 
-/// Symbole et nom de la phase.
-(String, String) moonPhaseLabel(double f) {
-  if (f < 0.03 || f >= 0.97) return ('🌑', 'Nouvelle lune');
-  if (f < 0.22) return ('🌒', 'Premier croissant');
-  if (f < 0.28) return ('🌓', 'Premier quartier');
-  if (f < 0.47) return ('🌔', 'Lune gibbeuse croissante');
-  if (f < 0.53) return ('🌕', 'Pleine lune');
-  if (f < 0.72) return ('🌖', 'Lune gibbeuse décroissante');
-  if (f < 0.78) return ('🌗', 'Dernier quartier');
-  return ('🌘', 'Dernier croissant');
+/// Nom de la phase (11/11/2026 : plus d'émoticône, la lune est dessinée par
+/// `LuneDessinee`).
+String moonPhaseLabel(double f) {
+  if (f < 0.03 || f >= 0.97) return 'Nouvelle lune';
+  if (f < 0.22) return 'Premier croissant';
+  if (f < 0.28) return 'Premier quartier';
+  if (f < 0.47) return 'Lune gibbeuse croissante';
+  if (f < 0.53) return 'Pleine lune';
+  if (f < 0.72) return 'Lune gibbeuse décroissante';
+  if (f < 0.78) return 'Dernier quartier';
+  return 'Dernier croissant';
 }

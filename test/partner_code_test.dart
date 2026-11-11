@@ -34,7 +34,7 @@ void main() {
     test('messages', () {
       expect(
         partnerCodeSuccessMessage('LUNA'),
-        'Code LUNA activé : 1 heure offerte',
+        'Code LUNA activé : 1 consultation offerte',
       );
       expect(
         partnerCodeErrorMessage(ApiException(409, code: 'already_purchased')),

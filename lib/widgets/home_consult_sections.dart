@@ -35,8 +35,12 @@ class HomeTimePill extends StatelessWidget {
   static String shortLabel(ConsultationController? c) {
     final t = c?.time;
     if (t == null) {
-      if (c?.quota?.firstFreeAvailable == true) return '20 min offertes';
+      if (c?.quota?.firstFreeAvailable == true) return '3 réponses offertes';
       return '…';
+    }
+    // Étape 5 (11/11/2026) : réponses du guide d'abord.
+    if (t.repliesTotal > 0) {
+      return ConsultationController.formatReplies(t.repliesTotal);
     }
     final quota = c?.quota;
     final premium = t.premiumRemainingSeconds;
@@ -44,7 +48,7 @@ class HomeTimePill extends StatelessWidget {
       return ConsultationController.formatTotalTime(t.totalRemainingSeconds);
     }
     if (t.totalRemainingSeconds <= 0 && quota?.firstFreeAvailable == true) {
-      return '20 min offertes';
+      return '3 réponses offertes';
     }
     return ConsultationController.formatTotalTime(t.totalRemainingSeconds);
   }
@@ -456,7 +460,7 @@ class WelcomeTimeBanner extends StatelessWidget {
     final seconds = c!.time?.firstFreeRemainingSeconds ?? 0;
     final label = seconds > 0
         ? '${ConsultationController.formatTotalTime(seconds)} offertes'
-        : '20 min offertes';
+        : '3 réponses offertes';
     return Container(
       key: const Key('welcome-time-banner'),
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),

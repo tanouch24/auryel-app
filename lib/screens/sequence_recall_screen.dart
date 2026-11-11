@@ -28,7 +28,13 @@ class SequenceRecallScreen extends StatefulWidget {
   State<SequenceRecallScreen> createState() => _SequenceRecallScreenState();
 }
 
-const _kSymbols = ['🌙', '⭐', '✨', '🔮'];
+// 11/11/2026 : icônes dessinées (plus d'émoticônes).
+const _kSymbols = <(IconData, String)>[
+  (PhosphorIconsLight.moon, 'lune'),
+  (PhosphorIconsLight.star, 'étoile'),
+  (PhosphorIconsLight.sparkle, 'éclat'),
+  (PhosphorIconsLight.sun, 'soleil'),
+];
 const _kSequenceLength = 4;
 
 enum _Phase { showing, input, result }
@@ -405,7 +411,7 @@ class _SymbolTile extends StatelessWidget {
     required this.enabled,
   });
 
-  final String symbol;
+  final (IconData, String) symbol;
   final bool highlighted;
   final VoidCallback onTap;
   final bool enabled;
@@ -414,7 +420,7 @@ class _SymbolTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'Symbole $symbol',
+      label: 'Symbole ${symbol.$2}',
       child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),
@@ -446,7 +452,13 @@ class _SymbolTile extends StatelessWidget {
                   : null,
             ),
             alignment: Alignment.center,
-            child: Text(symbol, style: const TextStyle(fontSize: 30)),
+            child: PhosphorIcon(
+              symbol.$1,
+              size: 32,
+              color: highlighted
+                  ? AuryelColors.backgroundDeep
+                  : AuryelColors.goldLight,
+            ),
           ),
         ),
       ),

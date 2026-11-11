@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auryel/api/rewards_api.dart';
 import 'package:auryel/data/streak_sync.dart';
 import 'package:auryel/widgets/home_sky_card.dart';
+import 'package:auryel/widgets/lune_dessinee.dart';
 
 // « Ton ciel du jour » en haut de l'accueil (lot habitude, 11/10/2026).
 void main() {
@@ -42,7 +43,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('TON CIEL DU JOUR · LION'), findsOneWidget);
     expect(find.text('Une belle énergie t’accompagne.'), findsOneWidget);
-    expect(find.text('🌕'), findsOneWidget);
+    expect(find.byType(LuneDessinee), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('home-sky-streak')),

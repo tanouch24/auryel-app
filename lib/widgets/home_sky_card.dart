@@ -5,6 +5,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/rewards_api.dart';
 import '../data/moon_phase.dart';
+import 'lune_dessinee.dart';
 import '../data/streak_sync.dart';
 import '../data/thought_widget_sync.dart';
 import '../state/auth_controller.dart';
@@ -130,8 +131,11 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
     }
   }
 
-  (String, String) get _moon =>
+  String get _moon =>
       _sky?.moonLabel ?? moonPhaseLabel(moonFraction(DateTime.now()));
+
+  double get _moonFraction =>
+      _sky?.moonFractionAffichee ?? moonFraction(DateTime.now());
 
   String get _overline {
     final sign = _sky?.sign;
@@ -144,7 +148,7 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
     final h = _sky?.horoscope?.trim();
     if (h != null && h.isNotEmpty) return h;
     if (_failed) return 'Ton ciel se dévoile dans un instant.';
-    return '${_moon.$2}. Prends un instant pour toi aujourd’hui.';
+    return '$_moon. Prends un instant pour toi aujourd’hui.';
   }
 
   Future<void> _openDetail() async {
@@ -159,6 +163,7 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
         sign: _sky?.sign,
         horoscope: _sky?.horoscope,
         moon: _moon,
+        moonFraction: _moonFraction,
       ),
     );
   }
@@ -203,7 +208,7 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
             ),
             child: Row(
               children: [
-                _MoonBadge(symbol: _moon.$1),
+                _MoonBadge(fraction: _moonFraction),
                 const SizedBox(width: 12),
                 Expanded(child: _texts()),
                 const SizedBox(width: 8),
@@ -264,9 +269,9 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
 }
 
 class _MoonBadge extends StatelessWidget {
-  const _MoonBadge({required this.symbol});
+  const _MoonBadge({required this.fraction});
 
-  final String symbol;
+  final double fraction;
 
   @override
   Widget build(BuildContext context) => Container(
@@ -284,7 +289,7 @@ class _MoonBadge extends StatelessWidget {
       ],
     ),
     alignment: Alignment.center,
-    child: Text(symbol, style: const TextStyle(fontSize: 22)),
+    child: LuneDessinee(fraction: fraction),
   );
 }
 
@@ -359,12 +364,14 @@ class _SkyDetailSheet extends StatelessWidget {
     required this.sign,
     required this.horoscope,
     required this.moon,
+    required this.moonFraction,
   });
 
   final String overline;
   final String? sign;
   final String? horoscope;
-  final (String, String) moon;
+  final String moon;
+  final double moonFraction;
 
   @override
   Widget build(BuildContext context) {
@@ -425,11 +432,11 @@ class _SkyDetailSheet extends StatelessWidget {
               const SizedBox(height: 16),
               Row(
                 children: [
-                  Text(moon.$1, style: const TextStyle(fontSize: 22)),
+                  LuneDessinee(fraction: moonFraction),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      moon.$2,
+                      moon,
                       style: AuryelText.body(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,

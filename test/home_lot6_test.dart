@@ -44,24 +44,45 @@ void main() {
       await t.pump(const Duration(seconds: 1));
 
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
-      expect(find.text('AURYEL'), findsOneWidget);
-      // 01/11/2026 : « ESPACE PRIVÉ » laisse la place à la pastille du temps.
-      expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
-      expect(find.text('Séléna'), findsOneWidget);
-      expect(find.text('Parler avec Séléna'), findsOneWidget);
-      expect(find.byType(Image), findsWidgets); // portrait fallback chargé
+      // 11/11/2026 : accueil refait (maquette écran 6) : « BONJOUR <PRÉNOM> »
+      // remplace l'en-tête AURYEL ; plus de pastille ni de temps affiché.
+      expect(find.text('BONJOUR N'), findsOneWidget);
+      expect(find.text('AURYEL'), findsNothing);
+      expect(find.byKey(const Key('home-time-pill')), findsNothing);
+      expect(find.text('Parle à Séléna'), findsOneWidget);
+      expect(find.text('Commencer ma consultation'), findsOneWidget);
+      // 11/11/2026 : le portrait est un fond rond (DecorationImage) de la
+      // carte « home-guide-hero » ; variante inconnue -> portrait par défaut.
+      final portraits = t
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byKey(const Key('home-guide-hero')),
+              matching: find.byType(Container),
+            ),
+          )
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.image?.image)
+          .whereType<AssetImage>()
+          .map((i) => i.assetName)
+          .toList();
+      expect(portraits, hasLength(1));
+      expect(portraits.single, contains('selena'));
       expect(find.text('Mon compte'), findsNothing);
       expect(find.text('Partager maintenant'), findsNothing);
       expect(
         find.byKey(const Key('home-consultation-time-value')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Temps confirmé par ton compte'), findsNothing);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Tirage du jour'), findsNothing);
-      // Accueil 23/10 : une rangée de 2 vignettes puis la grande carte
+      // Accueil 23/10 : une rangée de vignettes puis la grande carte
       // « Pensée du jour » ; plus de grille Explorer.
+      // 11/11/2026 : accueil refait (maquette écran 6) : 3 vignettes et un
+      // lien « Explorer toutes les expériences ».
       expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
+      expect(find.byKey(const Key('home-explorer-link')), findsOneWidget);
       expect(find.byKey(const Key('home-explorer-preview')), findsNothing);
       expect(find.byKey(const Key('home-guide-consultation-cta')), findsOne);
       expect(selectedTab, -1);
@@ -89,16 +110,22 @@ void main() {
       expect(find.byKey(const Key('home-explorer-preview')), findsNothing);
       expect(find.text('EXPLORER'), findsNothing);
       final row = find.byKey(const Key('home-daily-tiles'));
-      for (final key in const ['home-sky-card', 'home-yes-no-tile']) {
+      // 11/11/2026 : accueil refait (maquette écran 6) : 3 vignettes (ciel,
+      // carte du jour, oui / non).
+      const tiles = [
+        'home-sky-card',
+        'home-card-of-day-tile',
+        'home-yes-no-tile',
+      ];
+      for (final key in tiles) {
         expect(
           find.descendant(of: row, matching: find.byKey(Key(key))),
           findsOneWidget,
         );
       }
-      // Les 2 vignettes sont alignées.
+      // Les vignettes sont alignées.
       final y = {
-        for (final key in const ['home-sky-card', 'home-yes-no-tile'])
-          t.getTopLeft(find.byKey(Key(key))).dy,
+        for (final key in tiles) t.getTopLeft(find.byKey(Key(key))).dy,
       };
       expect(y, hasLength(1));
       // La pensée du jour n'est plus une vignette : grande carte pleine
@@ -130,9 +157,10 @@ void main() {
     );
     await t.pumpAndSettle();
 
-    expect(find.text('Luna'), findsOneWidget);
-    expect(find.text('Parler avec Luna'), findsOneWidget);
-    expect(find.text('Parler avec Séléna'), findsNothing);
+    // 11/11/2026 : accueil refait (maquette écran 6).
+    expect(find.text('Parle à Luna'), findsOneWidget);
+    expect(find.text('Pose ta question, Luna garde le fil.'), findsOneWidget);
+    expect(find.textContaining('Séléna'), findsNothing);
     await t.ensureVisible(find.byKey(const Key('home-yes-no-tile')));
     await t.tap(find.byKey(const Key('home-yes-no-tile')));
     await t.pumpAndSettle();
@@ -158,7 +186,12 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       final layoutException = t.takeException();
       expect(layoutException, isNull, reason: 'viewport $size');
-      expect(find.text('Parler avec Luna'), findsOneWidget);
+      // 11/11/2026 : accueil refait (maquette écran 6).
+      expect(find.text('Parle à Luna'), findsOneWidget);
+      expect(
+        find.byKey(const Key('home-guide-consultation-cta')),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('home-daily-tiles')), findsOneWidget);
     }
   });

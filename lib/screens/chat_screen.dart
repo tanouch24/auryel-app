@@ -14,9 +14,9 @@ import 'package:share_plus/share_plus.dart';
 
 import '../api/ai_report_api.dart';
 import '../api/api_client.dart';
+import '../config/roue_config.dart';
 import '../config/ads_config.dart';
 import '../data/consultation.dart';
-import '../data/purchase.dart';
 import '../data/advisor_audio.dart';
 import '../data/chat_tirage.dart';
 import '../data/consultation_intro.dart';
@@ -42,7 +42,6 @@ import '../data/content_recommendation.dart';
 import '../state/auth_controller.dart';
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
-import '../state/purchase_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
@@ -50,7 +49,6 @@ import '../widgets/gift_wheel_dialog.dart';
 import '../widgets/locked_reply_bubble.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
-import '../widgets/ai_transparency_note.dart';
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../notifications/morning_permission_prompt.dart';
@@ -838,7 +836,7 @@ class _ChatScreenState extends State<ChatScreen> {
       await _waitBeforeShowingReply(res.reply);
       if (!mounted) return;
       final showCreditChoices =
-          _pendingRewardedMicro && (res.time?.totalRemainingSeconds ?? 0) <= 0;
+          _pendingRewardedMicro && !(res.time?.hasTime ?? false);
       // F4 — l'état renvoyé alimente aussi le state partagé de l'app.
       consultation?.updateFromMessageResponse(res);
       setState(() {
@@ -913,7 +911,8 @@ class _ChatScreenState extends State<ChatScreen> {
           res.quota.isPremium == false &&
           !res.quota.distress &&
           remaining != null &&
-          remaining <= 20) {
+          remaining <= 20 &&
+          (res.time?.repliesTotal ?? 0) == 0) {
         // Dernières secondes gratuites : la roue cadeau passe avant la
         // demande de notifications (jamais deux fenêtres empilées).
         unawaited(_maybeOfferGiftWheel(quota: res.quota));
@@ -1038,6 +1037,7 @@ class _ChatScreenState extends State<ChatScreen> {
   /// gratuit s'épuise. Le serveur décide de l'éligibilité (gratuit, jamais
   /// utilisée, pas de détresse) et crédite les minutes. `true` si crédité.
   Future<bool> _maybeOfferGiftWheel({required QuotaDto? quota}) async {
+    if (!roueEtApercuActifs) return false; // roue retirée (11/11/2026)
     if (_giftWheelTried || quota == null || quota.isPremium) return false;
     _giftWheelTried = true;
     final auth = AuthScope.of(context);
@@ -1076,6 +1076,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _maybeShowTeaser(String text) async {
+    if (!roueEtApercuActifs) return; // plus de réponse floutée (11/11/2026)
     if (_teaserTried || _teaserSentence != null || !mounted) return;
     _teaserTried = true;
     final auth = AuthScope.of(context);
@@ -1142,12 +1143,12 @@ class _ChatScreenState extends State<ChatScreen> {
     await consultation?.refresh();
     await rewards?.refresh();
     if (!mounted) return;
-    final seconds = consultation?.time?.totalRemainingSeconds ?? 0;
+    final credit = consultation?.time?.hasTime ?? false;
     final questions =
         rewards?.questionsAvailable ??
         consultation?.quota?.questionsAvailable ??
         0;
-    if (seconds > 0 || questions > 0) {
+    if (credit || questions > 0) {
       setState(() {
         _noCredit = false;
         if (rewarded) _pendingRewardedMicro = true;
@@ -1316,8 +1317,10 @@ class _ChatScreenState extends State<ChatScreen> {
     if (c == null) return 'Ton guide t’écoute';
     final controller = ConsultationScope.maybeReadOf(context);
     final total = controller?.time?.totalRemainingSeconds ?? c.secondsRemaining;
+    final reponses = controller?.time?.repliesTotal ?? 0;
     // Le temps lui-même est dans la pastille dorée à droite (01/11/2026).
-    if (total <= 0) return formatRemaining(total);
+    // 11/11/2026 : aucun compteur ni « temps » visible dans la discussion.
+    if (total <= 0 && reponses <= 0) return 'Consultation terminée';
     if (controller?.windowActive ?? false) return 'Consultation en cours';
     return 'Répond tout de suite';
   }
@@ -1384,7 +1387,13 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     // Leaving is navigation-only: do not reopen the thread, send a message,
     // clear its draft/history, or alter the server-owned consultation time.
-    navigator.maybePop();
+    // 11/11/2026 : `pop()` et non `maybePop()`. Le PopScope ci-dessous lit
+    // `_endSheetDone` sans avoir été reconstruit : `maybePop()` le trouvait
+    // encore fermé, rappelait `_leaveChat()`, qui redemandait `maybePop()`…
+    // boucle sans fin, appli figée (« Auryel ne répond pas », vu sur le
+    // Samsung après la fenêtre « Ce qu'on retient »).
+    if (mounted) setState(() {});
+    if (navigator.canPop()) navigator.pop();
   }
 
   @override
@@ -1424,19 +1433,19 @@ class _ChatScreenState extends State<ChatScreen> {
                       ? 'Aller à l’accueil'
                       : 'Retour',
                 ),
-                // Transparence IA — toujours visible, jamais masquée (exigence
-                // Google Play : contenu généré par IA).
-                const AiTransparencyNote(
-                  padding: EdgeInsets.fromLTRB(18, 4, 18, 2),
-                ),
                 if (_historyLoading || _historyError)
                   _HistoryNotice(
                     error: _historyError,
                     onRetry: _historyError ? _retryHistory : null,
                   ),
                 Expanded(child: _messageList()),
-                // Réponse en suspens visible : le panneau reste sous elle.
-                if (_noCredit && _teaserSentence != null) _noCreditPanel(),
+                // Fin des réponses (maquette écran 8, 11/11/2026) : le panneau
+                // reste sous la discussion, que l'on peut relire.
+                if (_noCredit)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+                    child: _noCreditPanel(),
+                  ),
                 if (!_noCredit) ...[
                   if (_lowTimeSeconds() case final seconds?)
                     _LowTimeBanner(
@@ -1459,21 +1468,6 @@ class _ChatScreenState extends State<ChatScreen> {
               ],
             ),
           ),
-          // Fin du temps : fenêtre au-dessus de la discussion.
-          if (_noCredit && _teaserSentence == null)
-            Positioned.fill(
-              child: ColoredBox(
-                color: AuryelColors.backgroundDeep.withValues(alpha: 0.72),
-                child: SafeArea(
-                  child: Center(
-                    child: SingleChildScrollView(
-                      padding: const EdgeInsets.all(16),
-                      child: _noCreditPanel(),
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );
@@ -2033,7 +2027,8 @@ class _Bubble extends StatelessWidget {
       child: Text(
         text,
         style: AuryelText.body(
-          fontSize: 14.5,
+          // 16 (lisibilité, 11/11/2026 ; avant 14,5).
+          fontSize: 16,
           height: 1.45,
           color: pending ? AuryelColors.textMuted : AuryelColors.textCream,
         ),
@@ -2607,9 +2602,9 @@ class _NoCreditPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final purchases = PurchaseScope.maybeOf(context);
-    final product = purchases?.premiumProduct;
-    final extraHourPrice = purchases?.extraHourProduct?.price;
+    // Étape 5 (11/11/2026, maquette écran 8) : on vend des réponses ; un seul
+    // bouton mène aux formules (Tarifs). Jamais de prix ici.
+    final premium = quota?.isPremium ?? false;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
@@ -2625,31 +2620,28 @@ class _NoCreditPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Continue avec $advisorName',
-              style: AuryelText.display(
-                fontSize: 17,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Ton temps de consultation est épuisé. $advisorName garde le fil '
-              'de ton histoire : choisis comment continuer.',
+              premium
+                  ? 'Tes 5 consultations du mois sont utilisées. Tu peux '
+                        'relire toute ta consultation.'
+                  : 'Tes réponses sont utilisées. Tu peux relire toute ta '
+                        'consultation.',
+              key: const Key('no-credit-message'),
               style: AuryelText.body(
-                fontSize: 13,
-                color: AuryelColors.textMuted,
+                fontSize: 13.5,
+                height: 1.4,
+                color: AuryelColors.textCream,
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             AuryelGoldButton(
               key: const Key('no-credit-premium'),
               label: distress
-                  ? 'Passer Premium'
-                  : '4 h pour ${premiumPriceLabel(product)}',
+                  ? 'Voir les formules'
+                  : 'Continuer avec $advisorName',
               onTap: onPremium,
             ),
-            const SizedBox(height: 8),
-            if (distress)
+            if (distress) ...[
+              const SizedBox(height: 10),
               Text(
                 // Même repère que l'écran Aide (support_screen.dart).
                 'Si ça ne va pas, appelle le 3114 (prévention du suicide, '
@@ -2660,51 +2652,8 @@ class _NoCreditPanel extends StatelessWidget {
                   height: 1.4,
                   color: AuryelColors.textSecondary,
                 ),
-              )
-            else
-              Text(
-                premiumPriceLabel(product),
-                key: const Key('no-credit-price'),
-                style: AuryelText.body(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w700,
-                  color: AuryelColors.goldLight,
-                ),
-              ),
-            const SizedBox(height: 4),
-            Text(
-              adsEnabled
-                  ? '4 h par mois avec $advisorName • Sans publicité'
-                  : '4 h par mois avec $advisorName',
-              style: AuryelText.body(
-                fontSize: 12,
-                color: AuryelColors.textMuted,
-              ),
-            ),
-            if (!distress) ...[
-              const SizedBox(height: 4),
-              Text(
-                'Abonnement mensuel renouvelé automatiquement, résiliable à '
-                'tout moment. Formule annuelle dans Tarifs.',
-                key: const Key('no-credit-terms'),
-                style: AuryelText.body(
-                  fontSize: 12,
-                  color: AuryelColors.textMuted,
-                ),
               ),
             ],
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton(
-                onPressed: onExtraHour,
-                child: Text(
-                  distress || extraHourPrice == null
-                      ? 'Ajouter 1 heure'
-                      : '1 h pour $extraHourPrice',
-                ),
-              ),
-            ),
             // Détresse ou publicités coupées : pas de publicité proposée (une
             // question déjà acquise — roue, gift_question — reste utilisable).
             if ((!distress && adsEnabled) ||
@@ -2746,16 +2695,6 @@ class _NoCreditPanel extends StatelessWidget {
                   ),
                 ),
             ],
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: onClose,
-                child: Text(
-                  'Retour',
-                  style: AuryelText.body(color: AuryelColors.textMuted),
-                ),
-              ),
-            ),
           ],
         ),
       ),

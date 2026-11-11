@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
 import '../theme/auryel_theme.dart';
+import 'explorer_du_jour.dart' show BadgeAujourdhui;
 import 'explorer_generation_transition.dart' show explorerVideoAssetFor;
 
 /// Carte « À la une aujourd'hui » de l'accueil : la vidéo d'ambiance d'UNE
@@ -22,9 +23,13 @@ class HomeFeaturedExperience extends StatefulWidget {
     required this.subtitle,
     required this.onTap,
     this.height = 210,
+    this.note,
   });
 
   final double height;
+
+  /// Remplace le sous-titre (« Reviens demain pour l'expérience du jour »).
+  final String? note;
   final String experienceType;
   final String title;
   final String subtitle;
@@ -117,7 +122,7 @@ class _HomeFeaturedExperienceState extends State<HomeFeaturedExperience>
     final c = _controller;
     return Semantics(
       button: true,
-      label: 'À la une aujourd’hui : ${widget.title}',
+      label: 'Expérience du jour : ${widget.title}',
       excludeSemantics: true,
       child: SizedBox(
         height: widget.height,
@@ -167,12 +172,9 @@ class _HomeFeaturedExperienceState extends State<HomeFeaturedExperience>
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      'À LA UNE AUJOURD’HUI',
-                      style: AuryelText.overline(color: AuryelColors.goldLight)
-                          .copyWith(fontSize: 9.5, letterSpacing: 2.6),
-                    ),
-                    const SizedBox(height: 4),
+                    // 11/11/2026 : expérience du jour, pastille sobre.
+                    const BadgeAujourdhui(),
+                    const SizedBox(height: 6),
                     Text(
                       widget.title,
                       maxLines: 1,
@@ -181,7 +183,8 @@ class _HomeFeaturedExperienceState extends State<HomeFeaturedExperience>
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      widget.subtitle,
+                      widget.note ?? widget.subtitle,
+                      key: const Key('featured-experience-subtitle'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AuryelText.body(

@@ -29,10 +29,10 @@ import '../state/purchase_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
-import '../widgets/ai_transparency_note.dart';
 import '../state/meta_consent_controller.dart';
 import '../widgets/meta_consent_tile.dart';
 import '../widgets/partner_code_field.dart';
+import 'invite_screen.dart';
 import '../widgets/ump_privacy_options_tile.dart';
 import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
@@ -595,6 +595,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           icon: PhosphorIconsRegular.usersThree,
                           onTap: () => _push(const RelativesScreen()),
                         ),
+                        // Parrainage entre amies (11/11/2026, étape 8).
+                        _row(
+                          key: const Key('profil-row-invite'),
+                          label: _L.invite,
+                          icon: PhosphorIconsRegular.gift,
+                          onTap: () => _push(const InviteScreen()),
+                        ),
                         _row(
                           key: const Key('profil-row-journal'),
                           label: _L.journal,
@@ -709,18 +716,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       onDelete: _confirmDelete,
                       deleting: _deleting,
                     ),
-                    const SizedBox(height: 18),
-                    // Transparence IA (wording canonique) : présente en
-                    // permanence, discrète, en pied de page.
-                    Text(
-                      kAiTransparencyText,
-                      textAlign: TextAlign.center,
-                      style: AuryelText.body(
-                        fontSize: 11,
-                        height: 1.4,
-                        color: AuryelColors.textMuted,
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -756,20 +751,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
 abstract final class _L {
   static const myGuide = 'Mon guide';
   static const changeGuide = 'Changer';
-  static const time = 'Temps disponible';
+  static const time = 'Disponible';
   static const addTime = 'Ajouter du temps';
   static const goPremium = 'Premium';
   static const groupContent = 'Mes contenus';
   static const freeConsultation = 'Ma consultation gratuite';
   static const relatives = 'Mes proches';
+  static const invite = 'Inviter une amie';
   static const readings = 'Mes lectures';
   static const journal = 'Mon journal des séances';
   static const daily = 'Mon quotidien';
   static const partnerCode = 'Code partenaire';
   static const partnerCodeTitle = 'Tu as un code partenaire ?';
   static const partnerCodeHelp =
-      'Saisis-le avant ton premier achat : 1 heure de consultation t’est '
-      'offerte, une seule fois. Un seul code par compte.';
+      'Saisis-le avant ton premier achat : 1 consultation (15 réponses) '
+      't’est offerte, une seule fois. Un seul code par compte.';
   static const groupAccount = 'Mon compte';
   static const personalInfo = 'Informations personnelles';
   static const subscription = 'Abonnement & achats';
@@ -1850,8 +1846,8 @@ class _SubscriptionSection extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               adsEnabled
-                  ? '4 h de consultation par mois · $priceLabel · Sans publicité'
-                  : '4 h de consultation par mois · $priceLabel',
+                  ? '5 consultations par mois · $priceLabel · Sans publicité'
+                  : '5 consultations par mois · $priceLabel',
               style: AuryelText.body(
                 fontSize: 12.5,
                 color: AuryelColors.textSecondary,
@@ -1887,7 +1883,7 @@ class _SubscriptionSection extends StatelessWidget {
             ),
           ] else ...[
             Text(
-              '4 h de consultation par mois',
+              '5 consultations par mois',
               style: AuryelText.body(
                 fontSize: 12.5,
                 color: AuryelColors.textSecondary,
@@ -2512,18 +2508,9 @@ class _PrivacySection extends StatelessWidget {
               const SizedBox(height: 16),
               const Divider(height: 1, color: AuryelColors.glassBorder),
               const SizedBox(height: 16),
-              // Transparence IA (wording canonique) + disclaimers.
-              Text(
-                kAiTransparencyText,
-                style: note.copyWith(
-                  fontWeight: FontWeight.w600,
-                  color: AuryelColors.textSecondary,
-                ),
-              ),
-              const SizedBox(height: 10),
               Text(kAuryelDisclaimerText, style: note),
-              const SizedBox(height: 10),
-              Text(kAiResponsesDisclaimerText, style: note),
+              // 11/11/2026 : plus de note IA ici (décision juridique, les
+              // conditions générales suffisent).
             ],
           ),
         ),

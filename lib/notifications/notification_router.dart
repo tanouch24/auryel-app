@@ -78,6 +78,9 @@ class NotificationRouter {
         );
       case NotificationType.ebookMonthly:
         return const NotificationRoute(tabIndex: kTabBienEtre);
+      // Expérience du jour : l'Explorer, où elle porte « Aujourd'hui ».
+      case NotificationType.dailyExplorer:
+        return const NotificationRoute(tabIndex: kTabExplorer);
       // Offre Premium : ouverte en page dédiée par MainNavShell, pas un onglet.
       case NotificationType.premiumOffer:
       case NotificationType.giftQuestion:

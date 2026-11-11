@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:home_widget/home_widget.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/thought_widget_sync.dart';
@@ -108,7 +109,11 @@ class _HomeWidgetBannerState extends State<HomeWidgetBanner>
       ),
       child: Row(
         children: [
-          const Text('📲', style: TextStyle(fontSize: 22)),
+          const PhosphorIcon(
+            PhosphorIconsLight.deviceMobile,
+            size: 24,
+            color: AuryelColors.goldLight,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

@@ -242,7 +242,7 @@ void main() {
 
         // Rendu initial : quota pas encore chargé -> pas Premium (repli sûr).
         expect(find.text('Premium actif'), findsNothing);
-        expect(find.text('S’abonner'), findsOneWidget);
+        expect(find.text('Continuer avec Premium'), findsOneWidget);
 
         // Le resync arrive (ex. `SplashScreen._boot`'s `refreshAll()`) —
         // AUCUNE reconstruction manuelle du widget, juste l'événement.
@@ -256,7 +256,7 @@ void main() {
               'PremiumScreen doit refléter isPremium=true sans qu’on '
               'quitte l’écran',
         );
-        expect(find.text('S’abonner'), findsNothing);
+        expect(find.text('Continuer avec Premium'), findsNothing);
 
         // Aucune boucle de rebuild : pumpAndSettle doit terminer.
         await t.pumpAndSettle();
@@ -276,7 +276,7 @@ void main() {
       await _openSubscription(t);
 
       expect(find.text('Actif'), findsNothing);
-      expect(find.text('4 h de consultation par mois'), findsOneWidget);
+      expect(find.text('5 consultations par mois'), findsOneWidget);
 
       // Le resync arrive et change le statut, SANS navigation.
       premium = true;
@@ -290,7 +290,7 @@ void main() {
             'la section abonnement doit refléter isPremium=true sans '
             'quitter/revenir sur le Dashboard',
       );
-      expect(find.text('4 h de consultation par mois'), findsNothing);
+      expect(find.text('5 consultations par mois'), findsNothing);
 
       await t.pumpAndSettle();
     });
@@ -358,7 +358,7 @@ void main() {
         await rig.consultation.refresh();
         await t.pump();
         expect(find.text('Premium actif'), findsNothing);
-        expect(find.text('S’abonner'), findsOneWidget);
+        expect(find.text('Continuer avec Premium'), findsOneWidget);
       },
     );
   });

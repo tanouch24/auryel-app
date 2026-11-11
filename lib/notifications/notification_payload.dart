@@ -23,6 +23,9 @@ enum NotificationType {
   /// ouvre directement la feuille de partage de la pensée du jour (TikTok,
   /// Instagram, WhatsApp…). Jamais en détresse (cf. MainNavShell).
   shareThought(wire: 'share_thought'),
+
+  /// Expérience du jour de l'Explorer (11/11/2026) : ouvre l'Explorer.
+  dailyExplorer(wire: 'daily_explorer'),
   unknown(wire: '');
 
   const NotificationType({required this.wire});

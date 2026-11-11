@@ -111,8 +111,11 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   // -------------------------------------------------------------------------
+  // 11/11/2026 : accueil refait (maquette écran 6) : plus aucun temps ni
+  // compteur sur l'accueil (ni pastille, ni solde, ni « 0 min ») ; la carte
+  // du guide garde UN seul bouton doré.
   group('Accueil — bloc consultation', () {
-    testWidgets('Free avec temps offert affiche uniquement le solde serveur', (
+    testWidgets('Free avec temps offert : aucun solde affiché, un seul CTA', (
       t,
     ) async {
       final rig = _rig(
@@ -127,8 +130,8 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('2 h'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
-      expect(find.text('20 min'), findsOneWidget);
+      expect(find.byKey(const Key('home-time-pill')), findsNothing);
+      expect(find.text('20 min'), findsNothing);
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(
         find.byKey(const Key('home-guide-consultation-cta')),
@@ -136,7 +139,7 @@ void main() {
       );
     });
 
-    testWidgets('Premium affiche le temps Premium restant du serveur', (
+    testWidgets('Premium : le temps Premium restant n’est pas affiché', (
       t,
     ) async {
       final rig = _rig(
@@ -152,11 +155,11 @@ void main() {
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.textContaining('/8'), findsNothing);
       expect(find.textContaining('consultations restantes'), findsNothing);
-      expect(find.byKey(const Key('home-time-pill')), findsOneWidget);
-      expect(find.text('7 h 42 min'), findsOneWidget);
+      expect(find.byKey(const Key('home-time-pill')), findsNothing);
+      expect(find.text('7 h 42 min'), findsNothing);
     });
 
-    testWidgets('Free sans temps offert affiche zéro sans inventer une offre', (
+    testWidgets('Free sans temps offert : ni zéro ni offre inventée', (
       t,
     ) async {
       final rig = _rig(
@@ -169,7 +172,7 @@ void main() {
       await rig.controller.refresh();
       await _pumpHome(t, rig);
       await t.pumpAndSettle();
-      expect(find.text('0 min'), findsOneWidget);
+      expect(find.text('0 min'), findsNothing);
       expect(find.text('20 minutes offertes'), findsNothing);
       expect(
         find.text('Découvre les solutions ci-dessous pour continuer.'),
@@ -209,7 +212,8 @@ void main() {
       );
       expect(find.text('Voir mes consultations'), findsNothing);
       expect(find.text('Consultation en cours'), findsNothing);
-      expect(find.text('3 h 20 min'), findsOneWidget);
+      expect(find.text('Reprendre ma consultation'), findsOneWidget);
+      expect(find.text('3 h 20 min'), findsNothing);
     });
   });
 

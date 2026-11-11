@@ -11,10 +11,6 @@
 /// AUCUNE URL n'est déclarée ici comme ouvrable : l'adresse du site est citée
 /// comme texte informatif. Les liens web actifs seront branchés dans
 /// `LegalLinks` quand les pages seront réellement en ligne.
-///
-/// Le wording IA canonique (« Une partie de nos échanges est gérée par une
-/// intelligence artificielle. ») reste défini dans `ai_transparency_note.dart`
-/// et n'est pas dupliqué ici.
 library;
 
 // --------------------------------------------------------------------------
@@ -320,8 +316,8 @@ prévenez contact@auryelvoyance.com en cas d'usage non autorisé.
 SERVICE ET CONSULTATIONS
 
 Auryel propose une expérience de voyance, tarot, guidance, consultation,
-contenus quotidiens et méditation. Le temps de consultation disponible et
-les droits sont gérés par le serveur, qui en est l'unique source.
+contenus quotidiens et méditation. Les réponses de consultation disponibles
+et les droits sont gérés par le serveur, qui en est l'unique source.
 
 INTELLIGENCE ARTIFICIELLE
 
@@ -345,7 +341,7 @@ USAGES INTERDITS
 Ne pas utiliser le service à des fins illicites ou portant atteinte aux
 droits de tiers ; ne pas contourner les mécanismes de sécurité, de quota ou
 de facturation ; ne pas créer plusieurs comptes pour obtenir indûment des
-avantages (par exemple les 20 minutes offertes), ni automatiser l'accès, ni
+avantages (par exemple les réponses offertes), ni automatiser l'accès, ni
 perturber le service ; ne pas transmettre de contenus illégaux ; ne pas
 réutiliser les contenus en dehors d'un usage personnel.
 
@@ -400,8 +396,8 @@ contact@auryelvoyance.com
 const String kPremiumTermsInAppText = '''
 AURYEL PREMIUM
 
-Auryel Premium est un abonnement payant donnant accès à un volume de temps
-de consultation et aux échanges illimités pendant ce temps.
+Auryel Premium est un abonnement payant donnant accès chaque mois à
+5 consultations avec votre guide et aux contenus du jour.
 Identifiant du produit : auryel_premium_monthly.
 Prix commercial de référence : 6,99 € par mois. Le prix effectivement
 facturé est celui affiché par le magasin (Google Play ou App Store) au
@@ -410,9 +406,19 @@ différence, le prix du magasin fait foi.
 
 CONTENU
 
-4 heures de consultation par mois. Messages illimités pendant le temps de
-consultation disponible. Le décompte du temps et des droits est géré par le
-serveur.
+5 consultations par mois. Une consultation comprend 15 réponses de votre
+guide, utilisables en plusieurs fois. Les consultations non utilisées ne sont
+pas reportées au mois suivant. Une réponse qui n'a pas pu être rédigée (panne
+technique) n'est pas décomptée. Changer de guide ne remet pas le compteur à
+zéro. Le décompte des réponses et des droits est géré par le serveur.
+
+OFFRE DE LANCEMENT
+
+Lorsqu'elle est proposée par le magasin, l'offre de lancement fixe le prix du
+premier mois (par exemple 2,99 €) ; l'abonnement se renouvelle ensuite
+automatiquement au prix mensuel normal (6,99 €), sauf résiliation. Les
+conditions exactes (prix, durée, éligibilité) sont celles affichées par le
+magasin avant l'achat.
 
 PAIEMENT
 
@@ -444,7 +450,7 @@ ou une réinstallation.
 
 RÉCOMPENSES — NON CONTRACTUELLES
 
-Chaque compte reçoit une seule fois 20 minutes de consultation offertes,
+Chaque compte reçoit une seule fois 3 réponses offertes de son guide,
 selon les règles décidées par le serveur ; ce cadeau n'est pas recrédité lors
 d'un passage Premium et n'est pas cumulable par création de comptes multiples.
 Les mini-jeux, le
@@ -469,19 +475,22 @@ monétaire, ne font pas partie des prestations garanties de l'abonnement et
 ne sont jamais convertibles en argent. Ils ne sont jamais proposés lorsque
 l'échange montre une situation de détresse.
 
-HEURE SUPPLÉMENTAIRE
+CONSULTATIONS À L'UNITÉ
 
-Vous pouvez acheter séparément « 1 heure supplémentaire » de consultation
-(identifiant du produit : auryel_extra_hour). Prix commercial de référence :
-1,99 €. Le prix effectivement facturé est celui affiché par le magasin
-(Google Play) au moment de l'achat, dans votre devise et selon votre
-région ; en cas de différence, le prix du magasin fait foi. C'est un achat
-unique, sans abonnement ni renouvellement automatique, renouvelable autant
-de fois que vous le souhaitez. Après validation de l'achat par notre
-serveur, 3600 secondes (1 heure) sont ajoutées à votre temps de
-consultation disponible. Ce temps acheté n'est pas remis à zéro par le
-renouvellement mensuel Premium et n'est pas convertible en argent. Le
-paiement se fait uniquement via votre compte Google Play.
+Vous pouvez acheter séparément une consultation (15 réponses, identifiant
+auryel_consultation, prix de référence 1,99 €) ou un pack de 3 consultations
+(45 réponses, identifiant auryel_pack_3_consultations, prix de référence
+4,99 €). Le prix effectivement facturé est celui affiché par le magasin au
+moment de l'achat, dans votre devise et selon votre région ; en cas de
+différence, le prix du magasin fait foi. C'est un achat unique, sans
+abonnement ni renouvellement automatique, renouvelable autant de fois que
+vous le souhaitez. Après validation de l'achat par notre serveur, les
+réponses sont ajoutées à votre compte ; elles ne sont pas remises à zéro par
+le renouvellement Premium et ne sont pas convertibles en argent.
+
+Le temps de consultation acheté avant le 11 novembre 2026 (heures
+supplémentaires, packs d'heures) reste valable et utilisable, sans date
+limite, une fois vos réponses épuisées.
 
 LECTURES APPROFONDIES
 
@@ -499,7 +508,7 @@ situation de détresse.
 PROGRAMME PARTENAIRES
 
 Si vous saisissez le code d'un partenaire Auryel avant votre premier achat,
-1 heure de consultation vous est offerte, une seule fois. Un seul code est
+1 consultation (15 réponses) vous est offerte, une seule fois. Un seul code est
 accepté par compte et le rattachement est définitif. Le partenaire perçoit
 une commission sur vos achats pendant 6 mois ; il ne reçoit aucune donnée
 personnelle vous concernant, seulement des chiffres globaux. Conditions du

@@ -12,32 +12,25 @@ void main() {
   setUp(() => debugSetAdsEnabled(true));
   tearDown(() => debugSetAdsEnabled(null));
 
-  testWidgets('offre à l’ouverture : pubs coupées -> pas « Sans publicité »', (
-    t,
-  ) async {
-    debugSetAdsEnabled(false);
-    await t.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: OpenOfferSheet(guideName: 'Orion')),
-      ),
-    );
-    expect(
-      find.text('4 h avec Orion chaque mois · Résiliable à tout moment'),
-      findsOneWidget,
-    );
-    expect(find.textContaining('publicité'), findsNothing);
-  });
-
-  testWidgets('offre à l’ouverture : pubs actives -> « Sans publicité »', (
-    t,
-  ) async {
-    await t.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: OpenOfferSheet(guideName: 'Orion')),
-      ),
-    );
-    expect(find.textContaining('Sans publicité'), findsOneWidget);
-  });
+  testWidgets(
+    'offre à l’ouverture : consultations, jamais d’heures ni de pub',
+    (t) async {
+      debugSetAdsEnabled(true);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: OpenOfferSheet(guideName: 'Orion')),
+        ),
+      );
+      expect(
+        find.text(
+          '5 consultations par mois avec Orion · Résiliable à tout moment',
+        ),
+        findsOneWidget,
+      );
+      expect(find.textContaining('publicité'), findsNothing);
+      expect(find.textContaining(' h '), findsNothing);
+    },
+  );
 
   testWidgets('réponse en suspens : 1re phrase lisible + bouton', (t) async {
     var taps = 0;

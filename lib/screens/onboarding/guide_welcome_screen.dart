@@ -242,7 +242,7 @@ class _GuideWelcomeScreenState extends State<GuideWelcomeScreen> {
                             const SizedBox(height: 22),
                             AuryelGoldButton(
                               key: const ValueKey('guide-welcome-start'),
-                              label: 'Démarrer mes 20 minutes gratuites',
+                              label: 'Poser ma première question',
                               onTap: () => _leave(startConsultation: true),
                             ),
                             const SizedBox(height: 6),

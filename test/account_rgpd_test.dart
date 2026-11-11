@@ -428,13 +428,8 @@ void main() {
     expect(find.textContaining('17179077'), findsOneWidget);
     expect(find.textContaining('contact@auryelvoyance.com'), findsOneWidget);
     expect(find.textContaining('18 ans ou plus'), findsOneWidget);
-    expect(
-      find.text(
-        'Une partie de nos échanges est gérée par une intelligence '
-        'artificielle.',
-      ),
-      findsOneWidget,
-    );
+    // 11/11/2026 : plus de ligne IA permanente.
+    expect(find.textContaining('Une partie de nos échanges'), findsNothing);
     expect(
       find.textContaining('à titre indicatif et de divertissement'),
       findsOneWidget,

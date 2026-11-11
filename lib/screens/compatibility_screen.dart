@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/explorer_du_jour.dart'
+    show kExplorerPremiumRequis, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../analytics/first_party_analytics.dart';
@@ -167,7 +169,9 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
       _error =
           error is ApiException &&
               error.code == 'explorer_daily_quota_exhausted'
-          ? 'Ton exploration du jour est terminée. Une nouvelle exploration sera disponible demain.'
+          ? messageQuotaExplorer(context)
+          : error is ApiException && error.code == 'explorer_premium_required'
+          ? kExplorerPremiumRequis
           : error is ApiNetworkException
           ? 'Connexion impossible. Réessaie dans un instant.'
           : 'Cette lecture ne peut pas être préparée pour le moment.';

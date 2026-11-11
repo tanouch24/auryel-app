@@ -393,13 +393,8 @@ void main() {
 
       // Accord IA + 18 ans : un seul bouton.
       expect(find.byType(QuizConsentScreen), findsOneWidget);
-      expect(
-        find.text(
-          'Une partie de nos échanges est gérée par une intelligence '
-          'artificielle.',
-        ),
-        findsOneWidget,
-      );
+      // 11/11/2026 : plus de ligne IA permanente.
+      expect(find.textContaining('Une partie de nos échanges'), findsNothing);
       expect(find.byKey(const Key('quiz-consent-terms')), findsOneWidget);
       expect(find.text('J’ai 18 ans et j’accepte'), findsOneWidget);
       await _tap(t, 'quiz-consent-accept');

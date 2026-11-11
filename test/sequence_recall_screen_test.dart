@@ -99,7 +99,7 @@ void main() {
 
       // Tape 4 fois n'importe quel symbole (même faux, la manche compte).
       for (var i = 0; i < 4; i++) {
-        await t.tap(find.text('🌙').first, warnIfMissed: false);
+        await t.tap(find.bySemanticsLabel('Symbole lune').first, warnIfMissed: false);
         await t.pump();
       }
       await t.pump(const Duration(milliseconds: 50));

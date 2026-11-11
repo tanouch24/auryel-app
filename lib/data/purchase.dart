@@ -1,6 +1,7 @@
 import 'consultation.dart' show QuotaDto;
 
 import 'package:in_app_purchase/in_app_purchase.dart';
+import 'package:in_app_purchase_android/in_app_purchase_android.dart';
 
 /// Identifiant du produit d'abonnement Premium — tel qu'il est enregistré côté
 /// stores (Google Play Console / App Store Connect) ET tel que l'attend le
@@ -48,13 +49,77 @@ const String kExtraHourProductId = 'auryel_extra_hour';
 const String kPack3hProductId = 'auryel_pack_3h';
 const String kPack10hProductId = 'auryel_pack_10h';
 
-/// Tous les consommables : même pipeline (`POST /api/billing/purchase`), la
-/// durée créditée est décidée par le serveur.
+/// 11/11/2026 (étape 5) : on vend des CONSULTATIONS (15 réponses du guide).
+/// Une consultation (1,99 €) et un pack de 3 consultations (4,99 €). Le
+/// nombre de réponses crédité est décidé par le serveur.
+const String kConsultationProductId = 'auryel_consultation';
+const String kPack3ConsultationsProductId = 'auryel_pack_3_consultations';
+
+/// Tous les consommables : même pipeline (`POST /api/billing/purchase`), le
+/// crédit est décidé par le serveur. Les anciens produits en heures restent
+/// chargés (achats en attente, restauration) mais ne sont plus proposés.
 const Set<String> kConsumableProductIds = {
+  kConsultationProductId,
+  kPack3ConsultationsProductId,
   kExtraHourProductId,
   kPack3hProductId,
   kPack10hProductId,
 };
+
+/// Abonnement mensuel tel que Google Play le propose : avec l'offre de
+/// lancement « premier mois » quand elle existe et que la personne y a droit,
+/// sinon le prix normal. Les prix viennent toujours du Store.
+class OffreMensuelle {
+  const OffreMensuelle({
+    required this.produit,
+    required this.prixMensuel,
+    this.prixPremierMois,
+  });
+
+  /// Produit à acheter (porte l'offre choisie).
+  final ProductDetails produit;
+
+  /// Prix normal par mois (« 6,99 € »).
+  final String prixMensuel;
+
+  /// Prix du premier mois si l'offre de lancement s'applique (« 2,99 € »).
+  final String? prixPremierMois;
+}
+
+/// Choisit, parmi les variantes du mensuel renvoyées par le Store, l'offre
+/// « premier mois » (1re période moins chère que la suivante, jamais
+/// gratuite) si elle existe, sinon le forfait de base.
+OffreMensuelle? choisirOffreMensuelle(List<ProductDetails> mensuels) {
+  if (mensuels.isEmpty) return null;
+  ProductDetails? base;
+  OffreMensuelle? lancement;
+  for (final p in mensuels) {
+    final index = p is GooglePlayProductDetails ? p.subscriptionIndex : null;
+    final offres = p is GooglePlayProductDetails
+        ? p.productDetails.subscriptionOfferDetails
+        : null;
+    if (index == null || offres == null || index >= offres.length) {
+      base ??= p;
+      continue;
+    }
+    final offre = offres[index];
+    final phases = offre.pricingPhases;
+    if (phases.length >= 2 &&
+        phases.first.priceAmountMicros > 0 &&
+        phases.first.priceAmountMicros < phases.last.priceAmountMicros) {
+      lancement ??= OffreMensuelle(
+        produit: p,
+        prixMensuel: phases.last.formattedPrice,
+        prixPremierMois: phases.first.formattedPrice,
+      );
+    } else if (offre.offerId == null) {
+      base ??= p;
+    }
+  }
+  if (lancement != null) return lancement;
+  final b = base ?? mensuels.first;
+  return OffreMensuelle(produit: b, prixMensuel: b.price);
+}
 
 /// Libellé d'un abonnement annuel ramené au mois (« soit 3,33 €/mois »).
 String? yearlyMonthlyEquivalent(ProductDetails? yearly) {

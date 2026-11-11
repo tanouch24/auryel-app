@@ -14,12 +14,12 @@ void main() {
       'moon': {'fraction': 0.25, 'event': null},
     });
     expect(s.sign, 'Lion');
-    expect(s.moonLabel, ('🌓', 'Premier quartier'));
+    expect(s.moonLabel, 'Premier quartier');
     expect(
       SkyToday.fromJson({
         'moon': {'fraction': 0.5, 'event': 'full'},
       }).moonLabel,
-      ('🌕', 'Pleine lune ce soir'),
+      'Pleine lune ce soir',
     );
     expect(SkyToday.fromJson({}).moonLabel, isNull);
   });

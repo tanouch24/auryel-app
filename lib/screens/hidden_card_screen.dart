@@ -29,7 +29,6 @@ class HiddenCardScreen extends StatefulWidget {
 }
 
 const _kCardCount = 3;
-const _kCardSymbol = '🔮';
 
 enum _Phase { reveal, hidden, guessing, result }
 
@@ -402,7 +401,11 @@ class _CardTile extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: faceUp
-                ? const Text(_kCardSymbol, style: TextStyle(fontSize: 28))
+                ? const PhosphorIcon(
+                    PhosphorIconsLight.sparkle,
+                    size: 28,
+                    color: AuryelColors.goldLight,
+                  )
                 : PhosphorIcon(
                     PhosphorIconsRegular.question,
                     size: 24,
