@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/config/roue_config.dart';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
 import 'package:auryel/api/consultation_api.dart';
@@ -307,11 +308,12 @@ void main() {
   });
 
   testWidgets(
-    'F — 0 min rendu proprement (portefeuille vide, pas de gratuite)',
+    'F — portefeuille vide : « Aucune réponse », jamais « 0 min »',
     (t) async {
       await t.pumpWidget(_dash(consultation: _consController()));
       await t.pump();
-      expect(find.text('0 min'), findsOneWidget);
+      expect(find.text('Aucune réponse'), findsOneWidget);
+      expect(find.text('0 min'), findsNothing);
     },
   );
 
@@ -379,7 +381,8 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 50));
 
-      expect(find.text('Ma consultation gratuite'), findsOneWidget);
+      // 11/11/2026 : « questions offertes » coupées avec les roues.
+      expect(find.text('Ma consultation gratuite'), findsNothing);
       expect(find.textContaining('Étoile'), findsNothing);
       expect(find.text('3 jours de partage'), findsNothing);
       expect(find.text('MES ÉTOILES'), findsNothing);
@@ -592,6 +595,8 @@ void main() {
   testWidgets(
     'Consultation gratuite — le raccourci du dashboard ouvre l’écran',
     (t) async {
+      debugSetRoueEtApercu(true);
+      addTearDown(() => debugSetRoueEtApercu(null));
       await t.pumpWidget(_dash());
       await t.pump();
 

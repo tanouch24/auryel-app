@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/config/roue_config.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/shop_cart_store.dart';
@@ -108,6 +109,16 @@ void main() {
     );
     await t.pump();
 
+    // 11/11/2026 : la ligne n'existe que si les roues sont réactivées.
+    debugSetRoueEtApercu(true);
+    addTearDown(() => debugSetRoueEtApercu(null));
+    await t.pumpWidget(
+      AuryelStateScope(
+        state: _state(),
+        child: const MaterialApp(home: DashboardScreen()),
+      ),
+    );
+    await t.pump();
     await t.ensureVisible(find.text('Ma consultation gratuite'));
     await t.tap(find.text('Ma consultation gratuite'));
     await t.pumpAndSettle();

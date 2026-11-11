@@ -85,4 +85,15 @@ void main() {
     // Hors session, l'action est gardée en local : la série reste lisible.
     expect(StreakSync.instance.view.value.activeToday, isTrue);
   });
+
+  // 11/11/2026 : l'entrée ne demande plus la date de naissance ; le ciel
+  // explique pourquoi il est vide (le bouton n'apparaît qu'avec un compte).
+  testWidgets('sans signe : explication, pas de bouton hors session', (t) async {
+    await pump(t, () async => SkyToday.fromJson({'moon': {'fraction': 0.1}}));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('home-sky-card')));
+    await t.pumpAndSettle();
+    expect(find.textContaining('Donne ta date de naissance'), findsOneWidget);
+    expect(find.byKey(const Key('home-sky-add-birthdate')), findsNothing);
+  });
 }

@@ -10,6 +10,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/memory_api.dart';
 import '../api/rewards_api.dart';
+import '../config/roue_config.dart';
 import '../config/ads_config.dart';
 import '../config/legal_texts.dart';
 import '../data/app_review_service.dart';
@@ -573,22 +574,26 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _Group(
                       title: _L.groupContent,
                       rows: [
-                        _row(
-                          key: const Key('profil-row-free-consultation'),
-                          label: _L.freeConsultation,
-                          icon: PhosphorIconsRegular.gift,
-                          trailingBuilder: rewards == null
-                              ? null
-                              : () => ListenableBuilder(
-                                  listenable: rewards,
-                                  builder: (context, _) => _RowValue(
-                                    rewards.questionsAvailable > 0
-                                        ? '${rewards.questionsAvailable}'
-                                        : '',
+                        // 11/11/2026 : les « questions offertes » (roue)
+                        // sont coupées ; les 3 réponses offertes se voient
+                        // dans « Disponible » plus haut.
+                        if (roueEtApercuActifs)
+                          _row(
+                            key: const Key('profil-row-free-consultation'),
+                            label: _L.freeConsultation,
+                            icon: PhosphorIconsRegular.gift,
+                            trailingBuilder: rewards == null
+                                ? null
+                                : () => ListenableBuilder(
+                                    listenable: rewards,
+                                    builder: (context, _) => _RowValue(
+                                      rewards.questionsAvailable > 0
+                                          ? '${rewards.questionsAvailable}'
+                                          : '',
+                                    ),
                                   ),
-                                ),
-                          onTap: () => _push(const RewardsWalletScreen()),
-                        ),
+                            onTap: () => _push(const RewardsWalletScreen()),
+                          ),
                         _row(
                           key: const Key('profil-row-relatives'),
                           label: _L.relatives,
@@ -1029,7 +1034,7 @@ class _SummaryCard extends StatelessWidget {
     final periodEnd = c?.quota?.periodEnd;
     // Même source de vérité que l'Accueil (`availableTimeLabel`).
     final timeLabel =
-        c?.availableTimeLabel ?? ConsultationController.formatTotalTime(0);
+        c?.availableTimeLabel ?? ConsultationController.kAucuneReponse;
     final status = premium
         ? (periodEnd == null
               ? 'Premium actif'
@@ -1687,7 +1692,7 @@ class _TimeSection extends StatelessWidget {
     // « 0 min » incohérent. GROS CHANTIER ÉCONOMIQUE (Prompt 1/5) : vocabulaire
     // Bienvenue / Premium / Bonus / Acheté, jamais de durée figée en dur.
     final label =
-        c?.availableTimeLabel ?? ConsultationController.formatTotalTime(0);
+        c?.availableTimeLabel ?? ConsultationController.kAucuneReponse;
     final t = c?.time;
     return _Section(
       title: 'Mon temps de consultation',

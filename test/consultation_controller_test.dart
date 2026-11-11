@@ -514,9 +514,9 @@ void main() {
     );
 
     test(
-      'availableTimeLabel — portefeuille vide, pas de gratuite -> « 0 min »',
+      'availableTimeLabel — portefeuille vide -> « Aucune réponse »',
       () {
-        expect(labelRig(timeQuota()).availableTimeLabel, '0 min');
+        expect(labelRig(timeQuota()).availableTimeLabel, 'Aucune réponse');
       },
     );
 

@@ -822,14 +822,26 @@ class HomeRetrouveGuide extends StatelessWidget {
     final consultation = ConsultationScope.maybeOf(context);
     final unread = UnreadScope.maybeOf(context)?.consultation ?? 0;
     final active = consultation?.hasResumableConsultation ?? false;
+    // 11/11/2026 : plus aucune réponse (ni temps) -> on ne dit plus « prête à
+    // reprendre » ; le bouton mène aux formules. Jamais en détresse, et
+    // seulement une fois le solde réellement chargé.
+    final epuise =
+        active &&
+        consultation?.time != null &&
+        !(consultation?.hasActiveSession ?? true) &&
+        !(consultation?.distress ?? false);
     final name = advisor.name;
     final titre = active ? 'Retrouve $name' : 'Parle à $name';
     final sousTitre = unread > 0
         ? '$name t’a répondu.'
+        : epuise
+        ? 'Tes réponses sont utilisées. $name garde le fil de ton histoire.'
         : active
         ? 'Ta consultation est prête à reprendre.'
         : 'Pose ta question, $name garde le fil.';
-    final bouton = active
+    final bouton = epuise
+        ? 'Continuer avec $name'
+        : active
         ? 'Reprendre ma consultation'
         : 'Commencer ma consultation';
     final radius = BorderRadius.circular(24);
@@ -898,7 +910,20 @@ class HomeRetrouveGuide extends StatelessWidget {
             key: const Key('home-guide-consultation-cta'),
             label: bouton,
             height: 50,
-            onTap: () => openGuideChat(context, advisor: advisor),
+            onTap: epuise
+                ? () {
+                    final nav = MainNavScope.maybeOf(context);
+                    if (nav != null) {
+                      nav.goToTab(kTabTarifs);
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const PremiumScreen(),
+                        ),
+                      );
+                    }
+                  }
+                : () => openGuideChat(context, advisor: advisor),
           ),
         ],
       ),

@@ -188,14 +188,18 @@ class ConsultationController extends ChangeNotifier {
     if (t != null && t.hasTime) return formatTotalTime(_walletSeconds);
     final q = _quota;
     if (q?.firstFreeAvailable == true) return '3 réponses offertes';
-    if (t != null) return '0 min';
+    // 11/11/2026 : plus rien -> en réponses, jamais « 0 min ».
+    if (t != null) return kAucuneReponse;
     // Fallback backend ancien (bloc `time` absent).
     if (q == null) return '3 réponses offertes';
     if ((q.isPremium && q.monthlyRemaining > 0) || q.earnedAvailable > 0) {
       return formatTotalTime(_walletSeconds);
     }
-    return '0 min';
+    return kAucuneReponse;
   }
+
+  /// Libellé quand il ne reste ni réponse ni temps (11/11/2026).
+  static const String kAucuneReponse = 'Aucune réponse';
 
   /// « 1 réponse », « 3 réponses ».
   static String formatReplies(int n) => n <= 1 ? '$n réponse' : '$n réponses';

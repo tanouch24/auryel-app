@@ -7,13 +7,13 @@ import '../data/content_repository.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
 import '../data/thought_widget_sync.dart';
+import '../screens/tirage_screen.dart';
 import '../screens/yes_no_screen.dart';
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'daily_message_sheet.dart';
 import 'gold_button.dart';
-import 'main_nav_scope.dart';
 import 'premium_decor.dart';
 
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
@@ -964,8 +964,10 @@ class _PhraseSkeleton extends StatelessWidget {
   );
 }
 
-/// Vignette « Ta carte du jour » (11/11/2026, maquette écran 6) : ouvre
-/// l'Explorer, où se tire la carte.
+/// Vignette « Ta carte du jour » (11/11/2026, maquette écran 6) : ouvre le
+/// tirage du jour, gratuit pour tous (un par jour, sans IA), qui propose en
+/// fin de tirage « Créer ma carte du jour ». Le Tarot de l'Explorer, lui,
+/// est réservé à Premium (sauf jour où il est l'expérience offerte).
 class HomeCardOfDayTile extends StatelessWidget {
   const HomeCardOfDayTile({super.key});
 
@@ -976,6 +978,7 @@ class HomeCardOfDayTile extends StatelessWidget {
     title: 'Ta carte du jour',
     snippet: 'Tire ta carte',
     semanticsLabel: 'Ta carte du jour',
-    onTap: () => MainNavScope.maybeOf(context)?.goToTab(kTabExplorer),
+    onTap: () => Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const TirageScreen())),
   );
 }

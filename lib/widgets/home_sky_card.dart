@@ -4,11 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/rewards_api.dart';
+import '../data/birth_date_parser.dart';
 import '../data/moon_phase.dart';
 import 'lune_dessinee.dart';
 import '../data/streak_sync.dart';
 import '../data/thought_widget_sync.dart';
 import '../state/auth_controller.dart';
+import '../state/auryel_state.dart';
 import '../theme/auryel_theme.dart';
 import 'home_daily_tiles.dart' show HomeDailyTile;
 import 'premium_decor.dart';
@@ -158,14 +160,78 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => _SkyDetailSheet(
+      builder: (sheetContext) => _SkyDetailSheet(
         overline: _overline,
         sign: _sky?.sign,
         horoscope: _sky?.horoscope,
         moon: _moon,
         moonFraction: _moonFraction,
+        onAddBirthDate: (_auth?.isSignedIn ?? false)
+            ? () {
+                Navigator.of(sheetContext).pop();
+                unawaited(_addBirthDate());
+              }
+            : null,
       ),
     );
+  }
+
+  /// 11/11/2026 : l'entrée ne demande plus la date de naissance ; le ciel du
+  /// jour la demande ici, en un appui, puis se recharge avec l'horoscope.
+  Future<void> _addBirthDate() async {
+    final auth = _auth;
+    if (auth == null) return;
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(now.year - 25),
+      firstDate: DateTime(now.year - 100),
+      lastDate: now,
+      helpText: 'DATE DE NAISSANCE',
+      builder: (context, child) => Theme(
+        data: Theme.of(context).copyWith(
+          colorScheme: const ColorScheme.dark(
+            primary: AuryelColors.gold,
+            onPrimary: AuryelColors.backgroundDeep,
+            surface: AuryelColors.surface,
+            onSurface: AuryelColors.textCream,
+          ),
+          dialogTheme: const DialogThemeData(
+            backgroundColor: AuryelColors.surface,
+          ),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked == null || !mounted) return;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    if (!meetsMinimumAge(picked)) {
+      messenger?.showSnackBar(
+        const SnackBar(content: Text(kMinimumAgeMessage)),
+      );
+      return;
+    }
+    final state = context
+        .getInheritedWidgetOfExactType<AuryelStateScope>()
+        ?.notifier;
+    final iso =
+        '${picked.year.toString().padLeft(4, '0')}-'
+        '${picked.month.toString().padLeft(2, '0')}-'
+        '${picked.day.toString().padLeft(2, '0')}';
+    final outcome = await auth.syncProfileFields(dateNaissance: iso);
+    if (!mounted) return;
+    if (outcome != ProfileSyncOutcome.ok) {
+      messenger?.showSnackBar(
+        const SnackBar(
+          content: Text('Impossible d’enregistrer pour le moment. Réessaie.'),
+        ),
+      );
+      return;
+    }
+    await state?.applyIdentityEdit(birthDate: picked);
+    await _load();
+    if (!mounted) return;
+    if ((_sky?.sign ?? '').isNotEmpty) await _openDetail();
   }
 
   @override
@@ -365,6 +431,7 @@ class _SkyDetailSheet extends StatelessWidget {
     required this.horoscope,
     required this.moon,
     required this.moonFraction,
+    this.onAddBirthDate,
   });
 
   final String overline;
@@ -372,6 +439,9 @@ class _SkyDetailSheet extends StatelessWidget {
   final String? horoscope;
   final String moon;
   final double moonFraction;
+
+  /// Sans signe connu : bouton « Ajouter ma date de naissance ».
+  final VoidCallback? onAddBirthDate;
 
   @override
   Widget build(BuildContext context) {
@@ -417,9 +487,9 @@ class _SkyDetailSheet extends StatelessWidget {
               const SizedBox(height: 14),
               Text(
                 (text == null || text.isEmpty)
-                    ? 'Ton horoscope arrive bientôt. Ajoute ta date de '
-                          'naissance dans ton profil pour le recevoir chaque '
-                          'matin.'
+                    ? 'Ton horoscope dépend de ton signe. Donne ta date de '
+                          'naissance : il s’affiche tout de suite, et chaque '
+                          'matin ensuite.'
                     : text,
                 style: AuryelText.body(
                   fontSize: 15.5,
@@ -427,6 +497,28 @@ class _SkyDetailSheet extends StatelessWidget {
                   color: AuryelColors.textSecondary,
                 ),
               ),
+              if ((text == null || text.isEmpty) &&
+                  (sign == null || sign!.isEmpty) &&
+                  onAddBirthDate != null) ...[
+                const SizedBox(height: 14),
+                OutlinedButton(
+                  key: const Key('home-sky-add-birthdate'),
+                  onPressed: onAddBirthDate,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(50),
+                    side: const BorderSide(color: AuryelColors.gold),
+                    shape: const StadiumBorder(),
+                  ),
+                  child: Text(
+                    'Ajouter ma date de naissance',
+                    style: AuryelText.body(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               const StarOrnament(),
               const SizedBox(height: 16),

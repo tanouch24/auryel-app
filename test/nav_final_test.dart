@@ -270,7 +270,7 @@ void main() {
         await t.pumpWidget(_dashboard(showBackButton: false));
         await t.pumpAndSettle();
 
-        expect(find.text('Ma consultation gratuite'), findsOneWidget);
+        expect(find.text('Ma consultation gratuite'), findsNothing);
         expect(find.text('Découvrir Auryel'), findsNothing);
         await t.ensureVisible(find.text('Supprimer mon compte'));
         expect(find.text('Supprimer mon compte'), findsOneWidget);

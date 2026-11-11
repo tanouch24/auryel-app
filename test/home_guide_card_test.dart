@@ -378,4 +378,37 @@ void main() {
     expect(find.text('2 min'), findsNothing);
     expect(find.byKey(const Key('home-time-recharge')), findsNothing);
   });
+
+  // 11/11/2026 (parcours testé sur Samsung) : plus aucune réponse -> on ne
+  // dit plus « prête à reprendre », le bouton mène aux formules.
+  testWidgets('plus aucune réponse : « Tes réponses sont utilisées » et '
+      '« Continuer avec Séléna » ouvre l’onglet Tarifs', (t) async {
+    final server = _Server();
+    final rig = _rig(server, active: true, seconds: 0);
+    final tabs = <int>[];
+    await _pump(t, rig, tabs: tabs);
+
+    expect(find.text('Retrouve Séléna'), findsOneWidget);
+    expect(
+      t.widget<Text>(find.byKey(const Key('home-retrouve-sous-titre'))).data,
+      'Tes réponses sont utilisées. Séléna garde le fil de ton histoire.',
+    );
+    expect(find.text('Reprendre ma consultation'), findsNothing);
+    final cta = find.byKey(const Key('home-guide-consultation-cta'));
+    await t.ensureVisible(cta);
+    await t.tap(cta);
+    await t.pumpAndSettle();
+    expect(tabs, [kTabTarifs]);
+    expect(server.calls, isNot(contains('POST /api/consultation/open')));
+  });
+
+  testWidgets('plus aucune réponse mais détresse : aucune offre, '
+      '« Reprendre ma consultation » reste', (t) async {
+    final server = _Server();
+    final rig = _rig(server, active: true, seconds: 0, distress: true);
+    await _pump(t, rig);
+
+    expect(find.text('Reprendre ma consultation'), findsOneWidget);
+    expect(find.textContaining('Tes réponses sont utilisées'), findsNothing);
+  });
 }
