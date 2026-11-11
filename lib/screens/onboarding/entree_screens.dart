@@ -3,16 +3,27 @@
 //   1. Ta question : sujet + question libre + prénom facultatif ;
 //   2. Ton guide : guide recommandé pour le sujet, modifiable ;
 //   3. Ce qu'il faut savoir : IA, transmission, divertissement, case 18 ans ;
-//   4. la discussion s'ouvre et la 1re bulle est la réponse du guide.
-// Aucun mot de passe avant la réponse : compte INVITÉ (un par téléphone),
-// sauvegardé ensuite par un code reçu par e-mail.
+//   4. Crée ton espace (11/11/2026, décision de Nathanyel : compte
+//      OBLIGATOIRE, sans quitter l'appli) : Google en un appui, ou e-mail +
+//      mot de passe (aucun code à la création) ; « J'ai déjà un compte » ;
+//   5. la discussion s'ouvre : la question de l'écran 1 part toute seule et
+//      la 1re bulle est la réponse du guide.
+// La saisie est gardée en brouillon (téléphone) : si l'appli est fermée en
+// route, la question n'est pas à retaper.
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../analytics/first_party_analytics.dart';
 import '../../api/api_client.dart';
+import '../../config/legal_texts.dart';
+import '../../state/consultation_controller.dart';
+import '../../state/post_login.dart';
+import '../../widgets/auth_fields.dart';
+import '../../widgets/google_sign_in_button.dart';
 import '../../data/ai_consent_store.dart';
 import '../../state/auryel_state.dart';
 import '../../state/auth_controller.dart';
@@ -25,6 +36,7 @@ import '../../widgets/premium_decor.dart';
 import '../advisor_chooser_screen.dart';
 import '../ai_consent_screen.dart';
 import '../chat_screen.dart';
+import '../legal_document_screen.dart';
 import 'email_auth_screen.dart';
 
 /// Un sujet de l'écran 1 et le guide qu'il recommande.
@@ -63,6 +75,61 @@ class EntreeSaisie {
     prenom: prenom,
     guideKey: key,
   );
+}
+
+/// Brouillon de l'entrée, gardé sur le téléphone jusqu'à l'envoi de la
+/// question (appli fermée pendant la création du compte : rien à retaper).
+class EntreeBrouillon {
+  static const _cle = 'entree_brouillon_v1';
+
+  static Future<void> garder(EntreeSaisie s) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(
+        _cle,
+        jsonEncode({
+          'sujet': s.sujet.id,
+          'question': s.question,
+          'prenom': s.prenom,
+          'guide': ?s.guideKey,
+        }),
+      );
+    } on Object {
+      // Brouillon facultatif : jamais bloquant.
+    }
+  }
+
+  static Future<EntreeSaisie?> lire() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final brut = prefs.getString(_cle);
+      if (brut == null) return null;
+      final j = jsonDecode(brut) as Map<String, dynamic>;
+      final sujet = kEntreeSujets.firstWhere(
+        (x) => x.id == j['sujet'],
+        orElse: () => kEntreeSujets.first,
+      );
+      final question = (j['question'] ?? '').toString();
+      if (question.isEmpty) return null;
+      return EntreeSaisie(
+        sujet: sujet,
+        question: question,
+        prenom: (j['prenom'] ?? '').toString(),
+        guideKey: j['guide'] as String?,
+      );
+    } on Object {
+      return null;
+    }
+  }
+
+  static Future<void> effacer() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_cle);
+    } on Object {
+      // rien
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -136,7 +203,7 @@ class _Etapes extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
-      for (var i = 1; i <= 3; i++)
+      for (var i = 1; i <= 4; i++)
         Container(
           width: 26,
           height: 3,
@@ -179,6 +246,7 @@ class EntreeQuestionScreen extends StatefulWidget {
 
 class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   EntreeSujet? _sujet;
+  String? _guideBrouillon;
   final _question = TextEditingController();
   final _prenom = TextEditingController();
 
@@ -186,6 +254,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   void initState() {
     super.initState();
     _question.addListener(() => setState(() {}));
+    unawaited(_reprendreBrouillon());
     unawaited(
       FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
         'onboarding_step',
@@ -201,6 +270,17 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
     super.dispose();
   }
 
+  Future<void> _reprendreBrouillon() async {
+    final b = await EntreeBrouillon.lire();
+    if (b == null || !mounted || _question.text.isNotEmpty) return;
+    setState(() {
+      _sujet = b.sujet;
+      _question.text = b.question;
+      _prenom.text = b.prenom;
+      _guideBrouillon = b.guideKey;
+    });
+  }
+
   bool get _pret => _sujet != null && _question.text.trim().length >= 3;
 
   void _continuer() {
@@ -210,7 +290,10 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
       sujet: sujet,
       question: _question.text.trim(),
       prenom: _prenom.text.trim(),
+      // Guide choisi avant une fermeture de l'appli (même sujet seulement).
+      guideKey: _guideBrouillon,
     );
+    unawaited(EntreeBrouillon.garder(saisie));
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => EntreeGuideScreen(saisie: saisie),
@@ -257,7 +340,10 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
                   key: Key('entree-sujet-${s.id}'),
                   label: s.label,
                   choisie: _sujet?.id == s.id,
-                  onTap: () => setState(() => _sujet = s),
+                  onTap: () => setState(() {
+                    if (_sujet?.id != s.id) _guideBrouillon = null;
+                    _sujet = s;
+                  }),
                 ),
             ],
           ),
@@ -344,7 +430,10 @@ class EntreeGuideScreen extends StatefulWidget {
 
 class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
   late AdvisorInfo _guide =
-      advisorByGuideKey(widget.saisie.sujet.guideKey) ?? kAdvisors.first;
+      advisorByGuideKey(
+        widget.saisie.guideKey ?? widget.saisie.sujet.guideKey,
+      ) ??
+      kAdvisors.first;
 
   Future<void> _autreGuide() async {
     await Navigator.of(context).push(
@@ -371,13 +460,15 @@ class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
         AuryelGoldButton(
           key: const Key('entree-parler'),
           label: 'Parler à ${_guide.name}',
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => EntreeInfoScreen(
-                saisie: widget.saisie.avecGuide(_guide.guideKey),
+          onTap: () {
+            final saisie = widget.saisie.avecGuide(_guide.guideKey);
+            unawaited(EntreeBrouillon.garder(saisie));
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EntreeInfoScreen(saisie: saisie),
               ),
-            ),
-          ),
+            );
+          },
         ),
         TextButton(
           key: const Key('entree-autre-guide'),
@@ -430,12 +521,6 @@ class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
 // Écran 3 — Ce qu'il faut savoir (1 case)
 // ---------------------------------------------------------------------------
 
-const String kEntreeInfoIa =
-    'Tes guides sont des guides virtuels : leurs réponses sont écrites par '
-    'une intelligence artificielle.';
-const String kEntreeInfoTransmission =
-    'Tes messages (et les photos que tu envoies) sont transmis à notre '
-    'prestataire d’IA pour écrire les réponses.';
 const String kEntreeInfoDivertissement =
     'Auryel est un service de divertissement. Il ne prédit rien avec '
     'certitude et ne remplace aucun professionnel.';
@@ -450,139 +535,31 @@ class EntreeInfoScreen extends StatefulWidget {
 
 class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
   bool _majeur = false;
-  bool _envoi = false;
-  String? _erreur;
-
-  Future<void> _recevoir() async {
-    if (!_majeur || _envoi) return;
-    setState(() {
-      _envoi = true;
-      _erreur = null;
-    });
-    final auth = AuthScope.of(context);
-    final state = AuryelStateScope.of(context);
-    final navigator = Navigator.of(context);
-    final saisie = widget.saisie;
-    final guide = advisorByGuideKey(saisie.guideKey) ?? kAdvisors.first;
-    try {
-      await AiConsentStore.recordConsent();
-      await auth.startGuest();
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      if (e.code == 'installation_already_registered') {
-        setState(() {
-          _envoi = false;
-          _erreur =
-              'Un compte existe déjà sur ce téléphone. Connecte-toi pour '
-              'retrouver tes consultations.';
-        });
-        return;
-      }
-      setState(() {
-        _envoi = false;
-        _erreur = 'Le service est momentanément indisponible. Réessaie.';
-      });
-      return;
-    } on Object {
-      if (!mounted) return;
-      setState(() {
-        _envoi = false;
-        _erreur = 'Pas de connexion. Vérifie ton réseau et réessaie.';
-      });
-      return;
-    }
-    // Profil : guide et prénom (facultatif). Aucune date de naissance.
-    unawaited(auth.syncGuide(guide: guide.guideKey));
-    if (saisie.prenom.isNotEmpty) {
-      unawaited(auth.syncProfileFields(prenom: saisie.prenom));
-      await state.setFirstName(saisie.prenom);
-    }
-    state.selectAdvisor(guide.name);
-    await state.completeOnboarding(userId: auth.account?.userId);
-    if (!mounted) return;
-    final userId = auth.account?.userId ?? state.userId ?? '';
-    // Accueil (sans fenêtre au démarrage), puis la discussion par-dessus :
-    // la 1re bulle sera la réponse du guide à la question déjà écrite.
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => const AiConsentGate(
-          child: MainNavShell(suppressStartupPrompts: true),
-        ),
-      ),
-      (route) => false,
-    );
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatScreen(
-          advisor: guide,
-          playIntroAudio: false,
-          resumeQuestion: PendingQuestion(
-            userId: userId,
-            guideKey: guide.guideKey,
-            message: saisie.question,
-            savedAt: DateTime.now(),
-          ),
-        ),
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) => _EntreePage(
     etape: 3,
     surTitre: 'AVANT TA PREMIÈRE RÉPONSE',
     titre: 'Ce qu’il faut savoir',
-    bas: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (_erreur != null) ...[
-          Text(
-            _erreur!,
-            key: const Key('entree-erreur'),
-            textAlign: TextAlign.center,
-            style: AuryelText.body(fontSize: 13, color: AuryelColors.goldLight),
-          ),
-          if (_erreur!.startsWith('Un compte existe déjà'))
-            TextButton(
-              key: const Key('entree-se-connecter'),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const EmailAuthScreen(),
-                ),
-              ),
-              child: Text(
-                'Se connecter',
-                style: AuryelText.body(
-                  fontSize: 14,
-                  color: AuryelColors.goldLight,
-                ),
-              ),
-            ),
-          const SizedBox(height: 8),
-        ],
-        AuryelGoldButton(
-          key: const Key('entree-recevoir'),
-          label: _envoi ? 'Un instant…' : 'Recevoir ma réponse',
-          enabled: _majeur && !_envoi,
-          onTap: _recevoir,
+    bas: AuryelGoldButton(
+      key: const Key('entree-recevoir'),
+      label: 'Continuer',
+      enabled: _majeur,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EntreeCompteScreen(saisie: widget.saisie),
         ),
-        const SizedBox(height: 10),
-        Text(
-          'Pas de compte à créer maintenant.',
-          textAlign: TextAlign.center,
-          style: AuryelText.bodySecondary(),
-        ),
-      ],
+      ),
     ),
     child: SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          for (final ligne in const [
-            kEntreeInfoIa,
-            kEntreeInfoTransmission,
-            kEntreeInfoDivertissement,
-          ])
+          // 11/11/2026 (Nathanyel) : plus la phrase sur l'IA ici ; la mention
+          // reste la petite ligne en haut de la discussion.
+          // 11/11/2026 (Nathanyel) : seule la phrase « divertissement » ;
+          // l'envoi au prestataire est dans la politique de confidentialité.
+          for (final ligne in const [kEntreeInfoDivertissement])
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Row(
@@ -621,7 +598,345 @@ class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
               ],
             ),
           ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 14,
+            children: [
+              _LienDoc(
+                key: const Key('entree-cgu'),
+                label: 'Conditions générales',
+                titre: 'Conditions générales',
+                texte: kTermsInAppText,
+              ),
+              _LienDoc(
+                key: const Key('entree-confidentialite'),
+                label: 'Confidentialité',
+                titre: 'Politique de confidentialité',
+                texte: kPrivacyPolicyInAppText,
+              ),
+            ],
+          ),
         ],
+      ),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Écran 4 — Crée ton espace (compte obligatoire, sans quitter l'appli)
+// ---------------------------------------------------------------------------
+
+class EntreeCompteScreen extends StatefulWidget {
+  const EntreeCompteScreen({super.key, required this.saisie});
+  final EntreeSaisie saisie;
+
+  @override
+  State<EntreeCompteScreen> createState() => _EntreeCompteScreenState();
+}
+
+class _EntreeCompteScreenState extends State<EntreeCompteScreen> {
+  final _email = TextEditingController();
+  final _motDePasse = TextEditingController();
+  final _focusMotDePasse = FocusNode();
+  bool _masque = true;
+  bool _occupe = false;
+  bool _compteExiste = false;
+  String? _erreur;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+        'onboarding_step',
+        properties: const {'step': 'entree_compte', 'index': 4},
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _motDePasse.dispose();
+    _focusMotDePasse.dispose();
+    super.dispose();
+  }
+
+  bool get _formulaireValide =>
+      _email.text.trim().contains('@') && _motDePasse.text.length >= 8;
+
+  void _echec(String message, {bool compteExiste = false}) {
+    if (!mounted) return;
+    setState(() {
+      _occupe = false;
+      _erreur = message;
+      _compteExiste = compteExiste;
+    });
+  }
+
+  Future<void> _creerAvecEmail() async {
+    if (!_formulaireValide || _occupe) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _occupe = true;
+      _erreur = null;
+      _compteExiste = false;
+    });
+    final auth = AuthScope.of(context);
+    try {
+      await auth.registerWithPassword(_email.text.trim(), _motDePasse.text);
+      _motDePasse.clear();
+    } on ApiException catch (e) {
+      if (e.statusCode == 400 && e.code == 'invalid_email') {
+        return _echec('Adresse e-mail invalide.');
+      }
+      if (e.statusCode == 400 && e.code == 'weak_password') {
+        return _echec('Le mot de passe doit contenir au moins 8 caractères.');
+      }
+      if (e.statusCode == 409 && e.code == 'email_taken') {
+        return _echec(
+          'Un compte existe déjà avec cette adresse e-mail.',
+          compteExiste: true,
+        );
+      }
+      if (e.statusCode == 409 && e.code == 'installation_already_registered') {
+        return _echec(
+          'Un compte existe déjà sur ce téléphone. Connecte-toi avec ce '
+          'compte.',
+          compteExiste: true,
+        );
+      }
+      if (e.statusCode == 429) {
+        return _echec(
+          'Trop de tentatives. Patiente quelques minutes avant de réessayer.',
+        );
+      }
+      if (e is ApiNetworkException) {
+        return _echec('Pas de connexion. Vérifie ton réseau et réessaie.');
+      }
+      return _echec('Création impossible pour le moment. Réessaie.');
+    } on Object {
+      return _echec('Une erreur est survenue. Réessaie.');
+    }
+    await _ouvrirPremiereReponse(nouveauCompte: true);
+  }
+
+  Future<void> _apresGoogle(GoogleSignInOutcome outcome) async {
+    if (outcome == GoogleSignInOutcome.newAccount) {
+      await _ouvrirPremiereReponse(nouveauCompte: true);
+      return;
+    }
+    await _apresCompteExistant();
+  }
+
+  Future<void> _dejaUnCompte() async {
+    final ok = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => const EmailAuthScreen(returnToOnboarding: true),
+      ),
+    );
+    if (!mounted) return;
+    final auth = AuthScope.of(context);
+    if (ok == true) {
+      await _ouvrirPremiereReponse(nouveauCompte: false);
+    } else if (auth.isSignedIn) {
+      // Compte ouvert mais sans guide (créé puis abandonné) : on le complète.
+      await _ouvrirPremiereReponse(nouveauCompte: true);
+    }
+  }
+
+  Future<void> _apresCompteExistant() async {
+    setState(() {
+      _occupe = true;
+      _erreur = null;
+    });
+    final result = await finishExistingAccountLogin(
+      auth: AuthScope.of(context),
+      state: AuryelStateScope.of(context),
+      consultation: ConsultationScope.maybeOf(context),
+      forOnboarding: true,
+    );
+    if (!mounted) return;
+    switch (result) {
+      case PostLoginOutcome.ready:
+        await _ouvrirPremiereReponse(nouveauCompte: false);
+      case PostLoginOutcome.guideMissing:
+        await _ouvrirPremiereReponse(nouveauCompte: true);
+      case PostLoginOutcome.unauthorized:
+        _echec('Une erreur est survenue. Réessaie.');
+    }
+  }
+
+  /// Compte prêt : case 18 ans, guide, prénom, puis la discussion s'ouvre et
+  /// la question de l'écran 1 part toute seule.
+  Future<void> _ouvrirPremiereReponse({required bool nouveauCompte}) async {
+    if (!mounted) return;
+    setState(() {
+      _occupe = true;
+      _erreur = null;
+    });
+    final auth = AuthScope.of(context);
+    final state = AuryelStateScope.of(context);
+    final navigator = Navigator.of(context);
+    final saisie = widget.saisie;
+    final guide = advisorByGuideKey(saisie.guideKey) ?? kAdvisors.first;
+    await AiConsentStore.recordConsent();
+    // La case 18 ans doit être enregistrée AVANT la 1re question (contrôle
+    // 18+ du serveur). Sans réseau : on reste ici, rien n'est perdu.
+    final majeur = await auth.syncProfileFields(
+      adultConfirmed: true,
+      prenom: nouveauCompte && saisie.prenom.isNotEmpty ? saisie.prenom : null,
+    );
+    if (majeur != ProfileSyncOutcome.ok) {
+      return _echec('Pas de connexion. Vérifie ton réseau et réessaie.');
+    }
+    if (nouveauCompte) {
+      await auth.syncGuide(guide: guide.guideKey);
+      if (saisie.prenom.isNotEmpty) await state.setFirstName(saisie.prenom);
+      state.selectAdvisor(guide.name);
+      await state.completeOnboarding(userId: auth.account?.userId);
+    }
+    if (!mounted) return;
+    final userId = auth.account?.userId ?? state.userId ?? '';
+    await EntreeBrouillon.effacer();
+    // Accueil (sans fenêtre au démarrage), puis la discussion par-dessus :
+    // la 1re bulle sera la réponse du guide à la question déjà écrite.
+    navigator.pushAndRemoveUntil(
+      MaterialPageRoute<void>(
+        builder: (_) => const AiConsentGate(
+          child: MainNavShell(suppressStartupPrompts: true),
+        ),
+      ),
+      (route) => false,
+    );
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => ChatScreen(
+          advisor: guide,
+          playIntroAudio: false,
+          // Présentation vocale en message vocal (écoutée sur appui), puis
+          // la question de l'écran 1 et la réponse : rien n'attend le vocal.
+          messageVocalEnTete: true,
+          resumeQuestion: PendingQuestion(
+            userId: userId,
+            guideKey: guide.guideKey,
+            message: saisie.question,
+            savedAt: DateTime.now(),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => _EntreePage(
+    etape: 4,
+    surTitre: 'POUR RECEVOIR TA RÉPONSE',
+    titre: 'Crée ton espace',
+    bas: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AuryelGoldButton(
+          key: const Key('entree-creer-email'),
+          label: _occupe ? 'Un instant…' : 'Continuer avec mon e-mail',
+          enabled: _formulaireValide && !_occupe,
+          onTap: _creerAvecEmail,
+        ),
+        TextButton(
+          key: const Key('entree-compte-existant'),
+          onPressed: _occupe ? null : _dejaUnCompte,
+          child: Text(
+            _compteExiste ? 'Se connecter' : 'J’ai déjà un compte',
+            style: AuryelText.body(fontSize: 14, color: AuryelColors.goldLight),
+          ),
+        ),
+      ],
+    ),
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Ta consultation y sera gardée : tu la retrouves quand tu veux, '
+            'même sur un autre téléphone.',
+            style: AuryelText.bodySecondary(),
+          ),
+          const SizedBox(height: 20),
+          GoogleSignInButton(
+            enabled: !_occupe,
+            onSignedIn: _apresGoogle,
+            onError: _echec,
+          ),
+          AuthEmailField(
+            controller: _email,
+            enabled: !_occupe,
+            autofocus: false,
+            onChanged: () => setState(() => _erreur = null),
+            onSubmitted: _focusMotDePasse.requestFocus,
+          ),
+          const SizedBox(height: 18),
+          AuthPasswordField(
+            controller: _motDePasse,
+            focusNode: _focusMotDePasse,
+            enabled: !_occupe,
+            obscure: _masque,
+            newPassword: true,
+            onToggleObscure: () => setState(() => _masque = !_masque),
+            onChanged: () => setState(() => _erreur = null),
+            onSubmitted: _creerAvecEmail,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Au moins 8 caractères.',
+            style: AuryelText.body(
+              fontSize: 11.5,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+          if (_erreur != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              _erreur!,
+              key: const Key('entree-erreur'),
+              style: AuryelText.body(
+                fontSize: 13,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+}
+
+/// Petit lien discret vers un texte légal (écran 3).
+class _LienDoc extends StatelessWidget {
+  const _LienDoc({
+    super.key,
+    required this.label,
+    required this.titre,
+    required this.texte,
+  });
+  final String label;
+  final String titre;
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: () => Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LegalDocumentScreen(title: titre, body: texte),
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Text(
+        label,
+        style: AuryelText.body(
+          fontSize: 12,
+          color: AuryelColors.textMuted,
+        ).copyWith(decoration: TextDecoration.underline),
       ),
     ),
   );

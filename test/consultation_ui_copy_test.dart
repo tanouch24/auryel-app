@@ -362,8 +362,9 @@ void main() {
       await t.pump();
       expect(find.textContaining('Consultation en cours'), findsOneWidget);
       // 01/11/2026 : le temps est dans la pastille dorée de l'en-tête.
-      expect(find.byKey(const Key('chat-time-value')), findsOneWidget);
-      expect(find.text('7 h 42 min'), findsOneWidget);
+      // 11/11/2026 : aucun compteur de temps visible dans la discussion.
+      expect(find.byKey(const Key('chat-time-value')), findsNothing);
+      expect(find.text('7 h 42 min'), findsNothing);
       expect(find.textContaining('expir'), findsNothing);
       rig.controller.dispose();
     });
@@ -377,7 +378,7 @@ void main() {
         await pumpChat(t, rig, _time(premium: 27720, windowActive: false));
         await t.pump();
         await t.pump();
-        expect(find.text('7 h 42 min'), findsOneWidget);
+        expect(find.text('7 h 42 min'), findsNothing);
         expect(find.text('Répond tout de suite'), findsOneWidget);
         expect(find.textContaining('Consultation en cours'), findsNothing);
         expect(find.textContaining('expir'), findsNothing);

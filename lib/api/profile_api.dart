@@ -27,8 +27,11 @@ class ProfileApi {
     String? portraitVariantId,
     String? prenomEnTete,
     String? genre,
+    bool adultConfirmed = false,
   }) async {
     final body = <String, dynamic>{
+      // 11/11/2026 (étape 4) : case « J'ai 18 ans ou plus » de l'entrée.
+      if (adultConfirmed) 'adult_confirmed': true,
       'genre': ?genre,
       'guide': ?guide,
       'prenom': ?prenom,

@@ -336,32 +336,6 @@ class AuthController extends ChangeNotifier {
         ),
       );
 
-  /// Entrée sans compte (10/11/2026) : session invitée après la case 18 ans.
-  /// Lève [ApiException] (409 `installation_already_registered` : ce
-  /// téléphone a déjà un compte -> connexion).
-  Future<void> startGuest() => _authWithToken(() async {
-    final installation = await installationId();
-    if (installation == null || installation.isEmpty) {
-      throw ApiException(400, code: 'installation_id_required');
-    }
-    return _repo.startGuestAndStore(installationId: installation);
-  });
-
-  /// Sauvegarde du compte invité : code par e-mail, puis vérification.
-  Future<void> requestGuestSaveCode(String email) =>
-      _repo.requestGuestSaveCode(email);
-
-  Future<void> verifyGuestSaveCode(String email, String code) async {
-    await _repo.verifyGuestSaveCode(email, code);
-    try {
-      final account = await _repo.fetchAccount();
-      _set(AuthStatus.signedIn, account);
-    } on Object {
-      // Compte sauvegardé côté serveur ; l'e-mail s'affichera au prochain
-      // rafraîchissement.
-    }
-  }
-
   /// Mot de passe oublié (aucune session requise).
   Future<void> requestPasswordReset(String email) =>
       _repo.requestPasswordReset(email);
@@ -487,8 +461,12 @@ class AuthController extends ChangeNotifier {
     String? prenom,
     String? dateNaissance,
     String? genre,
+    bool adultConfirmed = false,
   }) async {
-    if (prenom == null && dateNaissance == null && genre == null) {
+    if (prenom == null &&
+        dateNaissance == null &&
+        genre == null &&
+        !adultConfirmed) {
       return ProfileSyncOutcome.ok;
     }
     final token = await _repo.currentToken();
@@ -502,6 +480,7 @@ class AuthController extends ChangeNotifier {
         prenom: prenom,
         dateNaissance: dateNaissance,
         genre: genre,
+        adultConfirmed: adultConfirmed,
       );
       return ProfileSyncOutcome.ok;
     } on ApiUnauthorizedException {

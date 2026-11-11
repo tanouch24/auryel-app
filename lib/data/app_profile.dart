@@ -10,7 +10,6 @@ class AppProfile {
     required this.cheminDeVie,
     required this.signeZodiaque,
     this.portraitVariantId,
-    this.isGuest = false,
     this.adultConfirmed = false,
   });
 
@@ -23,9 +22,6 @@ class AppProfile {
   final String cheminDeVie;
   final String signeZodiaque;
   final String? portraitVariantId;
-
-  /// Compte invité (10/11/2026) : réponse obtenue sans e-mail, à sauvegarder.
-  final bool isGuest;
 
   /// Case « J'ai 18 ans ou plus » cochée côté serveur : vaut date de naissance
   /// pour le verrou 18+ quand aucune date n'est connue.
@@ -54,7 +50,6 @@ class AppProfile {
       cheminDeVie: (json['chemin_de_vie'] ?? '').toString(),
       signeZodiaque: (json['signe_zodiaque'] ?? '').toString(),
       portraitVariantId: (json['portrait_variant_id'] as String?)?.trim(),
-      isGuest: json['is_guest'] == true,
       adultConfirmed: json['adult_confirmed'] == true,
     );
   }

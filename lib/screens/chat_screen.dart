@@ -29,6 +29,7 @@ import '../web/pending_question_store.dart';
 import '../web/wa_code.dart';
 import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
+import '../widgets/message_vocal.dart';
 import '../widgets/chat_tirage_row.dart';
 import '../widgets/install_nudge_bubble.dart';
 import 'web_push_screen.dart';
@@ -52,7 +53,6 @@ import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
-import '../widgets/sauvegarde_consultation.dart';
 import '../notifications/morning_permission_prompt.dart';
 import 'adult_gate.dart';
 import 'onboarding/email_auth_screen.dart';
@@ -117,7 +117,12 @@ class ChatScreen extends StatefulWidget {
     this.onIntroReady,
     this.playIntroAudio = true,
     this.resumeQuestion,
+    this.messageVocalEnTete = false,
   });
+
+  /// Entrée (11/11/2026) : le fil s'ouvre sur la présentation vocale du guide
+  /// en MESSAGE VOCAL (écouté seulement sur appui), puis la 1re question.
+  final bool messageVocalEnTete;
 
   /// Version web : question en suspens à relancer telle quelle (retour du
   /// paiement Stripe). `null` partout ailleurs.
@@ -146,7 +151,9 @@ class ChatScreen extends StatefulWidget {
   final AdvisorAudio? introAudioOverride;
   final VoidCallback? onIntroReady;
 
-  /// Faux quand le vocal de présentation a déjà été joué (fiche du guide).
+  /// Faux quand le vocal de présentation a déjà été joué (fiche du guide) :
+  /// pas de message vocal en tête du fil. 11/11/2026 : plus jamais de
+  /// lecture automatique, le vocal est un message que l'on écoute sur appui.
   final bool playIntroAudio;
 
   /// T3 — tirage à rattacher à la consultation. Envoyé avec le PREMIER message
@@ -179,9 +186,13 @@ class _ChatMessage {
     this.messageId,
     this.recommendation,
     this.tirage,
+    this.voicePath,
   });
   final bool fromUser;
   final String text;
+
+  /// Message vocal du guide (présentation) : chemin de l'asset audio.
+  final String? voicePath;
 
   /// Identifiant stable backend de la réponse assistant — sert à cibler le
   /// signalement. `null` pour un message utilisateur ou une réponse d'un
@@ -200,9 +211,6 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scroll = ScrollController();
 
   final List<_ChatMessage> _messages = [];
-
-  /// Bandeau « Sauvegarde ta consultation » refermé (« Plus tard »).
-  bool _sauvegardePlusTard = false;
   ConsultationDto? _consultation;
 
   bool _sending = false;
@@ -236,7 +244,6 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// Vrai pendant que le guide « écrit » un message d'accueil.
   bool _introTyping = false;
-  AdvisorAudio? _introAudio;
   bool _firstRealUserMessageTracked = false;
 
   /// Réponses du guide reçues pendant cette visite (parcours, 03/11/2026).
@@ -278,6 +285,17 @@ class _ChatScreenState extends State<ChatScreen> {
     // Web sur ordinateur : Entrée envoie, Maj+Entrée va à la ligne. Mobile
     // (applis et navigateurs de téléphone) : inchangé.
     if (isDesktopWeb()) _inputFocus.onKeyEvent = _onInputKey;
+    if (widget.messageVocalEnTete && widget.advisor.voicePath.isNotEmpty) {
+      // Compté comme une ligne d'accueil : l'historique se range après lui.
+      _messages.add(
+        _ChatMessage(
+          fromUser: false,
+          text: '',
+          voicePath: widget.advisor.voicePath,
+        ),
+      );
+      _introLineCount = 1;
+    }
     final resume = widget.resumeQuestion;
     if (resume != null) {
       // Reprise exacte : même texte, même clé d'idempotence, même aperçu.
@@ -481,6 +499,15 @@ class _ChatScreenState extends State<ChatScreen> {
     }
     if (!mounted) return;
     final lines = [
+      // 11/11/2026 : la présentation vocale est un message vocal en tête du
+      // fil (plus de lecture automatique). Pas de double voix si elle a déjà
+      // été jouée sur la fiche du guide.
+      if (widget.playIntroAudio && widget.advisor.voicePath.isNotEmpty)
+        _ChatMessage(
+          fromUser: false,
+          text: '',
+          voicePath: widget.advisor.voicePath,
+        ),
       for (final text in texts) _ChatMessage(fromUser: false, text: text),
     ];
     if (!fresh) {
@@ -507,29 +534,6 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
     if (widget.onboardingIntro) widget.onIntroReady?.call();
-    // Le vocal a déjà été joué sur la fiche du guide : pas de double voix.
-    if (installed || !widget.playIntroAudio) return;
-    unawaited(
-      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-        'advisor_intro_started',
-        properties: {'advisor_id': widget.advisor.guideKey},
-        idempotencyKey: 'advisor_intro_started:$threadId',
-      ),
-    );
-    _introAudio = widget.introAudioOverride ?? AudioPlayersAdvisorAudio();
-    try {
-      await _introAudio!.play(widget.advisor.voicePath);
-    } finally {
-      if (mounted) {
-        unawaited(
-          FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-            'advisor_intro_completed',
-            properties: {'advisor_id': widget.advisor.guideKey},
-            idempotencyKey: 'advisor_intro_completed:$threadId',
-          ),
-        );
-      }
-    }
     _scrollToEnd();
   }
 
@@ -656,8 +660,6 @@ class _ChatScreenState extends State<ChatScreen> {
     _input.dispose();
     _inputFocus.dispose();
     _scroll.dispose();
-    unawaited(_introAudio?.stop());
-    _introAudio?.dispose();
     super.dispose();
   }
 
@@ -1320,20 +1322,6 @@ class _ChatScreenState extends State<ChatScreen> {
     return 'Répond tout de suite';
   }
 
-  /// Pastille de l'en-tête (01/11/2026) : temps disponible court
-  /// (« 18 min », « Épuisé ») ; `null` tant que le temps est inconnu.
-  String? _headerTimeLabel() {
-    // Temps du compte (serveur), connu même avant le premier message d'un
-    // fil repris ; à défaut celui de la consultation ouverte.
-    final controller = ConsultationScope.maybeReadOf(context);
-    final total =
-        controller?.time?.totalRemainingSeconds ??
-        _consultation?.secondsRemaining;
-    if (total == null) return null;
-    if (total <= 0) return 'Épuisé';
-    return ConsultationController.formatTotalTime(total);
-  }
-
   /// « + » de la pastille : feuille « Ajouter du temps » sans quitter la
   /// discussion (question en suspens gardée pour le paiement web).
   Future<void> _openRechargeSheet() async {
@@ -1427,7 +1415,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   advisor: _headerAdvisor,
                   portraitVariantId: widget.portraitVariantId,
                   statusLine: _statusLine(),
-                  timeLabel: _headerTimeLabel(),
+                  // 11/11/2026 (Nathanyel) : aucun compteur visible dans la
+                  // discussion ; le serveur compte en interne pour les prix.
+                  timeLabel: null,
                   onRecharge: _distress ? null : _openRechargeSheet,
                   onBack: _leaveChat,
                   backTooltip: widget.onboardingIntro
@@ -1445,14 +1435,6 @@ class _ChatScreenState extends State<ChatScreen> {
                     onRetry: _historyError ? _retryHistory : null,
                   ),
                 Expanded(child: _messageList()),
-                // Entrée sans compte (10/11/2026) : sous la 1re réponse du
-                // guide, proposer de sauvegarder la consultation.
-                if (_montrerSauvegarde(context))
-                  SauvegardeBandeau(
-                    onSauvegarder: () => ouvrirSauvegarde(context),
-                    onPlusTard: () =>
-                        setState(() => _sauvegardePlusTard = true),
-                  ),
                 // Réponse en suspens visible : le panneau reste sous elle.
                 if (_noCredit && _teaserSentence != null) _noCreditPanel(),
                 if (!_noCredit) ...[
@@ -1495,14 +1477,6 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
     );
-  }
-
-  /// Compte invité + au moins une réponse du guide + pas refermé.
-  bool _montrerSauvegarde(BuildContext context) {
-    if (_sauvegardePlusTard || _noCredit) return false;
-    final account = AuthScope.maybeOf(context)?.account;
-    if (account == null || !account.isGuest) return false;
-    return _messages.any((m) => !m.fromUser);
   }
 
   /// Secondes restantes à annoncer (5 dernières minutes, compte NON
@@ -1669,7 +1643,18 @@ class _ChatScreenState extends State<ChatScreen> {
                   onRevealed: () => _revealTirageText(m),
                 ),
               ),
-            if (!_tirageTextHidden.contains(m))
+            if (m.voicePath != null)
+              MessageVocal(
+                assetPath: m.voicePath!,
+                audio: widget.introAudioOverride,
+                onEcoute: () => unawaited(
+                  FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+                    'advisor_intro_started',
+                    properties: {'advisor_id': widget.advisor.guideKey},
+                  ),
+                ),
+              )
+            else if (!_tirageTextHidden.contains(m))
               _Bubble(
                 fromUser: m.fromUser,
                 text: m.text,
