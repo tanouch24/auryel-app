@@ -23,7 +23,7 @@ import '../startup_trace.dart';
 import 'adult_gate.dart';
 import 'intro_video_screen.dart';
 import 'onboarding/email_auth_screen.dart';
-import 'onboarding/discovery_quiz_screen.dart';
+import 'onboarding/entree_screens.dart';
 import 'onboarding/first_name_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
 import 'wake_ringing_screen.dart';
@@ -192,17 +192,17 @@ class _SplashScreenState extends State<SplashScreen> {
     );
     StartupTrace.mark('router/decision:${step.name}');
 
-    // Arrivée WhatsApp (web `?wa=`, Android referrer) : pas de vidéo
-    // d'intro, droit à l'inscription raccourcie.
-    final waArrival = WaCodeStore.current != null;
     // Web, bouton « Ouvrir dans Safari » : le compte existe déjà (créé dans
     // WhatsApp) -> connexion, avec une consigne claire.
     final fromSafari = kIsWeb && WaArrival.fromSafariButton;
 
     final Widget next;
+    // 10/11/2026 (étape 4) : la vidéo d'intro n'est plus imposée à
+    // l'arrivée (elle reste dans l'Explorer) : directement l'écran
+    // « Ta question ».
     final effective = fromSafari && step != IntroStep.authRouting
         ? IntroStep.authRouting
-        : (waArrival && step == IntroStep.video ? IntroStep.onboarding : step);
+        : (step == IntroStep.video ? IntroStep.onboarding : step);
     switch (effective) {
       case IntroStep.video:
         next = IntroVideoScreen(
@@ -322,6 +322,8 @@ Widget onboardingResumeScreen(String step, {bool? whatsappArrival}) {
       final wa =
           whatsappArrival ??
           (WaCodeStore.current != null || WaArrival.invite.value != null);
-      return wa ? const FirstNameScreen() : const DiscoveryQuizScreen();
+      // 10/11/2026 (étape 4) : entrée en 4 écrans, sans mot de passe avant
+      // la 1re réponse (arrivée WhatsApp : inscription raccourcie inchangée).
+      return wa ? const FirstNameScreen() : const EntreeQuestionScreen();
   }
 }

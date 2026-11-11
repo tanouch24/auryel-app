@@ -18,6 +18,7 @@ import '../widgets/gold_button.dart';
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart';
+import '../widgets/sauvegarde_consultation.dart';
 import 'legal_document_screen.dart';
 import 'readings_screen.dart' show ReadingsEntryCard;
 
@@ -1130,7 +1131,7 @@ class _ExtraHourBlock extends StatelessWidget {
             AuryelGoldButton(
               label: 'Ajouter 1 heure',
               enabled: !unavailable && controller.canBuyExtraHour,
-              onTap: controller.buyExtraHour,
+              onTap: () => apresSauvegarde(context, controller.buyExtraHour),
             ),
         ],
       ),
@@ -1170,7 +1171,7 @@ class _PrimaryAction extends StatelessWidget {
     return AuryelGoldButton(
       label: 'S’abonner',
       enabled: controller.canBuy,
-      onTap: controller.buyPremium,
+      onTap: () => apresSauvegarde(context, controller.buyPremium),
     );
   }
 }
@@ -1249,7 +1250,10 @@ class _YearlyOption extends StatelessWidget {
           OutlinedButton(
             key: const Key('premium-yearly-buy'),
             onPressed: controller.canBuy
-                ? () => controller.buyPremium(yearly: true)
+                ? () => apresSauvegarde(
+                    context,
+                    () => controller.buyPremium(yearly: true),
+                  )
                 : null,
             style: OutlinedButton.styleFrom(
               foregroundColor: AuryelColors.goldLight,
@@ -1323,7 +1327,10 @@ class _PacksBlock extends StatelessWidget {
                   ),
                 ),
                 OutlinedButton(
-                  onPressed: () => controller.buyConsumable(id),
+                  onPressed: () => apresSauvegarde(
+                    context,
+                    () => controller.buyConsumable(id),
+                  ),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AuryelColors.goldLight,
                     side: const BorderSide(color: AuryelColors.gold),

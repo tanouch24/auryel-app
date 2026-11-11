@@ -136,6 +136,39 @@ class AuthApi {
     );
   }
 
+  /// Entrée sans compte (10/11/2026) : session d'un compte INVITÉ, après la
+  /// case « J'ai 18 ans ou plus ». Erreurs : 400 `adult_confirmation_required`
+  /// / `installation_id_required`, 409 `installation_already_registered`
+  /// (ce téléphone a déjà un compte : se connecter), 503.
+  Future<String> startGuest({required String installationId}) async {
+    final json = await _client.postJson('/api/app/auth/guest', {
+      'adult_confirmed': true,
+      'installation_id': installationId,
+    });
+    return _extractToken(json);
+  }
+
+  /// Sauvegarde d'un compte invité, étape 1 : code à 6 chiffres par e-mail.
+  /// Erreurs : 400 `invalid_email`, 409 `email_taken` / `not_guest`, 429, 503.
+  Future<void> requestGuestSaveCode(String bearer, String email) async {
+    await _client.postJson('/api/app/auth/guest/save/request', {
+      'email': email,
+    }, bearer: bearer);
+  }
+
+  /// Sauvegarde, étape 2 : l'e-mail est posé sur le MÊME compte (consultation
+  /// et temps gardés). Erreurs : 401 `invalid_code`, 409 `email_taken`.
+  Future<void> verifyGuestSaveCode(
+    String bearer,
+    String email,
+    String code,
+  ) async {
+    await _client.postJson('/api/app/auth/guest/save/verify', {
+      'email': email,
+      'code': code,
+    }, bearer: bearer);
+  }
+
   Future<void> requestCode(String email) async {
     await _client.postJson('/api/auth/request-code', {'email': email});
   }

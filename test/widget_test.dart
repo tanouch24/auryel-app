@@ -134,13 +134,13 @@ void main() {
   // SPLASH — routage (inchangé F1)
   // =========================================================================
   testWidgets(
-    'Splash : nouvel utilisateur -> parcours onboarding (prénom d’abord)',
+    'Splash : nouvel utilisateur -> entrée en 4 écrans (question d’abord)',
     (tester) async {
       final state = AuryelState(repository: LocalOnboardingRepository());
       await tester.pumpWidget(_app(state: state, auth: _auth()));
       await _bootSplash(tester);
-      // Nouvel ordre : le premier écran est le prénom, plus le conseiller.
-      expect(find.text('Comment veux-tu qu’on t’appelle ?'), findsOneWidget);
+      // 10/11/2026 (étape 4) : le premier écran est la question, sans compte.
+      expect(find.text('Qu’est-ce qui occupe tes pensées ?'), findsOneWidget);
       expect(find.text('Choisis ton guide'), findsNothing);
     },
   );

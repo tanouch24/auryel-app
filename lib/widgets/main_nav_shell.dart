@@ -67,6 +67,7 @@ class MainNavShell extends StatefulWidget {
     this.initialConsultationAdvisorId,
     this.initialConsultationPortraitVariantId,
     this.initialConsultationOnboardingEntry = false,
+    this.suppressStartupPrompts = false,
     this.initialConsultationPlayIntroAudio = true,
     this.thoughtRepositoryOverride,
   });
@@ -82,6 +83,12 @@ class MainNavShell extends StatefulWidget {
   /// Optional entry point used when onboarding hands off to the normal app.
   /// The shell remains the owner of the bottom navigation while Consultation
   /// opens the exact guide/thread requested by onboarding.
+  /// Entrée sans compte (10/11/2026) : la discussion s'ouvre aussitôt
+  /// par-dessus l'accueil ; aucune fenêtre au démarrage (notifications, mise
+  /// à jour), sinon elle clignotait avant la discussion. Elles sont proposées
+  /// plus tard, après la 1re consultation.
+  final bool suppressStartupPrompts;
+
   final int initialTabIndex;
   final String? initialConsultationAdvisorId;
   final String? initialConsultationPortraitVariantId;
@@ -145,12 +152,21 @@ class _MainNavShellState extends State<MainNavShell> {
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
-        _updateAlertShown = AppUpdateAlertService().showIfNeeded(context);
+        _updateAlertShown = widget.suppressStartupPrompts
+            ? Future<bool>.value(false)
+            : AppUpdateAlertService().showIfNeeded(context);
         // Connexion sur un nouveau téléphone : écran notifications (puis
         // widget) dès l'arrivée, avant toute autre fenêtre, quel que soit
         // l'onglet affiché.
         _notificationStepShown = _updateAlertShown.then(
-          (updateShown) => updateShown || !mounted || !_isSignedIn
+          (updateShown) =>
+              updateShown ||
+                  !mounted ||
+                  !_isSignedIn ||
+                  // Entrée dans la 1re consultation : jamais de fenêtre par-dessus
+                  // (elle s'affichait une fraction de seconde puis disparaissait).
+                  widget.suppressStartupPrompts ||
+                  widget.initialConsultationOnboardingEntry
               ? false
               : _askNotificationsOnce(),
         );

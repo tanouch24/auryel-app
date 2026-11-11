@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auryel/data/auryel_profile_signals.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
-import 'package:auryel/screens/onboarding/discovery_quiz_screen.dart';
+import 'package:auryel/screens/onboarding/entree_screens.dart';
 import 'package:auryel/screens/onboarding/first_name_screen.dart';
 import 'package:auryel/screens/onboarding/guide_assignment_entry_screen.dart';
 import 'package:auryel/screens/onboarding/account_creation_screen.dart';
@@ -210,12 +210,12 @@ void main() {
   );
 
   test('restart routing resumes the exact persisted onboarding stage', () {
-    // 22/10/2026 : arrivée normale -> quiz de découverte ; anciennes étapes
-    // supprimées (parcours court) : reprise au début du quiz, prérempli.
+    // 10/11/2026 (étape 4) : arrivée normale -> entrée en 4 écrans (question
+    // d'abord) ; anciennes étapes supprimées : reprise au début de l'entrée.
     for (final step in ['first_name', 'birth_date', 'profile', 'world_intro']) {
       expect(
         onboardingResumeScreen(step, whatsappArrival: false),
-        isA<DiscoveryQuizScreen>(),
+        isA<EntreeQuestionScreen>(),
       );
       // Arrivée WhatsApp : inscription raccourcie, écran d'identité unique.
       expect(
@@ -223,7 +223,10 @@ void main() {
         isA<FirstNameScreen>(),
       );
     }
-    expect(onboardingResumeScreen('first_name'), isA<DiscoveryQuizScreen>());
+    expect(
+      onboardingResumeScreen('first_name', whatsappArrival: false),
+      isA<EntreeQuestionScreen>(),
+    );
     expect(
       onboardingResumeScreen('assignment'),
       isA<GuideAssignmentEntryScreen>(),

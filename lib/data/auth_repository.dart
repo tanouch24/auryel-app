@@ -98,6 +98,27 @@ class AuthRepository {
   /// un futur parcours « définir un mot de passe » ; hors parcours actif.
   Future<void> requestCode(String email) => _api.requestCode(email.trim());
 
+  /// Entrée sans compte : crée la session invitée et stocke le jeton.
+  Future<String> startGuestAndStore({required String installationId}) async {
+    final token = await _api.startGuest(installationId: installationId);
+    await _tokens.write(token);
+    return token;
+  }
+
+  Future<String> _bearer() async {
+    final token = await _tokens.read();
+    if (token == null || token.isEmpty) {
+      throw StateError('Aucun jeton de session');
+    }
+    return token;
+  }
+
+  Future<void> requestGuestSaveCode(String email) async =>
+      _api.requestGuestSaveCode(await _bearer(), email.trim());
+
+  Future<void> verifyGuestSaveCode(String email, String code) async =>
+      _api.verifyGuestSaveCode(await _bearer(), email.trim(), code.trim());
+
   /// Étape 2 — vérifie le code, stocke le jeton retourné, le renvoie.
   /// Lève [ApiException] / [ApiUnauthorizedException] si le code est mauvais
   /// ou expiré (AUCUN jeton n'est alors écrit).

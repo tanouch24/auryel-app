@@ -109,7 +109,13 @@ class _AdultGateState extends State<AdultGate> {
           if (!mounted) return;
         }
         final dob = profile?.birthDateOrNull;
-        if (!isUsableBirthDate(dob, now: now)) {
+        if (!isUsableBirthDate(dob, now: now) &&
+            (profile?.adultConfirmed ?? false)) {
+          // Entrée sans compte (10/11/2026) : la case « J'ai 18 ans ou plus »
+          // cochée avant la 1re réponse, horodatée par le serveur, suffit.
+          _to(_Phase.allowed);
+          StartupTrace.mark('adult-gate/server-adult-confirmed');
+        } else if (!isUsableBirthDate(dob, now: now)) {
           // absente, non ISO, incohérente ou future -> correction obligatoire.
           _to(_Phase.needsDob);
         } else if (meetsMinimumAge(dob!, now: now)) {

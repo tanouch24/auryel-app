@@ -52,6 +52,7 @@ import '../widgets/ai_report_sheet.dart';
 import '../widgets/ai_transparency_note.dart';
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
+import '../widgets/sauvegarde_consultation.dart';
 import '../notifications/morning_permission_prompt.dart';
 import 'adult_gate.dart';
 import 'onboarding/email_auth_screen.dart';
@@ -199,6 +200,9 @@ class _ChatScreenState extends State<ChatScreen> {
   final _scroll = ScrollController();
 
   final List<_ChatMessage> _messages = [];
+
+  /// Bandeau « Sauvegarde ta consultation » refermé (« Plus tard »).
+  bool _sauvegardePlusTard = false;
   ConsultationDto? _consultation;
 
   bool _sending = false;
@@ -1441,6 +1445,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     onRetry: _historyError ? _retryHistory : null,
                   ),
                 Expanded(child: _messageList()),
+                // Entrée sans compte (10/11/2026) : sous la 1re réponse du
+                // guide, proposer de sauvegarder la consultation.
+                if (_montrerSauvegarde(context))
+                  SauvegardeBandeau(
+                    onSauvegarder: () => ouvrirSauvegarde(context),
+                    onPlusTard: () =>
+                        setState(() => _sauvegardePlusTard = true),
+                  ),
                 // Réponse en suspens visible : le panneau reste sous elle.
                 if (_noCredit && _teaserSentence != null) _noCreditPanel(),
                 if (!_noCredit) ...[
@@ -1483,6 +1495,14 @@ class _ChatScreenState extends State<ChatScreen> {
         ],
       ),
     );
+  }
+
+  /// Compte invité + au moins une réponse du guide + pas refermé.
+  bool _montrerSauvegarde(BuildContext context) {
+    if (_sauvegardePlusTard || _noCredit) return false;
+    final account = AuthScope.maybeOf(context)?.account;
+    if (account == null || !account.isGuest) return false;
+    return _messages.any((m) => !m.fromUser);
   }
 
   /// Secondes restantes à annoncer (5 dernières minutes, compte NON
