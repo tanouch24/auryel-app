@@ -223,7 +223,7 @@ void main() {
     // Étape 5 (11/11/2026) : on vend des consultations, plus des heures.
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
     expect(find.textContaining('20 min'), findsNothing);
-    expect(find.text('5 consultations par mois'), findsOneWidget);
+    expect(find.textContaining('5 consultations chaque mois (75 réponses)'), findsOneWidget);
     expect(find.textContaining('5,49 €', findRichText: true), findsWidgets);
     expect(find.textContaining('heure'), findsNothing);
     expect(find.text('Continuer avec Premium'), findsOneWidget);
@@ -240,7 +240,7 @@ void main() {
     await t.pump();
 
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
-    expect(find.text('5 consultations par mois'), findsOneWidget);
+    expect(find.textContaining('5 consultations chaque mois (75 réponses)'), findsOneWidget);
     expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
   });
 

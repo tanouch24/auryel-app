@@ -574,7 +574,7 @@ void main() {
   );
 
   testWidgets(
-    'I — fin des réponses : « Continuer avec … » ouvre les formules (Tarifs)',
+    'I — fin des réponses : « Continuer avec … » ouvre les formules par-dessus',
     (t) async {
       const body = {
         'error': 'time_exhausted',
@@ -590,15 +590,15 @@ void main() {
 
       expect(
         find.text(
-          'Tes réponses sont utilisées. Tu peux relire toute ta '
-          'consultation.',
+          'Ton message est gardé : Séléna y répondra dès que tu continues.',
         ),
         findsOneWidget,
       );
       await t.tap(find.byKey(const Key('no-credit-premium')));
       await t.pumpAndSettle();
 
-      expect(find.byType(PremiumScreen), findsOneWidget);
+      // 12/11/2026 : les formules s'ouvrent par-dessus la conversation.
+      expect(find.byKey(const Key('continue-sheet')), findsOneWidget);
       expect(find.text('Premium arrive bientôt.'), findsNothing);
     },
   );

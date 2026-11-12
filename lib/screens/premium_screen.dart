@@ -144,6 +144,182 @@ Future<void> showRechargeSheet(BuildContext context) async {
   );
 }
 
+/// Feuille « Continuer avec [guideName] » (12/11/2026, Nathanyel) : ouverte
+/// par-dessus la conversation quand les réponses sont terminées. Deux choix :
+/// une consultation (sans abonnement), puis Premium détaillé ; le reste dans
+/// « Toutes les formules ». Elle se ferme d'elle-même dès qu'un achat est
+/// confirmé et renvoie `true` : la conversation reprend aussitôt.
+/// Jamais en détresse : ne s'ouvre pas.
+Future<bool> showContinueSheet(
+  BuildContext context, {
+  required String guideName,
+  bool questionKept = false,
+}) async {
+  final consultation = ConsultationScope.maybeReadOf(context);
+  if (consultation?.distress ?? false) return false;
+  final controller = PurchaseScope.maybeOf(context);
+  if (controller == null) {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
+    return false;
+  }
+  final isPremium = consultation?.quota?.isPremium ?? false;
+  final navigator = Navigator.of(context);
+  final achete = await showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: AuryelColors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+    ),
+    builder: (sheetContext) => PurchaseScope(
+      controller: controller,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.9,
+        ),
+        child: _ContinueSheetBody(
+          controller: controller,
+          guideName: guideName,
+          questionKept: questionKept,
+          isPremium: isPremium,
+          onAllPlans: () {
+            Navigator.of(sheetContext).pop(false);
+            navigator.push(
+              MaterialPageRoute<void>(builder: (_) => const PremiumScreen()),
+            );
+          },
+        ),
+      ),
+    ),
+  );
+  return achete ?? false;
+}
+
+class _ContinueSheetBody extends StatefulWidget {
+  const _ContinueSheetBody({
+    required this.controller,
+    required this.guideName,
+    required this.questionKept,
+    required this.isPremium,
+    required this.onAllPlans,
+  });
+
+  final PurchaseController controller;
+  final String guideName;
+  final bool questionKept;
+  final bool isPremium;
+  final VoidCallback onAllPlans;
+
+  @override
+  State<_ContinueSheetBody> createState() => _ContinueSheetBodyState();
+}
+
+class _ContinueSheetBodyState extends State<_ContinueSheetBody> {
+  late ExtraHourPurchaseState _consommable;
+  late PurchaseState _abonnement;
+  bool _ferme = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // États de départ : seul un achat confirmé PENDANT la feuille la ferme.
+    _consommable = widget.controller.extraHourState;
+    _abonnement = widget.controller.state;
+    widget.controller.addListener(_surAchat);
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_surAchat);
+    super.dispose();
+  }
+
+  void _surAchat() {
+    final c = widget.controller.extraHourState;
+    final a = widget.controller.state;
+    final consommableAjoute =
+        c != _consommable &&
+        (c == ExtraHourPurchaseState.credited ||
+            c == ExtraHourPurchaseState.alreadyCredited);
+    final premiumActif = a != _abonnement && a == PurchaseState.active;
+    _consommable = c;
+    _abonnement = a;
+    if ((consommableAjoute || premiumActif) && !_ferme && mounted) {
+      _ferme = true;
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final name = widget.guideName;
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (_, _) => ListView(
+        key: const Key('continue-sheet'),
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
+        children: [
+          Center(
+            child: Container(
+              width: 38,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AuryelColors.glassBorder,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Continuer avec $name',
+            style: AuryelText.displaySerif(fontSize: 26),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            widget.questionKept
+                ? 'Ta question est gardée. $name y répond dès que tu as '
+                      'choisi.'
+                : '$name garde le fil de ton histoire.',
+            key: const Key('continue-sheet-sous-titre'),
+            style: AuryelText.body(
+              fontSize: 13,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+          const SizedBox(height: 14),
+          _ConsultationBlock(
+            controller: controller,
+            titre: '1 consultation',
+            sousTitre: '15 réponses de $name, à ton rythme. Sans abonnement.',
+          ),
+          if (widget.isPremium)
+            _PacksBlock(controller: controller)
+          else ...[
+            const SizedBox(height: 14),
+            _OfferBlock(controller: controller),
+          ],
+          const SizedBox(height: 6),
+          TextButton(
+            key: const Key('continue-sheet-toutes-formules'),
+            onPressed: widget.onAllPlans,
+            child: Text(
+              'Toutes les formules',
+              style: AuryelText.body(
+                fontSize: 14,
+                color: AuryelColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class ExtraHourPurchaseScreen extends StatelessWidget {
   const ExtraHourPurchaseScreen({super.key});
 
@@ -617,6 +793,17 @@ class _OfferBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 12/11/2026 : on nomme la formule avant son prix.
+          Text(
+            'Auryel Premium',
+            key: const Key('premium-titre-formule'),
+            style: AuryelText.body(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.textCream,
+            ),
+          ),
+          const SizedBox(height: 6),
           if (premier != null)
             Text(
               'Premier mois',
@@ -650,14 +837,23 @@ class _OfferBlock extends StatelessWidget {
             key: const Key('premium-prix'),
           ),
           const SizedBox(height: 10),
-          const _OfferLine('5 consultations par mois'),
+          // 12/11/2026 (Nathanyel) : dire exactement à quoi on a droit. Le
+          // ciel, la carte et la pensée du jour sont offerts à tous.
+          const _OfferLine(
+            '5 consultations chaque mois (75 réponses), avec le guide de '
+            'ton choix',
+          ),
           const SizedBox(height: 6),
-          const _OfferLine('Ton ciel, ta carte et la pensée du jour'),
+          const _OfferLine(
+            'Tout l’Explorer : tarot, lignes de la main, marc de café, '
+            'rêves, compatibilité, boule de cristal',
+          ),
           const SizedBox(height: 6),
           _OfferLine(
             kIsWeb
-                ? 'Résiliable à tout moment en un clic'
-                : 'Résiliable à tout moment dans Google Play',
+                ? 'Sans engagement : résiliable à tout moment en un clic'
+                : 'Sans engagement : résiliable en deux appuis dans Google '
+                      'Play',
           ),
           const SizedBox(height: 12),
           _StatusArea(state: controller.state, errorCode: controller.errorCode),
@@ -858,9 +1054,15 @@ class _StatusArea extends StatelessWidget {
 /// abonnement, consommable répétable. Le crédit est décidé par le serveur ;
 /// prix du Store uniquement.
 class _ConsultationBlock extends StatelessWidget {
-  const _ConsultationBlock({required this.controller});
+  const _ConsultationBlock({
+    required this.controller,
+    this.titre = 'Une seule consultation ?',
+    this.sousTitre = '15 réponses, sans abonnement',
+  });
 
   final PurchaseController controller;
+  final String titre;
+  final String sousTitre;
 
   ({String message, bool busy})? get _status => switch (controller
       .extraHourState) {
@@ -947,7 +1149,7 @@ class _ConsultationBlock extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Une seule consultation ?',
+                          titre,
                           style: AuryelText.body(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
@@ -956,7 +1158,7 @@ class _ConsultationBlock extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '15 réponses, sans abonnement',
+                          sousTitre,
                           style: AuryelText.body(
                             fontSize: 12.5,
                             color: AuryelColors.textMuted,

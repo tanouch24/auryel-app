@@ -1138,6 +1138,28 @@ class _ChatScreenState extends State<ChatScreen> {
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => destination));
     if (!mounted) return;
+    await _afterCreditPath(rewarded: rewarded);
+  }
+
+  /// « Continuer avec … » (12/11/2026, Nathanyel) : les formules s'ouvrent
+  /// par-dessus la conversation ; après l'achat, la question gardée part
+  /// toute seule.
+  Future<void> _openContinueSheet() async {
+    await _rememberPendingForPayment();
+    if (!mounted) return;
+    await showContinueSheet(
+      context,
+      guideName: _headerAdvisor.name,
+      questionKept: _pending != null,
+    );
+    if (!mounted) return;
+    await _afterCreditPath();
+  }
+
+  /// Retour d'un achat : resynchronise le solde et, s'il y a de nouveau des
+  /// réponses, rouvre la saisie puis envoie la question gardée (jamais en
+  /// détresse : la question reste là, sans envoi automatique).
+  Future<void> _afterCreditPath({bool rewarded = false}) async {
     final consultation = ConsultationScope.maybeReadOf(context);
     final rewards = RewardsScope.maybeReadOf(context);
     await consultation?.refresh();
@@ -1155,6 +1177,10 @@ class _ChatScreenState extends State<ChatScreen> {
         _noCreditQuota = null;
         _networkError = null;
       });
+      if (credit && _pending != null && !_sending && !_distress) {
+        Journey.log('pending_question_sent_after_purchase');
+        unawaited(_onSendPressed());
+      }
     }
   }
 
@@ -1320,7 +1346,11 @@ class _ChatScreenState extends State<ChatScreen> {
     final reponses = controller?.time?.repliesTotal ?? 0;
     // Le temps lui-même est dans la pastille dorée à droite (01/11/2026).
     // 11/11/2026 : aucun compteur ni « temps » visible dans la discussion.
-    if (total <= 0 && reponses <= 0) return 'Consultation terminée';
+    // 12/11/2026 (Nathanyel) : rien n'annonce la fin avant que la personne
+    // ait écrit sa question suivante ; « terminée » seulement avec la carte.
+    if (total <= 0 && reponses <= 0) {
+      return _noCredit ? 'Consultation terminée' : 'Consultation en cours';
+    }
     if (controller?.windowActive ?? false) return 'Consultation en cours';
     return 'Répond tout de suite';
   }
@@ -1345,7 +1375,8 @@ class _ChatScreenState extends State<ChatScreen> {
     quota: _noCreditQuota,
     distress: _noCreditDistress || (_noCreditQuota?.distress ?? false),
     onClose: () => setState(() => _noCredit = false),
-    onPremium: () => _openCreditPath(const PremiumScreen()),
+    questionKept: _pending != null,
+    onPremium: _openContinueSheet,
     onExtraHour: () => _openCreditPath(const ExtraHourPurchaseScreen()),
     onUseQuestion: () => setState(() => _noCredit = false),
     onRewarded: () =>
@@ -2581,6 +2612,7 @@ class _NoCreditPanel extends StatelessWidget {
     required this.advisorName,
     required this.quota,
     this.distress = false,
+    this.questionKept = false,
     required this.onClose,
     required this.onPremium,
     required this.onExtraHour,
@@ -2594,6 +2626,10 @@ class _NoCreditPanel extends StatelessWidget {
   /// Détresse signalée par le serveur : aucune offre ni prix barré, une
   /// ligne d'aide (3114 / 112) à la place.
   final bool distress;
+
+  /// La question écrite après la fin des réponses est gardée et partira
+  /// toute seule après l'achat (12/11/2026).
+  final bool questionKept;
   final VoidCallback onClose;
   final VoidCallback onPremium;
   final VoidCallback onExtraHour;
@@ -2620,11 +2656,23 @@ class _NoCreditPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              premium
-                  ? 'Tes 5 consultations du mois sont utilisées. Tu peux '
-                        'relire toute ta consultation.'
-                  : 'Tes réponses sont utilisées. Tu peux relire toute ta '
-                        'consultation.',
+              // 12/11/2026 (Nathanyel) : plus de « Tes réponses sont
+              // utilisées » ; on dit ce qui arrive à sa question.
+              switch ((premium, questionKept && !distress)) {
+                (true, true) =>
+                  'Tes 5 consultations du mois sont terminées. Ton message '
+                      'est gardé : $advisorName y répondra dès que tu '
+                      'continues.',
+                (true, false) =>
+                  'Tes 5 consultations du mois sont terminées. Tu peux '
+                      'relire toute ta consultation.',
+                (false, true) =>
+                  'Ton message est gardé : $advisorName y répondra dès que '
+                      'tu continues.',
+                (false, false) =>
+                  'Ta consultation est terminée. $advisorName garde le fil '
+                      'de ton histoire.',
+              },
               key: const Key('no-credit-message'),
               style: AuryelText.body(
                 fontSize: 13.5,
