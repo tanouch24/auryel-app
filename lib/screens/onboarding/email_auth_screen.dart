@@ -263,6 +263,9 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
           ),
           AuthEmailField(
             controller: _emailCtrl,
+            // 12/11/2026 : pas de clavier d'office, il cachait « Créer un
+            // compte » (après déconnexion, on croyait ne pas pouvoir).
+            autofocus: false,
             enabled: !_loading,
             onChanged: () => setState(() => _error = null),
             onSubmitted: _passwordFocus.requestFocus,

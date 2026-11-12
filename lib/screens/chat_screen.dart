@@ -1924,7 +1924,7 @@ class _HeaderTimePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: onRecharge != null,
-    label: 'Temps disponible : $label',
+    label: 'Ce qu’il te reste : $label',
     excludeSemantics: true,
     child: Material(
       color: Colors.transparent,

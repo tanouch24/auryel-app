@@ -56,7 +56,13 @@ class OnboardingScaffold extends StatelessWidget {
                       children: [
                         SizedBox(
                           width: 44,
-                          child: showBack
+                          // 12/11/2026 : pas de flèche sans écran derrière
+                          // (après déconnexion, le retour donnait un écran
+                          // noir).
+                          child:
+                              showBack &&
+                                  (onBack != null ||
+                                      Navigator.of(context).canPop())
                               ? IconButton(
                                   onPressed:
                                       onBack ??

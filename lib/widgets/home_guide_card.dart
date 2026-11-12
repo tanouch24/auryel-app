@@ -823,7 +823,7 @@ class HomeRetrouveGuide extends StatelessWidget {
     final unread = UnreadScope.maybeOf(context)?.consultation ?? 0;
     final active = consultation?.hasResumableConsultation ?? false;
     // 11/11/2026 : plus aucune réponse (ni temps) -> on ne dit plus « prête à
-    // reprendre » ; le bouton mène aux formules. Jamais en détresse, et
+    // reprendre » ; le bouton ouvre la conversation (12/11). Jamais en détresse, et
     // seulement une fois le solde réellement chargé.
     final epuise =
         active &&
@@ -910,20 +910,10 @@ class HomeRetrouveGuide extends StatelessWidget {
             key: const Key('home-guide-consultation-cta'),
             label: bouton,
             height: 50,
-            onTap: epuise
-                ? () {
-                    final nav = MainNavScope.maybeOf(context);
-                    if (nav != null) {
-                      nav.goToTab(kTabTarifs);
-                    } else {
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const PremiumScreen(),
-                        ),
-                      );
-                    }
-                  }
-                : () => openGuideChat(context, advisor: advisor),
+            // 12/11/2026 : même épuisée, la consultation s'ouvre dans la
+            // conversation : la question gardée et « Continuer avec … » y
+            // attendent (achat sans quitter le fil).
+            onTap: () => openGuideChat(context, advisor: advisor),
           ),
         ],
       ),

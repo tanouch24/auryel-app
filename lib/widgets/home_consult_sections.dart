@@ -50,6 +50,10 @@ class HomeTimePill extends StatelessWidget {
     if (t.totalRemainingSeconds <= 0 && quota?.firstFreeAvailable == true) {
       return '3 réponses offertes';
     }
+    // 12/11/2026 : plus rien -> en réponses, jamais « 0 min ».
+    if (t.totalRemainingSeconds <= 0) {
+      return ConsultationController.kAucuneReponse;
+    }
     return ConsultationController.formatTotalTime(t.totalRemainingSeconds);
   }
 
@@ -95,7 +99,7 @@ class HomeTimePill extends StatelessWidget {
         ),
         Semantics(
           button: !distress,
-          label: 'Temps disponible : $label',
+          label: 'Ce qu’il te reste : $label',
           child: Material(
             color: Colors.transparent,
             borderRadius: BorderRadius.circular(999),

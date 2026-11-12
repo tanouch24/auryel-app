@@ -380,9 +380,10 @@ void main() {
   });
 
   // 11/11/2026 (parcours testé sur Samsung) : plus aucune réponse -> on ne
-  // dit plus « prête à reprendre », le bouton mène aux formules.
+  // dit plus « prête à reprendre ». 12/11/2026 : le bouton ouvre la
+  // conversation (question gardée + carte), plus l'onglet Tarifs.
   testWidgets('plus aucune réponse : « Ta consultation est terminée » et '
-      '« Continuer avec Séléna » ouvre l’onglet Tarifs', (t) async {
+      '« Continuer avec Séléna » ouvre la conversation', (t) async {
     final server = _Server();
     final rig = _rig(server, active: true, seconds: 0);
     final tabs = <int>[];
@@ -398,8 +399,9 @@ void main() {
     await t.ensureVisible(cta);
     await t.tap(cta);
     await t.pumpAndSettle();
-    expect(tabs, [kTabTarifs]);
-    expect(server.calls, isNot(contains('POST /api/consultation/open')));
+    expect(tabs, isEmpty);
+    final chat = t.widget<ChatScreen>(find.byType(ChatScreen));
+    expect(chat.consultationId, _cid);
   });
 
   testWidgets('plus aucune réponse mais détresse : aucune offre, '

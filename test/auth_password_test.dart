@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -470,6 +471,20 @@ void main() {
   group('EmailAuthScreen (login)', () {
     Finder passwordField() =>
         find.byWidgetPredicate((w) => w is TextField && w.obscureText == true);
+
+    // 12/11/2026 (Samsung) : après déconnexion, l'écran de connexion est
+    // seul ; la flèche retour donnait un écran noir et le clavier ouvert
+    // cachait « Créer un compte ».
+    testWidgets('après déconnexion : ni flèche retour, ni clavier d’office, '
+        '« Créer un compte » visible', (t) async {
+      final b = _build((_) async => _json({}, 404));
+      await t.pumpWidget(_wrap(const EmailAuthScreen(), b: b));
+      await t.pump();
+      expect(find.byIcon(PhosphorIconsThin.arrowLeft), findsNothing);
+      final email = t.widget<TextField>(find.byType(TextField).first);
+      expect(email.autofocus, isFalse);
+      expect(find.text('Créer un compte'), findsOneWidget);
+    });
 
     testWidgets('I — login OK -> token stocké -> MainNavShell', (t) async {
       final b = _build((req) async {
