@@ -6,6 +6,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
@@ -24,6 +25,7 @@ import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/data/purchase.dart';
 import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/chat_screen.dart';
+import 'package:auryel/web/pending_question_store.dart';
 import 'package:auryel/screens/premium_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
@@ -187,6 +189,55 @@ Future<void> _ecrire(WidgetTester t, String texte) async {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('question gardée sur le téléphone, puis renvoyée à la réouverture', (
+    t,
+  ) async {
+    var credite = false;
+    final envois = <String>[];
+    Future<http.Response> serveur(http.Request req) async {
+      final path = req.url.path;
+      if (path == '/api/account') {
+        return _json({'user_id': 'u-1', 'email': 'camille@exemple.fr'});
+      }
+      if (path == '/api/consultation/message') {
+        envois.add((jsonDecode(req.body) as Map)['message'].toString());
+        if (!credite) return _json(_exhausted(), 402);
+        return _json({
+          'reply': 'Je reprends ta question.',
+          'quota': {'is_premium': false},
+          ..._credited(),
+        });
+      }
+      if (path == '/api/consultation/state') {
+        return _json(credite ? _credited() : _exhausted());
+      }
+      return _json({}, 404);
+    }
+
+    final e = await _env(serveur);
+    await e.auth.restore();
+    expect(e.auth.account?.userId, 'u-1');
+    await _pumpChat(t, e);
+    await _ecrire(t, 'Et pour lui, il va revenir ?');
+    await t.pumpAndSettle();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(PendingQuestionStore.key), contains('Et pour lui'));
+
+    // L'appli est fermée, l'achat est confirmé, on rouvre la discussion.
+    credite = true;
+    await t.pumpWidget(const SizedBox());
+    final e2 = await _env(serveur);
+    await e2.auth.restore();
+    await _pumpChat(t, e2);
+    await t.pump(const Duration(seconds: 10));
+    await t.pumpAndSettle();
+    expect(envois.last, 'Et pour lui, il va revenir ?');
+    expect(find.text('Je reprends ta question.'), findsOneWidget);
+    expect(prefs.getString(PendingQuestionStore.key), isNull);
+  });
+
   testWidgets('question gardée, formules par-dessus, envoi après achat', (
     t,
   ) async {

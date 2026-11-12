@@ -307,6 +307,29 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// Question gardée lors d'une ouverture précédente (appli fermée pendant
+  /// l'achat) : reprise si elle concerne ce guide. Sans réponse disponible,
+  /// le serveur répond 402 et la carte de fin réapparaît (la question est
+  /// gardée de nouveau) ; avec des réponses, elle part toute seule.
+  Future<void> _restorePendingAfterRestart() async {
+    final userId = _auth?.account?.userId;
+    if (!mounted || userId == null || userId.isEmpty || _pending != null) {
+      return;
+    }
+    final q = await const PendingQuestionStore().take(userId: userId);
+    if (!mounted || q == null) return;
+    if (q.guideKey != _headerAdvisor.guideKey || _pending != null) {
+      await const PendingQuestionStore().save(q);
+      return;
+    }
+    setState(() {
+      _pending = q.message;
+      _pendingIdempotencyKey = q.idempotencyKey;
+      _firstMessageConfirmed = true;
+    });
+    await _resumePendingQuestion();
+  }
+
   /// Retour du paiement web : attend l'historique du fil puis renvoie la
   /// question en suspens (le serveur rend la réponse préparée).
   Future<void> _resumePendingQuestion() async {
@@ -319,12 +342,13 @@ class _ChatScreenState extends State<ChatScreen> {
     await _onSendPressed();
   }
 
-  /// Version web : garde la question en suspens avant de partir payer (le
-  /// paiement Stripe recharge la page).
+  /// Garde la question en suspens sur le téléphone (24 h) : le paiement web
+  /// recharge la page, et sur Android l'appli peut être fermée pendant
+  /// l'achat (12/11/2026, achat test réel : la question était perdue).
   Future<void> _rememberPendingForPayment() async {
     final text = _pending;
     final userId = _auth?.account?.userId;
-    if (!kIsWeb || text == null || userId == null || userId.isEmpty) return;
+    if (text == null || userId == null || userId.isEmpty) return;
     await const PendingQuestionStore().save(
       PendingQuestion(
         userId: userId,
@@ -344,6 +368,13 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_seeded) return;
     _seeded = true;
     _auth = AuthScope.maybeOf(context);
+    // Android / iOS : une question gardée avant une fermeture de l'appli
+    // repart à la réouverture de la discussion avec le même guide.
+    if (!kIsWeb && widget.resumeQuestion == null) {
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => unawaited(_restorePendingAfterRestart()),
+      );
+    }
 
     // J6-F2 — fil ciblé explicitement : on reprend CE fil, jamais « le dernier
     // du compte ». Le conseiller fourni fait autorité. Historique en lecture
@@ -880,8 +911,8 @@ class _ChatScreenState extends State<ChatScreen> {
         _pendingTirageId = null;
         _pendingExplorerContextId = null;
       });
-      // Web : la question est partie, plus rien à reprendre après paiement.
-      if (kIsWeb) unawaited(const PendingQuestionStore().clear());
+      // La question est partie : plus rien à reprendre après un paiement.
+      unawaited(const PendingQuestionStore().clear());
       // Web, iPhone pas installé : après 10 min, le guide propose l'ajout.
       if (kIsWeb) unawaited(_maybeShowInstallNudge(res));
       // Série de jours : un message au guide valide la journée.
@@ -951,6 +982,8 @@ class _ChatScreenState extends State<ChatScreen> {
       // Détresse : ni roue, ni aperçu, ni relance (garde-fou serveur doublé
       // côté app).
       if (distress) return;
+      // La question gardée survit à une fermeture de l'appli (12/11/2026).
+      unawaited(_rememberPendingForPayment());
       // Roue cadeau : une seule fois, si le serveur l'autorise. Gagnée -> le
       // message bloqué repart tout seul avec les minutes offertes.
       if (!_giftWheelTried && quota?.isPremium == false) {
