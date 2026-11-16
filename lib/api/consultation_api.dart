@@ -1,6 +1,7 @@
 import 'api_client.dart';
 import '../data/consultation.dart';
 import '../data/consultation_recap.dart';
+import '../data/accueil_jeux.dart';
 
 /// Endpoint de consultation (F3/F4). Réutilise l'[ApiClient] F1 — aucun second
 /// client HTTP.
@@ -43,10 +44,13 @@ class ConsultationApi {
     bool rewardedMicro = false,
     String? teaserId,
   }) async {
+    // Jeux d'accueil : joints une seule fois, au 1er message réussi.
+    final accueil = await AccueilJeuxStore.aEnvoyer();
     final json = await _client.postJson(
       '/api/consultation/message',
       {
         'message': message,
+        'accueil': ?accueil,
         if (consultationId != null && consultationId.isNotEmpty)
           'consultation_id': consultationId,
         if (tirageId != null && tirageId.isNotEmpty) 'tirage_id': tirageId,
@@ -60,7 +64,9 @@ class ConsultationApi {
       bearer: bearer,
       timeout: ApiClient.aiTimeout,
     );
-    return ConsultationMessageResponse.fromJson(json);
+    final reponse = ConsultationMessageResponse.fromJson(json);
+    if (accueil != null) await AccueilJeuxStore.marquerEnvoye();
+    return reponse;
   }
 
   /// Réponse en suspens (09/10/2026) : temps épuisé -> le serveur renvoie la

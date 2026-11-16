@@ -248,10 +248,14 @@ InputDecoration _champ(String indice) => InputDecoration(
 // ---------------------------------------------------------------------------
 
 class EntreeQuestionScreen extends StatefulWidget {
-  const EntreeQuestionScreen({super.key, this.theme});
+  const EntreeQuestionScreen({super.key, this.theme, this.questionInitiale});
 
   /// Thème choisi après les jeux d'accueil : le sujet est déjà fixé.
   final EntreeSujet? theme;
+
+  /// Question préremplie (prénom deviné au jeu : « Que se passe-t-il avec
+  /// Lucie ? »). Modifiable.
+  final String? questionInitiale;
 
   @override
   State<EntreeQuestionScreen> createState() => _EntreeQuestionScreenState();
@@ -266,6 +270,8 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   @override
   void initState() {
     super.initState();
+    final q = widget.questionInitiale;
+    if (q != null && q.isNotEmpty) _question.text = q;
     _question.addListener(() => setState(() {}));
     unawaited(_reprendreBrouillon());
     unawaited(

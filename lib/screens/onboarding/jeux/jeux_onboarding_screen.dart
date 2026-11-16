@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../analytics/first_party_analytics.dart';
+import '../../../data/accueil_jeux.dart';
 import '../../../data/prenom_engine.dart';
 import '../../../data/tarot_deck.dart';
 import '../../../theme/auryel_theme.dart';
@@ -109,6 +110,10 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   List<String> _proposes = const [];
   int _essai = 0; // 0 : 1er prénom proposé, 1 : 2e
   bool _trouve = false;
+  String? _prenomTrouve; // prénom confirmé (« C'est bien ça ! »)
+  bool? _femme;
+  int? _tranche;
+  bool _nombreTrouve = false;
   double _proche = 0; // barre « je me rapproche » (ne recule jamais)
 
   // Nombre
@@ -137,6 +142,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
 
   // ---------------------------------------------------------------- prénom
   Future<void> _choisirSexe(bool femme) async {
+    _femme = femme;
     setState(() => _chargement = true);
     try {
       final texte = await rootBundle.loadString(
@@ -157,6 +163,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   }
 
   void _choisirAge(int index) {
+    _tranche = index;
     final m = _moteur!;
     m.nouvellePartie(index < PrenomEngine.nbTranches ? index : -1);
     _questionSuivante();
@@ -196,6 +203,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   void _verdict(bool oui) {
     if (oui) {
       _trouve = true;
+      _prenomTrouve = _proposes[_essai];
       _mesure('prenom_reussi');
       _aller(_Phase.revelationFin);
     } else if (_essai == 0 && _proposes.length > 1) {
@@ -216,6 +224,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   // ---------------------------------------------------------------- nombre
   void _commencerNombre() {
     _mesure('nombre_debut');
+    _nombreTrouve = false;
     setState(() {
       _grille = 0;
       _nombre = 0;
@@ -234,6 +243,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
       _aller(_Phase.nombreIntro);
       return;
     }
+    _nombreTrouve = true;
     _mesure('nombre_fin');
     _aller(_Phase.nombreRevelation);
   }
@@ -246,12 +256,30 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
 
   Future<void> _terminer([EntreeSujet? theme]) async {
     _mesure(theme == null ? 'fin' : 'theme_${theme.id}');
+    // Réponses gardées pour le 1er message au guide (jamais envoyées seules).
+    await AccueilJeuxStore.garder(
+      AccueilJeux(
+        sexe: _femme == null ? null : (_femme! ? 'femme' : 'homme'),
+        tranche: _tranche,
+        prenom: _prenomTrouve,
+        prenomTrouve: _prenomTrouve != null,
+        nombre: _nombreTrouve && _nombre > 0 ? _nombre : null,
+        carte: _carte?.key,
+        theme: theme?.id,
+      ),
+    );
     await JeuxOnboardingMemo.marquer();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (ctx, _, _) =>
-            widget.suite?.call(ctx) ?? EntreeQuestionScreen(theme: theme),
+            widget.suite?.call(ctx) ??
+            EntreeQuestionScreen(
+              theme: theme,
+              questionInitiale: _prenomTrouve == null
+                  ? null
+                  : 'Que se passe-t-il avec $_prenomTrouve ?',
+            ),
         transitionsBuilder: (_, a, _, child) =>
             FadeTransition(opacity: a, child: child),
       ),

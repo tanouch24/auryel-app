@@ -137,6 +137,24 @@ void main() {
     expect(find.text('Commencer ma guidance offerte'), findsOneWidget);
   });
 
+  testWidgets('prénom trouvé au jeu : question préremplie', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EntreeQuestionScreen(
+          theme: kEntreeThemes[0],
+          questionInitiale: 'Que se passe-t-il avec Lucie ?',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Que se passe-t-il avec Lucie ?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('entree-continuer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Séléna'), findsOneWidget);
+  });
+
   test('thèmes : amour = Séléna, avenir = Myriam, personne = Cassandre', () {
     expect(
       [for (final t in kEntreeThemes) t.guideKey],
