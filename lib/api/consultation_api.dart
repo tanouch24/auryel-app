@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'api_client.dart';
 import '../data/consultation.dart';
 import '../data/consultation_recap.dart';
@@ -45,7 +47,7 @@ class ConsultationApi {
     String? teaserId,
   }) async {
     // Jeux d'accueil : joints une seule fois, au 1er message réussi.
-    final accueil = await AccueilJeuxStore.aEnvoyer();
+    final accueil = AccueilJeuxStore.aEnvoyer();
     final json = await _client.postJson(
       '/api/consultation/message',
       {
@@ -65,7 +67,7 @@ class ConsultationApi {
       timeout: ApiClient.aiTimeout,
     );
     final reponse = ConsultationMessageResponse.fromJson(json);
-    if (accueil != null) await AccueilJeuxStore.marquerEnvoye();
+    if (accueil != null) unawaited(AccueilJeuxStore.marquerEnvoye());
     return reponse;
   }
 

@@ -68,7 +68,8 @@ class PrenomEngine {
   late final List<Uint8List> _reponses = [
     for (final q in questions)
       Uint8List.fromList([
-        for (var i = 0; i < _names.length; i++) q.repondre(_letters[i], _keys[i]),
+        for (var i = 0; i < _names.length; i++)
+          q.repondre(_letters[i], _keys[i]),
       ]),
   ];
 
@@ -81,10 +82,34 @@ class PrenomEngine {
 
   static String normaliser(String s) {
     const accents = {
-      'À': 'A', 'Á': 'A', 'Â': 'A', 'Ã': 'A', 'Ä': 'A', 'Å': 'A', 'Ç': 'C',
-      'È': 'E', 'É': 'E', 'Ê': 'E', 'Ë': 'E', 'Ì': 'I', 'Í': 'I', 'Î': 'I',
-      'Ï': 'I', 'Ñ': 'N', 'Ò': 'O', 'Ó': 'O', 'Ô': 'O', 'Õ': 'O', 'Ö': 'O',
-      'Ù': 'U', 'Ú': 'U', 'Û': 'U', 'Ü': 'U', 'Ý': 'Y', 'Ÿ': 'Y', 'Œ': 'OE',
+      'À': 'A',
+      'Á': 'A',
+      'Â': 'A',
+      'Ã': 'A',
+      'Ä': 'A',
+      'Å': 'A',
+      'Ç': 'C',
+      'È': 'E',
+      'É': 'E',
+      'Ê': 'E',
+      'Ë': 'E',
+      'Ì': 'I',
+      'Í': 'I',
+      'Î': 'I',
+      'Ï': 'I',
+      'Ñ': 'N',
+      'Ò': 'O',
+      'Ó': 'O',
+      'Ô': 'O',
+      'Õ': 'O',
+      'Ö': 'O',
+      'Ù': 'U',
+      'Ú': 'U',
+      'Û': 'U',
+      'Ü': 'U',
+      'Ý': 'Y',
+      'Ÿ': 'Y',
+      'Œ': 'OE',
       'Æ': 'AE',
     };
     final up = s.toUpperCase().trim();
@@ -96,11 +121,29 @@ class PrenomEngine {
   }
 
   /// Nouvelle partie. [tranche] : 0 à 6, ou -1 (« Je ne sais pas »).
-  void nouvellePartie(int tranche) {
+  void nouvellePartie(int tranche) => nouvellePartieTranches(
+    tranche >= 0 && tranche < nbTranches ? [tranche] : const [],
+  );
+
+  /// Âge en tranches larges (écran sexe + âge du 16/11/2026) : plusieurs
+  /// tranches du fichier INSEE à la fois ; liste vide = « Je ne sais pas ».
+  static const List<(String, List<int>)> agesLarges = [
+    ('Moins de 25 ans', [0]),
+    ('25 à 34 ans', [1, 2]),
+    ('35 à 49 ans', [3, 4, 5]),
+    ('50 ans ou plus', [6]),
+    ('Je ne sais pas', []),
+  ];
+
+  void nouvellePartieTranches(List<int> tranches) {
     final n = _names.length;
     final out = Float64List(n);
-    final liste = tranche >= 0 && tranche < nbTranches
-        ? [tranche]
+    final valides = [
+      for (final t in tranches)
+        if (t >= 0 && t < nbTranches) t,
+    ];
+    final liste = valides.isNotEmpty
+        ? valides
         : List.generate(nbTranches, (b) => b);
     for (final b in liste) {
       var s = 0.0;
@@ -222,7 +265,10 @@ class PrenomEngine {
   }
 
   /// Joue une partie avec des réponses justes (tests).
-  ({String premier, String second, int questions}) simuler(String prenom, int tranche) {
+  ({String premier, String second, int questions}) simuler(
+    String prenom,
+    int tranche,
+  ) {
     final key = normaliser(prenom);
     final lettres = key.replaceAll(RegExp(r'[^A-Z]'), '');
     nouvellePartie(tranche);
@@ -232,110 +278,166 @@ class PrenomEngine {
       repondre(q, questions[q].repondre(lettres, key));
     }
     final t = meilleurs(2);
-    return (premier: t[0], second: t.length > 1 ? t[1] : t[0], questions: questionsPosees + 1);
+    return (
+      premier: t[0],
+      second: t.length > 1 ? t[1] : t[0],
+      questions: questionsPosees + 1,
+    );
   }
 
   static List<PrenomQuestion> _construireQuestions() {
     const oui = ['Oui', 'Non'];
     const images = {
-      'A': 'un toit ouvert', 'B': 'deux ventres ronds', 'C': 'un croissant de lune',
-      'D': 'un arc tendu', 'E': 'trois branches', 'F': 'un petit drapeau',
-      'G': 'une spirale qui se referme', 'H': 'un souffle, presque silencieux',
-      'I': 'un trait de lumière', 'J': 'un hameçon doré', 'K': "deux chemins qui s'écartent",
-      'L': 'un angle doux', 'M': 'deux montagnes', 'N': 'un éclair qui hésite',
-      'O': 'un cercle parfait', 'P': "une boucle en haut d'un trait",
-      'Q': 'un cercle qui laisse traîner sa queue', 'R': 'une lettre qui roule',
-      'S': 'un serpent qui ondule', 'T': 'une croix', 'U': 'une coupe tournée vers le ciel',
-      'V': 'une pointe tournée vers la terre', 'W': 'deux pointes jumelles',
-      'X': 'deux chemins qui se croisent', 'Y': 'une branche qui se divise', 'Z': 'un zigzag',
+      'A': 'un toit ouvert',
+      'B': 'deux ventres ronds',
+      'C': 'un croissant de lune',
+      'D': 'un arc tendu',
+      'E': 'trois branches',
+      'F': 'un petit drapeau',
+      'G': 'une spirale qui se referme',
+      'H': 'un souffle, presque silencieux',
+      'I': 'un trait de lumière',
+      'J': 'un hameçon doré',
+      'K': "deux chemins qui s'écartent",
+      'L': 'un angle doux',
+      'M': 'deux montagnes',
+      'N': 'un éclair qui hésite',
+      'O': 'un cercle parfait',
+      'P': "une boucle en haut d'un trait",
+      'Q': 'un cercle qui laisse traîner sa queue',
+      'R': 'une lettre qui roule',
+      'S': 'un serpent qui ondule',
+      'T': 'une croix',
+      'U': 'une coupe tournée vers le ciel',
+      'V': 'une pointe tournée vers la terre',
+      'W': 'deux pointes jumelles',
+      'X': 'deux chemins qui se croisent',
+      'Y': 'une branche qui se divise',
+      'Z': 'un zigzag',
     };
     final q = <PrenomQuestion>[];
     for (final c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')) {
       q
-        ..add(PrenomQuestion(
-          image: 'Je vois ${images[c]}…',
-          question: 'Y a-t-il un $c dans son prénom ?',
-          options: oui,
-          repondre: (l, k) => l.contains(c) ? 0 : 1,
-        ))
-        ..add(PrenomQuestion(
-          image: 'Tout commence par ${images[c]}…',
-          question: 'Son prénom commence-t-il par un $c ?',
-          options: oui,
-          repondre: (l, k) => l.isNotEmpty && l[0] == c ? 0 : 1,
-        ))
-        ..add(PrenomQuestion(
-          image: "Et tout s'achève sur ${images[c]}…",
-          question: 'Son prénom se termine-t-il par un $c ?',
-          options: oui,
-          repondre: (l, k) => l.isNotEmpty && l[l.length - 1] == c ? 0 : 1,
-        ));
+        ..add(
+          PrenomQuestion(
+            image: 'Je vois ${images[c]}…',
+            question: 'Y a-t-il un $c dans son prénom ?',
+            options: oui,
+            repondre: (l, k) => l.contains(c) ? 0 : 1,
+          ),
+        )
+        ..add(
+          PrenomQuestion(
+            image: 'Tout commence par ${images[c]}…',
+            question: 'Son prénom commence-t-il par un $c ?',
+            options: oui,
+            repondre: (l, k) => l.isNotEmpty && l[0] == c ? 0 : 1,
+          ),
+        )
+        ..add(
+          PrenomQuestion(
+            image: "Et tout s'achève sur ${images[c]}…",
+            question: 'Son prénom se termine-t-il par un $c ?',
+            options: oui,
+            repondre: (l, k) => l.isNotEmpty && l[l.length - 1] == c ? 0 : 1,
+          ),
+        );
     }
     for (var n = 3; n <= 9; n++) {
-      q.add(PrenomQuestion(
-        image: 'Je compte les lettres, une à une…',
-        question: 'Son prénom a-t-il plus de $n lettres ?',
-        options: oui,
-        repondre: (l, k) => l.length > n ? 0 : 1,
-      ));
+      q.add(
+        PrenomQuestion(
+          image: 'Je compte les lettres, une à une…',
+          question: 'Son prénom a-t-il plus de $n lettres ?',
+          options: oui,
+          repondre: (l, k) => l.length > n ? 0 : 1,
+        ),
+      );
     }
     q
-      ..add(PrenomQuestion(
-        image: 'Je vois un trait qui relie deux prénoms…',
-        question: "Est-ce un prénom composé, avec un trait d'union ?",
-        options: oui,
-        repondre: (l, k) => k.contains('-') || k.contains(' ') ? 0 : 1,
-      ))
-      ..add(PrenomQuestion(
-        image: 'Deux lettres jumelles, côte à côte…',
-        question: 'Y a-t-il une lettre doublée, comme le « nn » de Yann ?',
-        options: oui,
-        repondre: (l, k) => RegExp(r'(.)\1').hasMatch(l) ? 0 : 1,
-      ))
-      ..add(PrenomQuestion(
-        image: "Son prénom s'ouvre en douceur…",
-        question: 'Commence-t-il par une voyelle ?',
-        options: oui,
-        repondre: (l, k) => l.isNotEmpty && 'AEIOUY'.contains(l[0]) ? 0 : 1,
-      ))
-      ..add(PrenomQuestion(
-        image: 'Je compte les lettres, une à une…',
-        question: 'Combien de lettres a son prénom ?',
-        options: const ['3 ou 4', '5', '6', '7', '8', '9 ou plus'],
-        repondre: (l, k) => l.length <= 4 ? 0 : math.min(l.length - 4, 5),
-      ))
-      ..add(PrenomQuestion(
-        image: 'Je vois sa première lettre se dessiner…',
-        question: 'Par quelle lettre commence son prénom ?',
-        options: const ['A ou B', 'C ou D', 'E, F ou G', 'H, I, J ou K', 'L', 'M', 'N à R', 'S à Z'],
-        repondre: (l, k) {
-          if (l.isEmpty) return 7;
-          final c = l[0];
-          if (c.compareTo('B') <= 0) return 0;
-          if (c.compareTo('D') <= 0) return 1;
-          if (c.compareTo('G') <= 0) return 2;
-          if (c.compareTo('K') <= 0) return 3;
-          if (c == 'L') return 4;
-          if (c == 'M') return 5;
-          if (c.compareTo('R') <= 0) return 6;
-          return 7;
-        },
-      ))
-      ..add(PrenomQuestion(
-        image: 'Je sens la fin de son prénom…',
-        question: 'Par quelle lettre se termine son prénom ?',
-        options: const ['E', 'A, I, O, U ou Y', 'N', 'S', 'T ou D', 'Une autre'],
-        repondre: (l, k) {
-          if (l.isEmpty) return 5;
-          final c = l[l.length - 1];
-          if (c == 'E') return 0;
-          if ('AIOUY'.contains(c)) return 1;
-          if (c == 'N') return 2;
-          if (c == 'S') return 3;
-          if (c == 'T' || c == 'D') return 4;
-          return 5;
-        },
-      ));
+      ..add(
+        PrenomQuestion(
+          image: 'Je vois un trait qui relie deux prénoms…',
+          question: "Est-ce un prénom composé, avec un trait d'union ?",
+          options: oui,
+          repondre: (l, k) => k.contains('-') || k.contains(' ') ? 0 : 1,
+        ),
+      )
+      ..add(
+        PrenomQuestion(
+          image: 'Deux lettres jumelles, côte à côte…',
+          question: 'Y a-t-il une lettre doublée, comme le « nn » de Yann ?',
+          options: oui,
+          repondre: (l, k) => RegExp(r'(.)\1').hasMatch(l) ? 0 : 1,
+        ),
+      )
+      ..add(
+        PrenomQuestion(
+          image: "Son prénom s'ouvre en douceur…",
+          question: 'Commence-t-il par une voyelle ?',
+          options: oui,
+          repondre: (l, k) => l.isNotEmpty && 'AEIOUY'.contains(l[0]) ? 0 : 1,
+        ),
+      )
+      ..add(
+        PrenomQuestion(
+          image: 'Je compte les lettres, une à une…',
+          question: 'Combien de lettres a son prénom ?',
+          options: const ['3 ou 4', '5', '6', '7', '8', '9 ou plus'],
+          repondre: (l, k) => l.length <= 4 ? 0 : math.min(l.length - 4, 5),
+        ),
+      )
+      ..add(
+        PrenomQuestion(
+          image: 'Je vois sa première lettre se dessiner…',
+          question: 'Par quelle lettre commence son prénom ?',
+          options: const [
+            'A ou B',
+            'C ou D',
+            'E, F ou G',
+            'H, I, J ou K',
+            'L',
+            'M',
+            'N à R',
+            'S à Z',
+          ],
+          repondre: (l, k) {
+            if (l.isEmpty) return 7;
+            final c = l[0];
+            if (c.compareTo('B') <= 0) return 0;
+            if (c.compareTo('D') <= 0) return 1;
+            if (c.compareTo('G') <= 0) return 2;
+            if (c.compareTo('K') <= 0) return 3;
+            if (c == 'L') return 4;
+            if (c == 'M') return 5;
+            if (c.compareTo('R') <= 0) return 6;
+            return 7;
+          },
+        ),
+      )
+      ..add(
+        PrenomQuestion(
+          image: 'Je sens la fin de son prénom…',
+          question: 'Par quelle lettre se termine son prénom ?',
+          options: const [
+            'E',
+            'A, I, O, U ou Y',
+            'N',
+            'S',
+            'T ou D',
+            'Une autre',
+          ],
+          repondre: (l, k) {
+            if (l.isEmpty) return 5;
+            final c = l[l.length - 1];
+            if (c == 'E') return 0;
+            if ('AIOUY'.contains(c)) return 1;
+            if (c == 'N') return 2;
+            if (c == 'S') return 3;
+            if (c == 'T' || c == 'D') return 4;
+            return 5;
+          },
+        ),
+      );
     return q;
   }
 }

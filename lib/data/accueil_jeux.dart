@@ -52,44 +52,67 @@ class AccueilJeux {
   };
 }
 
+/// Lecture SANS attente au moment d'envoyer un message (aucun retard sur
+/// l'envoi) : les réponses vivent en mémoire, chargées au démarrage par
+/// [charger] et écrites par [garder] ; le disque garde la copie.
 class AccueilJeuxStore {
   static const String cle = 'onboarding_accueil_v1';
   static const String cleEnvoye = 'onboarding_accueil_envoye_v1';
   static const Duration validite = Duration(days: 7);
 
+  static Map<String, Object?>? _enAttente;
+  static DateTime? _le;
+
   static Future<void> garder(AccueilJeux a) async {
     if (a.vide) return;
+    _enAttente = Map<String, Object?>.from(a.toJson());
+    _le = DateTime.now();
     try {
       final p = await SharedPreferences.getInstance();
       await p.setString(
         cle,
-        jsonEncode({...a.toJson(), 'le': DateTime.now().toIso8601String()}),
+        jsonEncode({...a.toJson(), 'le': _le!.toIso8601String()}),
       );
       await p.remove(cleEnvoye);
     } catch (_) {}
   }
 
-  /// Les réponses à joindre au prochain message, ou null (déjà envoyées,
-  /// trop anciennes ou absentes).
-  static Future<Map<String, Object?>?> aEnvoyer() async {
+  /// Au démarrage de l'appli (jeux faits avant une fermeture).
+  static Future<void> charger() async {
     try {
       final p = await SharedPreferences.getInstance();
-      if (p.getBool(cleEnvoye) ?? false) return null;
+      if (p.getBool(cleEnvoye) ?? false) return;
       final brut = p.getString(cle);
-      if (brut == null) return null;
+      if (brut == null) return;
       final j = Map<String, Object?>.from(jsonDecode(brut) as Map);
       final le = DateTime.tryParse('${j.remove('le')}');
-      if (le == null || DateTime.now().difference(le) > validite) return null;
-      return j;
-    } catch (_) {
-      return null;
-    }
+      if (le == null) return;
+      _enAttente ??= j;
+      _le ??= le;
+    } catch (_) {}
+  }
+
+  /// Les réponses à joindre au prochain message, ou null (déjà envoyées,
+  /// trop anciennes ou absentes).
+  static Map<String, Object?>? aEnvoyer() {
+    final j = _enAttente;
+    final le = _le;
+    if (j == null || le == null) return null;
+    if (DateTime.now().difference(le) > validite) return null;
+    return j;
   }
 
   static Future<void> marquerEnvoye() async {
+    _enAttente = null;
     try {
       final p = await SharedPreferences.getInstance();
       await p.setBool(cleEnvoye, true);
     } catch (_) {}
+  }
+
+  /// Tests uniquement.
+  static void oublierPourTest() {
+    _enAttente = null;
+    _le = null;
   }
 }

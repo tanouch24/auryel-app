@@ -16,6 +16,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
+    AccueilJeuxStore.oublierPourTest();
     corps = [];
     api = ConsultationApi(
       ApiClient(
@@ -65,6 +66,7 @@ void main() {
 
   test('jeux tous passés : rien gardé', () async {
     await AccueilJeuxStore.garder(const AccueilJeux());
-    expect(await AccueilJeuxStore.aEnvoyer(), isNull);
+    expect(AccueilJeuxStore.aEnvoyer(), isNull);
   });
 }
+

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
+import '../data/accueil_jeux.dart';
 import '../data/intro_video_store.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/wake_video.dart';
@@ -56,6 +57,8 @@ class _SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
     StartupTrace.mark('splash/initState');
+    // Réponses des jeux d'accueil (jointes au 1er message du guide).
+    unawaited(AccueilJeuxStore.charger());
     // Après la première frame : le contexte peut alors résoudre les scopes.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       StartupTrace.mark('splash/first-frame');

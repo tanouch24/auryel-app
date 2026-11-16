@@ -71,6 +71,10 @@ String texteCarteOnboarding(TarotArcana carte) =>
 TarotArcana tirerCarte(Random rnd) =>
     kTarotMajorArcana[rnd.nextInt(kTarotMajorArcana.length)];
 
+/// Jeu du nombre dans le parcours (16/11/2026, avis ChatGPT + DeepSeek :
+/// retiré du parcours obligatoire, gardé dans le code pour le remettre).
+const bool kJeuNombreDansParcours = false;
+
 enum _Phase {
   prenomIntro,
   sexe,
@@ -106,10 +110,10 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   // Prénom
   PrenomEngine? _moteur;
   bool _chargement = false;
+  Future<void>? _chargementMoteur;
   int _question = -1;
   List<String> _proposes = const [];
   int _essai = 0; // 0 : 1er prénom proposé, 1 : 2e
-  bool _trouve = false;
   String? _prenomTrouve; // prénom confirmé (« C'est bien ça ! »)
   bool? _femme;
   int? _tranche;
@@ -141,9 +145,14 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   void _aller(_Phase p) => setState(() => _phase = p);
 
   // ---------------------------------------------------------------- prénom
-  Future<void> _choisirSexe(bool femme) async {
-    _femme = femme;
-    setState(() => _chargement = true);
+  void _choisirSexe(bool femme) {
+    if (_femme == femme && _chargementMoteur != null) return;
+    setState(() => _femme = femme);
+    _chargementMoteur = _chargerMoteur(femme);
+  }
+
+  Future<void> _chargerMoteur(bool femme) async {
+    _moteur = null;
     try {
       final texte = await rootBundle.loadString(
         PrenomEngine.assetPour(femme: femme),
@@ -153,19 +162,18 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
     } catch (_) {
       _moteur = null;
     }
-    if (!mounted) return;
-    setState(() => _chargement = false);
-    if (_moteur == null) {
-      _aller(_Phase.transition);
-    } else {
-      _aller(_Phase.age);
-    }
   }
 
-  void _choisirAge(int index) {
+  Future<void> _choisirAge(int index) async {
+    if (_femme == null) return;
     _tranche = index;
-    final m = _moteur!;
-    m.nouvellePartie(index < PrenomEngine.nbTranches ? index : -1);
+    setState(() => _chargement = true);
+    await _chargementMoteur;
+    if (!mounted) return;
+    setState(() => _chargement = false);
+    final m = _moteur;
+    if (m == null) return _apresPrenom();
+    m.nouvellePartieTranches(PrenomEngine.agesLarges[index].$2);
     _questionSuivante();
   }
 
@@ -202,10 +210,9 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
 
   void _verdict(bool oui) {
     if (oui) {
-      _trouve = true;
       _prenomTrouve = _proposes[_essai];
       _mesure('prenom_reussi');
-      _aller(_Phase.revelationFin);
+      _versCarte();
     } else if (_essai == 0 && _proposes.length > 1) {
       setState(() {
         _essai = 1;
@@ -215,9 +222,17 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         if (mounted) _aller(_Phase.revelation);
       });
     } else {
-      _trouve = false;
       _mesure('prenom_rate');
       _aller(_Phase.revelationFin);
+    }
+  }
+
+  /// Après le prénom : le nombre (si gardé dans le parcours) ou la carte.
+  void _apresPrenom() {
+    if (kJeuNombreDansParcours) {
+      _aller(_Phase.transition);
+    } else {
+      _versCarte();
     }
   }
 
@@ -276,14 +291,30 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
             widget.suite?.call(ctx) ??
             EntreeQuestionScreen(
               theme: theme,
-              questionInitiale: _prenomTrouve == null
+              questionInitiale: _prenomPourTheme(theme) == null
                   ? null
-                  : 'Que se passe-t-il avec $_prenomTrouve ?',
+                  : 'Que se passe-t-il avec ${_prenomPourTheme(theme)} ?',
+              phraseGuide: theme == null ? null : _phraseGuide(theme),
             ),
         transitionsBuilder: (_, a, _, child) =>
             FadeTransition(opacity: a, child: child),
       ),
     );
+  }
+
+  /// Le prénom n'est repris que si la question parle d'une personne
+  /// (thème amour ou personne), jamais pour « Mon avenir ».
+  String? _prenomPourTheme(EntreeSujet? theme) =>
+      theme != null && theme.id != 'theme_avenir' ? _prenomTrouve : null;
+
+  /// Phrase du guide sur l'écran guide + question (arbitrage du 16/11/2026).
+  String? _phraseGuide(EntreeSujet theme) {
+    final carte = _carte == null ? null : nomCarteLisible(_carte!);
+    if (carte == null) return null;
+    final prenom = _prenomPourTheme(theme);
+    return prenom != null
+        ? '$prenom… et $carte. Ce n’est pas un hasard. Regardons ensemble ce que cela éclaire pour toi.'
+        : '$carte s’est révélée à toi. Regardons ensemble ce qui se prépare pour toi.';
   }
 
   /// « Passer » : on saute l'expérience en cours.
@@ -297,7 +328,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
       case _Phase.revelation:
       case _Phase.revelationFin:
         _mesure('prenom_passe');
-        _aller(_Phase.transition);
+        _apresPrenom();
       case _Phase.transition:
       case _Phase.nombreIntro:
       case _Phase.grille:
@@ -306,9 +337,8 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         _versCarte();
       case _Phase.carteIntro:
       case _Phase.carte:
-        _mesure('carte_passe');
-        _aller(_Phase.theme);
       case _Phase.theme:
+        _mesure('carte_passe');
         unawaited(_terminer());
     }
   }
@@ -373,37 +403,91 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           ),
         );
       case _Phase.sexe:
-        return _Ecran(
-          surTitre: 'LE PRÉNOM',
-          titre: 'Cette personne est…',
-          bas: _chargement
-              ? const Center(
-                  child: CircularProgressIndicator(color: AuryelColors.gold),
-                )
-              : Column(
-                  children: [
-                    _Choix(label: 'Un homme', onTap: () => _choisirSexe(false)),
-                    const SizedBox(height: 12),
-                    _Choix(label: 'Une femme', onTap: () => _choisirSexe(true)),
-                  ],
-                ),
-        );
       case _Phase.age:
+        final il = _femme == true ? 'elle' : 'il';
         return _Ecran(
           surTitre: 'LE PRÉNOM',
-          titre: 'Quel âge a cette personne, à peu près ?',
-          bas: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            alignment: WrapAlignment.center,
+          titre: 'Je me rapproche de cette personne…',
+          centre: Column(
             children: [
-              for (var i = 0; i < PrenomEngine.tranchesAge.length; i++)
-                _Pastille(
-                  label: PrenomEngine.tranchesAge[i],
-                  onTap: () => _choisirAge(i),
+              Text(
+                'Cette personne est…',
+                textAlign: TextAlign.center,
+                style: AuryelText.body(
+                  fontSize: 16,
+                  color: AuryelColors.textMuted,
                 ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _Choix(
+                      key: const Key('jeux-homme'),
+                      label: 'Un homme',
+                      choisi: _femme == false,
+                      onTap: () => _choisirSexe(false),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _Choix(
+                      key: const Key('jeux-femme'),
+                      label: 'Une femme',
+                      choisi: _femme == true,
+                      onTap: () => _choisirSexe(true),
+                    ),
+                  ),
+                ],
+              ),
+              AnimatedOpacity(
+                opacity: _femme == null ? 0 : 1,
+                duration: const Duration(milliseconds: 350),
+                child: IgnorePointer(
+                  ignoring: _femme == null || _chargement,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 26),
+                      Text(
+                        'Quel âge a-t-$il, ou avait-$il, à peu près ?',
+                        textAlign: TextAlign.center,
+                        style: AuryelText.body(
+                          fontSize: 16,
+                          color: AuryelColors.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          for (
+                            var i = 0;
+                            i < PrenomEngine.agesLarges.length;
+                            i++
+                          )
+                            _Pastille(
+                              key: Key('jeux-age-$i'),
+                              label: PrenomEngine.agesLarges[i].$1,
+                              onTap: () => unawaited(_choisirAge(i)),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           ),
+          bas: _chargement
+              ? const SizedBox(
+                  height: 40,
+                  child: Center(
+                    child: CircularProgressIndicator(color: AuryelColors.gold),
+                  ),
+                )
+              : const SizedBox.shrink(),
         );
       case _Phase.question:
         final q = _moteur!.questions[_question];
@@ -442,37 +526,25 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
                 ),
         );
       case _Phase.reflexion:
-        return const _Reflexion(texte: 'Je me concentre sur cette personne…');
+        return _Reflexion(
+          texte: _essai == 0
+              ? 'Un prénom se dessine…'
+              : 'Attends… une autre possibilité se dessine.',
+        );
       case _Phase.revelation:
-        return _Ecran(
-          surTitre: _essai == 0
-              ? 'JE VOIS SON PRÉNOM'
-              : 'ATTENDS… JE VOIS AUTRE CHOSE',
-          centre: _PrenomRevele(prenom: _proposes[_essai]),
-          bas: Column(
-            children: [
-              AuryelGoldButton(
-                label: "C'est bien ça !",
-                onTap: () => _verdict(true),
-              ),
-              const SizedBox(height: 10),
-              _Choix(label: 'Pas cette fois', onTap: () => _verdict(false)),
-            ],
-          ),
+        return _Revelation(
+          key: ValueKey('revelation-$_essai'),
+          prenom: _proposes[_essai],
+          onOui: () => _verdict(true),
+          onNon: () => _verdict(false),
         );
       case _Phase.revelationFin:
+        // Seulement après deux essais ratés (trouvé : directement la carte).
         return _Ecran(
-          surTitre: _trouve ? 'JE L\'AI SENTI' : 'UN PRÉNOM BIEN GARDÉ',
-          titre: _trouve
-              ? 'Cette personne compte beaucoup pour toi.'
-              : 'Ce prénom reste bien gardé.',
-          texte: _trouve
-              ? 'Je l\'ai ressenti dès tes premières réponses. Ce lien laisse une trace lumineuse.'
-              : 'Mais je sens quand même ce que cette personne représente pour toi : un lien fort, qui compte encore.',
-          bas: AuryelGoldButton(
-            label: 'Continuer',
-            onTap: () => _aller(_Phase.transition),
-          ),
+          surTitre: 'UN PRÉNOM BIEN GARDÉ',
+          titre: 'Ce prénom reste bien gardé.',
+          texte: 'Mais ton histoire mérite d’être explorée.\nLa carte, elle, va te parler.',
+          bas: AuryelGoldButton(label: 'Continuer', onTap: _apresPrenom),
         );
       case _Phase.transition:
         return _Ecran(
@@ -537,9 +609,8 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         );
       case _Phase.carteIntro:
         return _Ecran(
-          surTitre: 'TROISIÈME EXPÉRIENCE',
-          titre: 'Il reste une dernière chose à découvrir…',
-          texte: 'Une carte s\'est glissée vers toi. Elle t\'attend.',
+          surTitre: 'UNE CARTE POUR TOI',
+          titre: 'Il reste quelque chose à découvrir…',
           centre: const SizedBox(height: 210, child: TarotCardBack()),
           bas: AuryelGoldButton(
             label: 'Révéler ma carte',
@@ -550,32 +621,33 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           ),
         );
       case _Phase.carte:
+      case _Phase.theme:
         final carte = _carte ??= tirerCarte(_rnd);
         return _Ecran(
-          surTitre: 'TA CARTE',
+          surTitre: 'UNE CARTE POUR TOI',
           centre: _CarteRetournee(carte: carte),
           texte:
-              '${texteCarteOnboarding(carte)}\nGarde-la en tête : ton guide va t\'en dire plus.',
-          bas: AuryelGoldButton(
-            label: 'Continuer',
-            onTap: () => _aller(_Phase.theme),
-          ),
-        );
-      case _Phase.theme:
-        return _Ecran(
-          surTitre: 'TON GUIDE T’ATTEND',
-          titre: 'Et si tu explorais ce qui te préoccupe vraiment ?',
-          bas: Column(
-            children: [
-              for (final t in kEntreeThemes) ...[
-                _Choix(
-                  key: Key('jeux-theme-${t.id}'),
-                  label: t.label,
-                  onTap: () => unawaited(_terminer(t)),
+              '${texteCarteOnboarding(carte)}\nCette carte n’est pas un hasard. Ton guide saura la lire.',
+          bas: _Apparition(
+            retard: const Duration(milliseconds: 1500),
+            child: Column(
+              children: [
+                Text(
+                  'Qu’aimerais-tu éclaircir aujourd’hui ?',
+                  textAlign: TextAlign.center,
+                  style: _serif(fontSize: 22, color: AuryelColors.textCream),
                 ),
                 const SizedBox(height: 12),
+                for (final t in kEntreeThemes) ...[
+                  _Choix(
+                    key: Key('jeux-theme-${t.id}'),
+                    label: t.label,
+                    onTap: () => unawaited(_terminer(t)),
+                  ),
+                  if (t != kEntreeThemes.last) const SizedBox(height: 10),
+                ],
               ],
-            ],
+            ),
           ),
         );
     }
@@ -670,9 +742,15 @@ class _Ecran extends StatelessWidget {
 }
 
 class _Choix extends StatelessWidget {
-  const _Choix({super.key, required this.label, required this.onTap});
+  const _Choix({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.choisi = false,
+  });
   final String label;
   final VoidCallback onTap;
+  final bool choisi;
 
   @override
   Widget build(BuildContext context) => SizedBox(
@@ -681,8 +759,13 @@ class _Choix extends StatelessWidget {
     child: OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
-        side: const BorderSide(color: AuryelColors.hairlineGold),
-        backgroundColor: AuryelColors.glassSurface,
+        side: BorderSide(
+          color: choisi ? AuryelColors.gold : AuryelColors.hairlineGold,
+          width: choisi ? 1.6 : 1,
+        ),
+        backgroundColor: choisi
+            ? AuryelColors.gold.withValues(alpha: 0.16)
+            : AuryelColors.glassSurface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       ),
       child: Text(
@@ -690,7 +773,7 @@ class _Choix extends StatelessWidget {
         style: AuryelText.body(
           fontSize: 16,
           fontWeight: FontWeight.w600,
-          color: AuryelColors.textCream,
+          color: choisi ? AuryelColors.goldLight : AuryelColors.textCream,
         ),
       ),
     ),
@@ -698,7 +781,7 @@ class _Choix extends StatelessWidget {
 }
 
 class _Pastille extends StatelessWidget {
-  const _Pastille({required this.label, required this.onTap});
+  const _Pastille({super.key, required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
@@ -801,46 +884,6 @@ class _Reflexion extends StatelessWidget {
         ),
       ],
     ),
-  );
-}
-
-/// Prénom révélé lettre par lettre.
-class _PrenomRevele extends StatefulWidget {
-  const _PrenomRevele({required this.prenom});
-  final String prenom;
-
-  @override
-  State<_PrenomRevele> createState() => _PrenomReveleState();
-}
-
-class _PrenomReveleState extends State<_PrenomRevele> {
-  int _visibles = 0;
-  Timer? _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _t = Timer.periodic(const Duration(milliseconds: 260), (t) {
-      if (_visibles >= widget.prenom.length) {
-        t.cancel();
-        return;
-      }
-      setState(() => _visibles++);
-    });
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Text(
-    widget.prenom.substring(0, _visibles),
-    key: const Key('jeux-prenom'),
-    textAlign: TextAlign.center,
-    style: _serif(fontSize: 52, color: AuryelColors.goldLight),
   );
 }
 
@@ -969,3 +1012,165 @@ TextStyle _serif({
   color: color,
   height: height,
 ).copyWith(fontFeatures: const [FontFeature.liningFigures()]);
+
+/// « LA LUNE » -> « La Lune », « L'ÉTOILE » -> « L'Étoile ».
+String nomCarteLisible(TarotArcana carte) {
+  final mots = carte.name.toLowerCase().split(' ');
+  return [
+    for (final m in mots)
+      m == 'de' || m == 'du'
+          ? m
+          : m
+                .split(RegExp(r"(?<=['’])"))
+                .map((x) => x.isEmpty ? x : x[0].toUpperCase() + x.substring(1))
+                .join(),
+  ].join(' ');
+}
+
+/// Fait apparaître [child] après [retard] (et le rend cliquable ensuite).
+class _Apparition extends StatefulWidget {
+  const _Apparition({required this.retard, required this.child});
+  final Duration retard;
+  final Widget child;
+
+  @override
+  State<_Apparition> createState() => _ApparitionState();
+}
+
+class _ApparitionState extends State<_Apparition> {
+  bool _visible = false;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer(widget.retard, () {
+      if (mounted) setState(() => _visible = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: _visible ? 1 : 0,
+    duration: const Duration(milliseconds: 450),
+    child: IgnorePointer(ignoring: !_visible, child: widget.child),
+  );
+}
+
+/// Révélation du prénom (arbitrage ChatGPT + DeepSeek du 16/11/2026) :
+/// lettres une à une avec un tic léger, vibration plus marquée à la fin,
+/// phrase 0,8 s après, boutons 1,2 s après.
+class _Revelation extends StatefulWidget {
+  const _Revelation({
+    super.key,
+    required this.prenom,
+    required this.onOui,
+    required this.onNon,
+  });
+  final String prenom;
+  final VoidCallback onOui;
+  final VoidCallback onNon;
+
+  @override
+  State<_Revelation> createState() => _RevelationState();
+}
+
+class _RevelationState extends State<_Revelation> {
+  int _visibles = 0;
+  bool _phrase = false;
+  bool _boutons = false;
+  final List<Timer> _timers = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _timers.add(
+      Timer.periodic(const Duration(milliseconds: 230), (t) {
+        if (!mounted) return t.cancel();
+        if (_visibles >= widget.prenom.length) {
+          t.cancel();
+          unawaited(HapticFeedback.mediumImpact());
+          _timers.add(
+            Timer(const Duration(milliseconds: 800), () {
+              if (mounted) setState(() => _phrase = true);
+            }),
+          );
+          _timers.add(
+            Timer(const Duration(milliseconds: 1200), () {
+              if (mounted) setState(() => _boutons = true);
+            }),
+          );
+          return;
+        }
+        unawaited(HapticFeedback.selectionClick());
+        setState(() => _visibles++);
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _Ecran(
+    surTitre: 'LE PRÉNOM',
+    centre: Column(
+      children: [
+        Text(
+          widget.prenom.substring(0, _visibles),
+          key: const Key('jeux-prenom'),
+          textAlign: TextAlign.center,
+          style: _serif(fontSize: 56, color: AuryelColors.goldLight),
+        ),
+        const SizedBox(height: 22),
+        AnimatedOpacity(
+          opacity: _phrase ? 1 : 0,
+          duration: const Duration(milliseconds: 500),
+          child: Column(
+            children: [
+              Text(
+                'Tu ne l’as jamais dit. Pourtant, il est là.',
+                textAlign: TextAlign.center,
+                style: _serif(fontSize: 22, color: AuryelColors.textCream),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Est-ce bien le prénom auquel tu pensais ?',
+                textAlign: TextAlign.center,
+                style: AuryelText.body(
+                  fontSize: 16,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+    bas: AnimatedOpacity(
+      opacity: _boutons ? 1 : 0,
+      duration: const Duration(milliseconds: 400),
+      child: IgnorePointer(
+        ignoring: !_boutons,
+        child: Column(
+          children: [
+            AuryelGoldButton(label: 'Oui, c’est bien ça', onTap: widget.onOui),
+            const SizedBox(height: 10),
+            _Choix(label: 'Non, pas cette fois', onTap: widget.onNon),
+          ],
+        ),
+      ),
+    ),
+  );
+}

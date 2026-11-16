@@ -248,7 +248,12 @@ InputDecoration _champ(String indice) => InputDecoration(
 // ---------------------------------------------------------------------------
 
 class EntreeQuestionScreen extends StatefulWidget {
-  const EntreeQuestionScreen({super.key, this.theme, this.questionInitiale});
+  const EntreeQuestionScreen({
+    super.key,
+    this.theme,
+    this.questionInitiale,
+    this.phraseGuide,
+  });
 
   /// Thème choisi après les jeux d'accueil : le sujet est déjà fixé.
   final EntreeSujet? theme;
@@ -257,12 +262,22 @@ class EntreeQuestionScreen extends StatefulWidget {
   /// Lucie ? »). Modifiable.
   final String? questionInitiale;
 
+  /// Après les jeux : la phrase que le guide « dit » déjà, au-dessus de la
+  /// question (« Lucie… et La Lune. Ce n'est pas un hasard. … »).
+  final String? phraseGuide;
+
   @override
   State<EntreeQuestionScreen> createState() => _EntreeQuestionScreenState();
 }
 
 class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   late EntreeSujet? _sujet = widget.theme;
+
+  /// Thème des jeux (16/11/2026, avis ChatGPT + DeepSeek) : le guide et la
+  /// question sur le MÊME écran, puis directement la suite (pas d'écran guide).
+  late AdvisorInfo? _guide = widget.theme == null
+      ? null
+      : (advisorByGuideKey(widget.theme!.guideKey) ?? kAdvisors.first);
   String? _guideBrouillon;
   final _question = TextEditingController();
   final _prenom = TextEditingController();
@@ -313,6 +328,17 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
       // Guide choisi avant une fermeture de l'appli (même sujet seulement).
       guideKey: _guideBrouillon,
     );
+    final guide = _guide;
+    if (guide != null) {
+      final avecGuide = saisie.avecGuide(guide.guideKey);
+      unawaited(EntreeBrouillon.garder(avecGuide));
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => EntreeInfoScreen(saisie: avecGuide),
+        ),
+      );
+      return;
+    }
     unawaited(EntreeBrouillon.garder(saisie));
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -321,24 +347,103 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
     );
   }
 
+  Future<void> _autreGuide() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (ctx) => AdvisorChooserScreen(
+          currentName: _guide?.name,
+          onPick: (a) {
+            setState(() => _guide = a);
+            Navigator.of(ctx).pop();
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _blocGuide(AdvisorInfo guide) => Column(
+    children: [
+      Row(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AuryelColors.gold, width: 1.5),
+              image: DecorationImage(
+                image: AssetImage(guide.assetPath),
+                fit: BoxFit.cover,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(guide.name, style: AuryelText.displaySerif(fontSize: 28)),
+                GestureDetector(
+                  key: const Key('entree-autre-guide'),
+                  onTap: _autreGuide,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Choisir un autre guide',
+                      style: AuryelText.body(
+                        fontSize: 13,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      if ((widget.phraseGuide ?? '').isNotEmpty) ...[
+        const SizedBox(height: 16),
+        Text(
+          '« ${widget.phraseGuide} »',
+          key: const Key('entree-phrase-guide'),
+          style: AuryelText.displaySerif(
+            fontSize: 21,
+            height: 1.3,
+            color: AuryelColors.goldLight,
+          ),
+        ),
+      ],
+      const SizedBox(height: 20),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) => _EntreePage(
     etape: 1,
-    surTitre: widget.theme == null
-        ? 'AURYEL'
-        : widget.theme!.label.toUpperCase(),
-    titre: widget.theme == null
-        ? 'Qu’est-ce qui occupe tes pensées ?'
-        : 'Qu’aimerais-tu demander à ton guide ?',
+    surTitre: _guide == null ? 'AURYEL' : 'TON GUIDE T’ATTEND',
+    titre: _guide == null ? 'Qu’est-ce qui occupe tes pensées ?' : null,
     bas: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         AuryelGoldButton(
           key: const Key('entree-continuer'),
-          label: 'Continuer',
+          label: _guide == null ? 'Continuer' : 'Commencer ma guidance offerte',
           enabled: _pret,
           onTap: _continuer,
         ),
+        if (_guide != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Tes 3 premières réponses sont offertes, sans obligation d’achat.',
+              textAlign: TextAlign.center,
+              style: AuryelText.body(
+                fontSize: 13,
+                color: AuryelColors.textMuted,
+              ),
+            ),
+          ),
         TextButton(
           key: const Key('entree-deja-un-compte'),
           onPressed: () => Navigator.of(context).push(
@@ -355,6 +460,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (_guide != null) _blocGuide(_guide!),
           if (widget.theme == null) ...[
             Wrap(
               spacing: 8,
@@ -374,7 +480,10 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
             ),
             const SizedBox(height: 20),
           ],
-          Text('Ta question', style: AuryelText.bodySecondary()),
+          Text(
+            _guide == null ? 'Ta question' : 'Quelle question veux-tu poser ?',
+            style: AuryelText.bodySecondary(),
+          ),
           const SizedBox(height: 6),
           TextField(
             key: const Key('entree-question'),
@@ -384,7 +493,11 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
             maxLength: 500,
             textCapitalization: TextCapitalization.sentences,
             style: AuryelText.bodyText(),
-            decoration: _champ('Écris ta question, même en quelques mots'),
+            decoration: _champ(
+              _guide == null
+                  ? 'Écris ta question, même en quelques mots'
+                  : 'Ce que je n’ose pas demander à voix haute…',
+            ),
           ),
           const SizedBox(height: 8),
           Text('Ton prénom (facultatif)', style: AuryelText.bodySecondary()),
