@@ -53,6 +53,15 @@ List<int> grilleNombre(int bit) => [
     if (n & (1 << bit) != 0) n,
 ];
 
+/// Textes plus doux pour l'onboarding (demande du 16/11/2026) ; les autres
+/// cartes gardent leur interprétation habituelle.
+const Map<String, String> _textesDouxOnboarding = {
+  'la_mort': 'Une page se tourne doucement pour toi. Ce qui t\'a pesé s\'éloigne, et un vrai renouveau arrive.',
+};
+
+String texteCarteOnboarding(TarotArcana carte) =>
+    _textesDouxOnboarding[carte.key] ?? carte.interpretation;
+
 /// Carte tirée par le nombre (22 = Le Fou, 1 = Le Bateleur, 21 = Le Monde).
 TarotArcana carteDuNombre(int n) => kTarotMajorArcana[n % 22];
 
@@ -501,7 +510,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           surTitre: 'TA CARTE',
           centre: _CarteRetournee(carte: carte),
           texte:
-              '${carte.interpretation}\nGarde-la en tête : ton guide va t\'en dire plus.',
+              '${texteCarteOnboarding(carte)}\nGarde-la en tête : ton guide va t\'en dire plus.',
           bas: AuryelGoldButton(
             label: 'Continuer',
             onTap: () => unawaited(_terminer()),

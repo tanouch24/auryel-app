@@ -27,6 +27,13 @@ void main() {
     expect(carteDuNombre(21).name, 'LE MONDE');
   });
 
+  test('La Mort : texte doux dans l\'onboarding', () {
+    final t = texteCarteOnboarding(carteDuNombre(13));
+    expect(t, contains('renouveau'));
+    expect(t, isNot(contains('terminer')));
+    expect(texteCarteOnboarding(carteDuNombre(21)), carteDuNombre(21).interpretation);
+  });
+
   testWidgets('parcours nombre puis carte, et mémoire « déjà joué »', (tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 860));
     addTearDown(() => tester.binding.setSurfaceSize(null));
