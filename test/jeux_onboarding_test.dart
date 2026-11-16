@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:auryel/screens/onboarding/jeux/jeux_onboarding_screen.dart';
+
+/// Onboarding interactif (cahier du 16/11/2026) : nombre et carte.
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  test('chaque grille a 16 nombres et retrouve n\'importe quel nombre', () {
+    for (var b = 0; b < 5; b++) {
+      expect(grilleNombre(b).length, 16);
+    }
+    for (var n = 1; n <= 31; n++) {
+      var s = 0;
+      for (var b = 0; b < 5; b++) {
+        if (grilleNombre(b).contains(n)) s += 1 << b;
+      }
+      expect(s, n);
+    }
+  });
+
+  test('carte : 22 = Le Fou, 1 = Le Bateleur, 21 = Le Monde, 23 = Le Bateleur', () {
+    expect(carteDuNombre(22).name, 'LE FOU');
+    expect(carteDuNombre(1).name, carteDuNombre(23).name);
+    expect(carteDuNombre(21).name, 'LE MONDE');
+  });
+
+  testWidgets('parcours nombre puis carte, et mémoire « déjà joué »', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(
+      home: JeuxOnboardingScreen(suite: (_) => const Text('SUITE')),
+    ));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('Je suis prêt(e)'), findsOneWidget);
+
+    // Passer le prénom -> transition.
+    await tester.tap(find.byKey(const Key('jeux-passer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Prêt(e) pour une deuxième expérience ?'), findsOneWidget);
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("C'est fait"));
+    await tester.pumpAndSettle();
+
+    // 13 = 1 + 4 + 8 : oui, non, oui, oui, non.
+    for (final oui in [true, false, true, true, false]) {
+      await tester.tap(find.text(oui ? 'Oui' : 'Non'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.byKey(const Key('jeux-nombre')), findsOneWidget);
+    expect(find.text('13'), findsWidgets);
+
+    await tester.tap(find.text('Exactement !'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Révéler ma carte'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(find.text(carteDuNombre(13).name), findsOneWidget);
+
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    expect(find.text('SUITE'), findsOneWidget);
+    expect(await JeuxOnboardingMemo.faits(), isTrue);
+  });
+
+  testWidgets('tout « non » : on recommence le nombre', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(home: JeuxOnboardingScreen()));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.byKey(const Key('jeux-passer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Continuer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("C'est fait"));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 5; i++) {
+      await tester.tap(find.text('Non'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('Choisis un nombre entre 1 et 31.'), findsOneWidget);
+  });
+}

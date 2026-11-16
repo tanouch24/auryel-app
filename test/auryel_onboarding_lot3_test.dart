@@ -7,6 +7,7 @@ import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
 import 'package:auryel/screens/onboarding/entree_screens.dart';
 import 'package:auryel/screens/onboarding/first_name_screen.dart';
+import 'package:auryel/screens/onboarding/jeux/jeux_onboarding_screen.dart';
 import 'package:auryel/screens/onboarding/guide_assignment_entry_screen.dart';
 import 'package:auryel/screens/onboarding/account_creation_screen.dart';
 import 'package:auryel/data/guide_assignment.dart';
@@ -215,7 +216,7 @@ void main() {
     for (final step in ['first_name', 'birth_date', 'profile', 'world_intro']) {
       expect(
         onboardingResumeScreen(step, whatsappArrival: false),
-        isA<EntreeQuestionScreen>(),
+        isA<JeuxOuEntreeScreen>(),
       );
       // Arrivée WhatsApp : inscription raccourcie, écran d'identité unique.
       expect(
@@ -225,7 +226,7 @@ void main() {
     }
     expect(
       onboardingResumeScreen('first_name', whatsappArrival: false),
-      isA<EntreeQuestionScreen>(),
+      isA<JeuxOuEntreeScreen>(),
     );
     expect(
       onboardingResumeScreen('assignment'),

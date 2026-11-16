@@ -23,9 +23,9 @@ import '../startup_trace.dart';
 import 'adult_gate.dart';
 import 'intro_video_screen.dart';
 import 'onboarding/email_auth_screen.dart';
-import 'onboarding/entree_screens.dart';
 import 'onboarding/first_name_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
+import 'onboarding/jeux/jeux_onboarding_screen.dart';
 import 'wake_ringing_screen.dart';
 import '../web/wa_arrival.dart';
 import '../web/wa_code.dart';
@@ -324,6 +324,8 @@ Widget onboardingResumeScreen(String step, {bool? whatsappArrival}) {
           (WaCodeStore.current != null || WaArrival.invite.value != null);
       // 10/11/2026 (étape 4) : entrée en 4 écrans, sans mot de passe avant
       // la 1re réponse (arrivée WhatsApp : inscription raccourcie inchangée).
-      return wa ? const FirstNameScreen() : const EntreeQuestionScreen();
+      // 16/11/2026 : trois expériences (prénom, nombre, carte) avant l'entrée,
+      // une seule fois par téléphone.
+      return wa ? const FirstNameScreen() : const JeuxOuEntreeScreen();
   }
 }

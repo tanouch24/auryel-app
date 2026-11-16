@@ -139,6 +139,21 @@ void main() {
       final state = AuryelState(repository: LocalOnboardingRepository());
       await tester.pumpWidget(_app(state: state, auth: _auth()));
       await _bootSplash(tester);
+      // 16/11/2026 : les trois expériences d'abord (prénom, nombre, carte).
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('Je suis prêt(e)'), findsOneWidget);
+      expect(find.text('Choisis ton guide'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Splash : jeux déjà faits -> entrée en 4 écrans (question d’abord)',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({'onboarding_jeux_faits_v1': true});
+      final state = AuryelState(repository: LocalOnboardingRepository());
+      await tester.pumpWidget(_app(state: state, auth: _auth()));
+      await _bootSplash(tester);
+      await tester.pump(const Duration(milliseconds: 600));
       // 10/11/2026 (étape 4) : le premier écran est la question, sans compte.
       expect(find.text('Qu’est-ce qui occupe tes pensées ?'), findsOneWidget);
       expect(find.text('Choisis ton guide'), findsNothing);

@@ -460,7 +460,7 @@ class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
       children: [
         AuryelGoldButton(
           key: const Key('entree-parler'),
-          label: 'Parler à ${_guide.name}',
+          label: 'Commencer ma guidance offerte',
           onTap: () {
             final saisie = widget.saisie.avecGuide(_guide.guideKey);
             unawaited(EntreeBrouillon.garder(saisie));

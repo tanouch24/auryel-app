@@ -124,6 +124,7 @@ flutter:
     - assets/images/wake/
     - assets/wake_motivations/
     - assets/pensees/pensees_100_site.json
+    - assets/prenoms/
     - assets/pensees/publications/
 
   # Typographie Auryel — Inter, EMBARQUÉE (aucun chargement réseau au runtime).
