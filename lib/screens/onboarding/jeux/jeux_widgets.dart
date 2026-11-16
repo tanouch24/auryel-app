@@ -123,6 +123,7 @@ class JeuChoix extends StatelessWidget {
       ),
       child: Text(
         label,
+        textAlign: TextAlign.center,
         style: AuryelText.body(
           fontSize: 16,
           fontWeight: FontWeight.w600,
