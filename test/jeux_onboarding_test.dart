@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/data/tarot_deck.dart';
+import 'package:auryel/screens/onboarding/entree_screens.dart';
 import 'package:auryel/screens/onboarding/jeux/jeux_onboarding_screen.dart';
 
 /// Onboarding interactif (cahier du 16/11/2026) : nombre et carte.
@@ -82,6 +83,15 @@ void main() {
 
     await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
+    expect(
+      find.text('Et si tu explorais ce qui te préoccupe vraiment ?'),
+      findsOneWidget,
+    );
+    expect(find.text('Amour et relations'), findsOneWidget);
+    expect(find.text('Mon avenir'), findsOneWidget);
+    expect(find.text('Une personne en particulier'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('jeux-theme-theme_avenir')));
+    await tester.pumpAndSettle();
     expect(find.text('SUITE'), findsOneWidget);
     expect(await JeuxOnboardingMemo.faits(), isTrue);
   });
@@ -102,6 +112,36 @@ void main() {
       await tester.pumpAndSettle();
     }
     expect(find.text('Choisis un nombre entre 1 et 31.'), findsOneWidget);
+  });
+
+  testWidgets('thème choisi : question sans pastilles, puis guide prêt', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(400, 860));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      MaterialApp(home: EntreeQuestionScreen(theme: kEntreeThemes[2])),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Qu’aimerais-tu demander à ton guide ?'), findsOneWidget);
+    expect(find.byKey(const Key('entree-sujet-amour')), findsNothing);
+    await tester.enterText(
+      find.byKey(const Key('entree-question')),
+      'Va-t-il revenir vers moi ?',
+    );
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('entree-continuer')));
+    await tester.pumpAndSettle();
+    expect(find.text('TON GUIDE EST PRÊT À T’ACCOMPAGNER'), findsOneWidget);
+    expect(find.text('Cassandre'), findsOneWidget);
+    expect(find.text('Commencer ma guidance offerte'), findsOneWidget);
+  });
+
+  test('thèmes : amour = Séléna, avenir = Myriam, personne = Cassandre', () {
+    expect(
+      [for (final t in kEntreeThemes) t.guideKey],
+      ['selena', 'myriam', 'cassandre'],
+    );
   });
 }
 

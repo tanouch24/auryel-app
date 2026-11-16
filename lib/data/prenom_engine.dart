@@ -210,6 +210,17 @@ class PrenomEngine {
     return idx;
   }
 
+  /// Tire un prénom selon sa fréquence réelle dans la tranche (essais).
+  String tirerPrenom(int tranche, math.Random rnd) {
+    nouvellePartie(tranche);
+    var r = rnd.nextDouble();
+    for (var i = 0; i < _w.length; i++) {
+      r -= _w[i];
+      if (r <= 0) return _names[i];
+    }
+    return _names.last;
+  }
+
   /// Joue une partie avec des réponses justes (tests).
   ({String premier, String second, int questions}) simuler(String prenom, int tranche) {
     final key = normaliser(prenom);

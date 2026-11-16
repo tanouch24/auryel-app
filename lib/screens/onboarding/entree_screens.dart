@@ -57,6 +57,15 @@ const List<EntreeSujet> kEntreeSujets = [
   EntreeSujet('decision', 'Une décision', 'orion'),
 ];
 
+/// Les 3 thèmes proposés après les jeux d'accueil (cahier du 16/11/2026),
+/// chacun avec son guide : amour = Séléna, avenir = Myriam (tarot, lien avec
+/// la carte révélée), une personne = Cassandre. Le guide reste modifiable.
+const List<EntreeSujet> kEntreeThemes = [
+  EntreeSujet('theme_amour', 'Amour et relations', 'selena'),
+  EntreeSujet('theme_avenir', 'Mon avenir', 'myriam'),
+  EntreeSujet('theme_personne', 'Une personne en particulier', 'cassandre'),
+];
+
 /// Ce que la personne a saisi, transmis d'écran en écran.
 class EntreeSaisie {
   const EntreeSaisie({
@@ -106,7 +115,7 @@ class EntreeBrouillon {
       final brut = prefs.getString(_cle);
       if (brut == null) return null;
       final j = jsonDecode(brut) as Map<String, dynamic>;
-      final sujet = kEntreeSujets.firstWhere(
+      final sujet = [...kEntreeSujets, ...kEntreeThemes].firstWhere(
         (x) => x.id == j['sujet'],
         orElse: () => kEntreeSujets.first,
       );
@@ -239,14 +248,17 @@ InputDecoration _champ(String indice) => InputDecoration(
 // ---------------------------------------------------------------------------
 
 class EntreeQuestionScreen extends StatefulWidget {
-  const EntreeQuestionScreen({super.key});
+  const EntreeQuestionScreen({super.key, this.theme});
+
+  /// Thème choisi après les jeux d'accueil : le sujet est déjà fixé.
+  final EntreeSujet? theme;
 
   @override
   State<EntreeQuestionScreen> createState() => _EntreeQuestionScreenState();
 }
 
 class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
-  EntreeSujet? _sujet;
+  late EntreeSujet? _sujet = widget.theme;
   String? _guideBrouillon;
   final _question = TextEditingController();
   final _prenom = TextEditingController();
@@ -274,6 +286,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   Future<void> _reprendreBrouillon() async {
     final b = await EntreeBrouillon.lire();
     if (b == null || !mounted || _question.text.isNotEmpty) return;
+    if (widget.theme != null && b.sujet.id != widget.theme!.id) return;
     setState(() {
       _sujet = b.sujet;
       _question.text = b.question;
@@ -305,8 +318,12 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   @override
   Widget build(BuildContext context) => _EntreePage(
     etape: 1,
-    surTitre: 'AURYEL',
-    titre: 'Qu’est-ce qui occupe tes pensées ?',
+    surTitre: widget.theme == null
+        ? 'AURYEL'
+        : widget.theme!.label.toUpperCase(),
+    titre: widget.theme == null
+        ? 'Qu’est-ce qui occupe tes pensées ?'
+        : 'Qu’aimerais-tu demander à ton guide ?',
     bas: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -332,23 +349,25 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 10,
-            children: [
-              for (final s in kEntreeSujets)
-                _Pastille(
-                  key: Key('entree-sujet-${s.id}'),
-                  label: s.label,
-                  choisie: _sujet?.id == s.id,
-                  onTap: () => setState(() {
-                    if (_sujet?.id != s.id) _guideBrouillon = null;
-                    _sujet = s;
-                  }),
-                ),
-            ],
-          ),
-          const SizedBox(height: 20),
+          if (widget.theme == null) ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 10,
+              children: [
+                for (final s in kEntreeSujets)
+                  _Pastille(
+                    key: Key('entree-sujet-${s.id}'),
+                    label: s.label,
+                    choisie: _sujet?.id == s.id,
+                    onTap: () => setState(() {
+                      if (_sujet?.id != s.id) _guideBrouillon = null;
+                      _sujet = s;
+                    }),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+          ],
           Text('Ta question', style: AuryelText.bodySecondary()),
           const SizedBox(height: 6),
           TextField(
@@ -453,7 +472,9 @@ class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
   @override
   Widget build(BuildContext context) => _EntreePage(
     etape: 2,
-    surTitre: 'POUR TA QUESTION, ON TE PROPOSE',
+    surTitre: kEntreeThemes.any((t) => t.id == widget.saisie.sujet.id)
+        ? 'TON GUIDE EST PRÊT À T’ACCOMPAGNER'
+        : 'POUR TA QUESTION, ON TE PROPOSE',
     surTitreCentre: true,
     bas: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

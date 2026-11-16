@@ -84,6 +84,7 @@ enum _Phase {
   nombreRevelation,
   carteIntro,
   carte,
+  theme,
 }
 
 class JeuxOnboardingScreen extends StatefulWidget {
@@ -108,6 +109,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   List<String> _proposes = const [];
   int _essai = 0; // 0 : 1er prénom proposé, 1 : 2e
   bool _trouve = false;
+  double _proche = 0; // barre « je me rapproche » (ne recule jamais)
 
   // Nombre
   int _grille = 0;
@@ -169,6 +171,10 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
     }
     setState(() {
       _question = q;
+      _proche = max(
+        _proche,
+        max(0.08, max(m.questionsPosees / 8, m.probabiliteMeilleur * 0.9)),
+      );
       _phase = _Phase.question;
     });
   }
@@ -238,14 +244,14 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
     _aller(_Phase.carteIntro);
   }
 
-  Future<void> _terminer() async {
-    _mesure('fin');
+  Future<void> _terminer([EntreeSujet? theme]) async {
+    _mesure(theme == null ? 'fin' : 'theme_${theme.id}');
     await JeuxOnboardingMemo.marquer();
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         pageBuilder: (ctx, _, _) =>
-            widget.suite?.call(ctx) ?? const EntreeQuestionScreen(),
+            widget.suite?.call(ctx) ?? EntreeQuestionScreen(theme: theme),
         transitionsBuilder: (_, a, _, child) =>
             FadeTransition(opacity: a, child: child),
       ),
@@ -272,6 +278,9 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         _versCarte();
       case _Phase.carteIntro:
       case _Phase.carte:
+        _mesure('carte_passe');
+        _aller(_Phase.theme);
+      case _Phase.theme:
         unawaited(_terminer());
     }
   }
@@ -375,7 +384,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           surTitre: 'QUESTION $n',
           image: q.image,
           titre: q.question,
-          progression: _Progression(fait: n, total: 8),
+          progression: _Rapprochement(valeur: _proche),
           bas: q.options.length == 2
               ? Row(
                   children: [
@@ -521,7 +530,24 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
               '${texteCarteOnboarding(carte)}\nGarde-la en tête : ton guide va t\'en dire plus.',
           bas: AuryelGoldButton(
             label: 'Continuer',
-            onTap: () => unawaited(_terminer()),
+            onTap: () => _aller(_Phase.theme),
+          ),
+        );
+      case _Phase.theme:
+        return _Ecran(
+          surTitre: 'TON GUIDE T’ATTEND',
+          titre: 'Et si tu explorais ce qui te préoccupe vraiment ?',
+          bas: Column(
+            children: [
+              for (final t in kEntreeThemes) ...[
+                _Choix(
+                  key: Key('jeux-theme-${t.id}'),
+                  label: t.label,
+                  onTap: () => unawaited(_terminer(t)),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ],
           ),
         );
     }
@@ -616,7 +642,7 @@ class _Ecran extends StatelessWidget {
 }
 
 class _Choix extends StatelessWidget {
-  const _Choix({required this.label, required this.onTap});
+  const _Choix({super.key, required this.label, required this.onTap});
   final String label;
   final VoidCallback onTap;
 
@@ -665,6 +691,34 @@ class _Pastille extends StatelessWidget {
           fontSize: 15,
           fontWeight: FontWeight.w600,
           color: AuryelColors.textCream,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Barre continue du prénom : elle avance selon ce que le moteur ressent,
+/// sans annoncer un nombre de questions (souvent trouvé avant la 8e).
+class _Rapprochement extends StatelessWidget {
+  const _Rapprochement({required this.valeur});
+  final double valeur;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SizedBox(
+      width: 180,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: TweenAnimationBuilder<double>(
+          tween: Tween(end: valeur.clamp(0, 1)),
+          duration: const Duration(milliseconds: 600),
+          builder: (_, v, _) => LinearProgressIndicator(
+            key: const Key('jeux-rapprochement'),
+            value: v,
+            minHeight: 3,
+            backgroundColor: AuryelColors.glassBorder,
+            color: AuryelColors.gold,
+          ),
         ),
       ),
     ),
