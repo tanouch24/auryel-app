@@ -57,6 +57,9 @@ List<int> grilleNombre(int bit) => [
 /// cartes gardent leur interprétation habituelle.
 const Map<String, String> _textesDouxOnboarding = {
   'la_mort': 'Une page se tourne doucement pour toi. Ce qui t\'a pesé s\'éloigne, et un vrai renouveau arrive.',
+  'le_pendu': 'Un temps de pause s\'ouvre pour toi. Ce qui semble attendre se prépare en silence, et la suite arrive au bon moment.',
+  'le_diable': 'Un lien fort t\'attire en ce moment. En le regardant en face, tu reprends la main et tu avances plus libre.',
+  'la_maison_dieu': 'Un déclic se prépare. Ce qui ne te ressemblait plus laisse la place à quelque chose de plus solide pour toi.',
 };
 
 String texteCarteOnboarding(TarotArcana carte) =>

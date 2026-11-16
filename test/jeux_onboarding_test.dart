@@ -34,6 +34,9 @@ void main() {
     final t = texteCarteOnboarding(_carte('la_mort'));
     expect(t, contains('renouveau'));
     expect(t, isNot(contains('terminer')));
+    for (final k in ['le_pendu', 'le_diable', 'la_maison_dieu']) {
+      expect(texteCarteOnboarding(_carte(k)), isNot(_carte(k).interpretation));
+    }
     expect(
       texteCarteOnboarding(_carte('le_monde')),
       _carte('le_monde').interpretation,
