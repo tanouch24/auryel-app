@@ -139,9 +139,10 @@ void main() {
       final state = AuryelState(repository: LocalOnboardingRepository());
       await tester.pumpWidget(_app(state: state, auth: _auth()));
       await _bootSplash(tester);
-      // 16/11/2026 : les trois expériences d'abord (prénom, nombre, carte).
+      // 17/11/2026 : « Qu'est-ce qui t'amène ? » d'abord, puis les jeux.
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Je suis prêt(e)'), findsOneWidget);
+      expect(find.text('Qu’est-ce qui t’amène aujourd’hui\u00a0?'), findsOneWidget);
+      expect(find.byKey(const Key('arrivee-amour')), findsOneWidget);
       expect(find.text('Choisis ton guide'), findsNothing);
     },
   );

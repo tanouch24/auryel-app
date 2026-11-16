@@ -1,0 +1,273 @@
+import 'dart:math';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:auryel/data/accueil_jeux.dart';
+import 'package:auryel/data/cartes_amour.dart';
+import 'package:auryel/data/mentalisme_amour.dart';
+import 'package:auryel/data/tarot_deck.dart';
+import 'package:auryel/screens/onboarding/jeux/parcours_amour_screen.dart';
+
+/// Parcours « Je cherche l'amour » (17/11/2026), chantier 1 : arrivée,
+/// mentalisme et révélation calculés sur le téléphone.
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AccueilJeuxStore.oublierPourTest();
+  });
+
+  Future<void> taille(WidgetTester tester) async {
+    await tester.binding.setSurfaceSize(const Size(400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+  }
+
+  group('mentalisme', () {
+    final toutes = toutesLesCombinaisons().toList();
+
+    test('3 branches × 27 = 81 révélations', () {
+      expect(kBranchesAmour.map((b) => b.id), ['regard', 'sourire', 'energie']);
+      expect(toutes.length, 81);
+      final ids = <String>{};
+      for (final b in kBranchesAmour) {
+        expect(b.questions.length, 3);
+        for (final q in b.questions) {
+          expect(q.reponses.length, 3);
+          for (final r in q.reponses) {
+            expect(ids.add('${b.id}/${r.id}'), isTrue, reason: r.id);
+            expect(RegExp(r'^[a-z_]{3,20}$').hasMatch(r.id), isTrue);
+          }
+        }
+      }
+    });
+
+    test('chaque révélation est propre : majuscule, point, courte, sans répétition', () {
+      final motsSurveilles = ['regard', 'sourire', 'rencontre', 'énergie', 'passion'];
+      for (final c in toutes) {
+        final t = c.revelation;
+        expect(t[0], t[0].toUpperCase(), reason: t);
+        expect(t.endsWith('.'), isTrue, reason: t);
+        expect(t.length, lessThan(170), reason: t);
+        expect(t.contains('  '), isFalse, reason: t);
+        expect(t.contains(', et '), isTrue, reason: t);
+        final bas = t.toLowerCase();
+        for (final m in motsSurveilles) {
+          expect(
+            RegExp(m).allMatches(bas).length,
+            lessThanOrEqualTo(1),
+            reason: '« $m » répété : $t',
+          );
+        }
+        // Signalement de l'affiche : 3 phrases courtes.
+        expect(c.signalement.split('. ').length, 3, reason: c.signalement);
+        expect(c.signalement.length, lessThan(110), reason: c.signalement);
+        expect(c.cles.keys, ['attirance', 'q2', 'q3', 'q4']);
+      }
+    });
+
+    test('exemple du cahier : sourire lumineux, complicité, rire', () {
+      final b = brancheAmour('sourire')!;
+      final c = ChoixAmour(b, [
+        b.questions[0].reponse('sourire_lumineux')!,
+        b.questions[1].reponse('complicite')!,
+        b.questions[2].reponse('rire')!,
+      ]);
+      expect(
+        c.revelation,
+        'Un sourire lumineux, une complicité naturelle, et ce rire qui pourrait tout déclencher dès la première rencontre.',
+      );
+      expect(
+        c.signalement,
+        'Sourire lumineux. Complicité naturelle. Fou rire dès la première rencontre.',
+      );
+      expect(
+        phraseGuideAmour(c, 'L’Étoile'),
+        'Je vois que tu rêves d’une complicité naturelle, avec un sourire lumineux… Et L’Étoile ouvre une piste intéressante. Dis-moi, aimerais-tu découvrir ce qui pourrait favoriser ta prochaine rencontre ?',
+      );
+    });
+
+    test('phrase du guide : élision juste pour les 81 cas', () {
+      for (final c in toutes) {
+        final p = phraseGuideAmour(c, 'La Lune');
+        expect(p.contains('de une') || p.contains('de un '), isFalse, reason: p);
+        expect(p.contains('La Lune ouvre'), isTrue);
+      }
+    });
+
+    test('ni IA, ni virtuel, ni « prêt(e) » dans les textes', () {
+      final textes = [
+        for (final c in toutes) ...[c.revelation, c.signalement],
+        ...kCartesAmour.values,
+        kMentalismeTitre,
+        kMentalismeQuestion1,
+      ];
+      for (final t in textes) {
+        expect(RegExp(r'\bIA\b|virtuel|prête|prêt\(e\)').hasMatch(t), isFalse, reason: t);
+      }
+    });
+  });
+
+  test('22 lectures « amour », sans promesse ni date', () {
+    expect(kCartesAmour.keys.toSet(), kTarotMajorArcana.map((c) => c.key).toSet());
+    for (final t in kCartesAmour.values) {
+      expect(t.startsWith('Cette carte parle'), isTrue, reason: t);
+      expect(
+        RegExp(r'\bsera\b|certain|janvier|semaine|mois|demain|\d').hasMatch(t),
+        isFalse,
+        reason: t,
+      );
+    }
+    final etoile = kTarotMajorArcana.firstWhere((c) => c.key == 'l_etoile');
+    expect(texteCarteAmour(etoile), contains('ouverture possible'));
+  });
+
+  group('arrivée', () {
+    testWidgets('4 raisons, une question', (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
+      await tester.pumpAndSettle();
+      expect(find.text('Qu’est-ce qui t’amène aujourd’hui ?'), findsOneWidget);
+      for (final (id, label) in kRaisonsArrivee) {
+        expect(find.byKey(Key('arrivee-$id')), findsOneWidget);
+        expect(find.text(label), findsOneWidget);
+      }
+    });
+
+    testWidgets('« Je suis en couple » : le prénom de la personne qui partage ta vie', (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('arrivee-couple')));
+      await tester.pumpAndSettle();
+      expect(find.text('Pense à la personne qui partage ta vie. Garde son prénom secret.'), findsOneWidget);
+    });
+
+    testWidgets('« Une personne me manque » : le jeu du prénom habituel', (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('arrivee-manque')));
+      await tester.pumpAndSettle();
+      expect(find.text('Je suis prêt(e)'), findsOneWidget);
+      expect(find.text('Pense à une personne qui a marqué ta vie. Garde son prénom secret.'), findsOneWidget);
+    });
+
+    testWidgets('« Mon avenir » : la carte directement, puis le guide', (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('arrivee-avenir')));
+      await tester.pumpAndSettle();
+      expect(find.text('Révéler ma carte'), findsOneWidget);
+      expect(find.text('Je suis prêt(e)'), findsNothing);
+      await tester.tap(find.text('Révéler ma carte'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 2000));
+      await tester.pumpAndSettle();
+      // Pas les 3 thèmes : le thème est déjà connu.
+      expect(find.text('Qu’aimerais-tu éclaircir aujourd’hui ?'), findsNothing);
+      expect(find.byKey(const Key('jeux-decouvrir-guide')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('jeux-decouvrir-guide')));
+      await tester.pumpAndSettle();
+      final a = AccueilJeuxStore.aEnvoyer()!;
+      expect(a['parcours'], 'avenir');
+      expect(a['theme'], 'theme_avenir');
+    });
+  });
+
+  testWidgets('« Je cherche l’amour » : mentalisme, révélation, nombre, carte, guide', (tester) async {
+    await taille(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParcoursAmourScreen(
+          random: Random(1),
+          suite: (_) => const Text('SUITE'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text(kMentalismeTitre), findsOneWidget);
+    expect(find.text(kMentalismeQuestion1), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('amour-sourire')));
+    await tester.pumpAndSettle();
+    expect(find.text('Quel sourire t’attire instinctivement ?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('amour-sourire_lumineux')));
+    await tester.pumpAndSettle();
+    expect(find.text('Quand cette personne te sourit, qu’aimerais-tu ressentir ?'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('amour-complicite')));
+    await tester.pumpAndSettle();
+    expect(find.text('Imagine votre première rencontre…'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('amour-rire')));
+    await tester.pumpAndSettle();
+
+    // Révélation : les 3 morceaux un à un, puis le bouton.
+    expect(find.text('Je commence à voir ce qui t’attire…'), findsOneWidget);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('Un sourire lumineux,'), findsOneWidget);
+    expect(find.text('une complicité naturelle,'), findsOneWidget);
+    expect(
+      find.text('et ce rire qui pourrait tout déclencher dès la première rencontre.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('amour-continuer')));
+    await tester.pumpAndSettle();
+
+    // Nombre mystère : 5 = grilles 1 et 3.
+    expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
+    await tester.tap(find.text('C’est fait'));
+    await tester.pumpAndSettle();
+    for (final oui in [true, false, true, false, false]) {
+      await tester.tap(find.text(oui ? 'Oui' : 'Non'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('5'), findsOneWidget);
+    await tester.tap(find.text('Exactement !'));
+    await tester.pumpAndSettle();
+
+    // Carte « amour ».
+    await tester.tap(find.text('Révéler ma carte'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 2000));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Cette carte parle'), findsOneWidget);
+    expect(find.text('Maintenant, ton guide aimerait aller plus loin avec toi…'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('jeux-decouvrir-guide')));
+    await tester.pumpAndSettle();
+    expect(find.text('SUITE'), findsOneWidget);
+
+    final a = AccueilJeuxStore.aEnvoyer()!;
+    expect(a['parcours'], 'amour');
+    expect(a['theme'], 'theme_amour');
+    expect(a['nombre'], 5);
+    expect(a['amour'], {
+      'attirance': 'sourire',
+      'q2': 'sourire_lumineux',
+      'q3': 'complicite',
+      'q4': 'rire',
+    });
+    expect(kTarotMajorArcana.map((c) => c.key), contains(a['carte']));
+  });
+
+  testWidgets('« Passer » ne bloque jamais : du mentalisme jusqu’au guide', (tester) async {
+    await taille(tester);
+    await tester.pumpWidget(
+      MaterialApp(home: ParcoursAmourScreen(suite: (_) => const Text('SUITE'))),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('jeux-passer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('jeux-passer')));
+    await tester.pumpAndSettle();
+    expect(find.text('Révéler ma carte'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('jeux-passer')));
+    await tester.pumpAndSettle();
+    expect(find.text('SUITE'), findsOneWidget);
+    expect(AccueilJeuxStore.aEnvoyer()!['parcours'], 'amour');
+  });
+}

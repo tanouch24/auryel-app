@@ -25,6 +25,8 @@ import '../../../widgets/gold_button.dart';
 import '../../../widgets/premium_decor.dart';
 import '../../../widgets/tarot_card_back.dart';
 import '../entree_screens.dart';
+import 'jeux_widgets.dart';
+import 'parcours_amour_screen.dart';
 
 /// Les jeux ne se jouent qu'une fois par téléphone.
 class JeuxOnboardingMemo {
@@ -93,18 +95,41 @@ enum _Phase {
 }
 
 class JeuxOnboardingScreen extends StatefulWidget {
-  const JeuxOnboardingScreen({super.key, this.suite, this.random});
+  const JeuxOnboardingScreen({
+    super.key,
+    this.suite,
+    this.random,
+    this.themeImpose,
+    this.departCarte = false,
+    this.introTexte,
+    this.parcours,
+  });
 
   /// Écran affiché après les jeux (test : remplaçable).
   final WidgetBuilder? suite;
   final Random? random;
+
+  /// Thème déjà donné à l'arrivée (« Qu'est-ce qui t'amène ? », 17/11/2026) :
+  /// la carte mène alors directement au guide, sans les 3 thèmes.
+  final EntreeSujet? themeImpose;
+
+  /// « Mon avenir » : pas de prénom à deviner, la carte directement.
+  final bool departCarte;
+
+  /// Phrase d'introduction du prénom (« la personne qui partage ta vie »…).
+  final String? introTexte;
+
+  /// Raison donnée à l'arrivée (manque, couple, avenir), transmise au guide.
+  final String? parcours;
 
   @override
   State<JeuxOnboardingScreen> createState() => _JeuxOnboardingScreenState();
 }
 
 class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
-  _Phase _phase = _Phase.prenomIntro;
+  late _Phase _phase = widget.departCarte
+      ? _Phase.carteIntro
+      : _Phase.prenomIntro;
   late final Random _rnd = widget.random ?? Random();
 
   // Prénom
@@ -137,8 +162,9 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   @override
   void initState() {
     super.initState();
+    if (widget.departCarte) _carte = tirerCarte(_rnd);
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _mesure('prenom_debut'),
+      (_) => _mesure(widget.departCarte ? 'carte_debut' : 'prenom_debut'),
     );
   }
 
@@ -281,6 +307,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         nombre: _nombreTrouve && _nombre > 0 ? _nombre : null,
         carte: _carte?.key,
         theme: theme?.id,
+        parcours: widget.parcours,
       ),
     );
     await JeuxOnboardingMemo.marquer();
@@ -393,10 +420,10 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   Widget _contenu() {
     switch (_phase) {
       case _Phase.prenomIntro:
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'PREMIÈRE EXPÉRIENCE',
           titre: 'Et si Auryel pouvait deviner ce que tu gardes pour toi ?',
-          texte: 'Pense à une personne qui a marqué ta vie. Garde son prénom secret.',
+          texte: widget.introTexte ?? 'Pense à une personne qui a marqué ta vie. Garde son prénom secret.',
           bas: AuryelGoldButton(
             label: 'Je suis prêt(e)',
             onTap: () => _aller(_Phase.sexe),
@@ -405,7 +432,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
       case _Phase.sexe:
       case _Phase.age:
         final il = _femme == true ? 'elle' : 'il';
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'LE PRÉNOM',
           titre: 'Je me rapproche de cette personne…',
           centre: Column(
@@ -422,7 +449,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
               Row(
                 children: [
                   Expanded(
-                    child: _Choix(
+                    child: JeuChoix(
                       key: const Key('jeux-homme'),
                       label: 'Un homme',
                       choisi: _femme == false,
@@ -431,7 +458,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: _Choix(
+                    child: JeuChoix(
                       key: const Key('jeux-femme'),
                       label: 'Une femme',
                       choisi: _femme == true,
@@ -467,7 +494,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
                             i < PrenomEngine.agesLarges.length;
                             i++
                           )
-                            _Pastille(
+                            JeuPastille(
                               key: Key('jeux-age-$i'),
                               label: PrenomEngine.agesLarges[i].$1,
                               onTap: () => unawaited(_choisirAge(i)),
@@ -492,7 +519,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
       case _Phase.question:
         final q = _moteur!.questions[_question];
         final n = _moteur!.questionsPosees + 1;
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'QUESTION $n',
           image: q.image,
           titre: q.question,
@@ -501,14 +528,14 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
               ? Row(
                   children: [
                     Expanded(
-                      child: _Choix(
+                      child: JeuChoix(
                         label: q.options[0],
                         onTap: () => _repondre(0),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: _Choix(
+                      child: JeuChoix(
                         label: q.options[1],
                         onTap: () => _repondre(1),
                       ),
@@ -521,12 +548,15 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
                   alignment: WrapAlignment.center,
                   children: [
                     for (var i = 0; i < q.options.length; i++)
-                      _Pastille(label: q.options[i], onTap: () => _repondre(i)),
+                      JeuPastille(
+                        label: q.options[i],
+                        onTap: () => _repondre(i),
+                      ),
                   ],
                 ),
         );
       case _Phase.reflexion:
-        return _Reflexion(
+        return JeuReflexion(
           texte: _essai == 0
               ? 'Un prénom se dessine…'
               : 'Attends… une autre possibilité se dessine.',
@@ -540,14 +570,14 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         );
       case _Phase.revelationFin:
         // Seulement après deux essais ratés (trouvé : directement la carte).
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'UN PRÉNOM BIEN GARDÉ',
           titre: 'Ce prénom reste bien gardé.',
           texte: 'Mais ton histoire mérite d’être explorée.\nLa carte, elle, va te parler.',
           bas: AuryelGoldButton(label: 'Continuer', onTap: _apresPrenom),
         );
       case _Phase.transition:
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'DEUXIÈME EXPÉRIENCE',
           titre: 'Prêt(e) pour une deuxième expérience ?',
           texte: 'Cette fois, tu vas choisir un nombre que je ne connais pas.',
@@ -557,22 +587,22 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           ),
         );
       case _Phase.nombreIntro:
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'LE NOMBRE',
           titre: 'Choisis un nombre entre 1 et 31.',
           texte: 'Garde-le pour toi. Je vais te montrer cinq grilles : dis-moi seulement s\'il y apparaît.',
           bas: AuryelGoldButton(label: "C'est fait", onTap: _commencerNombre),
         );
       case _Phase.grille:
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'GRILLE ${_grille + 1} SUR 5',
           titre: 'Ton nombre est-il dans cette grille ?',
-          progression: _Progression(fait: _grille + 1, total: 5),
-          centre: _Grille(nombres: grilleNombre(_grille)),
+          progression: JeuProgression(fait: _grille + 1, total: 5),
+          centre: JeuGrille(nombres: grilleNombre(_grille)),
           bas: Row(
             children: [
               Expanded(
-                child: _Choix(
+                child: JeuChoix(
                   label: 'Non',
                   onTap: () => _repondreGrille(false),
                 ),
@@ -588,19 +618,19 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           ),
         );
       case _Phase.nombreRevelation:
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'TON NOMBRE EST',
           centre: Text(
             '$_nombre',
             key: const Key('jeux-nombre'),
             textAlign: TextAlign.center,
-            style: _serif(fontSize: 120, color: AuryelColors.goldLight),
+            style: jeuSerif(fontSize: 120, color: AuryelColors.goldLight),
           ),
           bas: Column(
             children: [
               AuryelGoldButton(label: 'Exactement !', onTap: _versCarte),
               const SizedBox(height: 10),
-              _Choix(
+              JeuChoix(
                 label: 'Réessayer',
                 onTap: () => _aller(_Phase.nombreIntro),
               ),
@@ -608,7 +638,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           ),
         );
       case _Phase.carteIntro:
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'UNE CARTE POUR TOI',
           titre: 'Il reste quelque chose à découvrir…',
           centre: const SizedBox(height: 210, child: TarotCardBack()),
@@ -623,31 +653,40 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
       case _Phase.carte:
       case _Phase.theme:
         final carte = _carte ??= tirerCarte(_rnd);
-        return _Ecran(
+        return JeuEcran(
           surTitre: 'UNE CARTE POUR TOI',
-          centre: _CarteRetournee(carte: carte),
+          centre: CarteRetournee(carte: carte),
           texte:
               '${texteCarteOnboarding(carte)}\nCette carte n’est pas un hasard. Ton guide saura la lire.',
-          bas: _Apparition(
+          bas: JeuApparition(
             retard: const Duration(milliseconds: 1500),
-            child: Column(
-              children: [
-                Text(
-                  'Qu’aimerais-tu éclaircir aujourd’hui ?',
-                  textAlign: TextAlign.center,
-                  style: _serif(fontSize: 22, color: AuryelColors.textCream),
-                ),
-                const SizedBox(height: 12),
-                for (final t in kEntreeThemes) ...[
-                  _Choix(
-                    key: Key('jeux-theme-${t.id}'),
-                    label: t.label,
-                    onTap: () => unawaited(_terminer(t)),
+            child: widget.themeImpose != null
+                ? AuryelGoldButton(
+                    key: const Key('jeux-decouvrir-guide'),
+                    label: 'Découvrir mon guide',
+                    onTap: () => unawaited(_terminer(widget.themeImpose)),
+                  )
+                : Column(
+                    children: [
+                      Text(
+                        'Qu’aimerais-tu éclaircir aujourd’hui ?',
+                        textAlign: TextAlign.center,
+                        style: jeuSerif(
+                          fontSize: 22,
+                          color: AuryelColors.textCream,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (final t in kEntreeThemes) ...[
+                        JeuChoix(
+                          key: Key('jeux-theme-${t.id}'),
+                          label: t.label,
+                          onTap: () => unawaited(_terminer(t)),
+                        ),
+                        if (t != kEntreeThemes.last) const SizedBox(height: 10),
+                      ],
+                    ],
                   ),
-                  if (t != kEntreeThemes.last) const SizedBox(height: 10),
-                ],
-              ],
-            ),
           ),
         );
     }
@@ -657,156 +696,6 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
 List<dynamic> _decoder(String texte) => jsonDecode(texte) as List<dynamic>;
 
 // ------------------------------------------------------------------ widgets
-
-class _Ecran extends StatelessWidget {
-  const _Ecran({
-    required this.surTitre,
-    required this.bas,
-    this.titre,
-    this.texte,
-    this.image,
-    this.centre,
-    this.progression,
-  });
-
-  final String surTitre;
-  final String? titre;
-  final String? texte;
-  final String? image;
-  final Widget? centre;
-  final Widget? progression;
-  final Widget bas;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      if (progression != null) ...[progression!, const SizedBox(height: 18)],
-      Expanded(
-        child: LayoutBuilder(
-          builder: (context, box) => SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: box.maxHeight),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    surTitre,
-                    textAlign: TextAlign.center,
-                    style: AuryelText.overline(color: AuryelColors.gold),
-                  ),
-                  if (image != null) ...[
-                    const SizedBox(height: 18),
-                    Text(
-                      image!,
-                      textAlign: TextAlign.center,
-                      style: _serif(
-                        fontSize: 21,
-                        color: AuryelColors.goldLight,
-                        height: 1.3,
-                      ),
-                    ),
-                  ],
-                  if (titre != null) ...[
-                    const SizedBox(height: 16),
-                    Text(
-                      titre!,
-                      textAlign: TextAlign.center,
-                      style: _serif(fontSize: 30, height: 1.15),
-                    ),
-                  ],
-                  if (centre != null) ...[const SizedBox(height: 26), centre!],
-                  if (texte != null) ...[
-                    const SizedBox(height: 18),
-                    Text(
-                      texte!,
-                      textAlign: TextAlign.center,
-                      style: AuryelText.body(
-                        fontSize: 16,
-                        height: 1.5,
-                        color: AuryelColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-      const SizedBox(height: 16),
-      bas,
-    ],
-  );
-}
-
-class _Choix extends StatelessWidget {
-  const _Choix({
-    super.key,
-    required this.label,
-    required this.onTap,
-    this.choisi = false,
-  });
-  final String label;
-  final VoidCallback onTap;
-  final bool choisi;
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 54,
-    width: double.infinity,
-    child: OutlinedButton(
-      onPressed: onTap,
-      style: OutlinedButton.styleFrom(
-        side: BorderSide(
-          color: choisi ? AuryelColors.gold : AuryelColors.hairlineGold,
-          width: choisi ? 1.6 : 1,
-        ),
-        backgroundColor: choisi
-            ? AuryelColors.gold.withValues(alpha: 0.16)
-            : AuryelColors.glassSurface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-      ),
-      child: Text(
-        label,
-        style: AuryelText.body(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          color: choisi ? AuryelColors.goldLight : AuryelColors.textCream,
-        ),
-      ),
-    ),
-  );
-}
-
-class _Pastille extends StatelessWidget {
-  const _Pastille({super.key, required this.label, required this.onTap});
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: onTap,
-    borderRadius: BorderRadius.circular(22),
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: AuryelColors.glassSurface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: AuryelColors.hairlineGold),
-      ),
-      child: Text(
-        label,
-        style: AuryelText.body(
-          fontSize: 15,
-          fontWeight: FontWeight.w600,
-          color: AuryelColors.textCream,
-        ),
-      ),
-    ),
-  );
-}
 
 /// Barre continue du prénom : elle avance selon ce que le moteur ressent,
 /// sans annoncer un nombre de questions (souvent trouvé avant la 8e).
@@ -836,151 +725,8 @@ class _Rapprochement extends StatelessWidget {
   );
 }
 
-class _Progression extends StatelessWidget {
-  const _Progression({required this.fait, required this.total});
-  final int fait;
-  final int total;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisAlignment: MainAxisAlignment.center,
-    children: [
-      for (var i = 1; i <= total; i++)
-        Container(
-          width: 22,
-          height: 3,
-          margin: const EdgeInsets.symmetric(horizontal: 3),
-          decoration: BoxDecoration(
-            color: i <= fait ? AuryelColors.gold : AuryelColors.glassBorder,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-    ],
-  );
-}
-
-class _Reflexion extends StatelessWidget {
-  const _Reflexion({required this.texte});
-  final String texte;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(
-          width: 46,
-          height: 46,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: AuryelColors.gold,
-          ),
-        ),
-        const SizedBox(height: 26),
-        Text(
-          texte,
-          textAlign: TextAlign.center,
-          style: _serif(fontSize: 24, color: AuryelColors.goldLight),
-        ),
-      ],
-    ),
-  );
-}
-
-class _Grille extends StatelessWidget {
-  const _Grille({required this.nombres});
-  final List<int> nombres;
-
-  @override
-  Widget build(BuildContext context) => GridView.count(
-    crossAxisCount: 4,
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    mainAxisSpacing: 10,
-    crossAxisSpacing: 10,
-    childAspectRatio: 1.25,
-    children: [
-      for (final n in nombres)
-        Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AuryelColors.glassSurface,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: AuryelColors.glassBorder),
-          ),
-          child: Text(
-            '$n',
-            style: _serif(fontSize: 24, color: AuryelColors.textCream),
-          ),
-        ),
-    ],
-  );
-}
-
-/// La carte apparaît de dos, puis se retourne.
-class _CarteRetournee extends StatefulWidget {
-  const _CarteRetournee({required this.carte});
-  final TarotArcana carte;
-
-  @override
-  State<_CarteRetournee> createState() => _CarteRetourneeState();
-}
-
-class _CarteRetourneeState extends State<_CarteRetournee>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
-  @override
-  void initState() {
-    super.initState();
-    Future<void>.delayed(const Duration(milliseconds: 500), () {
-      if (mounted) _c.forward();
-    });
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      AnimatedBuilder(
-        animation: _c,
-        builder: (_, _) {
-          final a = _c.value * pi;
-          final face = a > pi / 2;
-          return Transform(
-            alignment: Alignment.center,
-            transform: Matrix4.identity()
-              ..setEntry(3, 2, 0.0012)
-              ..rotateY(face ? a - pi : a),
-            child: SizedBox(
-              height: 250,
-              child: face
-                  ? Image.asset(widget.carte.assetPath, fit: BoxFit.contain)
-                  : const TarotCardBack(),
-            ),
-          );
-        },
-      ),
-      const SizedBox(height: 18),
-      Text(
-        widget.carte.name,
-        key: const Key('jeux-carte-nom'),
-        textAlign: TextAlign.center,
-        style: _serif(fontSize: 28, color: AuryelColors.goldLight),
-      ),
-    ],
-  );
-}
-
-/// Entrée du parcours : les jeux la première fois, puis directement
+/// Entrée du parcours : « Qu'est-ce qui t'amène ? » puis les jeux la première
+/// fois (17/11/2026), puis directement
 /// « Qu'est-ce qui occupe tes pensées ? » (jeux déjà faits ou passés).
 class JeuxOuEntreeScreen extends StatelessWidget {
   const JeuxOuEntreeScreen({super.key});
@@ -995,23 +741,10 @@ class JeuxOuEntreeScreen extends StatelessWidget {
           body: NightSkyBackground(),
         );
       }
-      return snap.data!
-          ? const EntreeQuestionScreen()
-          : const JeuxOnboardingScreen();
+      return snap.data! ? const EntreeQuestionScreen() : const AmeneScreen();
     },
   );
 }
-
-/// Police dorée avec des chiffres « droits » (1 et 11 lisibles, pas « I » / « II »).
-TextStyle _serif({
-  double fontSize = 36,
-  Color color = AuryelColors.textCream,
-  double? height,
-}) => AuryelText.displaySerif(
-  fontSize: fontSize,
-  color: color,
-  height: height,
-).copyWith(fontFeatures: const [FontFeature.liningFigures()]);
 
 /// « LA LUNE » -> « La Lune », « L'ÉTOILE » -> « L'Étoile ».
 String nomCarteLisible(TarotArcana carte) {
@@ -1025,42 +758,6 @@ String nomCarteLisible(TarotArcana carte) {
                 .map((x) => x.isEmpty ? x : x[0].toUpperCase() + x.substring(1))
                 .join(),
   ].join(' ');
-}
-
-/// Fait apparaître [child] après [retard] (et le rend cliquable ensuite).
-class _Apparition extends StatefulWidget {
-  const _Apparition({required this.retard, required this.child});
-  final Duration retard;
-  final Widget child;
-
-  @override
-  State<_Apparition> createState() => _ApparitionState();
-}
-
-class _ApparitionState extends State<_Apparition> {
-  bool _visible = false;
-  Timer? _t;
-
-  @override
-  void initState() {
-    super.initState();
-    _t = Timer(widget.retard, () {
-      if (mounted) setState(() => _visible = true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _t?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => AnimatedOpacity(
-    opacity: _visible ? 1 : 0,
-    duration: const Duration(milliseconds: 450),
-    child: IgnorePointer(ignoring: !_visible, child: widget.child),
-  );
 }
 
 /// Révélation du prénom (arbitrage ChatGPT + DeepSeek du 16/11/2026) :
@@ -1123,7 +820,7 @@ class _RevelationState extends State<_Revelation> {
   }
 
   @override
-  Widget build(BuildContext context) => _Ecran(
+  Widget build(BuildContext context) => JeuEcran(
     surTitre: 'LE PRÉNOM',
     centre: Column(
       children: [
@@ -1131,7 +828,7 @@ class _RevelationState extends State<_Revelation> {
           widget.prenom.substring(0, _visibles),
           key: const Key('jeux-prenom'),
           textAlign: TextAlign.center,
-          style: _serif(fontSize: 56, color: AuryelColors.goldLight),
+          style: jeuSerif(fontSize: 56, color: AuryelColors.goldLight),
         ),
         const SizedBox(height: 22),
         AnimatedOpacity(
@@ -1142,7 +839,7 @@ class _RevelationState extends State<_Revelation> {
               Text(
                 'Tu ne l’as jamais dit. Pourtant, il est là.',
                 textAlign: TextAlign.center,
-                style: _serif(fontSize: 22, color: AuryelColors.textCream),
+                style: jeuSerif(fontSize: 22, color: AuryelColors.textCream),
               ),
               const SizedBox(height: 10),
               Text(
@@ -1167,7 +864,7 @@ class _RevelationState extends State<_Revelation> {
           children: [
             AuryelGoldButton(label: 'Oui, c’est bien ça', onTap: widget.onOui),
             const SizedBox(height: 10),
-            _Choix(label: 'Non, pas cette fois', onTap: widget.onNon),
+            JeuChoix(label: 'Non, pas cette fois', onTap: widget.onNon),
           ],
         ),
       ),

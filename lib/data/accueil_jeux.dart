@@ -8,6 +8,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'mentalisme_amour.dart';
+
 class AccueilJeux {
   const AccueilJeux({
     this.sexe,
@@ -17,7 +19,25 @@ class AccueilJeux {
     this.nombre,
     this.carte,
     this.theme,
+    this.parcours,
+    this.amour,
   });
+
+  /// Réponses du parcours « Je cherche l'amour » (17/11/2026).
+  static Future<void> garderAmour({
+    ChoixAmour? choix,
+    int? nombre,
+    String? carte,
+    String? theme,
+  }) => AccueilJeuxStore.garder(
+    AccueilJeux(
+      parcours: 'amour',
+      amour: choix?.cles,
+      nombre: nombre,
+      carte: carte,
+      theme: theme,
+    ),
+  );
 
   /// 'homme' ou 'femme'.
   final String? sexe;
@@ -34,12 +54,19 @@ class AccueilJeux {
   /// `theme_amour`, `theme_avenir` ou `theme_personne`.
   final String? theme;
 
+  /// Raison donnée à l'arrivée : manque, couple, amour ou avenir.
+  final String? parcours;
+
+  /// Mentalisme amoureux : {attirance, q2, q3, q4} (clés de listes fermées).
+  final Map<String, String>? amour;
+
   bool get vide =>
       sexe == null &&
       prenom == null &&
       nombre == null &&
       carte == null &&
-      theme == null;
+      theme == null &&
+      parcours == null;
 
   Map<String, Object> toJson() => {
     'sexe': ?sexe,
@@ -49,6 +76,8 @@ class AccueilJeux {
     'nombre': ?nombre,
     'carte': ?carte,
     'theme': ?theme,
+    'parcours': ?parcours,
+    'amour': ?amour,
   };
 }
 
