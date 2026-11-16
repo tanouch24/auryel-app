@@ -1,7 +1,10 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/data/tarot_deck.dart';
 import 'package:auryel/screens/onboarding/jeux/jeux_onboarding_screen.dart';
 
 /// Onboarding interactif (cahier du 16/11/2026) : nombre et carte.
@@ -21,25 +24,32 @@ void main() {
     }
   });
 
-  test('carte : 22 = Le Fou, 1 = Le Bateleur, 21 = Le Monde, 23 = Le Bateleur', () {
-    expect(carteDuNombre(22).name, 'LE FOU');
-    expect(carteDuNombre(1).name, carteDuNombre(23).name);
-    expect(carteDuNombre(21).name, 'LE MONDE');
+  test('carte au hasard : les 22 arcanes peuvent sortir', () {
+    final rnd = Random(3);
+    final vues = {for (var i = 0; i < 2000; i++) tirerCarte(rnd).key};
+    expect(vues.length, kTarotMajorArcana.length);
   });
 
   test('La Mort : texte doux dans l\'onboarding', () {
-    final t = texteCarteOnboarding(carteDuNombre(13));
+    final t = texteCarteOnboarding(_carte('la_mort'));
     expect(t, contains('renouveau'));
     expect(t, isNot(contains('terminer')));
-    expect(texteCarteOnboarding(carteDuNombre(21)), carteDuNombre(21).interpretation);
+    expect(
+      texteCarteOnboarding(_carte('le_monde')),
+      _carte('le_monde').interpretation,
+    );
   });
 
-  testWidgets('parcours nombre puis carte, et mémoire « déjà joué »', (tester) async {
+  testWidgets('parcours nombre puis carte, et mémoire « déjà joué »', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(400, 860));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(MaterialApp(
-      home: JeuxOnboardingScreen(suite: (_) => const Text('SUITE')),
-    ));
+    await tester.pumpWidget(
+      MaterialApp(
+        home: JeuxOnboardingScreen(suite: (_) => const Text('SUITE')),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Je suis prêt(e)'), findsOneWidget);
 
@@ -65,7 +75,7 @@ void main() {
     await tester.tap(find.text('Révéler ma carte'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pump(const Duration(milliseconds: 1500));
-    expect(find.text(carteDuNombre(13).name), findsOneWidget);
+    expect(find.byKey(const Key('jeux-carte-nom')), findsOneWidget);
 
     await tester.tap(find.text('Continuer'));
     await tester.pumpAndSettle();
@@ -91,3 +101,6 @@ void main() {
     expect(find.text('Choisis un nombre entre 1 et 31.'), findsOneWidget);
   });
 }
+
+TarotArcana _carte(String key) =>
+    kTarotMajorArcana.firstWhere((c) => c.key == key);

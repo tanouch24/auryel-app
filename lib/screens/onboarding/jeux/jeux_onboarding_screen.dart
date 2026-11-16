@@ -62,8 +62,10 @@ const Map<String, String> _textesDouxOnboarding = {
 String texteCarteOnboarding(TarotArcana carte) =>
     _textesDouxOnboarding[carte.key] ?? carte.interpretation;
 
-/// Carte tirée par le nombre (22 = Le Fou, 1 = Le Bateleur, 21 = Le Monde).
-TarotArcana carteDuNombre(int n) => kTarotMajorArcana[n % 22];
+/// Carte tirée au hasard parmi les 22 arcanes majeurs (demande du 16/11/2026,
+/// remplace la règle `n % 22`).
+TarotArcana tirerCarte(Random rnd) =>
+    kTarotMajorArcana[rnd.nextInt(kTarotMajorArcana.length)];
 
 enum _Phase {
   prenomIntro,
@@ -107,6 +109,9 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   // Nombre
   int _grille = 0;
   int _nombre = 0;
+
+  // Carte
+  TarotArcana? _carte;
 
   void _mesure(String etape) {
     unawaited(
@@ -226,7 +231,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
 
   // ---------------------------------------------------------------- carte
   void _versCarte() {
-    if (_nombre == 0) _nombre = 1 + _rnd.nextInt(31);
+    _carte = tirerCarte(_rnd);
     _aller(_Phase.carteIntro);
   }
 
@@ -494,7 +499,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         return _Ecran(
           surTitre: 'TROISIÈME EXPÉRIENCE',
           titre: 'Il reste une dernière chose à découvrir…',
-          texte: 'Ton nombre m\'a menée vers une carte. Elle t\'attend.',
+          texte: 'Une carte s\'est glissée vers toi. Elle t\'attend.',
           centre: const SizedBox(height: 210, child: TarotCardBack()),
           bas: AuryelGoldButton(
             label: 'Révéler ma carte',
@@ -505,7 +510,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           ),
         );
       case _Phase.carte:
-        final carte = carteDuNombre(_nombre);
+        final carte = _carte ??= tirerCarte(_rnd);
         return _Ecran(
           surTitre: 'TA CARTE',
           centre: _CarteRetournee(carte: carte),
