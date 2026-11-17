@@ -307,6 +307,23 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   int _phrasesVues = 0;
   bool _lectureAbandonnee = false;
 
+  // 17/11/2026 (Samsung 720 px) : l'encadré de la coupure restait sous le
+  // bouton ; la page descend avec chaque phrase qui apparaît.
+  final _defilement = ScrollController();
+
+  void _suivreLecture() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_defilement.hasClients) return;
+      unawaited(
+        _defilement.animateTo(
+          _defilement.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 600),
+          curve: Curves.easeOut,
+        ),
+      );
+    });
+  }
+
   LectureEtat? get _etatLecture => widget.lecture?.etat;
 
   /// La lecture est (ou sera bientôt) affichée à la place des questions.
@@ -336,6 +353,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
     _phrases = Timer.periodic(const Duration(milliseconds: 1100), (t) {
       if (!mounted || _phrasesVues > n) return t.cancel();
       setState(() => _phrasesVues++);
+      _suivreLecture();
     });
   }
 
@@ -374,6 +392,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
     widget.lecture?.oublier(_surLecture);
     _attente?.cancel();
     _phrases?.cancel();
+    _defilement.dispose();
     _question.dispose();
     _prenom.dispose();
     super.dispose();
@@ -553,6 +572,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
       ],
     ),
     child: SingleChildScrollView(
+      controller: _defilement,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: _modeLecture && _guide != null
@@ -618,7 +638,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
           duration: const Duration(milliseconds: 900),
           child: Container(
             key: const Key('entree-lecture-coupure'),
-            margin: const EdgeInsets.only(top: 6),
+            margin: const EdgeInsets.only(top: 6, bottom: 8),
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
