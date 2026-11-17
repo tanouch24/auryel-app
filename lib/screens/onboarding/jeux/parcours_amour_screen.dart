@@ -915,7 +915,10 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         key: Key(cle),
         onPressed: onTap,
         // 17/11/2026 (relecture visuelle) : 13,5, plus clair, 44 de haut.
-        style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+        ),
         child: Text(
           label,
           style: AuryelText.body(
