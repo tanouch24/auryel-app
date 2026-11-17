@@ -117,7 +117,19 @@ class FicheAvis {
     required this.lignes,
     required this.recherche,
     required this.dossier,
+    this.inconnu = "L'Inconnu(e)",
+    this.ageCourt = '',
+    this.pastilles = const [],
   });
+
+  /// « L'Inconnue », « L'Inconnu » ou « L'Inconnu(e) » (affiche « profil »).
+  final String inconnu;
+
+  /// « 35-44 », « 55+ ».
+  final String ageCourt;
+
+  /// Passions de la fiche profil : les 3 réponses du mentalisme + le détail.
+  final List<String> pastilles;
 
   /// (« ATTIRANCE », « Sourire lumineux »)…
   final List<(String, String)> lignes;
@@ -158,6 +170,21 @@ class FicheAvis {
         _ => 'RECHERCHÉ(E)',
       },
       dossier: '${deux(jour.day)}${deux(jour.month)}-${100 + graine % 900}',
+      inconnu: switch (d.sexe) {
+        'homme' => "L'Inconnu",
+        'femme' => "L'Inconnue",
+        _ => "L'Inconnu(e)",
+      },
+      ageCourt: switch (d.age) {
+        '25_34' => '25-34',
+        '35_44' => '35-44',
+        '45_54' => '45-54',
+        _ => '55+',
+      },
+      pastilles: [
+        if (r != null) ...[r[0].trait, r[1].trait, r[2].trait],
+        ?detail,
+      ],
     );
   }
 
@@ -170,6 +197,9 @@ class FicheAvis {
     ],
     'recherche': recherche,
     'dossier': dossier,
+    'inconnu': inconnu,
+    'age_court': ageCourt,
+    'pastilles': pastilles,
   };
 
   static FicheAvis? depuisJson(Object? j) {
@@ -186,6 +216,19 @@ class FicheAvis {
     if (lignes.isEmpty || recherche is! String || dossier is! String) {
       return null;
     }
-    return FicheAvis(lignes: lignes, recherche: recherche, dossier: dossier);
+    final pastilles = j['pastilles'];
+    return FicheAvis(
+      lignes: lignes,
+      recherche: recherche,
+      dossier: dossier,
+      inconnu: j['inconnu'] is String ? j['inconnu'] as String : "L'Inconnu(e)",
+      ageCourt: j['age_court'] is String ? j['age_court'] as String : '',
+      pastilles: pastilles is List
+          ? [
+              for (final x in pastilles)
+                if (x is String) x,
+            ]
+          : const [],
+    );
   }
 }

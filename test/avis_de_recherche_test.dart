@@ -116,6 +116,11 @@ void main() {
     ]);
     expect(fiche.lignes.last.$2, 'Cheveux roux');
     expect(FicheAvis.depuisJson(fiche.toJson())!.dossier, fiche.dossier);
+    expect(fiche.inconnu, "L'Inconnue");
+    expect(fiche.ageCourt, '35-44');
+    expect(fiche.pastilles, ['Regard doux et profond', 'Compréhension sans un mot',
+      'Des yeux qui ne se quittent plus', 'Cheveux roux']);
+    expect(FicheAvis.depuisJson(fiche.toJson())!.pastilles, fiche.pastilles);
     expect(
       FicheAvis.depuis(
         const DemandePortrait(sexe: 'surprise', age: '55_plus', detail: 'peu_importe'),
@@ -149,19 +154,23 @@ void main() {
               lignes: [('ATTIRANCE', 'Sourire lumineux'), ('ÂGE ESTIMÉ', '35 à 44 ans')],
               recherche: 'RECHERCHÉE',
               dossier: '1711-482',
+              inconnu: "L'Inconnue",
+              ageCourt: '35-44',
+              pastilles: ['Sourire lumineux', 'Cheveux roux'],
             ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('AVIS DE\nRECHERCHE'), findsOneWidget);
-    expect(find.text('DOSSIER N° 1711-482'), findsOneWidget);
-    expect(find.text('RECHERCHÉE\nPAR LE CŒUR'), findsOneWidget);
+    expect(find.text('AVIS DE RECHERCHE'), findsOneWidget);
+    expect(find.text('Je cherche mon amour idéal'), findsOneWidget);
+    expect(find.text('N° 1711-482'), findsOneWidget);
+    expect(find.text("L'Inconnue"), findsOneWidget);
+    expect(find.text('35-44'), findsOneWidget);
     expect(find.text('Sourire lumineux'), findsOneWidget);
-    expect(find.text('JE CHERCHE MON AMOUR IDÉAL'), findsOneWidget);
-    expect(find.text('SIGNALEMENT AMOUREUX'), findsOneWidget);
-    expect(find.text(kAccrocheAffiche), findsOneWidget);
+    expect(find.text('Cheveux roux'), findsOneWidget);
+    expect(find.text('« $kAccrocheAffiche »'), findsOneWidget);
     expect(find.text('Crée ton avis de recherche sur Auryel'), findsOneWidget);
     expect(find.text('Portrait imaginé à titre indicatif'), findsOneWidget);
     // Sans portrait : une silhouette, jamais un écran vide.
@@ -248,12 +257,12 @@ void main() {
     });
     expect(find.byKey(const Key('affiche-photo')), findsOneWidget);
     for (final t in [
+      "L'Inconnue",
+      '35-44',
       'Sourire lumineux',
       'Complicité naturelle',
       'Fou rire dès la première rencontre',
-      '35 à 44 ans',
       'Cheveux roux',
-      'RECHERCHÉE\nPAR LE CŒUR',
     ]) {
       expect(find.text(t), findsOneWidget, reason: t);
     }

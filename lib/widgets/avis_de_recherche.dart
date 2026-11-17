@@ -17,11 +17,13 @@ import '../data/portrait_amour.dart';
 import '../theme/auryel_theme.dart';
 import 'explorer_share.dart';
 
-const Color _papier = Color(0xFFF7F4EE);
-const Color _encre = Color(0xFF141414);
-const Color _rouge = Color(0xFFB3261E);
-const Color _gris = Color(0xFF6B6B6B);
-const Color _filetGris = Color(0xFFCFCAC0);
+const Color _nuitHaut = Color(0xFF33265A);
+const Color _nuitMilieu = Color(0xFF151026);
+const Color _nuitBas = Color(0xFF0A0814);
+const Color _or = Color(0xFFD6B46A);
+const Color _orClair = Color(0xFFF3DC9B);
+const Color _creme = Color(0xFFF5ECD8);
+const Color _encreNuit = Color(0xFF16112A);
 
 const String kMentionPortrait = 'Portrait imaginé à titre indicatif';
 const String kAccrocheAffiche =
@@ -68,7 +70,7 @@ class AvisDeRecherchePoster extends StatelessWidget {
   static TextStyle _sans(
     double taille, {
     FontWeight graisse = FontWeight.w600,
-    Color couleur = _encre,
+    Color couleur = Colors.white,
     double? espace,
     double? hauteur,
   }) => AuryelText.body(
@@ -79,205 +81,378 @@ class AvisDeRecherchePoster extends StatelessWidget {
     height: hauteur,
   );
 
-  Widget _affiche() => Container(
-    color: _papier,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // Bandeau d'en-tête : émetteur et numéro de dossier.
-        Container(
-          color: _encre,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-          child: Row(
+  static TextStyle _serif(
+    double taille, {
+    int graisse = 700,
+    Color couleur = Colors.white,
+    double? espace,
+    double? hauteur,
+    bool italique = false,
+  }) => AuryelText.displaySerif(
+    fontSize: taille,
+    weight: graisse,
+    color: couleur,
+    letterSpacing: espace,
+    height: hauteur,
+  ).copyWith(fontStyle: italique ? FontStyle.italic : FontStyle.normal);
+
+  /// Texte doré en dégradé (titre).
+  static Widget _dore(Widget enfant) => ShaderMask(
+    blendMode: BlendMode.srcIn,
+    shaderCallback: (r) => const LinearGradient(
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+      colors: [
+        Color(0xFFFFF1C7),
+        Color(0xFFE8C77A),
+        Color(0xFFB88A3A),
+        _orClair,
+      ],
+      stops: [0, 0.45, 0.75, 1],
+    ).createShader(r),
+    child: enfant,
+  );
+
+  // Fiche façon « profil de rencontre » (demande de Nathanyel du 17/11/2026),
+  // aux couleurs Auryel (nuit et or), sans marque ni couleurs d'une appli
+  // existante.
+  Widget _affiche() => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: RadialGradient(
+        center: Alignment(0, -1.1),
+        radius: 1.25,
+        colors: [_nuitHaut, _nuitMilieu, _nuitBas],
+        stops: [0, 0.45, 1],
+      ),
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'AURYEL',
+            textAlign: TextAlign.center,
+            style: _sans(
+              7.5,
+              graisse: FontWeight.w700,
+              couleur: _or,
+              espace: 3.4,
+            ),
+          ),
+          const SizedBox(height: 3),
+          _dore(
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'AVIS DE RECHERCHE',
+                key: const Key('affiche-titre'),
+                style: _serif(31, espace: 0.6, hauteur: 1),
+              ),
+            ),
+          ),
+          Text(
+            'Je cherche mon amour idéal',
+            textAlign: TextAlign.center,
+            style: _serif(
+              17,
+              graisse: 500,
+              couleur: _orClair,
+              italique: true,
+              hauteur: 1.1,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(child: _carte()),
+          const SizedBox(height: 10),
+          Text(
+            'À PROPOS',
+            style: _sans(
+              6.8,
+              graisse: FontWeight.w700,
+              couleur: _or,
+              espace: 2,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            '« $kAccrocheAffiche »',
+            style: _serif(
+              12.5,
+              graisse: 600,
+              couleur: const Color(0xFFE9DCBD),
+              italique: true,
+              hauteur: 1.25,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                'AURYEL',
-                style: _sans(
-                  10,
-                  graisse: FontWeight.w700,
-                  couleur: Colors.white,
-                  espace: 4,
+              _rond(
+                34,
+                const Icon(
+                  Icons.close_rounded,
+                  size: 15,
+                  color: Color(0xFFB9B2C8),
                 ),
               ),
-              const Spacer(),
-              Text(
-                'DOSSIER N° ${fiche.dossier}',
-                key: const Key('affiche-dossier'),
-                style: _sans(
-                  8.5,
-                  couleur: const Color(0xFFD9D4CA),
-                  espace: 1.2,
-                ),
+              const SizedBox(width: 15),
+              _rond(
+                46,
+                const Icon(Icons.favorite, size: 21, color: _encreNuit),
+                plein: true,
               ),
+              const SizedBox(width: 15),
+              _rond(34, const Icon(Icons.star_rounded, size: 17, color: _or)),
             ],
           ),
+          const SizedBox(height: 10),
+          Text(
+            'Crée ton avis de recherche sur Auryel',
+            textAlign: TextAlign.center,
+            style: _sans(10, graisse: FontWeight.w700, couleur: _creme),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            kMentionPortrait,
+            key: const Key('affiche-mention'),
+            textAlign: TextAlign.center,
+            style: _sans(
+              5.5,
+              graisse: FontWeight.w500,
+              couleur: const Color(0xFF7F7690),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _rond(double taille, Widget icone, {bool plein = false}) => Container(
+    width: taille,
+    height: taille,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: plein ? null : _encreNuit,
+      gradient: plein
+          ? const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_orClair, Color(0xFFB88A3A)],
+            )
+          : null,
+      border: plein
+          ? null
+          : Border.all(color: Colors.white.withValues(alpha: 0.25)),
+      boxShadow: [
+        if (plein)
+          BoxShadow(color: _or.withValues(alpha: 0.25), spreadRadius: 3),
+        const BoxShadow(
+          color: Color(0x80000000),
+          blurRadius: 8,
+          offset: Offset(0, 3),
         ),
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(18, 12, 18, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      ],
+    ),
+    child: icone,
+  );
+
+  Widget _carte() => Container(
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(15),
+      border: Border.all(color: _or.withValues(alpha: 0.6), width: 0.8),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x99000000),
+          blurRadius: 26,
+          offset: Offset(0, 12),
+        ),
+      ],
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(14.5),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (photo != null)
+            Image.memory(
+              photo!,
+              key: const Key('affiche-photo'),
+              fit: BoxFit.cover,
+              alignment: const Alignment(0, -0.45),
+              gaplessPlayback: true,
+            )
+          else
+            _repli(),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x59000000),
+                  Color(0x00000000),
+                  Color(0x00000000),
+                  Color(0xEB080610),
+                ],
+                stops: [0, 0.14, 0.5, 0.9],
+              ),
+            ),
+          ),
+          Positioned(
+            top: 8,
+            left: 9,
+            right: 9,
+            child: Row(
               children: [
-                Text(
-                  'AVIS DE\nRECHERCHE',
-                  key: const Key('affiche-titre'),
-                  textAlign: TextAlign.center,
-                  style: _sans(
-                    44,
-                    graisse: FontWeight.w700,
-                    espace: -0.8,
-                    hauteur: 0.92,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  color: _rouge,
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Text(
-                    'JE CHERCHE MON AMOUR IDÉAL',
-                    textAlign: TextAlign.center,
-                    style: _sans(
-                      11,
-                      graisse: FontWeight.w700,
-                      couleur: Colors.white,
-                      espace: 2.6,
+                for (var i = 0; i < 3; i++) ...[
+                  Expanded(
+                    child: Container(
+                      height: 2,
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(
+                          alpha: i == 0 ? 1 : 0.35,
+                        ),
+                        borderRadius: BorderRadius.circular(1),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                Expanded(child: _photo()),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Container(width: 8, height: 8, color: _rouge),
-                    const SizedBox(width: 6),
-                    Text(
-                      'SIGNALEMENT AMOUREUX',
-                      style: _sans(10.5, graisse: FontWeight.w700, espace: 1.8),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Container(height: 1.2, color: _encre)),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Column(
-                  key: const Key('affiche-signalement'),
-                  children: [
-                    for (final (label, valeur) in fiche.lignes)
-                      _ligne(label, valeur),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  kAccrocheAffiche,
-                  textAlign: TextAlign.center,
-                  style: AuryelText.displaySerif(
-                    fontSize: 14.5,
-                    weight: 600,
-                    color: const Color(0xFF2B2B2B),
-                    height: 1.15,
-                  ).copyWith(fontStyle: FontStyle.italic),
-                ),
+                  if (i < 2) const SizedBox(width: 3),
+                ],
               ],
             ),
           ),
-        ),
-        // Pied : appel à créer le sien, mention en tout petit.
-        Container(
-          color: _encre,
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-          child: Column(
-            children: [
-              Text(
-                'Crée ton avis de recherche sur Auryel',
-                style: _sans(10.5, couleur: Colors.white),
-              ),
-              const SizedBox(height: 3),
-              Text(
-                kMentionPortrait,
-                key: const Key('affiche-mention'),
-                style: _sans(
-                  6.5,
-                  graisse: FontWeight.w400,
-                  couleur: const Color(0xFF9A958C),
+          Positioned(
+            top: 18,
+            left: 9,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: const Color(0x990D0A18),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: _or.withValues(alpha: 0.7),
+                  width: 0.6,
                 ),
               ),
-            ],
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _ligne(String label, String valeur) => Container(
-    padding: const EdgeInsets.symmetric(vertical: 3.2),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: _filetGris, width: 0.7)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.baseline,
-      textBaseline: TextBaseline.alphabetic,
-      children: [
-        SizedBox(
-          width: 104,
-          child: Text(label, style: _sans(7.5, couleur: _gris, espace: 1)),
-        ),
-        Expanded(
-          child: Text(
-            valeur,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: _sans(11, couleur: _encre),
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _photo() => Stack(
-    fit: StackFit.expand,
-    children: [
-      Container(
-        decoration: BoxDecoration(border: Border.all(color: _encre, width: 2)),
-        child: photo != null
-            ? Image.memory(
-                photo!,
-                key: const Key('affiche-photo'),
-                fit: BoxFit.cover,
-                alignment: const Alignment(0, -0.3),
-                gaplessPlayback: true,
-              )
-            : _repli(),
-      ),
-      // Tampon rouge, légèrement de travers.
-      Positioned(
-        right: 10,
-        bottom: 14,
-        child: Transform.rotate(
-          angle: -0.2,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: _papier.withValues(alpha: 0.82),
-              border: Border.all(color: _rouge, width: 2.2),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              '${fiche.recherche}\nPAR LE CŒUR',
-              key: const Key('affiche-tampon'),
-              textAlign: TextAlign.center,
-              style: _sans(
-                10.5,
-                graisse: FontWeight.w700,
-                couleur: _rouge,
-                espace: 1.4,
-                hauteur: 1.1,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.favorite, size: 8, color: _or),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Âme sœur probable · 98 %',
+                    style: _sans(
+                      7.5,
+                      graisse: FontWeight.w700,
+                      couleur: _orClair,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        ),
+          Positioned(
+            top: 21,
+            right: 10,
+            child: Text(
+              'N° ${fiche.dossier}',
+              key: const Key('affiche-dossier'),
+              style: _sans(
+                6.3,
+                couleur: Colors.white.withValues(alpha: 0.8),
+                espace: 0.7,
+              ),
+            ),
+          ),
+          Positioned(left: 14, right: 14, bottom: 13, child: _infos()),
+        ],
+      ),
+    ),
+  );
+
+  Widget _infos() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                fiche.inconnu,
+                key: const Key('affiche-inconnu'),
+                style: _serif(25, graisse: 700, hauteur: 1),
+              ),
+            ),
+          ),
+          if (fiche.ageCourt.isNotEmpty) ...[
+            const SizedBox(width: 6),
+            Text(
+              fiche.ageCourt,
+              style: _sans(17, graisse: FontWeight.w500, couleur: _creme),
+            ),
+          ],
+          const SizedBox(width: 6),
+          const Icon(Icons.verified, size: 14, color: _or),
+        ],
+      ),
+      const SizedBox(height: 4),
+      Row(
+        children: [
+          const Icon(Icons.location_on, size: 9.5, color: _or),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              'Quelque part près de toi',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _sans(
+                9.5,
+                graisse: FontWeight.w500,
+                couleur: const Color(0xFFE9E1D0),
+              ),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Wrap(
+        key: const Key('affiche-signalement'),
+        spacing: 4,
+        runSpacing: 4,
+        children: [
+          for (final (i, p) in fiche.pastilles.indexed)
+            _pastille(p, doree: i < 2),
+        ],
       ),
     ],
+  );
+
+  Widget _pastille(String texte, {required bool doree}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 4),
+    decoration: BoxDecoration(
+      color: doree
+          ? _or.withValues(alpha: 0.22)
+          : Colors.white.withValues(alpha: 0.14),
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(
+        color: doree ? _or : Colors.white.withValues(alpha: 0.28),
+        width: 0.6,
+      ),
+    ),
+    child: Text(
+      texte,
+      style: _sans(
+        8.3,
+        couleur: doree ? const Color(0xFFFFE9B0) : Colors.white,
+      ),
+    ),
   );
 
   /// Sans portrait : silhouette, « Son visage reste un mystère ».
@@ -287,27 +462,25 @@ class AvisDeRecherchePoster extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0xFFE4E0D8), Color(0xFFC9C3B8)],
+        colors: [Color(0xFF2A2145), Color(0xFF120E22)],
       ),
     ),
+    alignment: const Alignment(0, -0.35),
     child: FittedBox(
       fit: BoxFit.scaleDown,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
+          Icon(Icons.person, size: 120, color: _or.withValues(alpha: 0.35)),
           Text(
             'SON VISAGE RESTE UN MYSTÈRE',
             style: _sans(
-              9,
+              7.5,
               graisse: FontWeight.w700,
-              couleur: const Color(0xFF6E685F),
+              couleur: _or,
               espace: 1.6,
             ),
           ),
-          const SizedBox(height: 8),
-          const Icon(Icons.person, size: 150, color: Color(0xFF8F897F)),
-          const SizedBox(height: 40),
         ],
       ),
     ),
