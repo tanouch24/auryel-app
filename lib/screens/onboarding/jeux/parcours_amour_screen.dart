@@ -9,8 +9,9 @@
 //   - « Mon avenir »             -> carte -> guide (avenir)
 //
 // Le mentalisme est calculé sur le téléphone (lib/data/mentalisme_amour.dart),
-// sans appel IA. Le portrait et l'avis de recherche arrivent au chantier 2 :
-// tant que [kPortraitActif] est faux, la révélation mène au nombre.
+// sans appel IA. Puis 3 précisions sur la personne imaginée, son portrait
+// (généré par le serveur, jamais bloquant) et l'affiche « Avis de recherche »
+// à enregistrer ou partager, sans obligation.
 
 import 'dart:async';
 import 'dart:math';
@@ -19,11 +20,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../analytics/first_party_analytics.dart';
+import '../../../api/portrait_api.dart';
 import '../../../data/accueil_jeux.dart';
 import '../../../data/cartes_amour.dart';
 import '../../../data/mentalisme_amour.dart';
+import '../../../data/portrait_amour.dart';
+import '../../../data/portrait_store.dart';
 import '../../../data/tarot_deck.dart';
+import '../../../state/auth_controller.dart';
 import '../../../theme/auryel_theme.dart';
+import '../../../widgets/avis_de_recherche.dart';
 import '../../../widgets/gold_button.dart';
 import '../../../widgets/premium_decor.dart';
 import '../../../widgets/tarot_card_back.dart';
@@ -34,8 +40,12 @@ import 'jeux_widgets.dart';
 /// Nouvelle branche « Je cherche l'amour » (coupable en une ligne).
 const bool kParcoursAmour = true;
 
-/// Portrait + avis de recherche (chantier 2, pas encore branché).
-const bool kPortraitActif = false;
+/// Portrait + avis de recherche (coupable en une ligne : la révélation mène
+/// alors directement au nombre).
+const bool kPortraitActif = true;
+
+/// Attente maximale du portrait avant de continuer sans lui.
+const Duration kAttentePortrait = Duration(seconds: 45);
 
 EntreeSujet _theme(String id) => kEntreeThemes.firstWhere((t) => t.id == id);
 
@@ -179,6 +189,12 @@ class AmeneScreen extends StatelessWidget {
 enum _Etape {
   question,
   revelation,
+  portraitSexe,
+  portraitAge,
+  portraitDetail,
+  portraitConfirmation,
+  portraitAttente,
+  affiche,
   nombreIntro,
   grille,
   nombreRevelation,
@@ -187,11 +203,29 @@ enum _Etape {
 }
 
 class ParcoursAmourScreen extends StatefulWidget {
-  const ParcoursAmourScreen({super.key, this.suite, this.random});
+  const ParcoursAmourScreen({
+    super.key,
+    this.suite,
+    this.random,
+    this.portraitApi,
+    this.installationId,
+    this.intervalle = const Duration(seconds: 2),
+    this.attenteMax = kAttentePortrait,
+  });
 
   /// Écran affiché à la fin (test : remplaçable).
   final WidgetBuilder? suite;
   final Random? random;
+  final PortraitApi? portraitApi;
+
+  /// Identifiant d'installation (quota du portrait avant le compte).
+  final Future<String?> Function()? installationId;
+
+  /// Intervalle entre deux questions au serveur pendant l'attente.
+  final Duration intervalle;
+
+  /// Au-delà, on continue sans le portrait (il arrivera dans la discussion).
+  final Duration attenteMax;
 
   @override
   State<ParcoursAmourScreen> createState() => _ParcoursAmourScreenState();
@@ -212,6 +246,17 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   bool _nombreTrouve = false;
 
   TarotArcana? _carte;
+
+  // Portrait
+  late final PortraitApi _api = widget.portraitApi ?? PortraitApi();
+  String? _sexe;
+  String? _age;
+  String? _detail;
+  String? _portraitId;
+  Uint8List? _photo;
+  bool _portraitEnRetard = false;
+  final GlobalKey _cleAffiche = GlobalKey();
+  bool _occupe = false;
 
   ChoixAmour? get _choix => _branche != null && _reponses.length == 3
       ? ChoixAmour(_branche!, List.of(_reponses))
@@ -249,8 +294,186 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   }
 
   void _apresRevelation() {
-    // Chantier 2 : portrait + avis de recherche avant le nombre.
+    _aller(kPortraitActif ? _Etape.portraitSexe : _Etape.nombreIntro);
+  }
+
+  // --------------------------------------------------------------- portrait
+  DemandePortrait get _demande => DemandePortrait(
+    sexe: _sexe ?? 'surprise',
+    age: _age ?? kPortraitAges.first.id,
+    detail: _detail ?? kPortraitPeuImporte.id,
+    choix: _choix,
+  );
+
+  FicheAvis get _fiche => FicheAvis.depuis(_demande);
+
+  String get _signalement => _choix?.signalement ?? _fiche.resume;
+
+  void _passerPortrait() {
+    _mesurer(context, 'portrait_passe');
     _aller(_Etape.nombreIntro);
+  }
+
+  Future<String?> _installation() async {
+    try {
+      final f =
+          widget.installationId ?? AuthScope.maybeOf(context)?.installationId;
+      return await f?.call();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _lancerPortrait() async {
+    _mesurer(context, 'portrait_demande');
+    _aller(_Etape.portraitAttente);
+    final debut = DateTime.now();
+    final installation = await _installation();
+    var etat = installation == null
+        ? const PortraitEtat(PortraitStatut.indisponible)
+        : await _api.demander(installationId: installation, demande: _demande);
+    while (mounted &&
+        installation != null &&
+        etat.statut == PortraitStatut.enCours &&
+        etat.id != null &&
+        DateTime.now().difference(debut) < widget.attenteMax) {
+      await Future<void>.delayed(widget.intervalle);
+      if (!mounted) return;
+      etat = await _api.etat(id: etat.id!, installationId: installation);
+    }
+    if (!mounted) return;
+    _portraitId = etat.id;
+    _photo = etat.statut == PortraitStatut.pret ? etat.image : null;
+    _portraitEnRetard = etat.statut == PortraitStatut.enCours;
+    _mesurer(context, _photo != null ? 'portrait_pret' : 'portrait_echec');
+    await PortraitStore.garder(
+      PortraitGarde(
+        id: _portraitId,
+        image: _photo,
+        fiche: _fiche,
+        enAttente: _portraitEnRetard,
+      ),
+    );
+    if (!mounted) return;
+    if (_photo != null) unawaited(HapticFeedback.mediumImpact());
+    _aller(_Etape.affiche);
+  }
+
+  Future<void> _enregistrer() async {
+    if (_occupe) return;
+    setState(() => _occupe = true);
+    final png = await AffichePartage.image(_cleAffiche);
+    final ok = png != null && await AffichePartage.enregistrer(png);
+    if (!mounted) return;
+    setState(() => _occupe = false);
+    if (ok) _mesurer(context, 'affiche_enregistree');
+    _message(
+      ok
+          ? 'Ton affiche est dans ta galerie.'
+          : 'Impossible d’enregistrer l’affiche pour le moment.',
+    );
+  }
+
+  Future<void> _partager() async {
+    if (_occupe) return;
+    setState(() => _occupe = true);
+    final png = await AffichePartage.image(_cleAffiche);
+    if (png != null && mounted) {
+      _mesurer(context, 'affiche_partagee');
+      await AffichePartage.partager(png);
+    }
+    if (mounted) setState(() => _occupe = false);
+  }
+
+  void _message(String texte) =>
+      ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(texte)));
+
+  Future<void> _signaler() async {
+    final raison = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: AuryelColors.backgroundDeep,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 20, 24, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Signaler ce portrait',
+                textAlign: TextAlign.center,
+                style: jeuSerif(fontSize: 24),
+              ),
+              const SizedBox(height: 14),
+              for (final (id, label) in const [
+                ('choquant', 'Il est choquant ou déplacé'),
+                ('personne_reelle', 'Il ressemble à une personne réelle'),
+                ('autre', 'Autre raison'),
+              ]) ...[
+                JeuChoix(
+                  key: Key('signaler-$id'),
+                  label: label,
+                  onTap: () => Navigator.of(ctx).pop(id),
+                ),
+                const SizedBox(height: 10),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+    if (raison == null || !mounted) return;
+    final id = _portraitId;
+    final installation = await _installation();
+    if (id != null && installation != null) {
+      unawaited(
+        _api.signaler(id: id, installationId: installation, raison: raison),
+      );
+    }
+    await _retirerPhoto();
+    if (!mounted) return;
+    _mesurer(context, 'portrait_signale');
+    _message('Merci. Ce portrait est retiré.');
+  }
+
+  Future<void> _supprimer() async {
+    final oui = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AuryelColors.backgroundDeep,
+        title: Text('Supprimer ton portrait ?', style: jeuSerif(fontSize: 24)),
+        content: Text(
+          'Il sera effacé de ton téléphone et de nos serveurs.',
+          style: AuryelText.bodySecondary(),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Annuler'),
+          ),
+          TextButton(
+            key: const Key('portrait-supprimer-oui'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Supprimer'),
+          ),
+        ],
+      ),
+    );
+    if (oui != true || !mounted) return;
+    final id = _portraitId;
+    final installation = await _installation();
+    if (id != null && installation != null) {
+      unawaited(_api.supprimer(id: id, installationId: installation));
+    }
+    await _retirerPhoto();
+    _message('Ton portrait est supprimé.');
+  }
+
+  Future<void> _retirerPhoto() async {
+    if (!mounted) return;
+    setState(() => _photo = null);
+    await PortraitStore.garder(PortraitGarde(fiche: _fiche));
   }
 
   // ---------------------------------------------------------------- nombre
@@ -322,8 +545,18 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
     switch (_etape) {
       case _Etape.question:
       case _Etape.revelation:
+        // Sans les réponses, pas de portrait : directement le nombre.
         _mesurer(context, 'amour_mentalisme_passe');
-        _apresRevelation();
+        _aller(_Etape.nombreIntro);
+      case _Etape.portraitSexe:
+      case _Etape.portraitAge:
+      case _Etape.portraitDetail:
+      case _Etape.portraitConfirmation:
+        _passerPortrait();
+      case _Etape.portraitAttente:
+        break; // jamais plus de 45 s, puis l'affiche
+      case _Etape.affiche:
+        _aller(_Etape.nombreIntro);
       case _Etape.nombreIntro:
       case _Etape.grille:
       case _Etape.nombreRevelation:
@@ -370,9 +603,101 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
       case _Etape.revelation:
         return _RevelationAmour(
           choix: _choix!,
-          boutonPrincipal: 'Continuer',
+          boutonPrincipal: kPortraitActif ? 'Voir son portrait' : 'Continuer',
           onContinuer: _apresRevelation,
+          secondaire: kPortraitActif ? 'Passer le portrait' : null,
+          onSecondaire: _passerPortrait,
         );
+      case _Etape.portraitSexe:
+        return JeuEcran(
+          surTitre: 'SON PORTRAIT',
+          titre: kPortraitQuestionSexe,
+          progression: const JeuProgression(fait: 1, total: 3),
+          bas: _reponsesEnColonne([
+            for (final o in kPortraitSexes)
+              (
+                'portrait-sexe-${o.id}',
+                o.label,
+                () {
+                  HapticFeedback.selectionClick();
+                  _sexe = o.id;
+                  _detail = null;
+                  _aller(_Etape.portraitAge);
+                },
+              ),
+          ]),
+        );
+      case _Etape.portraitAge:
+        return JeuEcran(
+          surTitre: 'SON PORTRAIT',
+          titre: kPortraitQuestionAge,
+          progression: const JeuProgression(fait: 2, total: 3),
+          bas: _reponsesEnColonne([
+            for (final o in kPortraitAges)
+              (
+                'portrait-age-${o.id}',
+                o.label,
+                () {
+                  HapticFeedback.selectionClick();
+                  _age = o.id;
+                  _aller(_Etape.portraitDetail);
+                },
+              ),
+          ]),
+        );
+      case _Etape.portraitDetail:
+        return JeuEcran(
+          surTitre: 'SON PORTRAIT',
+          titre: kPortraitQuestionDetail,
+          progression: const JeuProgression(fait: 3, total: 3),
+          bas: Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            alignment: WrapAlignment.center,
+            children: [
+              for (final o in detailsPour(_sexe ?? 'surprise'))
+                JeuPastille(
+                  key: Key('portrait-detail-${o.id}'),
+                  label: o.label,
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    _detail = o.id;
+                    _aller(_Etape.portraitConfirmation);
+                  },
+                ),
+            ],
+          ),
+        );
+      case _Etape.portraitConfirmation:
+        return JeuEcran(
+          surTitre: 'SON PORTRAIT',
+          titre: 'Son portrait est prêt à se dévoiler.',
+          texte: '${_demande.resume}\n$_signalement',
+          bas: Column(
+            children: [
+              AuryelGoldButton(
+                key: const Key('portrait-reveler'),
+                label: 'Révéler son portrait',
+                onTap: () => unawaited(_lancerPortrait()),
+              ),
+              TextButton(
+                key: const Key('portrait-passer'),
+                onPressed: _passerPortrait,
+                child: Text(
+                  'Passer cette étape',
+                  style: AuryelText.body(
+                    fontSize: 14,
+                    color: AuryelColors.textMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      case _Etape.portraitAttente:
+        return const _AttentePortrait();
+      case _Etape.affiche:
+        return _ecranAffiche();
       case _Etape.nombreIntro:
         return JeuEcran(
           surTitre: 'LE NOMBRE MYSTÈRE',
@@ -465,6 +790,84 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
     }
   }
 
+  Widget _ecranAffiche() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: Center(
+          child: AvisDeRecherchePoster(
+            fiche: _fiche,
+            photo: _photo,
+            boundaryKey: _cleAffiche,
+          ),
+        ),
+      ),
+      if (_portraitEnRetard && _photo == null) ...[
+        const SizedBox(height: 10),
+        Text(
+          'Son portrait prend un peu plus de temps. Je te le garde précieusement : tu le retrouveras dans ta discussion.',
+          key: const Key('portrait-en-retard'),
+          textAlign: TextAlign.center,
+          style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
+        ),
+      ],
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          Expanded(
+            child: JeuChoix(
+              key: const Key('affiche-enregistrer'),
+              label: 'Enregistrer',
+              onTap: () => unawaited(_enregistrer()),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: JeuChoix(
+              key: const Key('affiche-partager'),
+              label: 'Partager',
+              onTap: () => unawaited(_partager()),
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      AuryelGoldButton(
+        key: const Key('affiche-continuer'),
+        label: 'Continuer',
+        onTap: () => _aller(_Etape.nombreIntro),
+      ),
+      if (_photo != null)
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _lienDiscret(
+              'portrait-signaler',
+              'Signaler ce portrait',
+              () => unawaited(_signaler()),
+            ),
+            Text('·', style: AuryelText.body(color: AuryelColors.textMuted)),
+            _lienDiscret(
+              'portrait-supprimer',
+              'Supprimer mon portrait',
+              () => unawaited(_supprimer()),
+            ),
+          ],
+        ),
+    ],
+  );
+
+  Widget _lienDiscret(String cle, String label, VoidCallback onTap) =>
+      TextButton(
+        key: Key(cle),
+        onPressed: onTap,
+        child: Text(
+          label,
+          style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
+        ),
+      );
+
   Widget _reponsesEnColonne(List<(String, String, VoidCallback)> reponses) =>
       Column(
         children: [
@@ -499,11 +902,15 @@ class _RevelationAmour extends StatefulWidget {
     required this.choix,
     required this.boutonPrincipal,
     required this.onContinuer,
+    this.secondaire,
+    this.onSecondaire,
   });
 
   final ChoixAmour choix;
   final String boutonPrincipal;
   final VoidCallback onContinuer;
+  final String? secondaire;
+  final VoidCallback? onSecondaire;
 
   @override
   State<_RevelationAmour> createState() => _RevelationAmourState();
@@ -590,13 +997,67 @@ class _RevelationAmourState extends State<_RevelationAmour> {
         duration: const Duration(milliseconds: 400),
         child: IgnorePointer(
           ignoring: !_bouton,
-          child: AuryelGoldButton(
-            key: const Key('amour-continuer'),
-            label: widget.boutonPrincipal,
-            onTap: widget.onContinuer,
+          child: Column(
+            children: [
+              AuryelGoldButton(
+                key: const Key('amour-continuer'),
+                label: widget.boutonPrincipal,
+                onTap: widget.onContinuer,
+              ),
+              if (widget.secondaire != null)
+                TextButton(
+                  key: const Key('amour-passer-portrait'),
+                  onPressed: widget.onSecondaire,
+                  child: Text(
+                    widget.secondaire!,
+                    style: AuryelText.body(
+                      fontSize: 14,
+                      color: AuryelColors.textMuted,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Pendant la génération : trois phrases qui se relaient.
+class _AttentePortrait extends StatefulWidget {
+  const _AttentePortrait();
+
+  @override
+  State<_AttentePortrait> createState() => _AttentePortraitState();
+}
+
+class _AttentePortraitState extends State<_AttentePortrait> {
+  static const List<String> _phrases = [
+    'Je rassemble chaque détail…',
+    'Son regard se précise…',
+    'Encore un instant…',
+  ];
+  int _i = 0;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _t = Timer.periodic(const Duration(milliseconds: 2600), (_) {
+      if (mounted && _i < _phrases.length - 1) setState(() => _i++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedSwitcher(
+    duration: const Duration(milliseconds: 400),
+    child: JeuReflexion(key: ValueKey(_i), texte: _phrases[_i]),
+  );
 }

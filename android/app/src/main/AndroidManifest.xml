@@ -2,6 +2,8 @@
     xmlns:tools="http://schemas.android.com/tools">
     <!-- Requis pour les appels à l'API Auryel (auth OTP, consultations). -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- 17/11/2026 : « Enregistrer l'affiche » (paquet gal) ; inutile à partir d'Android 10. -->
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <!-- 02/11/2026 (décision de Nathanyel) : identifiant publicitaire gardé
          pour la mesure Meta, lu SEULEMENT après l'accord « Mesure
          publicitaire » (collecte coupée au démarrage, cf. meta_events.dart).

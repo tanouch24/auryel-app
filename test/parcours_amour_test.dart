@@ -214,7 +214,8 @@ void main() {
       find.text('et ce rire qui pourrait tout déclencher dès la première rencontre.'),
       findsOneWidget,
     );
-    await tester.tap(find.byKey(const Key('amour-continuer')));
+    expect(find.text('Voir son portrait'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('amour-passer-portrait')));
     await tester.pumpAndSettle();
 
     // Nombre mystère : 5 = grilles 1 et 3.
