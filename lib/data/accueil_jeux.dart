@@ -22,9 +22,27 @@ class AccueilJeux {
     this.parcours,
     this.amour,
     this.portrait,
+    this.lecture,
   });
 
   /// Réponses du parcours « Je cherche l'amour » (17/11/2026).
+  factory AccueilJeux.amour({
+    ChoixAmour? choix,
+    Map<String, String>? portrait,
+    int? nombre,
+    String? carte,
+    String? theme,
+    String? lecture,
+  }) => AccueilJeux(
+    parcours: 'amour',
+    amour: choix?.cles,
+    portrait: portrait,
+    nombre: nombre,
+    carte: carte,
+    theme: theme,
+    lecture: lecture,
+  );
+
   static Future<void> garderAmour({
     ChoixAmour? choix,
     Map<String, String>? portrait,
@@ -32,9 +50,8 @@ class AccueilJeux {
     String? carte,
     String? theme,
   }) => AccueilJeuxStore.garder(
-    AccueilJeux(
-      parcours: 'amour',
-      amour: choix?.cles,
+    AccueilJeux.amour(
+      choix: choix,
       portrait: portrait,
       nombre: nombre,
       carte: carte,
@@ -66,6 +83,10 @@ class AccueilJeux {
   /// Portrait décrit : {sexe, age, detail} (clés de listes fermées).
   final Map<String, String>? portrait;
 
+  /// Lecture commencée avant le compte (identifiant serveur) : le guide
+  /// reprend son début mot pour mot dans la 1re réponse.
+  final String? lecture;
+
   bool get vide =>
       sexe == null &&
       prenom == null &&
@@ -85,6 +106,7 @@ class AccueilJeux {
     'parcours': ?parcours,
     'amour': ?amour,
     'portrait': ?portrait,
+    'lecture': ?lecture,
   };
 }
 
@@ -136,6 +158,21 @@ class AccueilJeuxStore {
     if (j == null || le == null) return null;
     if (DateTime.now().difference(le) > validite) return null;
     return j;
+  }
+
+  /// La personne a vu le début de la lecture : le 1er message portera son
+  /// identifiant (le guide reprend ce début et continue).
+  static Future<void> ajouterLecture(String id) async {
+    final j = _enAttente;
+    if (j == null) return;
+    j['lecture'] = id;
+    try {
+      final p = await SharedPreferences.getInstance();
+      await p.setString(
+        cle,
+        jsonEncode({...j, 'le': (_le ?? DateTime.now()).toIso8601String()}),
+      );
+    } catch (_) {}
   }
 
   static Future<void> marquerEnvoye() async {

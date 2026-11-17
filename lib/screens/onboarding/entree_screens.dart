@@ -19,6 +19,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../analytics/first_party_analytics.dart';
 import '../../api/api_client.dart';
+import '../../api/lecture_api.dart';
+import '../../data/accueil_jeux.dart';
 import '../../config/legal_texts.dart';
 import '../../state/consultation_controller.dart';
 import '../../state/post_login.dart';
@@ -254,6 +256,8 @@ class EntreeQuestionScreen extends StatefulWidget {
     this.questionInitiale,
     this.phraseGuide,
     this.reponsesRapides,
+    this.lecture,
+    this.attenteLecture = const Duration(seconds: 20),
   });
 
   /// Thème choisi après les jeux d'accueil : le sujet est déjà fixé.
@@ -271,6 +275,16 @@ class EntreeQuestionScreen extends StatefulWidget {
   /// (libellé, question envoyée au guide), la saisie libre reste possible.
   final List<(String, String)>? reponsesRapides;
 
+  /// « Je cherche l'amour » (17/11/2026, idée de Nathanyel validée avec
+  /// ChatGPT et DeepSeek) : le guide COMMENCE sa lecture ici, puis invite à
+  /// créer son espace pour recevoir la suite. Sans lecture (serveur coupé,
+  /// échec, attente trop longue) : l'écran habituel avec les questions.
+  final LectureSuivi? lecture;
+
+  /// Attente maximale de la lecture sur cet écran avant de revenir aux
+  /// questions.
+  final Duration attenteLecture;
+
   @override
   State<EntreeQuestionScreen> createState() => _EntreeQuestionScreenState();
 }
@@ -287,12 +301,65 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   final _question = TextEditingController();
   final _prenom = TextEditingController();
 
+  // Lecture commencée : phrases montrées une à une.
+  Timer? _attente;
+  Timer? _phrases;
+  int _phrasesVues = 0;
+  bool _lectureAbandonnee = false;
+
+  LectureEtat? get _etatLecture => widget.lecture?.etat;
+
+  /// La lecture est (ou sera bientôt) affichée à la place des questions.
+  bool get _modeLecture {
+    final e = _etatLecture;
+    if (widget.lecture == null || _lectureAbandonnee || e == null) return false;
+    return e.statut == LectureStatut.enCours || e.statut == LectureStatut.pret;
+  }
+
+  bool get _lecturePrete =>
+      _modeLecture && _etatLecture!.statut == LectureStatut.pret;
+
+  List<String> get _phrasesLecture =>
+      decouperPhrases(_etatLecture?.debut ?? '');
+
+  void _surLecture() {
+    if (!mounted) return;
+    setState(() {});
+    if (_lecturePrete) _montrerPhrases();
+  }
+
+  void _montrerPhrases() {
+    _attente?.cancel();
+    if (_phrases != null) return;
+    final n = _phrasesLecture.length;
+    setState(() => _phrasesVues = 1);
+    _phrases = Timer.periodic(const Duration(milliseconds: 1100), (t) {
+      if (!mounted || _phrasesVues > n) return t.cancel();
+      setState(() => _phrasesVues++);
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     final q = widget.questionInitiale;
     if (q != null && q.isNotEmpty) _question.text = q;
     _question.addListener(() => setState(() {}));
+    final lecture = widget.lecture;
+    if (lecture != null) {
+      lecture.ecouter(_surLecture);
+      final rapides = widget.reponsesRapides ?? const [];
+      if (rapides.isNotEmpty) _question.text = rapides.first.$2;
+      if (_lecturePrete) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _montrerPhrases());
+      } else {
+        _attente = Timer(widget.attenteLecture, () {
+          if (mounted && !_lecturePrete) {
+            setState(() => _lectureAbandonnee = true);
+          }
+        });
+      }
+    }
     unawaited(_reprendreBrouillon());
     unawaited(
       FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
@@ -304,6 +371,9 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
 
   @override
   void dispose() {
+    widget.lecture?.oublier(_surLecture);
+    _attente?.cancel();
+    _phrases?.cancel();
     _question.dispose();
     _prenom.dispose();
     super.dispose();
@@ -326,6 +396,12 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   void _continuer() {
     final sujet = _sujet;
     if (sujet == null || !_pret) return;
+    // La personne a lu le début : le 1er message portera la lecture, et le
+    // guide reprendra ce début mot pour mot.
+    final idLecture = _lecturePrete ? _etatLecture?.id : null;
+    if (idLecture != null) {
+      unawaited(AccueilJeuxStore.ajouterLecture(idLecture));
+    }
     final saisie = EntreeSaisie(
       sujet: sujet,
       question: _question.text.trim(),
@@ -358,7 +434,12 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
         builder: (ctx) => AdvisorChooserScreen(
           currentName: _guide?.name,
           onPick: (a) {
-            setState(() => _guide = a);
+            setState(() {
+              // La lecture commencée est celle du guide proposé : avec un
+              // autre guide, on revient aux questions.
+              if (a.guideKey != _guide?.guideKey) _lectureAbandonnee = true;
+              _guide = a;
+            });
             Navigator.of(ctx).pop();
           },
         ),
@@ -407,7 +488,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
           ),
         ],
       ),
-      if ((widget.phraseGuide ?? '').isNotEmpty) ...[
+      if (!_modeLecture && (widget.phraseGuide ?? '').isNotEmpty) ...[
         const SizedBox(height: 16),
         Text(
           '« ${widget.phraseGuide} »',
@@ -431,12 +512,22 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
     bas: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AuryelGoldButton(
-          key: const Key('entree-continuer'),
-          label: _guide == null ? 'Continuer' : 'Commencer ma guidance offerte',
-          enabled: _pret,
-          onTap: _continuer,
-        ),
+        if (_modeLecture)
+          AuryelGoldButton(
+            key: const Key('entree-suite-lecture'),
+            label: 'Recevoir la suite de ma lecture',
+            enabled: _lecturePrete && _phrasesVues > _phrasesLecture.length,
+            onTap: _continuer,
+          )
+        else
+          AuryelGoldButton(
+            key: const Key('entree-continuer'),
+            label: _guide == null
+                ? 'Continuer'
+                : 'Commencer ma guidance offerte',
+            enabled: _pret,
+            onTap: _continuer,
+          ),
         if (_guide != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -464,82 +555,178 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
     child: SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (_guide != null) _blocGuide(_guide!),
-          if (_guide != null &&
-              (widget.reponsesRapides ?? const []).isNotEmpty) ...[
-            for (final (i, (label, question))
-                in widget.reponsesRapides!.indexed) ...[
-              _ReponseRapide(
-                key: Key('entree-rapide-$i'),
-                label: label,
-                onTap: () {
-                  _question.text = question;
-                  _continuer();
-                },
-              ),
-              const SizedBox(height: 10),
-            ],
-            const SizedBox(height: 10),
-          ],
-          if (widget.theme == null) ...[
-            Wrap(
-              spacing: 8,
-              runSpacing: 10,
-              children: [
-                for (final s in kEntreeSujets)
-                  _Pastille(
-                    key: Key('entree-sujet-${s.id}'),
-                    label: s.label,
-                    choisie: _sujet?.id == s.id,
-                    onTap: () => setState(() {
-                      if (_sujet?.id != s.id) _guideBrouillon = null;
-                      _sujet = s;
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-          ],
-          Text(
-            _guide == null
-                ? 'Ta question'
-                : (widget.reponsesRapides ?? const []).isNotEmpty
-                ? 'Ou écris ta propre question'
-                : 'Quelle question veux-tu poser ?',
-            style: AuryelText.bodySecondary(),
-          ),
-          const SizedBox(height: 6),
-          TextField(
-            key: const Key('entree-question'),
-            controller: _question,
-            minLines: 3,
-            maxLines: 5,
-            maxLength: 500,
-            textCapitalization: TextCapitalization.sentences,
-            style: AuryelText.bodyText(),
-            decoration: _champ(
-              _guide == null
-                  ? 'Écris ta question, même en quelques mots'
-                  : 'Ce que je n’ose pas demander à voix haute…',
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text('Ton prénom (facultatif)', style: AuryelText.bodySecondary()),
-          const SizedBox(height: 6),
-          TextField(
-            key: const Key('entree-prenom'),
-            controller: _prenom,
-            maxLength: 40,
-            textCapitalization: TextCapitalization.words,
-            style: AuryelText.bodyText(),
-            decoration: _champ('Prénom').copyWith(counterText: ''),
-          ),
-        ],
+        children: _modeLecture && _guide != null
+            ? [_blocGuide(_guide!), _blocLecture()]
+            : _champsQuestion(),
       ),
     ),
   );
+
+  /// La lecture du guide, phrase après phrase, puis la coupure.
+  Widget _blocLecture() {
+    if (!_lecturePrete) {
+      return Padding(
+        key: const Key('entree-lecture-attente'),
+        padding: const EdgeInsets.only(top: 18),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AuryelColors.gold,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Text(
+                '${_guide?.name ?? 'Ton guide'} se concentre sur ta lecture…',
+                style: AuryelText.displaySerif(
+                  fontSize: 20,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final phrases = _phrasesLecture;
+    return Column(
+      key: const Key('entree-lecture'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < phrases.length; i++)
+          AnimatedOpacity(
+            opacity: i < _phrasesVues ? 1 : 0,
+            duration: const Duration(milliseconds: 700),
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                i == 0 ? '« ${phrases[i]}' : phrases[i],
+                style: AuryelText.displaySerif(
+                  fontSize: 20,
+                  height: 1.35,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ),
+          ),
+        AnimatedOpacity(
+          opacity: _phrasesVues > phrases.length ? 1 : 0,
+          duration: const Duration(milliseconds: 900),
+          child: Container(
+            key: const Key('entree-lecture-coupure'),
+            margin: const EdgeInsets.only(top: 6),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: AuryelColors.gold.withValues(alpha: 0.35),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AuryelColors.gold.withValues(alpha: 0.10),
+                  Colors.black.withValues(alpha: 0.35),
+                ],
+              ),
+            ),
+            child: Text(
+              '${widget.lecture!.coupure} »',
+              style: AuryelText.displaySerif(
+                fontSize: 19,
+                height: 1.35,
+                color: AuryelColors.textCream,
+              ).copyWith(fontStyle: FontStyle.italic),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  List<Widget> _champsQuestion() => [
+    if (_guide != null) _blocGuide(_guide!),
+    if (_guide != null && (widget.reponsesRapides ?? const []).isNotEmpty) ...[
+      for (final (i, (label, question)) in widget.reponsesRapides!.indexed) ...[
+        _ReponseRapide(
+          key: Key('entree-rapide-$i'),
+          label: label,
+          onTap: () {
+            _question.text = question;
+            _continuer();
+          },
+        ),
+        const SizedBox(height: 10),
+      ],
+      const SizedBox(height: 10),
+    ],
+    if (widget.theme == null) ...[
+      Wrap(
+        spacing: 8,
+        runSpacing: 10,
+        children: [
+          for (final s in kEntreeSujets)
+            _Pastille(
+              key: Key('entree-sujet-${s.id}'),
+              label: s.label,
+              choisie: _sujet?.id == s.id,
+              onTap: () => setState(() {
+                if (_sujet?.id != s.id) _guideBrouillon = null;
+                _sujet = s;
+              }),
+            ),
+        ],
+      ),
+      const SizedBox(height: 20),
+    ],
+    Text(
+      _guide == null
+          ? 'Ta question'
+          : (widget.reponsesRapides ?? const []).isNotEmpty
+          ? 'Ou écris ta propre question'
+          : 'Quelle question veux-tu poser ?',
+      style: AuryelText.bodySecondary(),
+    ),
+    const SizedBox(height: 6),
+    TextField(
+      key: const Key('entree-question'),
+      controller: _question,
+      minLines: 3,
+      maxLines: 5,
+      maxLength: 500,
+      textCapitalization: TextCapitalization.sentences,
+      style: AuryelText.bodyText(),
+      decoration: _champ(
+        _guide == null
+            ? 'Écris ta question, même en quelques mots'
+            : 'Ce que je n’ose pas demander à voix haute…',
+      ),
+    ),
+    const SizedBox(height: 8),
+    Text('Ton prénom (facultatif)', style: AuryelText.bodySecondary()),
+    const SizedBox(height: 6),
+    TextField(
+      key: const Key('entree-prenom'),
+      controller: _prenom,
+      maxLength: 40,
+      textCapitalization: TextCapitalization.words,
+      style: AuryelText.bodyText(),
+      decoration: _champ('Prénom').copyWith(counterText: ''),
+    ),
+  ];
 }
+
+/// Découpe le début de la lecture en phrases (affichées une à une).
+List<String> decouperPhrases(String texte) => texte
+    .trim()
+    .split(RegExp(r'(?<=[.!?…])\s+'))
+    .map((p) => p.trim())
+    .where((p) => p.isNotEmpty)
+    .toList();
 
 /// Réponse en un appui sous la phrase du guide (« Ma prochaine rencontre »).
 class _ReponseRapide extends StatelessWidget {
@@ -1124,14 +1311,19 @@ class _LienDoc extends StatelessWidget {
         builder: (_) => LegalDocumentScreen(title: titre, body: texte),
       ),
     ),
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Text(
-        label,
-        style: AuryelText.body(
-          fontSize: 12,
-          color: AuryelColors.textMuted,
-        ).copyWith(decoration: TextDecoration.underline),
+    // 17/11/2026 (relecture visuelle) : 14, plus clair, zone de 44 de haut.
+    child: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 44),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        widthFactor: 1,
+        child: Text(
+          label,
+          style: AuryelText.body(
+            fontSize: 14,
+            color: const Color(0xFFD5CFDF),
+          ).copyWith(decoration: TextDecoration.underline),
+        ),
       ),
     ),
   );

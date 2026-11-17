@@ -120,6 +120,8 @@ class AvisDeRecherchePoster extends StatelessWidget {
   );
 
   // Fiche façon « profil de rencontre » (demande de Nathanyel du 17/11/2026),
+  // petits textes agrandis après la relecture visuelle du 17/11 (badge,
+  // numéro, pastilles, « À PROPOS », mention), ronds réduits de 10 %.
   // aux couleurs Auryel (nuit et or), sans marque ni couleurs d'une appli
   // existante.
   Widget _affiche() => DecoratedBox(
@@ -157,6 +159,7 @@ class AvisDeRecherchePoster extends StatelessWidget {
               ),
             ),
           ),
+          const SizedBox(height: 4),
           Text(
             'Je cherche mon amour idéal',
             textAlign: TextAlign.center,
@@ -173,12 +176,7 @@ class AvisDeRecherchePoster extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'À PROPOS',
-            style: _sans(
-              6.8,
-              graisse: FontWeight.w700,
-              couleur: _or,
-              espace: 2,
-            ),
+            style: _sans(10, graisse: FontWeight.w700, couleur: _or, espace: 2),
           ),
           const SizedBox(height: 3),
           Text(
@@ -196,21 +194,21 @@ class AvisDeRecherchePoster extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               _rond(
-                34,
+                31,
                 const Icon(
                   Icons.close_rounded,
-                  size: 15,
+                  size: 13.5,
                   color: Color(0xFFB9B2C8),
                 ),
               ),
               const SizedBox(width: 15),
               _rond(
-                46,
-                const Icon(Icons.favorite, size: 21, color: _encreNuit),
+                41,
+                const Icon(Icons.favorite, size: 19, color: _encreNuit),
                 plein: true,
               ),
               const SizedBox(width: 15),
-              _rond(34, const Icon(Icons.star_rounded, size: 17, color: _or)),
+              _rond(31, const Icon(Icons.star_rounded, size: 15, color: _or)),
             ],
           ),
           const SizedBox(height: 10),
@@ -219,15 +217,15 @@ class AvisDeRecherchePoster extends StatelessWidget {
             textAlign: TextAlign.center,
             style: _sans(10, graisse: FontWeight.w700, couleur: _creme),
           ),
-          const SizedBox(height: 2),
+          const SizedBox(height: 4),
           Text(
             kMentionPortrait,
             key: const Key('affiche-mention'),
             textAlign: TextAlign.center,
             style: _sans(
-              5.5,
+              8.5,
               graisse: FontWeight.w500,
-              couleur: const Color(0xFF7F7690),
+              couleur: const Color(0xFFD5CFDF),
             ),
           ),
         ],
@@ -346,12 +344,12 @@ class AvisDeRecherchePoster extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.favorite, size: 8, color: _or),
+                  const Icon(Icons.favorite, size: 10, color: _or),
                   const SizedBox(width: 4),
                   Text(
                     'Âme sœur probable · 98 %',
                     style: _sans(
-                      7.5,
+                      9.5,
                       graisse: FontWeight.w700,
                       couleur: _orClair,
                     ),
@@ -367,8 +365,8 @@ class AvisDeRecherchePoster extends StatelessWidget {
               'N° ${fiche.dossier}',
               key: const Key('affiche-dossier'),
               style: _sans(
-                6.3,
-                couleur: Colors.white.withValues(alpha: 0.8),
+                9,
+                couleur: Colors.white.withValues(alpha: 0.85),
                 espace: 0.7,
               ),
             ),
@@ -441,7 +439,7 @@ class AvisDeRecherchePoster extends StatelessWidget {
   );
 
   Widget _pastille(String texte, {required bool doree}) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 4),
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.4),
     decoration: BoxDecoration(
       color: doree
           ? _or.withValues(alpha: 0.22)
@@ -455,7 +453,7 @@ class AvisDeRecherchePoster extends StatelessWidget {
     child: Text(
       texte,
       style: _sans(
-        8.3,
+        9.1,
         couleur: doree ? const Color(0xFFFFE9B0) : Colors.white,
       ),
     ),

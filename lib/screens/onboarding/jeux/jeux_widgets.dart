@@ -135,15 +135,27 @@ class JeuChoix extends StatelessWidget {
 }
 
 class JeuPastille extends StatelessWidget {
-  const JeuPastille({super.key, required this.label, required this.onTap});
+  const JeuPastille({
+    super.key,
+    required this.label,
+    required this.onTap,
+    this.pleineLargeur = false,
+  });
   final String label;
   final VoidCallback onTap;
+
+  /// Dans une grille à colonnes égales : texte centré, 48 de haut au moins.
+  final bool pleineLargeur;
 
   @override
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(22),
     child: Container(
+      constraints: pleineLargeur
+          ? const BoxConstraints(minHeight: 48)
+          : const BoxConstraints(),
+      alignment: pleineLargeur ? Alignment.center : null,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: AuryelColors.glassSurface,
@@ -152,6 +164,7 @@ class JeuPastille extends StatelessWidget {
       ),
       child: Text(
         label,
+        textAlign: TextAlign.center,
         style: AuryelText.body(
           fontSize: 15,
           fontWeight: FontWeight.w600,
@@ -194,11 +207,12 @@ class JeuReflexion extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        // 17/11/2026 (relecture visuelle) : plus grand, trait plus épais.
         const SizedBox(
-          width: 46,
-          height: 46,
+          width: 56,
+          height: 56,
           child: CircularProgressIndicator(
-            strokeWidth: 2,
+            strokeWidth: 3,
             color: AuryelColors.gold,
           ),
         ),
@@ -222,9 +236,11 @@ class JeuGrille extends StatelessWidget {
     crossAxisCount: 4,
     shrinkWrap: true,
     physics: const NeverScrollableScrollPhysics(),
-    mainAxisSpacing: 10,
-    crossAxisSpacing: 10,
-    childAspectRatio: 1.25,
+    // 17/11/2026 (relecture visuelle) : cases plus hautes, chiffres plus
+    // grands et plus clairs.
+    mainAxisSpacing: 8,
+    crossAxisSpacing: 8,
+    childAspectRatio: 1.1,
     children: [
       for (final n in nombres)
         Container(
@@ -236,7 +252,7 @@ class JeuGrille extends StatelessWidget {
           ),
           child: Text(
             '$n',
-            style: jeuSerif(fontSize: 24, color: AuryelColors.textCream),
+            style: jeuSerif(fontSize: 27, color: const Color(0xFFF2EAF6)),
           ),
         ),
     ],
@@ -287,7 +303,7 @@ class _CarteRetourneeState extends State<CarteRetournee>
               ..setEntry(3, 2, 0.0012)
               ..rotateY(face ? a - pi : a),
             child: SizedBox(
-              height: 250,
+              height: 288,
               child: face
                   ? Image.asset(widget.carte.assetPath, fit: BoxFit.contain)
                   : const TarotCardBack(),

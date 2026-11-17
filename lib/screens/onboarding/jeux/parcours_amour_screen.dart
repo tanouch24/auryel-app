@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../analytics/jeux_mesure.dart';
+import '../../../api/lecture_api.dart';
 import '../../../api/portrait_api.dart';
 import '../../../data/accueil_jeux.dart';
 import '../../../data/cartes_amour.dart';
@@ -54,6 +55,11 @@ const bool kParcoursAmour = true;
 const bool kPortraitActif = true;
 
 /// Attente maximale du portrait avant de continuer sans lui.
+/// Le guide commence sa lecture avant l'inscription (17/11/2026, idée de
+/// Nathanyel validée avec ChatGPT et DeepSeek). À false : écran du guide
+/// avec les questions, comme avant.
+const bool kLectureAvantCompte = true;
+
 const Duration kAttentePortrait = Duration(seconds: 45);
 
 EntreeSujet _theme(String id) => kEntreeThemes.firstWhere((t) => t.id == id);
@@ -212,6 +218,7 @@ class ParcoursAmourScreen extends StatefulWidget {
     this.suite,
     this.random,
     this.portraitApi,
+    this.lectureApi,
     this.installationId,
     this.intervalle = const Duration(seconds: 2),
     this.attenteMax = kAttentePortrait,
@@ -221,6 +228,9 @@ class ParcoursAmourScreen extends StatefulWidget {
   final WidgetBuilder? suite;
   final Random? random;
   final PortraitApi? portraitApi;
+
+  /// Lecture commencée avant le compte (17/11/2026).
+  final LectureApi? lectureApi;
 
   /// Identifiant d'installation (quota du portrait avant le compte).
   final Future<String?> Function()? installationId;
@@ -250,6 +260,10 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   bool _nombreTrouve = false;
 
   TarotArcana? _carte;
+
+  // Lecture du guide préparée pendant la carte (17/11/2026).
+  late final LectureApi _lectureApi = widget.lectureApi ?? LectureApi();
+  LectureSuivi? _lecture;
 
   // Portrait
   late final PortraitApi _api = widget.portraitApi ?? PortraitApi();
@@ -310,8 +324,6 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   );
 
   FicheAvis get _fiche => FicheAvis.depuis(_demande);
-
-  String get _signalement => _choix?.signalement ?? _fiche.resume;
 
   void _passerPortrait() {
     _mesurer(context, 'portrait_passe');
@@ -510,22 +522,48 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   // ---------------------------------------------------------------- carte
   void _versCarte() {
     _carte ??= tirerCarte(_rnd);
+    _lancerLecture();
     _aller(_Etape.carteIntro);
+  }
+
+  int? get _nombreGarde => _nombreTrouve && _nombre > 0 ? _nombre : null;
+
+  Map<String, String>? get _portraitGarde => _sexe == null
+      ? null
+      : {'sexe': _demande.sexe, 'age': _demande.age, 'detail': _demande.detail};
+
+  /// La carte est tirée : le serveur prépare la lecture du guide pendant
+  /// que la personne découvre sa carte (aucune attente sur l'écran du guide).
+  void _lancerLecture() {
+    if (!kLectureAvantCompte || _lecture != null || _carte == null) return;
+    final theme = _theme('theme_amour');
+    _lecture = LectureSuivi.lancer(
+      api: _lectureApi,
+      installationId: _installation,
+      guide: theme.guideKey,
+      accueil: AccueilJeux.amour(
+        choix: _choix,
+        portrait: _portraitGarde,
+        nombre: _nombreGarde,
+        carte: _carte!.key,
+        theme: theme.id,
+      ).toJson(),
+      coupure: coupureLecture(
+        nombre: _nombreGarde,
+        carte: nomCarteLisible(_carte!),
+      ),
+      intervalle: widget.intervalle,
+    );
   }
 
   Future<void> _terminer() async {
     _mesurer(context, 'amour_fin');
+    _lancerLecture();
     final theme = _theme('theme_amour');
     await AccueilJeux.garderAmour(
       choix: _choix,
-      portrait: _sexe == null
-          ? null
-          : {
-              'sexe': _demande.sexe,
-              'age': _demande.age,
-              'detail': _demande.detail,
-            },
-      nombre: _nombreTrouve && _nombre > 0 ? _nombre : null,
+      portrait: _portraitGarde,
+      nombre: _nombreGarde,
       carte: _carte?.key,
       theme: theme.id,
     );
@@ -539,6 +577,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
               theme: theme,
               phraseGuide: _phraseGuide(),
               reponsesRapides: kReponsesRapidesAmour,
+              lecture: _lecture,
             ),
       ),
     );
@@ -665,29 +704,27 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
           surTitre: 'SON PORTRAIT',
           titre: kPortraitQuestionDetail,
           progression: const JeuProgression(fait: 3, total: 3),
-          bas: Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final o in detailsPour(_sexe ?? 'surprise'))
-                JeuPastille(
-                  key: Key('portrait-detail-${o.id}'),
-                  label: o.label,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    _detail = o.id;
-                    _aller(_Etape.portraitConfirmation);
-                  },
-                ),
-            ],
-          ),
+          // 17/11/2026 (relecture visuelle) : grille régulière à 2
+          // colonnes égales, le dernier choix seul centré.
+          bas: _grilleDeuxColonnes([
+            for (final o in detailsPour(_sexe ?? 'surprise'))
+              JeuPastille(
+                key: Key('portrait-detail-${o.id}'),
+                label: o.label,
+                pleineLargeur: true,
+                onTap: () {
+                  HapticFeedback.selectionClick();
+                  _detail = o.id;
+                  _aller(_Etape.portraitConfirmation);
+                },
+              ),
+          ]),
         );
       case _Etape.portraitConfirmation:
         return JeuEcran(
           surTitre: 'SON PORTRAIT',
           titre: 'Son portrait est prêt à se dévoiler.',
-          texte: '${_demande.resume}\n$_signalement',
+          centre: _ficheConfirmation(),
           bas: Column(
             children: [
               AuryelGoldButton(
@@ -768,7 +805,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         return JeuEcran(
           surTitre: 'UNE CARTE POUR TON CŒUR',
           titre: 'Une carte attend de se révéler…',
-          centre: const SizedBox(height: 210, child: TarotCardBack()),
+          centre: const SizedBox(height: 242, child: TarotCardBack()),
           bas: AuryelGoldButton(
             label: 'Révéler ma carte',
             onTap: () {
@@ -877,11 +914,80 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
       TextButton(
         key: Key(cle),
         onPressed: onTap,
+        // 17/11/2026 (relecture visuelle) : 13,5, plus clair, 44 de haut.
+        style: TextButton.styleFrom(minimumSize: const Size(44, 44)),
         child: Text(
           label,
-          style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
+          style: AuryelText.body(
+            fontSize: 13.5,
+            color: const Color(0xFFD5CFDF),
+          ),
         ),
       );
+
+  /// Choix sur 2 colonnes de même largeur ; un dernier choix seul est centré.
+  Widget _grilleDeuxColonnes(List<Widget> choix) => Column(
+    children: [
+      for (var i = 0; i < choix.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 8),
+        if (i + 1 < choix.length)
+          Row(
+            children: [
+              Expanded(child: choix[i]),
+              const SizedBox(width: 8),
+              Expanded(child: choix[i + 1]),
+            ],
+          )
+        else
+          FractionallySizedBox(widthFactor: 0.6, child: choix[i]),
+      ],
+    ],
+  );
+
+  /// Confirmation : ce qui a été choisi, en fiche lisible.
+  Widget _ficheConfirmation() {
+    final traits = _choix?.reponses.map((r) => r.trait).toList() ?? const [];
+    return Container(
+      key: const Key('portrait-fiche'),
+      margin: const EdgeInsets.only(top: 14),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      decoration: BoxDecoration(
+        color: AuryelColors.glassSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AuryelColors.hairlineGold),
+      ),
+      child: Column(
+        children: [
+          Text(
+            _demande.resume,
+            textAlign: TextAlign.center,
+            style: AuryelText.body(
+              fontSize: 16,
+              height: 1.4,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.textCream,
+            ),
+          ),
+          if (traits.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            for (final t in traits)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  t,
+                  textAlign: TextAlign.center,
+                  style: jeuSerif(
+                    fontSize: 19,
+                    height: 1.4,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
 
   Widget _reponsesEnColonne(List<(String, String, VoidCallback)> reponses) =>
       Column(

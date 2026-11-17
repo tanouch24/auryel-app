@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/api/lecture_api.dart';
 import 'package:auryel/data/accueil_jeux.dart';
 import 'package:auryel/data/cartes_amour.dart';
 import 'package:auryel/data/mentalisme_amour.dart';
@@ -44,7 +45,13 @@ void main() {
     });
 
     test('chaque révélation est propre : majuscule, point, courte, sans répétition', () {
-      final motsSurveilles = ['regard', 'sourire', 'rencontre', 'énergie', 'passion'];
+      final motsSurveilles = [
+        'regard',
+        'sourire',
+        'rencontre',
+        'énergie',
+        'passion',
+      ];
       for (final c in toutes) {
         final t = c.revelation;
         expect(t[0], t[0].toUpperCase(), reason: t);
@@ -91,7 +98,11 @@ void main() {
     test('phrase du guide : élision juste pour les 81 cas', () {
       for (final c in toutes) {
         final p = phraseGuideAmour(c, 'La Lune');
-        expect(p.contains('de une') || p.contains('de un '), isFalse, reason: p);
+        expect(
+          p.contains('de une') || p.contains('de un '),
+          isFalse,
+          reason: p,
+        );
         expect(p.contains('La Lune ouvre'), isTrue);
       }
     });
@@ -104,13 +115,20 @@ void main() {
         kMentalismeQuestion1,
       ];
       for (final t in textes) {
-        expect(RegExp(r'\bIA\b|virtuel|prête|prêt\(e\)').hasMatch(t), isFalse, reason: t);
+        expect(
+          RegExp(r'\bIA\b|virtuel|prête|prêt\(e\)').hasMatch(t),
+          isFalse,
+          reason: t,
+        );
       }
     });
   });
 
   test('22 lectures « amour », sans promesse ni date', () {
-    expect(kCartesAmour.keys.toSet(), kTarotMajorArcana.map((c) => c.key).toSet());
+    expect(
+      kCartesAmour.keys.toSet(),
+      kTarotMajorArcana.map((c) => c.key).toSet(),
+    );
     for (final t in kCartesAmour.values) {
       expect(t.startsWith('Cette carte parle'), isTrue, reason: t);
       expect(
@@ -135,26 +153,43 @@ void main() {
       }
     });
 
-    testWidgets('« Je suis en couple » : le prénom de la personne qui partage ta vie', (tester) async {
-      await taille(tester);
-      await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('arrivee-couple')));
-      await tester.pumpAndSettle();
-      expect(find.text('Pense à la personne qui partage ta vie. Garde son prénom secret.'), findsOneWidget);
-    });
+    testWidgets(
+      '« Je suis en couple » : le prénom de la personne qui partage ta vie',
+      (tester) async {
+        await taille(tester);
+        await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('arrivee-couple')));
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            'Pense à la personne qui partage ta vie. Garde son prénom secret.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
 
-    testWidgets('« Une personne me manque » : le jeu du prénom habituel', (tester) async {
+    testWidgets('« Une personne me manque » : le jeu du prénom habituel', (
+      tester,
+    ) async {
       await taille(tester);
       await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('arrivee-manque')));
       await tester.pumpAndSettle();
       expect(find.text('Je suis prêt(e)'), findsOneWidget);
-      expect(find.text('Pense à une personne qui a marqué ta vie. Garde son prénom secret.'), findsOneWidget);
+      expect(
+        find.text(
+          'Pense à une personne qui a marqué ta vie. Garde son prénom secret.',
+        ),
+        findsOneWidget,
+      );
     });
 
-    testWidgets('« Mon avenir » : la carte directement, puis le guide', (tester) async {
+    testWidgets('« Mon avenir » : la carte directement, puis le guide', (
+      tester,
+    ) async {
       await taille(tester);
       await tester.pumpWidget(const MaterialApp(home: AmeneScreen()));
       await tester.pumpAndSettle();
@@ -177,85 +212,104 @@ void main() {
     });
   });
 
-  testWidgets('« Je cherche l’amour » : mentalisme, révélation, nombre, carte, guide', (tester) async {
-    await taille(tester);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: ParcoursAmourScreen(
-          random: Random(1),
-          suite: (_) => const Text('SUITE'),
+  testWidgets(
+    '« Je cherche l’amour » : mentalisme, révélation, nombre, carte, guide',
+    (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ParcoursAmourScreen(
+            random: Random(1),
+            suite: (_) => const Text('SUITE'),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text(kMentalismeTitre), findsOneWidget);
-    expect(find.text(kMentalismeQuestion1), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('amour-sourire')));
-    await tester.pumpAndSettle();
-    expect(find.text('Quel sourire t’attire instinctivement ?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('amour-sourire_lumineux')));
-    await tester.pumpAndSettle();
-    expect(find.text('Quand cette personne te sourit, qu’aimerais-tu ressentir ?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('amour-complicite')));
-    await tester.pumpAndSettle();
-    expect(find.text('Imagine votre première rencontre…'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('amour-rire')));
-    await tester.pumpAndSettle();
-
-    // Révélation : les 3 morceaux un à un, puis le bouton.
-    expect(find.text('Je commence à voir ce qui t’attire…'), findsOneWidget);
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    await tester.pumpAndSettle();
-    expect(find.text('Un sourire lumineux,'), findsOneWidget);
-    expect(find.text('une complicité naturelle,'), findsOneWidget);
-    expect(
-      find.text('et ce rire qui pourrait tout déclencher dès la première rencontre.'),
-      findsOneWidget,
-    );
-    expect(find.text('Voir son portrait'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('amour-passer-portrait')));
-    await tester.pumpAndSettle();
-
-    // Nombre mystère : 5 = grilles 1 et 3.
-    expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
-    await tester.tap(find.text('C’est fait'));
-    await tester.pumpAndSettle();
-    for (final oui in [true, false, true, false, false]) {
-      await tester.tap(find.text(oui ? 'Oui' : 'Non'));
+      );
       await tester.pumpAndSettle();
-    }
-    expect(find.text('5'), findsOneWidget);
-    await tester.tap(find.text('Exactement !'));
-    await tester.pumpAndSettle();
+      expect(find.text(kMentalismeTitre), findsOneWidget);
+      expect(find.text(kMentalismeQuestion1), findsOneWidget);
 
-    // Carte « amour ».
-    await tester.tap(find.text('Révéler ma carte'));
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pump(const Duration(milliseconds: 2000));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Cette carte parle'), findsOneWidget);
-    expect(find.text('Maintenant, ton guide aimerait aller plus loin avec toi…'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('jeux-decouvrir-guide')));
-    await tester.pumpAndSettle();
-    expect(find.text('SUITE'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('amour-sourire')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Quel sourire t’attire instinctivement ?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('amour-sourire_lumineux')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Quand cette personne te sourit, qu’aimerais-tu ressentir ?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('amour-complicite')));
+      await tester.pumpAndSettle();
+      expect(find.text('Imagine votre première rencontre…'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('amour-rire')));
+      await tester.pumpAndSettle();
 
-    final a = AccueilJeuxStore.aEnvoyer()!;
-    expect(a['parcours'], 'amour');
-    expect(a['theme'], 'theme_amour');
-    expect(a['nombre'], 5);
-    expect(a['amour'], {
-      'attirance': 'sourire',
-      'q2': 'sourire_lumineux',
-      'q3': 'complicite',
-      'q4': 'rire',
-    });
-    expect(kTarotMajorArcana.map((c) => c.key), contains(a['carte']));
-  });
+      // Révélation : les 3 morceaux un à un, puis le bouton.
+      expect(find.text('Je commence à voir ce qui t’attire…'), findsOneWidget);
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('Un sourire lumineux,'), findsOneWidget);
+      expect(find.text('une complicité naturelle,'), findsOneWidget);
+      expect(
+        find.text(
+          'et ce rire qui pourrait tout déclencher dès la première rencontre.',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Voir son portrait'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('amour-passer-portrait')));
+      await tester.pumpAndSettle();
 
-  testWidgets('« Passer » ne bloque jamais : du mentalisme jusqu’au guide', (tester) async {
+      // Nombre mystère : 5 = grilles 1 et 3.
+      expect(
+        find.text('Encore une chose. Pense à un nombre entre 1 et 31.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('C’est fait'));
+      await tester.pumpAndSettle();
+      for (final oui in [true, false, true, false, false]) {
+        await tester.tap(find.text(oui ? 'Oui' : 'Non'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('5'), findsOneWidget);
+      await tester.tap(find.text('Exactement !'));
+      await tester.pumpAndSettle();
+
+      // Carte « amour ».
+      await tester.tap(find.text('Révéler ma carte'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 2000));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Cette carte parle'), findsOneWidget);
+      expect(
+        find.text('Maintenant, ton guide aimerait aller plus loin avec toi…'),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const Key('jeux-decouvrir-guide')));
+      await tester.pumpAndSettle();
+      expect(find.text('SUITE'), findsOneWidget);
+
+      final a = AccueilJeuxStore.aEnvoyer()!;
+      expect(a['parcours'], 'amour');
+      expect(a['theme'], 'theme_amour');
+      expect(a['nombre'], 5);
+      expect(a['amour'], {
+        'attirance': 'sourire',
+        'q2': 'sourire_lumineux',
+        'q3': 'complicite',
+        'q4': 'rire',
+      });
+      expect(kTarotMajorArcana.map((c) => c.key), contains(a['carte']));
+    },
+  );
+
+  testWidgets('« Passer » ne bloque jamais : du mentalisme jusqu’au guide', (
+    tester,
+  ) async {
     await taille(tester);
     await tester.pumpWidget(
       MaterialApp(home: ParcoursAmourScreen(suite: (_) => const Text('SUITE'))),
@@ -263,7 +317,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('jeux-passer')));
     await tester.pumpAndSettle();
-    expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
+    expect(
+      find.text('Encore une chose. Pense à un nombre entre 1 et 31.'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('jeux-passer')));
     await tester.pumpAndSettle();
     expect(find.text('Révéler ma carte'), findsOneWidget);
@@ -273,26 +330,180 @@ void main() {
     expect(AccueilJeuxStore.aEnvoyer()!['parcours'], 'amour');
   });
 
-  testWidgets('Séléna : « Ma prochaine rencontre » en un appui démarre la suite', (tester) async {
-    await taille(tester);
-    await tester.pumpWidget(
-      MaterialApp(
-        home: EntreeQuestionScreen(
-          theme: kEntreeThemes.first,
-          phraseGuide: 'Je vois que tu rêves d’une complicité naturelle…',
-          reponsesRapides: kReponsesRapidesAmour,
+  testWidgets(
+    'Séléna : « Ma prochaine rencontre » en un appui démarre la suite',
+    (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EntreeQuestionScreen(
+            theme: kEntreeThemes.first,
+            phraseGuide: 'Je vois que tu rêves d’une complicité naturelle…',
+            reponsesRapides: kReponsesRapidesAmour,
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Séléna'), findsOneWidget);
-    expect(find.text('Ma prochaine rencontre'), findsOneWidget);
-    expect(find.text('Ce qui me retient en amour'), findsOneWidget);
-    expect(find.text('Ou écris ta propre question'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('entree-rapide-0')));
-    await tester.pumpAndSettle();
-    expect(find.text('Ce qu’il faut savoir'), findsOneWidget);
-    final b = await EntreeBrouillon.lire();
-    expect(b!.question, 'Qu’est-ce qui pourrait favoriser ma prochaine rencontre\u00a0?');
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Séléna'), findsOneWidget);
+      expect(find.text('Ma prochaine rencontre'), findsOneWidget);
+      expect(find.text('Ce qui me retient en amour'), findsOneWidget);
+      expect(find.text('Ou écris ta propre question'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('entree-rapide-0')));
+      await tester.pumpAndSettle();
+      expect(find.text('Ce qu’il faut savoir'), findsOneWidget);
+      final b = await EntreeBrouillon.lire();
+      expect(
+        b!.question,
+        'Qu’est-ce qui pourrait favoriser ma prochaine rencontre\u00a0?',
+      );
+    },
+  );
+
+  group('lecture commencée avant le compte', () {
+    const debut =
+        'Ton nombre 7 résonne avec La Papesse. Je vois aussi que tu recherches un sourire lumineux. Dans ton portrait se dessine une femme aux cheveux roux.';
+
+    LectureSuivi suivi(LectureEtat e) =>
+        LectureSuivi(coupure: coupureLecture(nombre: 7, carte: 'La Papesse'))
+          ..mettre(e);
+
+    test('coupure : nombre et carte, carte seule, rien', () {
+      expect(
+        coupureLecture(nombre: 7, carte: 'La Papesse'),
+        'Mais ce que le 7 et La Papesse révèlent ensemble sur ta vie amoureuse va plus loin…',
+      );
+      expect(
+        coupureLecture(carte: 'L’Étoile'),
+        'Mais ce que L’Étoile révèle sur ta vie amoureuse va plus loin…',
+      );
+      expect(
+        coupureLecture(),
+        'Mais ce que je vois pour ta vie amoureuse va plus loin…',
+      );
+    });
+
+    test('réponse du serveur : prête sans début = échec', () {
+      expect(
+        LectureEtat.depuisJson({'id': 'x', 'statut': 'pret', 'debut': debut})
+            .debut,
+        debut,
+      );
+      expect(
+        LectureEtat.depuisJson({'id': 'x', 'statut': 'pret'}).statut,
+        LectureStatut.echec,
+      );
+      expect(
+        LectureEtat.depuisJson({'statut': '???'}).statut,
+        LectureStatut.indisponible,
+      );
+    });
+
+    test('phrases découpées une à une', () {
+      expect(decouperPhrases(debut).length, 3);
+      expect(decouperPhrases('Une. Deux ? Trois…  Quatre!').length, 4);
+    });
+
+    testWidgets('Séléna commence sa lecture puis « Recevoir la suite »', (
+      tester,
+    ) async {
+      await taille(tester);
+      await AccueilJeux.garderAmour(nombre: 7, carte: 'la_papesse');
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EntreeQuestionScreen(
+            theme: kEntreeThemes.first,
+            phraseGuide: 'phrase des questions',
+            reponsesRapides: kReponsesRapidesAmour,
+            lecture: suivi(
+              const LectureEtat(LectureStatut.pret, id: 'lec-1', debut: debut),
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.byKey(const Key('entree-lecture')), findsOneWidget);
+      expect(find.textContaining('Ton nombre 7 résonne'), findsOneWidget);
+      expect(
+        find.textContaining('Mais ce que le 7 et La Papesse'),
+        findsOneWidget,
+      );
+      expect(find.text('phrase des questions'), findsNothing);
+      expect(find.text('Ma prochaine rencontre'), findsNothing);
+      expect(find.byKey(const Key('entree-question')), findsNothing);
+      expect(find.byKey(const Key('entree-prenom')), findsNothing);
+      expect(
+        find.text(
+          'Tes 3 premières réponses sont offertes, sans obligation d’achat.',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Recevoir la suite de ma lecture'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ce qu’il faut savoir'), findsOneWidget);
+      final b = await EntreeBrouillon.lire();
+      expect(
+        b!.question,
+        'Qu’est-ce qui pourrait favoriser ma prochaine rencontre\u00a0?',
+      );
+      expect(AccueilJeuxStore.aEnvoyer()!['lecture'], 'lec-1');
+    });
+
+    testWidgets('lecture trop longue : retour aux questions', (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EntreeQuestionScreen(
+            theme: kEntreeThemes.first,
+            reponsesRapides: kReponsesRapidesAmour,
+            attenteLecture: const Duration(seconds: 3),
+            lecture: suivi(const LectureEtat(LectureStatut.enCours)),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byKey(const Key('entree-lecture-attente')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.text('Ma prochaine rencontre'), findsOneWidget);
+      expect(find.byKey(const Key('entree-question')), findsOneWidget);
+    });
+
+    testWidgets('lecture indisponible : écran habituel', (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EntreeQuestionScreen(
+            theme: kEntreeThemes.first,
+            reponsesRapides: kReponsesRapidesAmour,
+            lecture: suivi(const LectureEtat(LectureStatut.indisponible)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Ma prochaine rencontre'), findsOneWidget);
+      expect(find.byKey(const Key('entree-lecture')), findsNothing);
+    });
+
+    testWidgets('la lecture qui arrive pendant l’attente s’affiche', (
+      tester,
+    ) async {
+      await taille(tester);
+      final s = suivi(const LectureEtat(LectureStatut.enCours));
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EntreeQuestionScreen(
+            theme: kEntreeThemes.first,
+            reponsesRapides: kReponsesRapidesAmour,
+            lecture: s,
+          ),
+        ),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      s.mettre(const LectureEtat(LectureStatut.pret, id: 'l2', debut: debut));
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.textContaining('Ton nombre 7 résonne'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 30));
+      expect(find.byKey(const Key('entree-lecture')), findsOneWidget);
+    });
   });
 }
