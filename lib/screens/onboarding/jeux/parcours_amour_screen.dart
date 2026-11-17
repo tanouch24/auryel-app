@@ -37,6 +37,15 @@ import '../entree_screens.dart';
 import 'jeux_onboarding_screen.dart';
 import 'jeux_widgets.dart';
 
+/// Les deux réponses en un appui de Séléna (cahier du 17/11/2026).
+const List<(String, String)> kReponsesRapidesAmour = [
+  (
+    'Ma prochaine rencontre',
+    'Qu’est-ce qui pourrait favoriser ma prochaine rencontre\u00a0?',
+  ),
+  ('Ce qui me retient en amour', 'Qu’est-ce qui me retient en amour\u00a0?'),
+];
+
 /// Nouvelle branche « Je cherche l'amour » (coupable en une ligne).
 const bool kParcoursAmour = true;
 
@@ -514,6 +523,13 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
     final theme = _theme('theme_amour');
     await AccueilJeux.garderAmour(
       choix: _choix,
+      portrait: _sexe == null
+          ? null
+          : {
+              'sexe': _demande.sexe,
+              'age': _demande.age,
+              'detail': _demande.detail,
+            },
       nombre: _nombreTrouve && _nombre > 0 ? _nombre : null,
       carte: _carte?.key,
       theme: theme.id,
@@ -524,7 +540,11 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
       _fondu(
         (ctx) =>
             widget.suite?.call(ctx) ??
-            EntreeQuestionScreen(theme: theme, phraseGuide: _phraseGuide()),
+            EntreeQuestionScreen(
+              theme: theme,
+              phraseGuide: _phraseGuide(),
+              reponsesRapides: kReponsesRapidesAmour,
+            ),
       ),
     );
   }

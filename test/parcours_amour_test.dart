@@ -8,6 +8,7 @@ import 'package:auryel/data/accueil_jeux.dart';
 import 'package:auryel/data/cartes_amour.dart';
 import 'package:auryel/data/mentalisme_amour.dart';
 import 'package:auryel/data/tarot_deck.dart';
+import 'package:auryel/screens/onboarding/entree_screens.dart';
 import 'package:auryel/screens/onboarding/jeux/parcours_amour_screen.dart';
 
 /// Parcours « Je cherche l'amour » (17/11/2026), chantier 1 : arrivée,
@@ -270,5 +271,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('SUITE'), findsOneWidget);
     expect(AccueilJeuxStore.aEnvoyer()!['parcours'], 'amour');
+  });
+
+  testWidgets('Séléna : « Ma prochaine rencontre » en un appui démarre la suite', (tester) async {
+    await taille(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: EntreeQuestionScreen(
+          theme: kEntreeThemes.first,
+          phraseGuide: 'Je vois que tu rêves d’une complicité naturelle…',
+          reponsesRapides: kReponsesRapidesAmour,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Séléna'), findsOneWidget);
+    expect(find.text('Ma prochaine rencontre'), findsOneWidget);
+    expect(find.text('Ce qui me retient en amour'), findsOneWidget);
+    expect(find.text('Ou écris ta propre question'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('entree-rapide-0')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ce qu’il faut savoir'), findsOneWidget);
+    final b = await EntreeBrouillon.lire();
+    expect(b!.question, 'Qu’est-ce qui pourrait favoriser ma prochaine rencontre\u00a0?');
   });
 }

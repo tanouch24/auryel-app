@@ -253,6 +253,7 @@ class EntreeQuestionScreen extends StatefulWidget {
     this.theme,
     this.questionInitiale,
     this.phraseGuide,
+    this.reponsesRapides,
   });
 
   /// Thème choisi après les jeux d'accueil : le sujet est déjà fixé.
@@ -265,6 +266,10 @@ class EntreeQuestionScreen extends StatefulWidget {
   /// Après les jeux : la phrase que le guide « dit » déjà, au-dessus de la
   /// question (« Lucie… et La Lune. Ce n'est pas un hasard. … »).
   final String? phraseGuide;
+
+  /// « Je cherche l'amour » (17/11/2026) : réponses en un appui
+  /// (libellé, question envoyée au guide), la saisie libre reste possible.
+  final List<(String, String)>? reponsesRapides;
 
   @override
   State<EntreeQuestionScreen> createState() => _EntreeQuestionScreenState();
@@ -461,6 +466,22 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (_guide != null) _blocGuide(_guide!),
+          if (_guide != null &&
+              (widget.reponsesRapides ?? const []).isNotEmpty) ...[
+            for (final (i, (label, question))
+                in widget.reponsesRapides!.indexed) ...[
+              _ReponseRapide(
+                key: Key('entree-rapide-$i'),
+                label: label,
+                onTap: () {
+                  _question.text = question;
+                  _continuer();
+                },
+              ),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(height: 10),
+          ],
           if (widget.theme == null) ...[
             Wrap(
               spacing: 8,
@@ -481,7 +502,11 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
             const SizedBox(height: 20),
           ],
           Text(
-            _guide == null ? 'Ta question' : 'Quelle question veux-tu poser ?',
+            _guide == null
+                ? 'Ta question'
+                : (widget.reponsesRapides ?? const []).isNotEmpty
+                ? 'Ou écris ta propre question'
+                : 'Quelle question veux-tu poser ?',
             style: AuryelText.bodySecondary(),
           ),
           const SizedBox(height: 6),
@@ -511,6 +536,35 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
             decoration: _champ('Prénom').copyWith(counterText: ''),
           ),
         ],
+      ),
+    ),
+  );
+}
+
+/// Réponse en un appui sous la phrase du guide (« Ma prochaine rencontre »).
+class _ReponseRapide extends StatelessWidget {
+  const _ReponseRapide({super.key, required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    height: 54,
+    child: OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        side: const BorderSide(color: AuryelColors.gold, width: 1.3),
+        backgroundColor: AuryelColors.gold.withValues(alpha: 0.10),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      child: Text(
+        label,
+        style: AuryelText.body(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          color: AuryelColors.goldLight,
+        ),
       ),
     ),
   );

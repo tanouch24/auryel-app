@@ -21,11 +21,13 @@ class AccueilJeux {
     this.theme,
     this.parcours,
     this.amour,
+    this.portrait,
   });
 
   /// Réponses du parcours « Je cherche l'amour » (17/11/2026).
   static Future<void> garderAmour({
     ChoixAmour? choix,
+    Map<String, String>? portrait,
     int? nombre,
     String? carte,
     String? theme,
@@ -33,6 +35,7 @@ class AccueilJeux {
     AccueilJeux(
       parcours: 'amour',
       amour: choix?.cles,
+      portrait: portrait,
       nombre: nombre,
       carte: carte,
       theme: theme,
@@ -60,6 +63,9 @@ class AccueilJeux {
   /// Mentalisme amoureux : {attirance, q2, q3, q4} (clés de listes fermées).
   final Map<String, String>? amour;
 
+  /// Portrait décrit : {sexe, age, detail} (clés de listes fermées).
+  final Map<String, String>? portrait;
+
   bool get vide =>
       sexe == null &&
       prenom == null &&
@@ -78,6 +84,7 @@ class AccueilJeux {
     'theme': ?theme,
     'parcours': ?parcours,
     'amour': ?amour,
+    'portrait': ?portrait,
   };
 }
 

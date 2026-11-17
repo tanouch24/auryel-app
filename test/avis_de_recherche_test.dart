@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/portrait_api.dart';
+import 'package:auryel/data/accueil_jeux.dart';
 import 'package:auryel/data/mentalisme_amour.dart';
 import 'package:auryel/data/portrait_amour.dart';
 import 'package:auryel/data/portrait_store.dart';
@@ -69,7 +70,10 @@ class _FauxPortrait extends PortraitApi {
 }
 
 void main() {
-  setUp(() => SharedPreferences.setMockInitialValues({}));
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    AccueilJeuxStore.oublierPourTest();
+  });
 
   Future<void> taille(WidgetTester tester) async {
     await tester.binding.setSurfaceSize(const Size(400, 900));
@@ -266,6 +270,15 @@ void main() {
     await tester.tap(find.byKey(const Key('affiche-continuer')));
     await tester.pumpAndSettle();
     expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
+    // Jusqu'au guide : le portrait décrit part avec les réponses du jeu.
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.byKey(const Key('jeux-passer')));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('SUITE'), findsOneWidget);
+    final a = AccueilJeuxStore.aEnvoyer()!;
+    expect(a['portrait'], {'sexe': 'femme', 'age': '35_44', 'detail': 'cheveux_roux'});
+    expect(a['parcours'], 'amour');
   });
 
   testWidgets('serveur indisponible : affiche avec silhouette, le parcours continue', (tester) async {
