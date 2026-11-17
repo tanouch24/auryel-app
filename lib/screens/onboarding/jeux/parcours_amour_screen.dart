@@ -19,7 +19,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../analytics/first_party_analytics.dart';
+import '../../../analytics/jeux_mesure.dart';
 import '../../../api/portrait_api.dart';
 import '../../../data/accueil_jeux.dart';
 import '../../../data/cartes_amour.dart';
@@ -66,12 +66,7 @@ const List<(String, String)> kRaisonsArrivee = [
   ('avenir', 'Je m’interroge sur mon avenir'),
 ];
 
-void _mesurer(BuildContext context, String etape) {
-  unawaited(
-    FirstPartyAnalyticsScope.maybeReadOf(context)
-        ?.log('onboarding_step', properties: {'step': 'jeu_$etape'}),
-  );
-}
+void _mesurer(BuildContext context, String etape) => mesurerJeu(context, etape);
 
 PageRouteBuilder<void> _fondu(WidgetBuilder builder) => PageRouteBuilder<void>(
   pageBuilder: (ctx, _, _) => builder(ctx),

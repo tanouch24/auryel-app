@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../analytics/first_party_analytics.dart';
+import '../../../analytics/jeux_mesure.dart';
 import '../../../data/accueil_jeux.dart';
 import '../../../data/prenom_engine.dart';
 import '../../../data/tarot_deck.dart';
@@ -152,12 +152,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   // Carte
   TarotArcana? _carte;
 
-  void _mesure(String etape) {
-    unawaited(
-      FirstPartyAnalyticsScope.maybeReadOf(context)
-          ?.log('onboarding_step', properties: {'step': 'jeu_$etape'}),
-    );
-  }
+  void _mesure(String etape) => mesurerJeu(context, etape);
 
   @override
   void initState() {
