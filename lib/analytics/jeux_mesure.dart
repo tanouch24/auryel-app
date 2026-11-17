@@ -28,6 +28,8 @@ const Map<String, int> kEtapesJeux = {
   'affiche_partagee': 15,
   'portrait_signale': 15,
   'affiche_partagee_discussion': 26,
+  'choix_chiffre': 16,
+  'choix_carte': 16,
   // Prénom
   'prenom_debut': 11,
   'prenom_reussi': 12,

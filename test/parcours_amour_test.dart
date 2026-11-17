@@ -187,7 +187,7 @@ void main() {
       );
     });
 
-    testWidgets('« Mon avenir » : la carte directement, puis le guide', (
+    testWidgets('« Mon avenir » : le chiffre, puis la carte, puis le guide', (
       tester,
     ) async {
       await taille(tester);
@@ -195,119 +195,137 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('arrivee-avenir')));
       await tester.pumpAndSettle();
-      expect(find.text('Révéler ma carte'), findsOneWidget);
-      expect(find.text('Je suis prêt(e)'), findsNothing);
+      expect(
+        find.text('Pense à un chiffre entre 1 et 31 et laisse-moi le deviner.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text("C'est fait"));
+      await tester.pumpAndSettle();
+      for (final oui in [true, true, true, false, false]) {
+        await tester.tap(find.text(oui ? 'Oui' : 'Non'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('TON CHIFFRE EST'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+      await tester.tap(find.textContaining('Exactement'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Révéler ma carte'));
       await tester.pump(const Duration(milliseconds: 400));
       await tester.pump(const Duration(milliseconds: 2000));
       await tester.pumpAndSettle();
-      // Pas les 3 thèmes : le thème est déjà connu.
-      expect(find.text('Qu’aimerais-tu éclaircir aujourd’hui ?'), findsNothing);
-      expect(find.byKey(const Key('jeux-decouvrir-guide')), findsOneWidget);
+      expect(find.text('Qu’aimerais-tu éclaircir aujourd’hui ?'), findsNothing);
       await tester.tap(find.byKey(const Key('jeux-decouvrir-guide')));
       await tester.pumpAndSettle();
       final a = AccueilJeuxStore.aEnvoyer()!;
       expect(a['parcours'], 'avenir');
       expect(a['theme'], 'theme_avenir');
+      expect(a['nombre'], 7);
+      expect(kTarotMajorArcana.map((c) => c.key), contains(a['carte']));
     });
   });
 
-  testWidgets(
-    '« Je cherche l’amour » : mentalisme, révélation, nombre, carte, guide',
-    (tester) async {
-      await taille(tester);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ParcoursAmourScreen(
-            random: Random(1),
-            suite: (_) => const Text('SUITE'),
-          ),
+  Future<void> quatreQuestions(WidgetTester tester) async {
+    await tester.pumpAndSettle();
+    expect(find.text(kMentalismeTitre), findsOneWidget);
+    expect(find.text(kMentalismeQuestion1), findsOneWidget);
+    await tester.tap(find.byKey(const Key('amour-sourire')));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Quel sourire t’attire'),
+      findsOneWidget,
+    );
+    await tester.tap(find.byKey(const Key('amour-sourire_lumineux')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('amour-complicite')));
+    await tester.pumpAndSettle();
+    expect(find.text('Imagine votre première rencontre…'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('amour-rire')));
+    await tester.pumpAndSettle();
+    // 17/11/2026 : plus de « Je commence à voir… » : le portrait directement.
+    expect(find.text('Je commence à voir ce qui t’attire…'), findsNothing);
+    expect(find.text('Tu imagines plutôt…'), findsOneWidget);
+  }
+
+  testWidgets('« Je cherche l’amour » : questions, portrait, puis le chiffre', (
+    tester,
+  ) async {
+    await taille(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParcoursAmourScreen(
+          random: Random(1),
+          suite: (_) => const Text('SUITE'),
         ),
-      );
+      ),
+    );
+    await quatreQuestions(tester);
+    await tester.tap(find.byKey(const Key('jeux-passer'))); // sans portrait
+    await tester.pumpAndSettle();
+    expect(find.text('Avant de découvrir ton guide…'), findsOneWidget);
+    expect(
+      find.text('Pense à un chiffre et laisse-moi le deviner'),
+      findsOneWidget,
+    );
+    expect(find.text('Choisis une carte'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('amour-choix-chiffre')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pense à un chiffre entre 1 et 31.'), findsOneWidget);
+    await tester.tap(find.text('C’est fait'));
+    await tester.pumpAndSettle();
+    for (final oui in [true, false, true, false, false]) {
+      await tester.tap(find.text(oui ? 'Oui' : 'Non'));
       await tester.pumpAndSettle();
-      expect(find.text(kMentalismeTitre), findsOneWidget);
-      expect(find.text(kMentalismeQuestion1), findsOneWidget);
+    }
+    expect(find.text('5'), findsOneWidget);
+    await tester.tap(find.textContaining('Exactement'));
+    await tester.pumpAndSettle();
+    // Un seul jeu : directement le guide, sans carte.
+    expect(find.text('SUITE'), findsOneWidget);
+    final a = AccueilJeuxStore.aEnvoyer()!;
+    expect(a['parcours'], 'amour');
+    expect(a['theme'], 'theme_amour');
+    expect(a['nombre'], 5);
+    expect(a.containsKey('carte'), isFalse);
+    expect(a['amour'], {
+      'attirance': 'sourire',
+      'q2': 'sourire_lumineux',
+      'q3': 'complicite',
+      'q4': 'rire',
+    });
+  });
 
-      await tester.tap(find.byKey(const Key('amour-sourire')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Quel sourire t’attire instinctivement ?'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('amour-sourire_lumineux')));
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Quand cette personne te sourit, qu’aimerais-tu ressentir ?'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('amour-complicite')));
-      await tester.pumpAndSettle();
-      expect(find.text('Imagine votre première rencontre…'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('amour-rire')));
-      await tester.pumpAndSettle();
-
-      // Révélation : les 3 morceaux un à un, puis le bouton.
-      expect(find.text('Je commence à voir ce qui t’attire…'), findsOneWidget);
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 500));
-      }
-      await tester.pumpAndSettle();
-      expect(find.text('Un sourire lumineux,'), findsOneWidget);
-      expect(find.text('une complicité naturelle,'), findsOneWidget);
-      expect(
-        find.text(
-          'et ce rire qui pourrait tout déclencher dès la première rencontre.',
+  testWidgets('« Je cherche l’amour » : ou la carte, seule, lue par le guide', (
+    tester,
+  ) async {
+    await taille(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ParcoursAmourScreen(
+          random: Random(1),
+          suite: (_) => const Text('SUITE'),
         ),
-        findsOneWidget,
-      );
-      expect(find.text('Voir son portrait'), findsOneWidget);
-      await tester.tap(find.byKey(const Key('amour-passer-portrait')));
-      await tester.pumpAndSettle();
+      ),
+    );
+    await quatreQuestions(tester);
+    await tester.tap(find.byKey(const Key('jeux-passer')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('amour-choix-carte')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Révéler ma carte'));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 2000));
+    await tester.pumpAndSettle();
+    // La carte seule : c'est le guide qui la lit.
+    expect(find.textContaining('Cette carte parle'), findsNothing);
+    await tester.tap(find.byKey(const Key('jeux-decouvrir-guide')));
+    await tester.pumpAndSettle();
+    expect(find.text('SUITE'), findsOneWidget);
+    final a = AccueilJeuxStore.aEnvoyer()!;
+    expect(a.containsKey('nombre'), isFalse);
+    expect(kTarotMajorArcana.map((c) => c.key), contains(a['carte']));
+  });
 
-      // Nombre mystère : 5 = grilles 1 et 3.
-      expect(
-        find.text('Encore une chose. Pense à un nombre entre 1 et 31.'),
-        findsOneWidget,
-      );
-      await tester.tap(find.text('C’est fait'));
-      await tester.pumpAndSettle();
-      for (final oui in [true, false, true, false, false]) {
-        await tester.tap(find.text(oui ? 'Oui' : 'Non'));
-        await tester.pumpAndSettle();
-      }
-      expect(find.text('5'), findsOneWidget);
-      await tester.tap(find.text('Exactement !'));
-      await tester.pumpAndSettle();
-
-      // Carte « amour ».
-      await tester.tap(find.text('Révéler ma carte'));
-      await tester.pump(const Duration(milliseconds: 400));
-      await tester.pump(const Duration(milliseconds: 2000));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Cette carte parle'), findsOneWidget);
-      expect(
-        find.text('Maintenant, ton guide aimerait aller plus loin avec toi…'),
-        findsOneWidget,
-      );
-      await tester.tap(find.byKey(const Key('jeux-decouvrir-guide')));
-      await tester.pumpAndSettle();
-      expect(find.text('SUITE'), findsOneWidget);
-
-      final a = AccueilJeuxStore.aEnvoyer()!;
-      expect(a['parcours'], 'amour');
-      expect(a['theme'], 'theme_amour');
-      expect(a['nombre'], 5);
-      expect(a['amour'], {
-        'attirance': 'sourire',
-        'q2': 'sourire_lumineux',
-        'q3': 'complicite',
-        'q4': 'rire',
-      });
-      expect(kTarotMajorArcana.map((c) => c.key), contains(a['carte']));
-    },
-  );
-
-  testWidgets('« Passer » ne bloque jamais : du mentalisme jusqu’au guide', (
+  testWidgets('« Passer » ne bloque jamais : des questions jusqu’au guide', (
     tester,
   ) async {
     await taille(tester);
@@ -317,13 +335,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('jeux-passer')));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Encore une chose. Pense à un nombre entre 1 et 31.'),
-      findsOneWidget,
-    );
+    expect(find.text('Tu imagines plutôt…'), findsOneWidget);
     await tester.tap(find.byKey(const Key('jeux-passer')));
     await tester.pumpAndSettle();
-    expect(find.text('Révéler ma carte'), findsOneWidget);
+    expect(find.byKey(const Key('amour-choix-chiffre')), findsOneWidget);
     await tester.tap(find.byKey(const Key('jeux-passer')));
     await tester.pumpAndSettle();
     expect(find.text('SUITE'), findsOneWidget);

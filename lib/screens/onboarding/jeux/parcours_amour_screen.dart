@@ -4,9 +4,10 @@
 //
 //   - « Une personne me manque » -> jeu du prénom -> carte -> guide (personne)
 //   - « Je suis en couple »      -> jeu du prénom -> carte -> guide (amour)
-//   - « Je cherche l'amour »     -> mentalisme -> [portrait] -> nombre -> carte
-//                                   -> guide (amour)
-//   - « Mon avenir »             -> carte -> guide (avenir)
+//   - « Je cherche l'amour »     -> 4 questions -> 3 questions [portrait]
+//                                   -> affiche -> chiffre OU carte (au choix)
+//                                   -> guide (amour), qui commence sa lecture
+//   - « Mon avenir »             -> chiffre -> carte -> guide (avenir)
 //
 // Le mentalisme est calculé sur le téléphone (lib/data/mentalisme_amour.dart),
 // sans appel IA. Puis 3 précisions sur la personne imaginée, son portrait
@@ -23,7 +24,6 @@ import '../../../analytics/jeux_mesure.dart';
 import '../../../api/lecture_api.dart';
 import '../../../api/portrait_api.dart';
 import '../../../data/accueil_jeux.dart';
-import '../../../data/cartes_amour.dart';
 import '../../../data/mentalisme_amour.dart';
 import '../../../data/portrait_amour.dart';
 import '../../../data/portrait_store.dart';
@@ -165,6 +165,7 @@ class AmeneScreen extends StatelessWidget {
         random: random,
         parcours: id,
         departCarte: true,
+        avecChiffre: true,
         themeImpose: _theme('theme_avenir'),
       ),
     };
@@ -198,13 +199,12 @@ class AmeneScreen extends StatelessWidget {
 
 enum _Etape {
   question,
-  revelation,
   portraitSexe,
   portraitAge,
   portraitDetail,
-  portraitConfirmation,
   portraitAttente,
   affiche,
+  choixJeu,
   nombreIntro,
   grille,
   nombreRevelation,
@@ -308,11 +308,9 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
       return;
     }
     _mesurer(context, 'amour_mentalisme_fin');
-    _aller(_Etape.revelation);
-  }
-
-  void _apresRevelation() {
-    _aller(kPortraitActif ? _Etape.portraitSexe : _Etape.nombreIntro);
+    // 17/11/2026 (Nathanyel) : plus d'écran « Je commence à voir… » ni de
+    // confirmation : les 7 questions s'enchaînent, puis l'affiche.
+    _aller(kPortraitActif ? _Etape.portraitSexe : _Etape.choixJeu);
   }
 
   // --------------------------------------------------------------- portrait
@@ -327,7 +325,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
 
   void _passerPortrait() {
     _mesurer(context, 'portrait_passe');
-    _aller(_Etape.nombreIntro);
+    _aller(_Etape.choixJeu);
   }
 
   Future<String?> _installation() async {
@@ -515,6 +513,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
     }
     _nombreTrouve = true;
     _mesurer(context, 'nombre_fin');
+    _lancerLecture();
     HapticFeedback.mediumImpact();
     _aller(_Etape.nombreRevelation);
   }
@@ -535,7 +534,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   /// La carte est tirée : le serveur prépare la lecture du guide pendant
   /// que la personne découvre sa carte (aucune attente sur l'écran du guide).
   void _lancerLecture() {
-    if (!kLectureAvantCompte || _lecture != null || _carte == null) return;
+    if (!kLectureAvantCompte || _lecture != null) return;
     final theme = _theme('theme_amour');
     _lecture = LectureSuivi.lancer(
       api: _lectureApi,
@@ -545,12 +544,12 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         choix: _choix,
         portrait: _portraitGarde,
         nombre: _nombreGarde,
-        carte: _carte!.key,
+        carte: _carte?.key,
         theme: theme.id,
       ).toJson(),
       coupure: coupureLecture(
         nombre: _nombreGarde,
-        carte: nomCarteLisible(_carte!),
+        carte: _carte == null ? null : nomCarteLisible(_carte!),
       ),
       intervalle: widget.intervalle,
     );
@@ -592,32 +591,32 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
           ? null
           : '$carte ouvre une piste intéressante pour ton cœur. Dis-moi, aimerais-tu découvrir ce qui pourrait favoriser ta prochaine rencontre ?';
     }
-    return phraseGuideAmour(choix, carte);
+    return phraseGuideAmour(choix, carte, nombre: _nombreGarde);
   }
 
   void _passer() {
     switch (_etape) {
       case _Etape.question:
-      case _Etape.revelation:
-        // Sans les réponses, pas de portrait : directement le nombre.
         _mesurer(context, 'amour_mentalisme_passe');
-        _aller(_Etape.nombreIntro);
+        _aller(kPortraitActif ? _Etape.portraitSexe : _Etape.choixJeu);
       case _Etape.portraitSexe:
       case _Etape.portraitAge:
       case _Etape.portraitDetail:
-      case _Etape.portraitConfirmation:
         _passerPortrait();
       case _Etape.portraitAttente:
         break; // jamais plus de 45 s, puis l'affiche
       case _Etape.affiche:
-        _aller(_Etape.nombreIntro);
+        _aller(_Etape.choixJeu);
+      case _Etape.choixJeu:
+        unawaited(_terminer());
       case _Etape.nombreIntro:
       case _Etape.grille:
       case _Etape.nombreRevelation:
         _mesurer(context, 'nombre_passe');
-        _versCarte();
+        unawaited(_terminer());
       case _Etape.carteIntro:
       case _Etape.carte:
+        _mesurer(context, 'carte_passe');
         unawaited(_terminer());
     }
   }
@@ -653,14 +652,6 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
             for (final r in q.reponses)
               ('amour-${r.id}', r.label, () => _repondre(r)),
           ]),
-        );
-      case _Etape.revelation:
-        return _RevelationAmour(
-          choix: _choix!,
-          boutonPrincipal: kPortraitActif ? 'Voir son portrait' : 'Continuer',
-          onContinuer: _apresRevelation,
-          secondaire: kPortraitActif ? 'Passer le portrait' : null,
-          onSecondaire: _passerPortrait,
         );
       case _Etape.portraitSexe:
         return JeuEcran(
@@ -715,52 +706,54 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
                 onTap: () {
                   HapticFeedback.selectionClick();
                   _detail = o.id;
-                  _aller(_Etape.portraitConfirmation);
+                  unawaited(_lancerPortrait());
                 },
               ),
           ]),
-        );
-      case _Etape.portraitConfirmation:
-        return JeuEcran(
-          surTitre: 'SON PORTRAIT',
-          titre: 'Son portrait est prêt à se dévoiler.',
-          centre: _ficheConfirmation(),
-          bas: Column(
-            children: [
-              AuryelGoldButton(
-                key: const Key('portrait-reveler'),
-                label: 'Révéler son portrait',
-                onTap: () => unawaited(_lancerPortrait()),
-              ),
-              TextButton(
-                key: const Key('portrait-passer'),
-                onPressed: _passerPortrait,
-                child: Text(
-                  'Passer cette étape',
-                  style: AuryelText.body(
-                    fontSize: 14,
-                    color: AuryelColors.textMuted,
-                  ),
-                ),
-              ),
-            ],
-          ),
         );
       case _Etape.portraitAttente:
         return const _AttentePortrait();
       case _Etape.affiche:
         return _ecranAffiche();
+      case _Etape.choixJeu:
+        // 17/11/2026 (Nathanyel) : un seul jeu, au choix ; le guide commence
+        // sa lecture par ce jeu.
+        return JeuEcran(
+          surTitre: 'UN DERNIER MYSTÈRE',
+          titre: 'Avant de découvrir ton guide…',
+          bas: Column(
+            children: [
+              JeuChoix(
+                key: const Key('amour-choix-chiffre'),
+                label: 'Pense à un chiffre et laisse-moi le deviner',
+                onTap: () {
+                  _mesurer(context, 'choix_chiffre');
+                  _aller(_Etape.nombreIntro);
+                },
+              ),
+              const SizedBox(height: 10),
+              JeuChoix(
+                key: const Key('amour-choix-carte'),
+                label: 'Choisis une carte',
+                onTap: () {
+                  _mesurer(context, 'choix_carte');
+                  _versCarte();
+                },
+              ),
+            ],
+          ),
+        );
       case _Etape.nombreIntro:
         return JeuEcran(
-          surTitre: 'LE NOMBRE MYSTÈRE',
-          titre: 'Encore une chose. Pense à un nombre entre 1 et 31.',
+          surTitre: 'LE CHIFFRE MYSTÈRE',
+          titre: 'Pense à un chiffre entre 1 et 31.',
           texte: 'Garde-le pour toi. Je vais te montrer cinq grilles : dis-moi seulement s’il y apparaît.',
           bas: AuryelGoldButton(label: 'C’est fait', onTap: _commencerNombre),
         );
       case _Etape.grille:
         return JeuEcran(
           surTitre: 'GRILLE ${_grille + 1} SUR 5',
-          titre: 'Ton nombre est-il dans cette grille ?',
+          titre: 'Ton chiffre est-il dans cette grille ?',
           progression: JeuProgression(fait: _grille + 1, total: 5),
           centre: JeuGrille(nombres: grilleNombre(_grille)),
           bas: Row(
@@ -783,7 +776,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         );
       case _Etape.nombreRevelation:
         return JeuEcran(
-          surTitre: 'TON NOMBRE EST',
+          surTitre: 'TON CHIFFRE EST',
           centre: Text(
             '$_nombre',
             key: const Key('jeux-nombre'),
@@ -792,7 +785,10 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
           ),
           bas: Column(
             children: [
-              AuryelGoldButton(label: 'Exactement !', onTap: _versCarte),
+              AuryelGoldButton(
+                label: 'Exactement !',
+                onTap: () => unawaited(_terminer()),
+              ),
               const SizedBox(height: 10),
               JeuChoix(
                 label: 'Réessayer',
@@ -818,8 +814,8 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         final carte = _carte ??= tirerCarte(_rnd);
         return JeuEcran(
           surTitre: 'UNE CARTE POUR TON CŒUR',
+          // 17/11/2026 : la carte seule ; c'est le guide qui la lit.
           centre: CarteRetournee(carte: carte),
-          texte: texteCarteAmour(carte),
           bas: JeuApparition(
             retard: const Duration(milliseconds: 1500),
             child: Column(
@@ -887,7 +883,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
       AuryelGoldButton(
         key: const Key('affiche-continuer'),
         label: 'Continuer',
-        onTap: () => _aller(_Etape.nombreIntro),
+        onTap: () => _aller(_Etape.choixJeu),
       ),
       if (_photo != null)
         Wrap(
@@ -947,51 +943,6 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
     ],
   );
 
-  /// Confirmation : ce qui a été choisi, en fiche lisible.
-  Widget _ficheConfirmation() {
-    final traits = _choix?.reponses.map((r) => r.trait).toList() ?? const [];
-    return Container(
-      key: const Key('portrait-fiche'),
-      margin: const EdgeInsets.only(top: 14),
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
-      decoration: BoxDecoration(
-        color: AuryelColors.glassSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AuryelColors.hairlineGold),
-      ),
-      child: Column(
-        children: [
-          Text(
-            _demande.resume,
-            textAlign: TextAlign.center,
-            style: AuryelText.body(
-              fontSize: 16,
-              height: 1.4,
-              fontWeight: FontWeight.w600,
-              color: AuryelColors.textCream,
-            ),
-          ),
-          if (traits.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            for (final t in traits)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  t,
-                  textAlign: TextAlign.center,
-                  style: jeuSerif(
-                    fontSize: 19,
-                    height: 1.4,
-                    color: AuryelColors.goldLight,
-                  ),
-                ),
-              ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _reponsesEnColonne(List<(String, String, VoidCallback)> reponses) =>
       Column(
         children: [
@@ -1006,146 +957,19 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
 /// « Je vois que tu rêves d'une complicité naturelle, avec un sourire
 /// lumineux… Et L'Étoile ouvre une piste intéressante. Dis-moi, aimerais-tu
 /// découvrir ce qui pourrait favoriser ta prochaine rencontre ? »
-String phraseGuideAmour(ChoixAmour choix, String? carte) {
+String phraseGuideAmour(ChoixAmour choix, String? carte, {int? nombre}) {
   final envie = choix.reponses[1].fragment;
   final de = RegExp(r'^[aeiouyéèêàâîôûœ]', caseSensitive: false).hasMatch(envie)
       ? 'd’'
       : 'de ';
   final debut =
       'Je vois que tu rêves $de$envie, avec ${choix.reponses[0].fragment}…';
-  final suite = carte == null
-      ? ' Ta carte ouvre une piste intéressante.'
-      : ' Et $carte ouvre une piste intéressante.';
+  final suite = carte != null
+      ? ' Et $carte ouvre une piste intéressante.'
+      : nombre != null
+      ? ' Et ton $nombre ouvre une piste intéressante.'
+      : '';
   return '$debut$suite Dis-moi, aimerais-tu découvrir ce qui pourrait favoriser ta prochaine rencontre ?';
-}
-
-/// Révélation du mentalisme : le titre, puis les trois morceaux de la phrase
-/// un à un (tic léger), vibration plus marquée à la fin, bouton 1,2 s après.
-class _RevelationAmour extends StatefulWidget {
-  const _RevelationAmour({
-    required this.choix,
-    required this.boutonPrincipal,
-    required this.onContinuer,
-    this.secondaire,
-    this.onSecondaire,
-  });
-
-  final ChoixAmour choix;
-  final String boutonPrincipal;
-  final VoidCallback onContinuer;
-  final String? secondaire;
-  final VoidCallback? onSecondaire;
-
-  @override
-  State<_RevelationAmour> createState() => _RevelationAmourState();
-}
-
-class _RevelationAmourState extends State<_RevelationAmour> {
-  int _morceaux = 0;
-  bool _bouton = false;
-  final List<Timer> _timers = [];
-
-  List<String> get _phrase {
-    final r = widget.choix.reponses;
-    final premier = r[0].fragment;
-    return [
-      '${premier[0].toUpperCase()}${premier.substring(1)},',
-      '${r[1].fragment},',
-      '${r[2].fragment}.',
-    ];
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _timers.add(
-      Timer.periodic(const Duration(milliseconds: 900), (t) {
-        if (!mounted) return t.cancel();
-        if (_morceaux >= 3) {
-          t.cancel();
-          return;
-        }
-        setState(() => _morceaux++);
-        if (_morceaux < 3) {
-          unawaited(HapticFeedback.selectionClick());
-        } else {
-          unawaited(HapticFeedback.mediumImpact());
-          _timers.add(
-            Timer(const Duration(milliseconds: 1200), () {
-              if (mounted) setState(() => _bouton = true);
-            }),
-          );
-        }
-      }),
-    );
-  }
-
-  @override
-  void dispose() {
-    for (final t in _timers) {
-      t.cancel();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final morceaux = _phrase;
-    return JeuEcran(
-      surTitre: 'CE QUE TON CŒUR RECHERCHE',
-      titre: 'Je commence à voir ce qui t’attire…',
-      centre: Column(
-        key: const Key('amour-revelation'),
-        children: [
-          for (var i = 0; i < 3; i++)
-            AnimatedOpacity(
-              opacity: i < _morceaux ? 1 : 0,
-              duration: const Duration(milliseconds: 600),
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  morceaux[i],
-                  textAlign: TextAlign.center,
-                  style: jeuSerif(
-                    fontSize: 23,
-                    color: AuryelColors.goldLight,
-                    height: 1.3,
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-      bas: AnimatedOpacity(
-        opacity: _bouton ? 1 : 0,
-        duration: const Duration(milliseconds: 400),
-        child: IgnorePointer(
-          ignoring: !_bouton,
-          child: Column(
-            children: [
-              AuryelGoldButton(
-                key: const Key('amour-continuer'),
-                label: widget.boutonPrincipal,
-                onTap: widget.onContinuer,
-              ),
-              if (widget.secondaire != null)
-                TextButton(
-                  key: const Key('amour-passer-portrait'),
-                  onPressed: widget.onSecondaire,
-                  child: Text(
-                    widget.secondaire!,
-                    style: AuryelText.body(
-                      fontSize: 14,
-                      color: AuryelColors.textMuted,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Pendant la génération : trois phrases qui se relaient.

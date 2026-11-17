@@ -101,6 +101,7 @@ class JeuxOnboardingScreen extends StatefulWidget {
     this.random,
     this.themeImpose,
     this.departCarte = false,
+    this.avecChiffre = false,
     this.introTexte,
     this.parcours,
   });
@@ -116,6 +117,12 @@ class JeuxOnboardingScreen extends StatefulWidget {
   /// « Mon avenir » : pas de prénom à deviner, la carte directement.
   final bool departCarte;
 
+  /// « Mon avenir » (17/11/2026, Nathanyel) : le chiffre d'abord, puis la
+  /// carte ; le guide lit les deux ensemble.
+  final bool avecChiffre;
+
+  bool get _chiffreDAbord => departCarte && avecChiffre;
+
   /// Phrase d'introduction du prénom (« la personne qui partage ta vie »…).
   final String? introTexte;
 
@@ -127,7 +134,9 @@ class JeuxOnboardingScreen extends StatefulWidget {
 }
 
 class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
-  late _Phase _phase = widget.departCarte
+  late _Phase _phase = widget._chiffreDAbord
+      ? _Phase.nombreIntro
+      : widget.departCarte
       ? _Phase.carteIntro
       : _Phase.prenomIntro;
   late final Random _rnd = widget.random ?? Random();
@@ -157,9 +166,17 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.departCarte) _carte = tirerCarte(_rnd);
+    if (widget.departCarte && !widget._chiffreDAbord) {
+      _carte = tirerCarte(_rnd);
+    }
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _mesure(widget.departCarte ? 'carte_debut' : 'prenom_debut'),
+      (_) => _mesure(
+        widget._chiffreDAbord
+            ? 'nombre_debut'
+            : widget.departCarte
+            ? 'carte_debut'
+            : 'prenom_debut',
+      ),
     );
   }
 
@@ -334,8 +351,12 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
     final carte = _carte == null ? null : nomCarteLisible(_carte!);
     if (carte == null) return null;
     final prenom = _prenomPourTheme(theme);
-    return prenom != null
-        ? '$prenom… et $carte. Ce n’est pas un hasard. Regardons ensemble ce que cela éclaire pour toi.'
+    final nombre = _nombreTrouve && _nombre > 0 ? _nombre : null;
+    if (prenom != null) {
+      return '$prenom… et $carte. Ce n’est pas un hasard. Regardons ensemble ce que cela éclaire pour toi.';
+    }
+    return nombre != null
+        ? 'Ton $nombre et $carte : ce n’est pas un hasard. Regardons ensemble ce qui se prépare pour toi.'
         : '$carte s’est révélée à toi. Regardons ensemble ce qui se prépare pour toi.';
   }
 
@@ -583,15 +604,15 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         );
       case _Phase.nombreIntro:
         return JeuEcran(
-          surTitre: 'LE NOMBRE',
-          titre: 'Choisis un nombre entre 1 et 31.',
+          surTitre: 'LE CHIFFRE MYSTÈRE',
+          titre: 'Pense à un chiffre entre 1 et 31 et laisse-moi le deviner.',
           texte: 'Garde-le pour toi. Je vais te montrer cinq grilles : dis-moi seulement s\'il y apparaît.',
           bas: AuryelGoldButton(label: "C'est fait", onTap: _commencerNombre),
         );
       case _Phase.grille:
         return JeuEcran(
           surTitre: 'GRILLE ${_grille + 1} SUR 5',
-          titre: 'Ton nombre est-il dans cette grille ?',
+          titre: 'Ton chiffre est-il dans cette grille ?',
           progression: JeuProgression(fait: _grille + 1, total: 5),
           centre: JeuGrille(nombres: grilleNombre(_grille)),
           bas: Row(
@@ -614,7 +635,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         );
       case _Phase.nombreRevelation:
         return JeuEcran(
-          surTitre: 'TON NOMBRE EST',
+          surTitre: 'TON CHIFFRE EST',
           centre: Text(
             '$_nombre',
             key: const Key('jeux-nombre'),

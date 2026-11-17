@@ -81,7 +81,12 @@ void main() {
   }
 
   test('listes fermées : clés courtes, pas de tranche sous 25 ans', () {
-    expect(kPortraitAges.map((a) => a.id), ['25_34', '35_44', '45_54', '55_plus']);
+    expect(kPortraitAges.map((a) => a.id), [
+      '25_34',
+      '35_44',
+      '45_54',
+      '55_plus',
+    ]);
     for (final sexe in ['homme', 'femme', 'surprise']) {
       final d = detailsPour(sexe);
       expect(d.last.id, 'peu_importe');
@@ -112,18 +117,30 @@ void main() {
     expect(fiche.recherche, 'RECHERCHÉE');
     expect(fiche.dossier, startsWith('1711-'));
     expect(fiche.lignes.map((l) => l.$1), [
-      'ATTIRANCE', 'RESSENTI', 'RENCONTRE', 'ÂGE ESTIMÉ', 'SIGNE PARTICULIER',
+      'ATTIRANCE',
+      'RESSENTI',
+      'RENCONTRE',
+      'ÂGE ESTIMÉ',
+      'SIGNE PARTICULIER',
     ]);
     expect(fiche.lignes.last.$2, 'Cheveux roux');
     expect(FicheAvis.depuisJson(fiche.toJson())!.dossier, fiche.dossier);
     expect(fiche.inconnu, "L'Inconnue");
     expect(fiche.ageCourt, '35-44');
-    expect(fiche.pastilles, ['Regard doux et profond', 'Compréhension sans un mot',
-      'Des yeux qui ne se quittent plus', 'Cheveux roux']);
+    expect(fiche.pastilles, [
+      'Regard doux et profond',
+      'Compréhension sans un mot',
+      'Des yeux qui ne se quittent plus',
+      'Cheveux roux',
+    ]);
     expect(FicheAvis.depuisJson(fiche.toJson())!.pastilles, fiche.pastilles);
     expect(
       FicheAvis.depuis(
-        const DemandePortrait(sexe: 'surprise', age: '55_plus', detail: 'peu_importe'),
+        const DemandePortrait(
+          sexe: 'surprise',
+          age: '55_plus',
+          detail: 'peu_importe',
+        ),
       ).recherche,
       'RECHERCHÉ(E)',
     );
@@ -141,17 +158,25 @@ void main() {
     });
     expect(ok.statut, PortraitStatut.pret);
     expect(ok.image, _png);
-    expect(PortraitEtat.depuisJson({'statut': '???'}).statut, PortraitStatut.indisponible);
+    expect(
+      PortraitEtat.depuisJson({'statut': '???'}).statut,
+      PortraitStatut.indisponible,
+    );
   });
 
-  testWidgets('affiche : titres, signalement et mention en petit', (tester) async {
+  testWidgets('affiche : titres, signalement et mention en petit', (
+    tester,
+  ) async {
     await taille(tester);
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           body: AvisDeRecherchePoster(
             fiche: FicheAvis(
-              lignes: [('ATTIRANCE', 'Sourire lumineux'), ('ÂGE ESTIMÉ', '35 à 44 ans')],
+              lignes: [
+                ('ATTIRANCE', 'Sourire lumineux'),
+                ('ÂGE ESTIMÉ', '35 à 44 ans'),
+              ],
               recherche: 'RECHERCHÉE',
               dossier: '1711-482',
               inconnu: "L'Inconnue",
@@ -201,11 +226,8 @@ void main() {
     await tester.tap(find.byKey(const Key('amour-complicite')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('amour-rire')));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 500));
-    }
-    await tester.tap(find.byKey(const Key('amour-continuer')));
     await tester.pumpAndSettle();
+    // 17/11/2026 : plus de révélation, directement les 3 questions du portrait.
     expect(find.text('Tu imagines plutôt…'), findsOneWidget);
     await tester.tap(find.byKey(const Key('portrait-sexe-femme')));
     await tester.pumpAndSettle();
@@ -215,11 +237,11 @@ void main() {
     expect(find.text('Un détail que tu aimerais retrouver ?'), findsOneWidget);
     expect(find.text('Cheveux roux'), findsOneWidget);
     expect(find.text('Une barbe de quelques jours'), findsNothing);
-    await tester.tap(find.byKey(const Key('portrait-detail-cheveux_roux')));
-    await tester.pumpAndSettle();
-    expect(find.text('Son portrait est prêt à se dévoiler.'), findsOneWidget);
-    expect(find.textContaining('Une femme · 35 à 44 ans · cheveux roux'), findsOneWidget);
   }
+
+  /// Le détail choisi lance le portrait (plus d'écran de confirmation).
+  Future<void> choisirDetail(WidgetTester tester) =>
+      tester.tap(find.byKey(const Key('portrait-detail-cheveux_roux')));
 
   Future<void> attendre(WidgetTester tester) async {
     for (var i = 0; i < 40; i++) {
@@ -228,100 +250,121 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('portrait prêt : il apparaît sur l’affiche, gardé sur le téléphone', (tester) async {
-    await taille(tester);
-    final api = _FauxPortrait([
-      const PortraitEtat(PortraitStatut.enCours, id: 'p1'),
-      const PortraitEtat(PortraitStatut.enCours, id: 'p1'),
-      PortraitEtat(PortraitStatut.pret, id: 'p1', image: _png),
-    ]);
-    await jusquAuPortrait(tester, api);
-    // Rien n'est demandé avant le clic de confirmation.
-    expect(api.demandes, isEmpty);
-    await tester.tap(find.byKey(const Key('portrait-reveler')));
-    await tester.pump();
-    expect(find.text('Je rassemble chaque détail…'), findsOneWidget);
-    await attendre(tester);
+  testWidgets(
+    'portrait prêt : il apparaît sur l’affiche, gardé sur le téléphone',
+    (tester) async {
+      await taille(tester);
+      final api = _FauxPortrait([
+        const PortraitEtat(PortraitStatut.enCours, id: 'p1'),
+        const PortraitEtat(PortraitStatut.enCours, id: 'p1'),
+        PortraitEtat(PortraitStatut.pret, id: 'p1', image: _png),
+      ]);
+      await jusquAuPortrait(tester, api);
+      // Rien n'est demandé avant le choix du détail.
+      expect(api.demandes, isEmpty);
+      await choisirDetail(tester);
+      await tester.pump();
+      expect(find.text('Je rassemble chaque détail…'), findsOneWidget);
+      await attendre(tester);
 
-    expect(api.demandes.single, {
-      'installation_id': 'inst-1',
-      'sexe': 'femme',
-      'age': '35_44',
-      'detail': 'cheveux_roux',
-      'amour': {
-        'attirance': 'sourire',
-        'q2': 'sourire_lumineux',
-        'q3': 'complicite',
-        'q4': 'rire',
-      },
-    });
-    expect(find.byKey(const Key('affiche-photo')), findsOneWidget);
-    for (final t in [
-      "L'Inconnue",
-      '35-44',
-      'Sourire lumineux',
-      'Complicité naturelle',
-      'Fou rire dès la première rencontre',
-      'Cheveux roux',
-    ]) {
-      expect(find.text(t), findsOneWidget, reason: t);
-    }
-    expect(find.byKey(const Key('affiche-enregistrer')), findsOneWidget);
-    expect(find.byKey(const Key('affiche-partager')), findsOneWidget);
-    expect(find.byKey(const Key('portrait-signaler')), findsOneWidget);
+      expect(api.demandes.single, {
+        'installation_id': 'inst-1',
+        'sexe': 'femme',
+        'age': '35_44',
+        'detail': 'cheveux_roux',
+        'amour': {
+          'attirance': 'sourire',
+          'q2': 'sourire_lumineux',
+          'q3': 'complicite',
+          'q4': 'rire',
+        },
+      });
+      expect(find.byKey(const Key('affiche-photo')), findsOneWidget);
+      for (final t in [
+        "L'Inconnue",
+        '35-44',
+        'Sourire lumineux',
+        'Complicité naturelle',
+        'Fou rire dès la première rencontre',
+        'Cheveux roux',
+      ]) {
+        expect(find.text(t), findsOneWidget, reason: t);
+      }
+      expect(find.byKey(const Key('affiche-enregistrer')), findsOneWidget);
+      expect(find.byKey(const Key('affiche-partager')), findsOneWidget);
+      expect(find.byKey(const Key('portrait-signaler')), findsOneWidget);
 
-    final garde = (await PortraitStore.lire())!;
-    expect(garde.id, 'p1');
-    expect(garde.image, _png);
-    expect(garde.enAttente, isFalse);
+      final garde = (await PortraitStore.lire())!;
+      expect(garde.id, 'p1');
+      expect(garde.image, _png);
+      expect(garde.enAttente, isFalse);
 
-    // Le partage n'est jamais exigé : « Continuer » mène au nombre.
-    await tester.tap(find.byKey(const Key('affiche-continuer')));
-    await tester.pumpAndSettle();
-    expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
-    // Jusqu'au guide : le portrait décrit part avec les réponses du jeu.
-    for (var i = 0; i < 2; i++) {
+      // Le partage n'est jamais exigé : « Continuer » mène au choix du jeu.
+      await tester.tap(find.byKey(const Key('affiche-continuer')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('amour-choix-chiffre')), findsOneWidget);
+      // Jusqu'au guide : le portrait décrit part avec les réponses du jeu.
       await tester.tap(find.byKey(const Key('jeux-passer')));
       await tester.pumpAndSettle();
-    }
-    expect(find.text('SUITE'), findsOneWidget);
-    final a = AccueilJeuxStore.aEnvoyer()!;
-    expect(a['portrait'], {'sexe': 'femme', 'age': '35_44', 'detail': 'cheveux_roux'});
-    expect(a['parcours'], 'amour');
-  });
+      expect(find.text('SUITE'), findsOneWidget);
+      final a = AccueilJeuxStore.aEnvoyer()!;
+      expect(a['portrait'], {
+        'sexe': 'femme',
+        'age': '35_44',
+        'detail': 'cheveux_roux',
+      });
+      expect(a['parcours'], 'amour');
+    },
+  );
 
-  testWidgets('serveur indisponible : affiche avec silhouette, le parcours continue', (tester) async {
-    await taille(tester);
-    final api = _FauxPortrait([const PortraitEtat(PortraitStatut.indisponible)]);
-    await jusquAuPortrait(tester, api);
-    await tester.tap(find.byKey(const Key('portrait-reveler')));
-    await attendre(tester);
-    expect(find.byKey(const Key('affiche-repli')), findsOneWidget);
-    expect(find.byKey(const Key('affiche-photo')), findsNothing);
-    expect(find.byKey(const Key('portrait-signaler')), findsNothing);
-    expect(find.byKey(const Key('portrait-en-retard')), findsNothing);
-    expect(find.byKey(const Key('affiche-continuer')), findsOneWidget);
-  });
+  testWidgets(
+    'serveur indisponible : affiche avec silhouette, le parcours continue',
+    (tester) async {
+      await taille(tester);
+      final api = _FauxPortrait([
+        const PortraitEtat(PortraitStatut.indisponible),
+      ]);
+      await jusquAuPortrait(tester, api);
+      await choisirDetail(tester);
+      await attendre(tester);
+      expect(find.byKey(const Key('affiche-repli')), findsOneWidget);
+      expect(find.byKey(const Key('affiche-photo')), findsNothing);
+      expect(find.byKey(const Key('portrait-signaler')), findsNothing);
+      expect(find.byKey(const Key('portrait-en-retard')), findsNothing);
+      expect(find.byKey(const Key('affiche-continuer')), findsOneWidget);
+    },
+  );
 
-  testWidgets('trop long : on continue sans attendre, gardé pour la discussion', (tester) async {
-    await taille(tester);
-    final api = _FauxPortrait([const PortraitEtat(PortraitStatut.enCours, id: 'p2')]);
-    await jusquAuPortrait(tester, api);
-    await tester.tap(find.byKey(const Key('portrait-reveler')));
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 260)));
-    await attendre(tester);
-    expect(find.byKey(const Key('affiche-repli')), findsOneWidget);
-    expect(find.byKey(const Key('portrait-en-retard')), findsOneWidget);
-    final garde = (await PortraitStore.lire())!;
-    expect(garde.id, 'p2');
-    expect(garde.enAttente, isTrue);
-  });
+  testWidgets(
+    'trop long : on continue sans attendre, gardé pour la discussion',
+    (tester) async {
+      await taille(tester);
+      final api = _FauxPortrait([
+        const PortraitEtat(PortraitStatut.enCours, id: 'p2'),
+      ]);
+      await jusquAuPortrait(tester, api);
+      await choisirDetail(tester);
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 260)),
+      );
+      await attendre(tester);
+      expect(find.byKey(const Key('affiche-repli')), findsOneWidget);
+      expect(find.byKey(const Key('portrait-en-retard')), findsOneWidget);
+      final garde = (await PortraitStore.lire())!;
+      expect(garde.id, 'p2');
+      expect(garde.enAttente, isTrue);
+    },
+  );
 
-  testWidgets('signaler retire le portrait et prévient le serveur', (tester) async {
+  testWidgets('signaler retire le portrait et prévient le serveur', (
+    tester,
+  ) async {
     await taille(tester);
-    final api = _FauxPortrait([PortraitEtat(PortraitStatut.pret, id: 'p3', image: _png)]);
+    final api = _FauxPortrait([
+      PortraitEtat(PortraitStatut.pret, id: 'p3', image: _png),
+    ]);
     await jusquAuPortrait(tester, api);
-    await tester.tap(find.byKey(const Key('portrait-reveler')));
+    await choisirDetail(tester);
     await attendre(tester);
     await tester.tap(find.byKey(const Key('portrait-signaler')));
     await tester.pumpAndSettle();
@@ -335,9 +378,11 @@ void main() {
 
   testWidgets('supprimer efface ici et sur le serveur', (tester) async {
     await taille(tester);
-    final api = _FauxPortrait([PortraitEtat(PortraitStatut.pret, id: 'p4', image: _png)]);
+    final api = _FauxPortrait([
+      PortraitEtat(PortraitStatut.pret, id: 'p4', image: _png),
+    ]);
     await jusquAuPortrait(tester, api);
-    await tester.tap(find.byKey(const Key('portrait-reveler')));
+    await choisirDetail(tester);
     await attendre(tester);
     await tester.tap(find.byKey(const Key('portrait-supprimer')));
     await tester.pumpAndSettle();
@@ -348,24 +393,34 @@ void main() {
     expect((await PortraitStore.lire())!.image, isNull);
   });
 
-  testWidgets('« Passer cette étape » : aucun portrait demandé', (tester) async {
+  testWidgets('« Passer » sur le portrait : aucun portrait demandé', (
+    tester,
+  ) async {
     await taille(tester);
-    final api = _FauxPortrait([const PortraitEtat(PortraitStatut.indisponible)]);
+    final api = _FauxPortrait([
+      const PortraitEtat(PortraitStatut.indisponible),
+    ]);
     await jusquAuPortrait(tester, api);
-    await tester.tap(find.byKey(const Key('portrait-passer')));
+    await tester.tap(find.byKey(const Key('jeux-passer')));
     await tester.pumpAndSettle();
     expect(api.demandes, isEmpty);
-    expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
+    expect(find.byKey(const Key('amour-choix-carte')), findsOneWidget);
   });
 
   group('repartage dans la discussion', () {
     final fiche = FicheAvis.depuis(
-      const DemandePortrait(sexe: 'femme', age: '35_44', detail: 'cheveux_roux'),
+      const DemandePortrait(
+        sexe: 'femme',
+        age: '35_44',
+        detail: 'cheveux_roux',
+      ),
     );
 
     test('une seule fois, jamais en détresse', () async {
       expect(await RepartageAvis.aProposer(detresse: false), isNull);
-      await PortraitStore.garder(PortraitGarde(id: 'p', image: _png, fiche: fiche));
+      await PortraitStore.garder(
+        PortraitGarde(id: 'p', image: _png, fiche: fiche),
+      );
       expect(await RepartageAvis.aProposer(detresse: true), isNull);
       expect(await RepartageAvis.aProposer(detresse: false), isNotNull);
       await RepartageAvis.marquerProposee();
@@ -373,7 +428,9 @@ void main() {
     });
 
     test('portrait arrivé après le jeu : repris et gardé', () async {
-      final api = _FauxPortrait([PortraitEtat(PortraitStatut.pret, id: 'p', image: _png)]);
+      final api = _FauxPortrait([
+        PortraitEtat(PortraitStatut.pret, id: 'p', image: _png),
+      ]);
       final garde = await RepartageAvis.completer(
         PortraitGarde(id: 'p', fiche: fiche, enAttente: true),
         api: api,
