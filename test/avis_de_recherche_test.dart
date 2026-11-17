@@ -223,25 +223,17 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('amour-sourire_lumineux')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('amour-complicite')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('amour-rire')));
-    await tester.pumpAndSettle();
-    // 17/11/2026 : plus de révélation, directement les 3 questions du portrait.
+    // 17/11/2026 : 2 questions d'attirance, puis le portrait (sexe, âge).
     expect(find.text('Tu imagines plutôt…'), findsOneWidget);
     await tester.tap(find.byKey(const Key('portrait-sexe-femme')));
     await tester.pumpAndSettle();
-    expect(find.text('Quel âge imagines-tu ?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('portrait-age-35_44')));
-    await tester.pumpAndSettle();
-    expect(find.text('Un détail que tu aimerais retrouver ?'), findsOneWidget);
-    expect(find.text('Cheveux roux'), findsOneWidget);
-    expect(find.text('Une barbe de quelques jours'), findsNothing);
+    expect(find.textContaining('Quel âge imagines-tu'), findsOneWidget);
+    expect(find.textContaining('Un détail que tu aimerais'), findsNothing);
   }
 
-  /// Le détail choisi lance le portrait (plus d'écran de confirmation).
+  /// L'âge choisi lance le portrait (plus de question sur le détail).
   Future<void> choisirDetail(WidgetTester tester) =>
-      tester.tap(find.byKey(const Key('portrait-detail-cheveux_roux')));
+      tester.tap(find.byKey(const Key('portrait-age-35_44')));
 
   Future<void> attendre(WidgetTester tester) async {
     for (var i = 0; i < 40; i++) {
@@ -271,23 +263,11 @@ void main() {
         'installation_id': 'inst-1',
         'sexe': 'femme',
         'age': '35_44',
-        'detail': 'cheveux_roux',
-        'amour': {
-          'attirance': 'sourire',
-          'q2': 'sourire_lumineux',
-          'q3': 'complicite',
-          'q4': 'rire',
-        },
+        'detail': 'peu_importe',
+        'amour': {'attirance': 'sourire', 'q2': 'sourire_lumineux'},
       });
       expect(find.byKey(const Key('affiche-photo')), findsOneWidget);
-      for (final t in [
-        "L'Inconnue",
-        '35-44',
-        'Sourire lumineux',
-        'Complicité naturelle',
-        'Fou rire dès la première rencontre',
-        'Cheveux roux',
-      ]) {
+      for (final t in ["L'Inconnue", '35-44', 'Sourire lumineux']) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
       expect(find.byKey(const Key('affiche-enregistrer')), findsOneWidget);
@@ -311,7 +291,7 @@ void main() {
       expect(a['portrait'], {
         'sexe': 'femme',
         'age': '35_44',
-        'detail': 'cheveux_roux',
+        'detail': 'peu_importe',
       });
       expect(a['parcours'], 'amour');
     },

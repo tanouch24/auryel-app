@@ -60,6 +60,11 @@ const bool kPortraitActif = true;
 /// avec les questions, comme avant.
 const bool kLectureAvantCompte = true;
 
+/// Questions posées dans la branche choisie (regard, sourire ou énergie),
+/// après « Qu'est-ce qui t'attire en premier ? ». 17/11/2026 : 1 (le parcours
+/// passe de 7 à 4 questions en tout).
+const int kQuestionsParBranche = 1;
+
 const Duration kAttentePortrait = Duration(seconds: 45);
 
 EntreeSujet _theme(String id) => kEntreeThemes.firstWhere((t) => t.id == id);
@@ -201,7 +206,6 @@ enum _Etape {
   question,
   portraitSexe,
   portraitAge,
-  portraitDetail,
   portraitAttente,
   affiche,
   choixJeu,
@@ -276,7 +280,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   final GlobalKey _cleAffiche = GlobalKey();
   bool _occupe = false;
 
-  ChoixAmour? get _choix => _branche != null && _reponses.length == 3
+  ChoixAmour? get _choix => _branche != null && _reponses.isNotEmpty
       ? ChoixAmour(_branche!, List.of(_reponses))
       : null;
 
@@ -303,7 +307,9 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
   void _repondre(ReponseAmour r) {
     HapticFeedback.selectionClick();
     _reponses.add(r);
-    if (_reponses.length < 3) {
+    // 17/11/2026 (Nathanyel) : 2 questions seulement (ce qui l'attire, puis
+    // quel regard, sourire ou énergie).
+    if (_reponses.length < kQuestionsParBranche) {
       setState(() => _question++);
       return;
     }
@@ -601,7 +607,6 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         _aller(kPortraitActif ? _Etape.portraitSexe : _Etape.choixJeu);
       case _Etape.portraitSexe:
       case _Etape.portraitAge:
-      case _Etape.portraitDetail:
         _passerPortrait();
       case _Etape.portraitAttente:
         break; // jamais plus de 45 s, puis l'affiche
@@ -636,7 +641,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
             surTitre: 'JE CHERCHE L’AMOUR',
             image: kMentalismeTitre,
             titre: kMentalismeQuestion1,
-            progression: const JeuProgression(fait: 1, total: 4),
+            progression: const JeuProgression(fait: 1, total: 2),
             bas: _reponsesEnColonne([
               for (final b in kBranchesAmour)
                 ('amour-${b.id}', b.label, () => _choisirBranche(b)),
@@ -647,7 +652,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         return JeuEcran(
           surTitre: 'JE CHERCHE L’AMOUR',
           titre: q.question,
-          progression: JeuProgression(fait: _question + 1, total: 4),
+          progression: JeuProgression(fait: _question + 1, total: 2),
           bas: _reponsesEnColonne([
             for (final r in q.reponses)
               ('amour-${r.id}', r.label, () => _repondre(r)),
@@ -657,7 +662,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         return JeuEcran(
           surTitre: 'SON PORTRAIT',
           titre: kPortraitQuestionSexe,
-          progression: const JeuProgression(fait: 1, total: 3),
+          progression: const JeuProgression(fait: 1, total: 2),
           bas: _reponsesEnColonne([
             for (final o in kPortraitSexes)
               (
@@ -676,7 +681,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         return JeuEcran(
           surTitre: 'SON PORTRAIT',
           titre: kPortraitQuestionAge,
-          progression: const JeuProgression(fait: 2, total: 3),
+          progression: const JeuProgression(fait: 2, total: 2),
           bas: _reponsesEnColonne([
             for (final o in kPortraitAges)
               (
@@ -685,27 +690,8 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
                 () {
                   HapticFeedback.selectionClick();
                   _age = o.id;
-                  _aller(_Etape.portraitDetail);
-                },
-              ),
-          ]),
-        );
-      case _Etape.portraitDetail:
-        return JeuEcran(
-          surTitre: 'SON PORTRAIT',
-          titre: kPortraitQuestionDetail,
-          progression: const JeuProgression(fait: 3, total: 3),
-          // 17/11/2026 (relecture visuelle) : grille régulière à 2
-          // colonnes égales, le dernier choix seul centré.
-          bas: _grilleDeuxColonnes([
-            for (final o in detailsPour(_sexe ?? 'surprise'))
-              JeuPastille(
-                key: Key('portrait-detail-${o.id}'),
-                label: o.label,
-                pleineLargeur: true,
-                onTap: () {
-                  HapticFeedback.selectionClick();
-                  _detail = o.id;
+                  // 17/11/2026 (Nathanyel) : plus de question sur le détail ;
+                  // l'âge choisi lance le portrait.
                   unawaited(_lancerPortrait());
                 },
               ),
@@ -924,25 +910,6 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         ),
       );
 
-  /// Choix sur 2 colonnes de même largeur ; un dernier choix seul est centré.
-  Widget _grilleDeuxColonnes(List<Widget> choix) => Column(
-    children: [
-      for (var i = 0; i < choix.length; i += 2) ...[
-        if (i > 0) const SizedBox(height: 8),
-        if (i + 1 < choix.length)
-          Row(
-            children: [
-              Expanded(child: choix[i]),
-              const SizedBox(width: 8),
-              Expanded(child: choix[i + 1]),
-            ],
-          )
-        else
-          FractionallySizedBox(widthFactor: 0.6, child: choix[i]),
-      ],
-    ],
-  );
-
   Widget _reponsesEnColonne(List<(String, String, VoidCallback)> reponses) =>
       Column(
         children: [
@@ -958,12 +925,18 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
 /// lumineux… Et L'Étoile ouvre une piste intéressante. Dis-moi, aimerais-tu
 /// découvrir ce qui pourrait favoriser ta prochaine rencontre ? »
 String phraseGuideAmour(ChoixAmour choix, String? carte, {int? nombre}) {
-  final envie = choix.reponses[1].fragment;
-  final de = RegExp(r'^[aeiouyéèêàâîôûœ]', caseSensitive: false).hasMatch(envie)
-      ? 'd’'
-      : 'de ';
-  final debut =
-      'Je vois que tu rêves $de$envie, avec ${choix.reponses[0].fragment}…';
+  final r = choix.reponses;
+  final String debut;
+  if (r.length >= 2) {
+    final envie = r[1].fragment;
+    final de =
+        RegExp(r'^[aeiouyéèêàâîôûœ]', caseSensitive: false).hasMatch(envie)
+        ? 'd’'
+        : 'de ';
+    debut = 'Je vois que tu rêves $de$envie, avec ${r[0].fragment}…';
+  } else {
+    debut = 'Je vois ce qui fait battre ton cœur : ${r[0].fragment}…';
+  }
   final suite = carte != null
       ? ' Et $carte ouvre une piste intéressante.'
       : nombre != null

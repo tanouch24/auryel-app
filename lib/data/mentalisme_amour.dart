@@ -265,21 +265,26 @@ class ChoixAmour {
   final List<ReponseAmour> reponses;
 
   /// « Un sourire lumineux, une complicité naturelle, et ce rire qui pourrait
-  /// tout déclencher dès la première rencontre. »
+  /// tout déclencher dès la première rencontre. » (3 réponses), ou « Un
+  /// sourire lumineux. » (1 réponse, parcours raccourci du 17/11/2026).
   String get revelation {
     final premier = reponses[0].fragment;
-    return '${premier[0].toUpperCase()}${premier.substring(1)}, '
-        '${reponses[1].fragment}, ${reponses[2].fragment}.';
+    final tete = '${premier[0].toUpperCase()}${premier.substring(1)}';
+    if (reponses.length < 3) {
+      return '${[tete, for (final r in reponses.skip(1)) r.fragment].join(', ')}.';
+    }
+    return '$tete, ${reponses[1].fragment}, ${reponses[2].fragment}.';
   }
 
   /// « Sourire lumineux. Complicité naturelle. Fou rire dès la première
   /// rencontre. » (signalement de l'avis de recherche)
   String get signalement => reponses.map((r) => '${r.trait}.').join(' ');
 
-  /// Clés transmises au serveur : {attirance, q2, q3, q4}.
+  /// Clés transmises au serveur : {attirance, q2[, q3, q4]}.
   Map<String, String> get cles => {
     'attirance': branche.id,
-    for (var i = 0; i < 3; i++) 'q${i + 2}': reponses[i].id,
+    for (var i = 0; i < reponses.length && i < 3; i++)
+      'q${i + 2}': reponses[i].id,
   };
 }
 

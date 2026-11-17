@@ -147,11 +147,9 @@ class FicheAvis {
         ? null
         : labelDe(detailsPour(d.sexe), d.detail);
     final lignes = <(String, String)>[
-      if (r != null) ...[
-        ('ATTIRANCE', r[0].trait),
-        ('RESSENTI', r[1].trait),
-        ('RENCONTRE', r[2].trait),
-      ],
+      if (r != null)
+        for (final (i, x) in r.take(3).indexed)
+          (['ATTIRANCE', 'RESSENTI', 'RENCONTRE'][i], x.trait),
       ('ÂGE ESTIMÉ', labelDe(kPortraitAges, d.age) ?? ''),
       ('SIGNE PARTICULIER', detail ?? 'Un charme certain'),
     ];
@@ -181,10 +179,7 @@ class FicheAvis {
         '45_54' => '45-54',
         _ => '55+',
       },
-      pastilles: [
-        if (r != null) ...[r[0].trait, r[1].trait, r[2].trait],
-        ?detail,
-      ],
+      pastilles: [if (r != null) ...r.take(3).map((x) => x.trait), ?detail],
     );
   }
 

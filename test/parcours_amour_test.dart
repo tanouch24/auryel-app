@@ -230,18 +230,10 @@ void main() {
     expect(find.text(kMentalismeQuestion1), findsOneWidget);
     await tester.tap(find.byKey(const Key('amour-sourire')));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Quel sourire t’attire'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Quel sourire t’attire'), findsOneWidget);
     await tester.tap(find.byKey(const Key('amour-sourire_lumineux')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('amour-complicite')));
-    await tester.pumpAndSettle();
-    expect(find.text('Imagine votre première rencontre…'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('amour-rire')));
-    await tester.pumpAndSettle();
-    // 17/11/2026 : plus de « Je commence à voir… » : le portrait directement.
+    // 17/11/2026 : 2 questions d'attirance, puis directement le portrait.
     expect(find.text('Je commence à voir ce qui t’attire…'), findsNothing);
     expect(find.text('Tu imagines plutôt…'), findsOneWidget);
   }
@@ -286,12 +278,7 @@ void main() {
     expect(a['theme'], 'theme_amour');
     expect(a['nombre'], 5);
     expect(a.containsKey('carte'), isFalse);
-    expect(a['amour'], {
-      'attirance': 'sourire',
-      'q2': 'sourire_lumineux',
-      'q3': 'complicite',
-      'q4': 'rire',
-    });
+    expect(a['amour'], {'attirance': 'sourire', 'q2': 'sourire_lumineux'});
   });
 
   testWidgets('« Je cherche l’amour » : ou la carte, seule, lue par le guide', (
