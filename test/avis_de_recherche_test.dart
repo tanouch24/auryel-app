@@ -357,4 +357,55 @@ void main() {
     expect(api.demandes, isEmpty);
     expect(find.text('Encore une chose. Pense à un nombre entre 1 et 31.'), findsOneWidget);
   });
+
+  group('repartage dans la discussion', () {
+    final fiche = FicheAvis.depuis(
+      const DemandePortrait(sexe: 'femme', age: '35_44', detail: 'cheveux_roux'),
+    );
+
+    test('une seule fois, jamais en détresse', () async {
+      expect(await RepartageAvis.aProposer(detresse: false), isNull);
+      await PortraitStore.garder(PortraitGarde(id: 'p', image: _png, fiche: fiche));
+      expect(await RepartageAvis.aProposer(detresse: true), isNull);
+      expect(await RepartageAvis.aProposer(detresse: false), isNotNull);
+      await RepartageAvis.marquerProposee();
+      expect(await RepartageAvis.aProposer(detresse: false), isNull);
+    });
+
+    test('portrait arrivé après le jeu : repris et gardé', () async {
+      final api = _FauxPortrait([PortraitEtat(PortraitStatut.pret, id: 'p', image: _png)]);
+      final garde = await RepartageAvis.completer(
+        PortraitGarde(id: 'p', fiche: fiche, enAttente: true),
+        api: api,
+        installationId: 'inst',
+      );
+      expect(garde.image, _png);
+      expect(garde.enAttente, isFalse);
+      expect((await PortraitStore.lire())!.image, _png);
+    });
+
+    testWidgets('la feuille montre l’affiche et « Partager »', (tester) async {
+      await taille(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => ouvrirAvisAPartager(
+                ctx,
+                PortraitGarde(id: 'p', image: _png, fiche: fiche),
+              ),
+              child: const Text('ouvrir'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('ouvrir'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('affiche-photo')), findsOneWidget);
+      expect(find.text('Partager mon avis de recherche'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('avis-plus-tard')));
+      await tester.pumpAndSettle();
+      expect(find.text('Partager mon avis de recherche'), findsNothing);
+    });
+  });
 }

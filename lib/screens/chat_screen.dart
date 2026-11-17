@@ -31,6 +31,7 @@ import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
 import '../widgets/message_vocal.dart';
 import '../widgets/chat_tirage_row.dart';
+import '../widgets/avis_de_recherche.dart';
 import '../widgets/install_nudge_bubble.dart';
 import 'web_push_screen.dart';
 import '../web/wa_arrival.dart';
@@ -39,6 +40,7 @@ import '../data/portrait_variant.dart';
 import '../data/streak_sync.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/content_recommendation.dart';
+import '../api/portrait_api.dart';
 import '../state/auth_controller.dart';
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
@@ -709,6 +711,37 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _installNudgeVisible = false;
   bool _installNudgeDone = false;
 
+  /// « Ton avis de recherche est prêt à être partagé » : une seule fois,
+  /// jamais en détresse, quelques secondes après la réponse du guide.
+  Future<void> _proposerAvis(bool detresse) async {
+    final distress =
+        detresse || (ConsultationScope.maybeReadOf(context)?.distress ?? false);
+    var garde = await RepartageAvis.aProposer(detresse: distress);
+    if (garde == null || !mounted) return;
+    final installation = await AuthScope.maybeOf(context)?.installationId();
+    garde = await RepartageAvis.completer(
+      garde,
+      api: PortraitApi(),
+      installationId: installation,
+    );
+    await Future<void>.delayed(const Duration(seconds: 4));
+    if (!mounted) return;
+    await RepartageAvis.marquerProposee();
+    if (!mounted) return;
+    final aPartager = garde;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(
+        key: const Key('avis-repropose'),
+        duration: const Duration(seconds: 10),
+        content: const Text('Ton avis de recherche est prêt à être partagé.'),
+        action: SnackBarAction(
+          label: 'Partager',
+          onPressed: () => unawaited(ouvrirAvisAPartager(context, aPartager)),
+        ),
+      ),
+    );
+  }
+
   Future<void> _maybeShowInstallNudge(ConsultationMessageResponse res) async {
     if (!kIsWeb || _installNudgeDone || _installNudgeVisible) return;
     final env = web_platform.readWebPushEnv();
@@ -922,6 +955,8 @@ class _ChatScreenState extends State<ChatScreen> {
       Journey.once('first_message_sent');
       if (!res.quota.isPremium) Journey.once('free_consultation_started');
       Journey.log('guide_reply_received', {'replies': _repliesThisVisit});
+      // Avis de recherche (17/11/2026) : reproposé après la 1re réponse.
+      if (_repliesThisVisit == 1) unawaited(_proposerAvis(res.quota.distress));
       if (showCreditChoices && !res.quota.isPremium) {
         Journey.freeTimeEnded(distress: res.quota.distress);
       }

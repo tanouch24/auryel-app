@@ -12,6 +12,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:gal/gal.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../analytics/jeux_mesure.dart';
+import '../api/portrait_api.dart';
+import '../data/portrait_store.dart';
+import 'gold_button.dart';
 
 import '../data/portrait_amour.dart';
 import '../theme/auryel_theme.dart';
@@ -527,4 +533,127 @@ class AffichePartage {
       );
     } catch (_) {}
   }
+}
+
+/// Repartage dans la discussion (17/11/2026) : après la 1re réponse du guide,
+/// une seule fois, jamais en détresse. Le portrait en retard est repris ici.
+class RepartageAvis {
+  static const String cleProposee = 'avis_de_recherche_repropose_v1';
+
+  static Future<PortraitGarde?> aProposer({required bool detresse}) async {
+    if (detresse) return null;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(cleProposee) ?? false) return null;
+      return await PortraitStore.lire();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> marquerProposee() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(cleProposee, true);
+    } catch (_) {}
+  }
+
+  /// Portrait encore en préparation au moment du jeu : on redemande.
+  static Future<PortraitGarde> completer(
+    PortraitGarde garde, {
+    required PortraitApi api,
+    required String? installationId,
+  }) async {
+    final id = garde.id;
+    if (!garde.enAttente || id == null || installationId == null) return garde;
+    final e = await api.etat(id: id, installationId: installationId);
+    if (e.statut == PortraitStatut.enCours) return garde;
+    final maj = PortraitGarde(
+      id: id,
+      image: e.statut == PortraitStatut.pret ? e.image : null,
+      fiche: garde.fiche,
+    );
+    await PortraitStore.garder(maj);
+    return maj;
+  }
+}
+
+/// Feuille « Ton avis de recherche » : l'affiche et « Partager ».
+Future<void> ouvrirAvisAPartager(BuildContext context, PortraitGarde garde) =>
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AuryelColors.backgroundDeep,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => _FeuilleAvis(garde: garde),
+    );
+
+class _FeuilleAvis extends StatefulWidget {
+  const _FeuilleAvis({required this.garde});
+  final PortraitGarde garde;
+
+  @override
+  State<_FeuilleAvis> createState() => _FeuilleAvisState();
+}
+
+class _FeuilleAvisState extends State<_FeuilleAvis> {
+  final _cle = GlobalKey();
+  bool _occupe = false;
+
+  Future<void> _partager() async {
+    if (_occupe) return;
+    setState(() => _occupe = true);
+    final png = await AffichePartage.image(_cle);
+    if (png != null) {
+      if (mounted) mesurerJeu(context, 'affiche_partagee_discussion');
+      await AffichePartage.partager(png);
+    }
+    if (mounted) setState(() => _occupe = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    top: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(24, 18, 24, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.62,
+            ),
+            child: Center(
+              child: AvisDeRecherchePoster(
+                fiche: widget.garde.fiche,
+                photo: widget.garde.image,
+                boundaryKey: _cle,
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          AuryelGoldButton(
+            key: const Key('avis-partager'),
+            label: _occupe ? 'Un instant…' : 'Partager mon avis de recherche',
+            onTap: () => unawaited(_partager()),
+          ),
+          TextButton(
+            key: const Key('avis-plus-tard'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(
+              'Plus tard',
+              style: AuryelText.body(
+                fontSize: 14,
+                color: AuryelColors.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
