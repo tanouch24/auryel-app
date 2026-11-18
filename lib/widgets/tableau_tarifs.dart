@@ -1,7 +1,8 @@
 // Tableau des formules de l'onglet Tarifs (18/11/2026, Nathanyel) : ce que
-// donne chaque formule, en un coup d'œil. Les prix viennent du Store (repli
-// sur les prix de référence). Jamais affiché en détresse (aucune
-// comparaison commerciale).
+// donne chaque formule, en un coup d'œil. Deux colonnes (la formule et son
+// prix, puis ce qu'elle donne) pour rester lisible sur un téléphone de
+// 360 dp. Les prix viennent du Store (repli sur les prix de référence).
+// Jamais affiché en détresse (aucune comparaison commerciale).
 
 import 'package:flutter/material.dart';
 
@@ -22,38 +23,53 @@ class TableauTarifs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final premium = controller.offreMensuelle?.prixMensuel ?? '6,99 €';
-    final colonnes = <(String, String)>[
-      ('Gratuit', '0 €'),
-      ('1 consult.', _prix(kConsultationProductId, '1,99 €')),
-      ('3 consult.', _prix(kPack3ConsultationsProductId, '4,99 €')),
-      ('Premium', '$premium/mois'),
-    ];
-    const lignes = <(String, List<String>)>[
-      ('Carte du jour, horoscope', ['oui', 'oui', 'oui', 'oui']),
+    final formules = <(String, String, List<String>, bool)>[
       (
-        'Questions Oui / Non',
-        ['3 par jour', '3 par jour', '3 par jour', 'Sans limite'],
+        'Gratuit',
+        '0 €',
+        const [
+          'Carte du jour et horoscope',
+          '3 questions Oui / Non par jour',
+          '3 réponses offertes de ton guide',
+          'Tirages écrits par ton guide : 0,99 € l’unité',
+        ],
+        false,
       ),
-      ('Réponses de ton guide', ['3 offertes', '20', '60', '100 par mois']),
       (
-        'Tirages écrits par ton guide',
-        ['0,99 € l’unité', '1 offert', '3 offerts', '1 par jour chacun'],
+        '1 consultation',
+        _prix(kConsultationProductId, '1,99 €'),
+        const [
+          '20 réponses de ton guide',
+          '1 tirage offert',
+          'Sans date limite',
+        ],
+        false,
       ),
-      ('Engagement', ['Aucun', 'Aucun', 'Aucun', 'Résiliable']),
+      (
+        '3 consultations',
+        _prix(kPack3ConsultationsProductId, '4,99 €'),
+        const [
+          '60 réponses de ton guide',
+          '3 tirages offerts',
+          'Sans date limite',
+        ],
+        false,
+      ),
+      (
+        'Premium',
+        '$premium par mois',
+        const [
+          '100 réponses de ton guide par mois',
+          'Chaque tirage du guide, une fois par jour',
+          'Questions Oui / Non sans limite',
+          'Résiliable à tout moment',
+        ],
+        true,
+      ),
     ];
-    TextStyle petit({bool fort = false, Color? couleur}) => AuryelText.body(
-      fontSize: 11,
-      height: 1.25,
-      fontWeight: fort ? FontWeight.w600 : FontWeight.w400,
-      color: couleur ?? AuryelColors.textSecondary,
-    );
-    Widget cellule(Widget enfant) => Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 8),
-      child: enfant,
-    );
     return Container(
       key: const Key('tableau-tarifs'),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 6),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       decoration: BoxDecoration(
         color: AuryelColors.glassSurface,
         borderRadius: BorderRadius.circular(20),
@@ -62,43 +78,39 @@ class TableauTarifs extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 2, 4, 6),
-            child: Text(
-              'Ce que tu as avec chaque formule',
-              style: AuryelText.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AuryelColors.textCream,
-              ),
+          Text(
+            'Ce que tu as avec chaque formule',
+            style: AuryelText.body(
+              fontSize: 14.5,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.textCream,
             ),
           ),
+          const SizedBox(height: 6),
           Table(
             columnWidths: const {
-              0: FlexColumnWidth(1.5),
-              1: FlexColumnWidth(),
-              2: FlexColumnWidth(),
-              3: FlexColumnWidth(),
-              4: FlexColumnWidth(1.1),
+              0: FlexColumnWidth(1.3),
+              1: FlexColumnWidth(2),
             },
-            defaultVerticalAlignment: TableCellVerticalAlignment.middle,
             border: const TableBorder(
               horizontalInside: BorderSide(color: AuryelColors.glassBorder),
             ),
             children: [
-              TableRow(
-                children: [
-                  const SizedBox.shrink(),
-                  for (final (titre, prix) in colonnes)
-                    cellule(
-                      Column(
+              for (final (nom, prix, lignes, mis) in formules)
+                TableRow(
+                  key: ValueKey('tableau-$nom'),
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(0, 10, 8, 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            titre,
-                            textAlign: TextAlign.center,
-                            style: petit(
-                              fort: true,
-                              couleur: titre == 'Premium'
+                            nom,
+                            style: AuryelText.body(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                              color: mis
                                   ? AuryelColors.goldLight
                                   : AuryelColors.textCream,
                             ),
@@ -106,47 +118,37 @@ class TableauTarifs extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             prix,
-                            textAlign: TextAlign.center,
-                            style: petit(couleur: AuryelColors.goldLight),
+                            style: AuryelText.body(
+                              fontSize: 12.5,
+                              color: AuryelColors.goldLight,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                ],
-              ),
-              for (final (libelle, valeurs) in lignes)
-                TableRow(
-                  children: [
-                    cellule(
-                      Text(
-                        libelle,
-                        style: petit(couleur: AuryelColors.textCream),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final l in lignes)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 3),
+                              child: Text(
+                                l,
+                                style: AuryelText.body(
+                                  fontSize: 12.5,
+                                  height: 1.3,
+                                  color: AuryelColors.textSecondary,
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    for (var i = 0; i < valeurs.length; i++)
-                      cellule(
-                        Text(
-                          valeurs[i],
-                          textAlign: TextAlign.center,
-                          style: petit(
-                            fort: i == 3,
-                            couleur: i == 3 ? AuryelColors.goldLight : null,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
             ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 6, 4, 4),
-            child: Text(
-              'Les consultations achetées n’ont pas de date limite.',
-              style: AuryelText.body(
-                fontSize: 11.5,
-                color: AuryelColors.textMuted,
-              ),
-            ),
           ),
         ],
       ),
