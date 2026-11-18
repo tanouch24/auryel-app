@@ -22,6 +22,7 @@ import '../widgets/premium_page_scaffold.dart';
 import 'ebook_reader_screen.dart';
 import 'exercise_detail_screen.dart';
 import 'relaxation_video_feed_screen.dart';
+import '../config/app_mode.dart';
 
 /// Bibliothèque Bien-être V1 : trois univers éditoriaux, sans mélange entre
 /// exercices, vidéos de relaxation et lectures longues.
@@ -464,11 +465,13 @@ class _EbooksTab extends StatelessWidget {
         onRetry: onRetry,
       );
     } else if (ebooks.isEmpty) {
-      content = const _EmptyUniverse(
+      content = _EmptyUniverse(
         icon: PhosphorIconsLight.bookOpen,
         eyebrow: 'EBOOKS',
         title: 'De nouvelles lectures arrivent bientôt.',
-        message: 'La bibliothèque s’enrichira prochainement de guides Auryel.',
+        message: coachText(
+          'La bibliothèque s’enrichira prochainement de guides Auryel.',
+        ),
       );
     } else {
       content = GridView.builder(

@@ -1,3 +1,5 @@
+import '../config/app_mode.dart';
+
 class StructuredExplorerReading {
   const StructuredExplorerReading({
     required this.readingId,
@@ -86,7 +88,9 @@ class PalmReadingPresentation {
     if (sections.isEmpty) {
       sections.add((
         'TA LECTURE',
-        'Cette première lecture est restée très prudente. Tu peux en parler avec ton guide à partir de ce qui t’interpelle dans ta main.',
+        coachText(
+          'Cette première lecture est restée très prudente. Tu peux en parler avec ton guide à partir de ce qui t’interpelle dans ta main.',
+        ),
       ));
     }
     return PalmReadingPresentation(

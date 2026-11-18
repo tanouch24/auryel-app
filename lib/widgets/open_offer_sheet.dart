@@ -7,6 +7,7 @@ import '../state/auth_controller.dart';
 import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
+import '../config/app_mode.dart';
 
 /// Offre exceptionnelle à l'ouverture de l'app (09/10/2026) : compte gratuit
 /// sans temps restant (décidé par le serveur, jamais en détresse), une fois
@@ -64,7 +65,7 @@ class OpenOfferSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = (guideName == null || guideName!.isEmpty)
-        ? 'ton guide'
+        ? coachText('ton guide')
         : guideName!;
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 14, 22, 24),

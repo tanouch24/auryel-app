@@ -11,6 +11,7 @@ import '../theme/auryel_theme.dart';
 import 'advisors_carousel.dart';
 import 'home_guide_card.dart' show openGuideChat;
 import 'main_nav_scope.dart';
+import '../config/app_mode.dart';
 
 /// Accueil tourné vers la consultation (01/11/2026) : ce qui entoure la
 /// carte du guide.
@@ -299,7 +300,7 @@ class HomeGuidesStrip extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         HomeSectionTitle(
-          label: 'TES AUTRES GUIDES',
+          label: coachText('TES AUTRES GUIDES'),
           action: nav == null
               ? null
               : GestureDetector(
@@ -501,7 +502,9 @@ class WelcomeTimeBanner extends StatelessWidget {
                     ),
                   ),
                   TextSpan(
-                    text: 'avec le guide de ton choix, sans carte bancaire.',
+                    text: coachText(
+                      'avec le guide de ton choix, sans carte bancaire.',
+                    ),
                     style: AuryelText.body(
                       fontSize: 13,
                       color: AuryelColors.textCream,

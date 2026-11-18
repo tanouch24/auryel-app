@@ -19,6 +19,7 @@ import '../widgets/premium_decor.dart';
 import 'consultation_screen.dart';
 import 'yes_no_screen.dart';
 import 'wellbeing_library_screen.dart';
+import '../config/app_mode.dart';
 
 /// Bien-être V1 : un contenu éditorial utile aujourd'hui, puis une
 /// bibliothèque claire. Le programme historique reste hors du parcours actif.
@@ -170,7 +171,7 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                 const SizedBox(height: 16),
                 AuryelGoldButton(
                   key: const Key('wellbeing-talk-guide'),
-                  label: 'En parler à mon guide',
+                  label: coachText('En parler à mon guide'),
                   onTap: _openConsultation,
                 ),
               ],
@@ -380,8 +381,10 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                     const SizedBox(height: 3),
                     Text(
                       count == 0
-                          ? 'Méditations et guides à découvrir'
-                          : '$count guide${count > 1 ? 's' : ''} · méditations disponibles',
+                          ? coachText('Méditations et guides à découvrir')
+                          : coachText(
+                              '$count guide${count > 1 ? 's' : ''} · méditations disponibles',
+                            ),
                       style: AuryelText.body(
                         fontSize: 12.5,
                         color: AuryelColors.textMuted,

@@ -17,6 +17,7 @@ import '../adult_gate.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import 'first_name_screen.dart';
 import 'password_reset_screens.dart';
+import '../../config/app_mode.dart';
 
 /// Connexion AUTH V2 — email + mot de passe, AUCUN code OTP.
 ///
@@ -221,9 +222,11 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
       step: 5,
       totalSteps: 5,
       showProgress: !widget.returnToOnboarding,
-      title: widget.returnToOnboarding ? 'Retrouve ton guide.' : 'Bon retour',
+      title: widget.returnToOnboarding
+          ? coachText('Retrouve ton guide.')
+          : 'Bon retour',
       subtitle: widget.returnToOnboarding
-          ? 'Connecte-toi pour retrouver ton guide et continuer.'
+          ? coachText('Connecte-toi pour retrouver ton guide et continuer.')
           : 'Connecte-toi avec ton email et ton mot de passe.',
       ctaLabel: _loading
           ? 'Connexion…'

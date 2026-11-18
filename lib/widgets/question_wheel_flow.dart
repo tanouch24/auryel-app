@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import 'gift_wheel_dialog.dart';
+import '../config/app_mode.dart';
 
 /// Roue « question offerte » (09/10/2026), ouverte depuis la notification
 /// gift_question ou à l'ouverture de l'app tant que le cadeau est disponible.
@@ -24,7 +25,7 @@ class QuestionWheelFlow {
       final result = await GiftWheelDialog.show(
         context,
         guideName: (guideName == null || guideName.isEmpty)
-            ? 'Ton guide'
+            ? coachText('Ton guide')
             : guideName,
         variant: GiftWheelVariant.question,
         onSpin: () async {

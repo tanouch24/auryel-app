@@ -7,6 +7,7 @@ import '../theme/auryel_theme.dart';
 import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
 import '../web/web_push_prefs.dart';
+import '../config/app_mode.dart';
 
 /// Carte discrète de l'accueil WEB : « Reçois tes messages ». Visible tant
 /// qu'Auryel n'est pas installé / les notifications pas activées ; fermable,
@@ -74,9 +75,13 @@ class _WebPushHomeCardState extends State<WebPushHomeCard> {
       return const SizedBox.shrink();
     }
     final text = _step == WebPushStep.installIos
-        ? 'Ajoute Auryel à ton écran d’accueil pour recevoir les mots de '
-              'ton guide.'
-        : 'Active tes notifications pour recevoir les mots de ton guide.';
+        ? coachText(
+            'Ajoute Auryel à ton écran d’accueil pour recevoir les mots de '
+            'ton guide.',
+          )
+        : coachText(
+            'Active tes notifications pour recevoir les mots de ton guide.',
+          );
     final radius = BorderRadius.circular(18);
     return Padding(
       padding: const EdgeInsets.only(top: 12),

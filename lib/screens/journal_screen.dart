@@ -7,6 +7,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart' show PremiumPageHeading;
+import '../config/app_mode.dart';
 
 /// Journal des consultations (01/11/2026) : « Ce qu'on retient » de chaque
 /// séance, tous guides confondus, la plus récente d'abord. Sous chaque
@@ -104,8 +105,10 @@ class _JournalScreenState extends State<JournalScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
                   child: Text(
-                    'Ce que tes guides t’ont dit, séance après séance. '
-                    'Note plus tard si c’est arrivé.',
+                    coachText(
+                      'Ce que tes guides t’ont dit, séance après séance. '
+                      'Note plus tard si c’est arrivé.',
+                    ),
                     style: AuryelText.body(
                       fontSize: 13,
                       color: AuryelColors.textMuted,
@@ -135,11 +138,12 @@ class _JournalScreenState extends State<JournalScreen> {
                           },
                         )
                       : entries!.isEmpty
-                      ? const _Message(
-                          key: Key('journal-empty'),
-                          text:
-                              'Ton journal se remplit après chaque séance '
-                              'avec un guide.',
+                      ? _Message(
+                          key: const Key('journal-empty'),
+                          text: coachText(
+                            'Ton journal se remplit après chaque séance '
+                            'avec un guide.',
+                          ),
                         )
                       : ListView.builder(
                           key: const Key('journal-list'),
@@ -274,7 +278,7 @@ class _EntryCard extends StatelessWidget {
                 ),
               Expanded(
                 child: Text(
-                  advisor?.name ?? 'Ton guide',
+                  advisor?.name ?? coachText('Ton guide'),
                   style: AuryelText.guideName(fontSize: 19),
                 ),
               ),

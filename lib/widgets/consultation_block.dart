@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/auryel_theme.dart';
+import '../config/app_mode.dart';
 
 /// Les 4 états possibles du bloc consultation sur l'accueil.
 /// Pour l'instant piloté par une variable en dur (voir home_screen.dart) —
@@ -112,7 +113,7 @@ class _StandardCard extends StatelessWidget {
     ),
     ConsultationState.subscriberAvailable => (
       // TIMER-D.2 — met en avant le PORTEFEUILLE DE TEMPS quand il est connu.
-      availableTimeText ?? 'Ton guide est là quand tu en as besoin.',
+      availableTimeText ?? coachText('Ton guide est là quand tu en as besoin.'),
       'Ouvrir une consultation',
     ),
     ConsultationState.locked => (
@@ -250,8 +251,10 @@ class _ActiveBanner extends StatelessWidget {
                         chosenAdvisorName != name) ...[
                       const SizedBox(height: 5),
                       Text(
-                        'Ton guide $chosenAdvisorName prend le relais '
-                        'à ta prochaine consultation.',
+                        coachText(
+                          'Ton guide $chosenAdvisorName prend le relais '
+                          'à ta prochaine consultation.',
+                        ),
                         style: AuryelText.body(
                           fontSize: 11.5,
                           height: 1.35,

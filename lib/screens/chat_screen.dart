@@ -62,6 +62,7 @@ import 'rewards_wallet_screen.dart';
 import 'ebook_reader_screen.dart';
 import 'meditation_library_screen.dart';
 import 'exercise_detail_screen.dart';
+import '../config/app_mode.dart';
 
 /// Au-delà de ce délai sans réponse, l'indicateur de saisie ajoute une
 /// phrase douce (« … réfléchit encore… ») : en 4G lente, la réponse de l'IA
@@ -1408,7 +1409,7 @@ class _ChatScreenState extends State<ChatScreen> {
   String _statusLine() {
     if (_sending || _introTyping) return '${_headerAdvisor.name} écrit…';
     final c = _consultation;
-    if (c == null) return 'Ton guide t’écoute';
+    if (c == null) return coachText('Ton guide t’écoute');
     final controller = ConsultationScope.maybeReadOf(context);
     final total = controller?.time?.totalRemainingSeconds ?? c.secondsRemaining;
     final reponses = controller?.time?.repliesTotal ?? 0;
@@ -1613,8 +1614,10 @@ class _ChatScreenState extends State<ChatScreen> {
       final url = recommendation.pdfUrl;
       if (url == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ce guide est momentanément indisponible.'),
+          SnackBar(
+            content: Text(
+              coachText('Ce guide est momentanément indisponible.'),
+            ),
           ),
         );
         return;

@@ -25,6 +25,7 @@ import '../tirage_screen.dart';
 import '../yes_no_screen.dart';
 import 'email_auth_screen.dart';
 import 'jeux/jeux_onboarding_screen.dart';
+import '../../config/app_mode.dart';
 
 /// Écran du résultat venu de la page web, selon l'expérience.
 Widget? ecranResultatWeb(Map<String, dynamic> r) {
@@ -363,11 +364,13 @@ class _TirageWebArriveeScreenState extends State<TirageWebArriveeScreen> {
                       ],
                       const SizedBox(height: 18),
                       Text(
-                        'En continuant, tu confirmes avoir 18 ans ou plus et '
-                        'tu acceptes que tes informations soient transmises à '
-                        'nos prestataires d’intelligence artificielle '
-                        '(notamment OpenAI) pour obtenir les réponses de '
-                        'ton guide.',
+                        coachText(
+                          'En continuant, tu confirmes avoir 18 ans ou plus et '
+                          'tu acceptes que tes informations soient transmises à '
+                          'nos prestataires d’intelligence artificielle '
+                          '(notamment OpenAI) pour obtenir les réponses de '
+                          'ton guide.',
+                        ),
                         key: const Key('tirage-web-accord'),
                         textAlign: TextAlign.center,
                         style: AuryelText.body(

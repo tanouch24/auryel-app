@@ -13,6 +13,7 @@ import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/tarot_card_back.dart';
 import 'consultation_screen.dart';
+import '../config/app_mode.dart';
 
 /// Tirage Oui / Non (11/10/2026) : gratuit, sans IA. Une carte des 22
 /// arcanes majeurs, une tendance (oui / non / pas encore), une phrase
@@ -260,15 +261,18 @@ const Map<String, (String, String)> kYesNoConseils = {
 /// Dernière phrase du conseil : on développe avec son guide (Nathanyel,
 /// 18/11/2026), jamais « reviens demain ».
 String yesNoInvitationGuide(YesNo v) => switch (v) {
-  YesNo.yes =>
+  YesNo.yes => coachText(
     'Pour savoir comment faire de ce oui une réalité, développe ta question '
-        'avec ton guide.',
-  YesNo.no =>
+    'avec ton guide.',
+  ),
+  YesNo.no => coachText(
     'Pour comprendre ce qui bloque et ce que tu peux faire, développe ta '
-        'question avec ton guide.',
-  YesNo.notYet =>
+    'question avec ton guide.',
+  ),
+  YesNo.notYet => coachText(
     'Pour savoir quand et comment avancer, développe ta question avec ton '
-        'guide.',
+    'guide.',
+  ),
 };
 
 /// Questions Oui / Non par jour (18/11/2026).
@@ -544,7 +548,7 @@ class _YesNoScreenState extends State<YesNoScreen> {
                   const SizedBox(height: 10),
                   AuryelGoldButton(
                     key: const Key('yesno-talk'),
-                    label: 'En parler à mon guide',
+                    label: coachText('En parler à mon guide'),
                     onTap: _talk,
                   ),
                   const SizedBox(height: 4),

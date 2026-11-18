@@ -40,6 +40,20 @@ bool get aiConsentRequired => iosApp;
 /// (Android le reçoit par Google Play).
 bool get codeTirageWebManuel => iosApp;
 
+/// Sur l'app iPhone, les guides s'appellent « coachs » (décision de
+/// Nathanyel du 18/11/2026, comme la version acceptée par Apple) :
+/// « ton guide » -> « ton coach ». Libellés de l'app uniquement ; Android et
+/// la version web gardent « guide ».
+String coachText(String s) {
+  if (!iosApp) return s;
+  return s
+      .replaceAllMapped(RegExp(r'\bGUIDE(S?)\b'), (m) => 'COACH${m[1]}')
+      .replaceAllMapped(
+        RegExp(r'\b([Gg])uide(s?)\b'),
+        (m) => '${m[1] == 'G' ? 'C' : 'c'}oach${m[2]}',
+      );
+}
+
 /// Magasin de l'appareil, pour les textes d'achat (« depuis Google Play »
 /// sur Android, « depuis l'App Store » sur iPhone), quel que soit le mode.
 bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;

@@ -13,6 +13,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo;
 import '../widgets/main_nav_shell.dart';
 import 'ai_consent_screen.dart';
+import '../config/app_mode.dart';
 
 /// Écran calme affiché après extinction du Réveil Auryel — « Belle journée ».
 /// Deux CTA seulement : parler au conseiller (mécanisme EXISTANT, identique
@@ -214,7 +215,7 @@ class _WakeAfterScreenState extends State<WakeAfterScreen> {
                                         ),
                                       )
                                     : Text(
-                                        'Parler à mon guide',
+                                        coachText('Parler à mon guide'),
                                         style: AuryelText.body(
                                           fontSize: 15,
                                           fontWeight: FontWeight.w700,

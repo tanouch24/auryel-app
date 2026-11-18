@@ -11,6 +11,7 @@ import '../widgets/explorer_share.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import 'consultation_screen.dart';
+import '../config/app_mode.dart';
 
 /// Compatibilité par signes (18/11/2026, Nathanyel) : gratuite, sans IA.
 /// Ton signe (repris de ton horoscope s'il est connu), son signe, puis la
@@ -195,7 +196,7 @@ class _CompatSignesScreenState extends State<CompatSignesScreen> {
         ],
         AuryelGoldButton(
           key: const Key('compat-talk'),
-          label: 'En parler à mon guide',
+          label: coachText('En parler à mon guide'),
           onTap: () => _parler(l),
         ),
         const SizedBox(height: 10),

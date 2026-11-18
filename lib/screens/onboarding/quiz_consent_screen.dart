@@ -9,6 +9,7 @@ import '../../theme/auryel_theme.dart';
 import '../../widgets/quiz_widgets.dart';
 import '../ai_consent_screen.dart';
 import '../legal_document_screen.dart';
+import '../../config/app_mode.dart';
 
 /// Quiz de découverte, dernière étape (22/10/2026) : accord IA ET 18 ans en
 /// un seul bouton (09/11/2026, avant : deux cases) sur
@@ -55,9 +56,9 @@ class _QuizConsentScreenState extends State<QuizConsentScreen> {
 
   void _openPrivacy() => Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => const LegalDocumentScreen(
+      builder: (_) => LegalDocumentScreen(
         title: 'Politique de confidentialité',
-        body: kPrivacyPolicyInAppText,
+        body: coachText(kPrivacyPolicyInAppText),
       ),
     ),
   );
@@ -75,7 +76,7 @@ class _QuizConsentScreenState extends State<QuizConsentScreen> {
         onBack: widget.onBack ?? () => Navigator.of(context).maybePop(),
         child: QuizPage(
           overline: 'AVANT DE COMMENCER',
-          title: 'Un dernier mot, et ton guide t’attend',
+          title: coachText('Un dernier mot, et ton guide t’attend'),
           // Filet : le texte défilant au-dessus ne se colle plus à la phrase.
           footer: Column(
             mainAxisSize: MainAxisSize.min,
@@ -83,9 +84,11 @@ class _QuizConsentScreenState extends State<QuizConsentScreen> {
               Container(height: 1, color: AuryelColors.hairlineGold),
               const SizedBox(height: 12),
               Text(
-                'En continuant, tu confirmes avoir 18 ans ou plus et tu '
-                'acceptes que tes informations soient transmises à ces '
-                'prestataires d’IA pour obtenir les réponses de ton guide.',
+                coachText(
+                  'En continuant, tu confirmes avoir 18 ans ou plus et tu '
+                  'acceptes que tes informations soient transmises à ces '
+                  'prestataires d’IA pour obtenir les réponses de ton guide.',
+                ),
                 key: const Key('quiz-consent-terms'),
                 textAlign: TextAlign.center,
                 style: AuryelText.bodySecondary(),

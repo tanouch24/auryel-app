@@ -36,6 +36,7 @@ import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_screen_controls.dart';
 import '../widgets/icones_gravees.dart';
 import '../widgets/explorer_share.dart';
+import '../config/app_mode.dart';
 
 /// Onglet « Tirage » — l'utilisateur choisit LUI-MÊME 3 cartes parmi les 22
 /// arcanes majeurs, mélangés une fois à l'ouverture. Aucune carte n'est servie
@@ -896,7 +897,7 @@ class _TirageScreenState extends State<TirageScreen> {
                     const SizedBox(height: 10),
                   ],
                   AuryelGoldButton(
-                    label: 'En parler à mon guide',
+                    label: coachText('En parler à mon guide'),
                     onTap: () => _talkAboutTirage(result),
                   ),
                   // Étape 7 (11/11/2026) : la carte réellement tirée à
@@ -914,7 +915,7 @@ class _TirageScreenState extends State<TirageScreen> {
                           final carte = CarteDuJour.depuis(
                             cards.last.key,
                             guide: (nom == null || nom.isEmpty)
-                                ? 'ton guide'
+                                ? coachText('ton guide')
                                 : nom,
                           );
                           if (carte != null) {
@@ -1258,10 +1259,12 @@ class _TirageSynthesis extends StatelessWidget {
       return 'Prises ensemble, ces cartes dessinent un même mouvement. '
           'Garde-le comme une piste à explorer, pas comme une certitude.';
     }
-    return '« ${_name(0)} » pose le décor, « ${_name(1)} » montre ce qui se '
-        'joue vraiment, « ${_name(2)} » indique la direction qui se dessine. '
-        'Prends ce fil comme une piste à suivre, pas comme une certitude — '
-        'la lecture reliée à ta situation se fait avec ton guide.';
+    return coachText(
+      '« ${_name(0)} » pose le décor, « ${_name(1)} » montre ce qui se '
+      'joue vraiment, « ${_name(2)} » indique la direction qui se dessine. '
+      'Prends ce fil comme une piste à suivre, pas comme une certitude — '
+      'la lecture reliée à ta situation se fait avec ton guide.',
+    );
   }
 
   @override
@@ -1280,7 +1283,9 @@ class _TirageSynthesis extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _hasReading ? 'LA LECTURE DE TON GUIDE' : 'LA LECTURE D’ENSEMBLE',
+            _hasReading
+                ? coachText('LA LECTURE DE TON GUIDE')
+                : 'LA LECTURE D’ENSEMBLE',
             style: AuryelText.overline(color: AuryelColors.goldLight)
                 .copyWith(fontSize: 10, letterSpacing: 2.2),
           ),

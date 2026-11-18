@@ -4,6 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../theme/auryel_theme.dart';
 import '../widgets/premium_page_scaffold.dart';
+import '../config/app_mode.dart';
 
 /// Lecteur interne des guides Bien-être.
 class EbookReaderScreen extends StatelessWidget {
@@ -77,7 +78,7 @@ class EbookLoadingIndicator extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Ton guide s’ouvre…',
+              coachText('Ton guide s’ouvre…'),
               style: AuryelText.displaySerif(fontSize: 22),
             ),
             const SizedBox(height: 6),
@@ -112,7 +113,9 @@ class _LoadError extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Ce guide est momentanément indisponible. Réessaie plus tard.',
+            coachText(
+              'Ce guide est momentanément indisponible. Réessaie plus tard.',
+            ),
             textAlign: TextAlign.center,
             style: AuryelText.body(color: AuryelColors.textSecondary),
           ),

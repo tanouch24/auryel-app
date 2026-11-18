@@ -27,6 +27,7 @@ import 'first_name_screen.dart' show WaInviteBanner;
 import 'guide_assignment_entry_screen.dart';
 import 'quiz_consent_screen.dart';
 import '../../widgets/icones_gravees.dart';
+import '../../config/app_mode.dart';
 
 /// Étapes du quiz de découverte, dans l'ordre. [sign] n'existe qu'en mode
 /// astro (Android, web) : jamais en mode Bien-être (iPhone).
@@ -461,7 +462,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
   Widget _namePage() {
     return QuizPage(
       title: 'Comment veux-tu qu’on t’appelle ?',
-      subtitle: 'C’est ainsi que ton guide te parlera.',
+      subtitle: coachText('C’est ainsi que ton guide te parlera.'),
       ctaKey: const Key('quiz-name-continue'),
       ctaLabel: 'Continuer',
       ctaEnabled: _firstName.isNotEmpty,
@@ -502,7 +503,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
           ),
           const SizedBox(height: 8),
           Text(
-            'Pour que ton guide te parle au bon accord.',
+            coachText('Pour que ton guide te parle au bon accord.'),
             style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
           ),
         ],
@@ -518,7 +519,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
           ? 'Ta date de naissance'
           : 'Ta date de naissance, $_firstName ?',
       subtitle: _wellbeing
-          ? 'Elle reste entre toi et ton guide.'
+          ? coachText('Elle reste entre toi et ton guide.')
           : 'Ton signe en dit déjà beaucoup sur toi.',
       ctaKey: const Key('quiz-birth-continue'),
       ctaLabel: 'Continuer',
@@ -686,7 +687,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
     final options = theme == null ? const <QuizOption>[] : quizFollowUps(theme);
     return QuizPage(
       title: theme == null ? 'Dis-m’en un peu plus' : quizFollowUpTitle(theme),
-      subtitle: 'Ton guide commencera par là.',
+      subtitle: coachText('Ton guide commencera par là.'),
       secondaryKey: const Key('quiz-skip'),
       secondaryLabel: 'Passer',
       onSecondary: _next,
@@ -747,7 +748,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
 
   Widget _expectationPage() {
     return QuizPage(
-      title: 'Ce que tu attends de ton guide',
+      title: coachText('Ce que tu attends de ton guide'),
       subtitle: 'Une seule réponse, la plus juste.',
       secondaryKey: const Key('quiz-skip'),
       secondaryLabel: 'Passer',
@@ -798,7 +799,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
                       minimumSize: const Size(120, 44),
                     ),
                     child: Text(
-                      'Découvrir les autres guides',
+                      coachText('Découvrir les autres guides'),
                       style: AuryelText.body(
                         fontSize: 14.5,
                         color: AuryelColors.textMuted,
@@ -819,7 +820,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
                 Opacity(
                   opacity: reveal,
                   child: Text(
-                    recommended ? 'TON GUIDE' : 'TON CHOIX',
+                    recommended ? coachText('TON GUIDE') : 'TON CHOIX',
                     style: AuryelText.overline(color: AuryelColors.goldLight)
                         .copyWith(letterSpacing: 3),
                   ),
@@ -840,7 +841,7 @@ class _DiscoveryQuizScreenState extends State<DiscoveryQuizScreen>
                         child: Column(
                           children: [
                             Text(
-                              'On cherche ton guide…',
+                              coachText('On cherche ton guide…'),
                               textAlign: TextAlign.center,
                               style: AuryelText.displaySerif(fontSize: 32),
                             ),

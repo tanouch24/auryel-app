@@ -6,14 +6,15 @@ import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/icones_gravees.dart';
+import '../config/app_mode.dart';
 
 const _lastAnnouncedBuildKey = 'auryel_last_announced_build_v1';
 
 /// Nouveautés affichées après une mise à jour : à réécrire à chaque version.
-const List<String> kWhatsNew = [
+List<String> get kWhatsNew => [
   'Ton ciel du jour et ta série de jours, en haut de l’accueil',
   'Ton horoscope dans le widget de l’écran d’accueil',
-  'Ton guide se souvient de ce qu’il t’a annoncé',
+  coachText('Ton guide se souvient de ce qu’il t’a annoncé'),
   'Une app plus belle, sans aucune publicité',
 ];
 

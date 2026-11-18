@@ -13,6 +13,7 @@ import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_page_scaffold.dart';
+import '../config/app_mode.dart';
 
 typedef PartageInvitation = Future<void> Function(String texte);
 
@@ -160,9 +161,11 @@ class _InviteScreenState extends State<InviteScreen> {
               key: const Key('invite-partager'),
               label: 'Partager mon lien',
               onTap: () => (widget.partage ?? _partager)(
-                'Je te fais découvrir Auryel, mon guide personnel : '
-                '${s.friendReplies} réponses offertes avec mon code '
-                '${s.code} → ${s.link}',
+                coachText(
+                  'Je te fais découvrir Auryel, mon guide personnel : '
+                  '${s.friendReplies} réponses offertes avec mon code '
+                  '${s.code} → ${s.link}',
+                ),
               ),
             ),
           ] else if (_erreur)

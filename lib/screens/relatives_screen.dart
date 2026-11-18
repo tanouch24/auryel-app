@@ -84,7 +84,7 @@ class _RelativesScreenState extends State<RelativesScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text('Retirer ${r.name} ?'),
-        content: const Text('Ton guide ne s’en souviendra plus.'),
+        content: Text(coachText('Ton guide ne s’en souviendra plus.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -135,10 +135,11 @@ class _RelativesScreenState extends State<RelativesScreen> {
 
   void _invite(Relative r) => SharePlus.instance.share(
     ShareParams(
-      text:
-          '${r.name}, je t’ai pensé·e en découvrant Auryel : un guide '
-          'personnel qui garde le fil de tes échanges. 3 réponses offertes '
-          'pour commencer → ${storeLink()}',
+      text: coachText(
+        '${r.name}, je t’ai pensé·e en découvrant Auryel : un guide '
+        'personnel qui garde le fil de tes échanges. 3 réponses offertes '
+        'pour commencer → ${storeLink()}',
+      ),
     ),
   );
 
@@ -172,8 +173,10 @@ class _RelativesScreenState extends State<RelativesScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Présente-les à ton guide : il saura de qui tu parles, et '
-                  'tu pourras explorer votre compatibilité.',
+                  coachText(
+                    'Présente-les à ton guide : il saura de qui tu parles, et '
+                    'tu pourras explorer votre compatibilité.',
+                  ),
                   style: AuryelText.body(
                     fontSize: 14,
                     height: 1.4,

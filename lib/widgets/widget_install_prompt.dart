@@ -8,6 +8,7 @@ import '../data/thought_widget_sync.dart';
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
 import 'lune_dessinee.dart';
+import '../config/app_mode.dart';
 
 /// Proposition d'ajouter le widget « Pensée du jour » (11/10/2026) : une fois
 /// après l'onboarding, et à la demande depuis le Profil. Sur Android 8+, le
@@ -134,8 +135,10 @@ class WidgetInstallPrompt extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              'Ajoute le widget Auryel sur ton écran d’accueil : chaque matin, '
-              'la phrase de $guide, la lune et ta série de jours.',
+              coachText(
+                'Ajoute le widget Auryel sur ton écran d’accueil : chaque matin, '
+                'la phrase de $guide, la lune et ta série de jours.',
+              ),
               textAlign: TextAlign.center,
               style: AuryelText.body(
                 fontSize: 13.5,

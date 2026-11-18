@@ -36,9 +36,9 @@ class _AiConsentScreenState extends State<AiConsentScreen> {
 
   void _openPrivacy() => Navigator.of(context).push(
     MaterialPageRoute(
-      builder: (_) => const LegalDocumentScreen(
+      builder: (_) => LegalDocumentScreen(
         title: 'Politique de confidentialité',
-        body: kPrivacyPolicyInAppText,
+        body: coachText(kPrivacyPolicyInAppText),
       ),
     ),
   );
@@ -70,7 +70,9 @@ class _AiConsentScreenState extends State<AiConsentScreen> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Ton guide fonctionne avec une intelligence artificielle',
+                        coachText(
+                          'Ton guide fonctionne avec une intelligence artificielle',
+                        ),
                         textAlign: TextAlign.center,
                         style: AuryelText.displaySerif(
                           fontSize: 32,
@@ -173,7 +175,7 @@ class AiConsentDetails extends StatelessWidget {
   const AiConsentDetails({super.key});
 
   @override
-  Widget build(BuildContext context) => const Column(
+  Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _Point(
@@ -187,13 +189,14 @@ class AiConsentDetails extends StatelessWidget {
       _Point(
         icon: PhosphorIconsLight.cpu,
         title: 'À qui',
-        text:
-            'À nos prestataires d’intelligence artificielle '
-            '(notamment OpenAI, et selon la configuration '
-            'Groq ou OpenRouter, qui peut faire appel à un '
-            'modèle de Google ; fal.ai pour les portraits '
-            'imaginés de l’avis de recherche), uniquement pour '
-            'produire les réponses de ton guide et ces portraits.',
+        text: coachText(
+          'À nos prestataires d’intelligence artificielle '
+          '(notamment OpenAI, et selon la configuration '
+          'Groq ou OpenRouter, qui peut faire appel à un '
+          'modèle de Google ; fal.ai pour les portraits '
+          'imaginés de l’avis de recherche), uniquement pour '
+          'produire les réponses de ton guide et ces portraits.',
+        ),
       ),
       _Point(
         icon: PhosphorIconsLight.shieldCheck,

@@ -12,6 +12,7 @@ import '../widgets/premium_decor.dart';
 import 'consultation_screen.dart';
 import 'onboarding/jeux/jeux_onboarding_screen.dart' show grilleNombre;
 import 'onboarding/jeux/jeux_widgets.dart';
+import '../config/app_mode.dart';
 
 /// Chiffre mystère dans l'onglet Tirages (18/11/2026, Nathanyel) : gratuit,
 /// sans IA, tout se passe sur le téléphone. « Pense à un chiffre entre 1 et
@@ -174,9 +175,10 @@ class _ChiffreMystereScreenState extends State<ChiffreMystereScreen> {
             const SizedBox(height: 10),
             _Bloc(
               titre: 'CONSEIL',
-              texte:
-                  '${s.conseil}\n\nPour savoir ce que ce chiffre dit de ta '
-                  'situation, développe-le avec ton guide.',
+              texte: coachText(
+                '${s.conseil}\n\nPour savoir ce que ce chiffre dit de ta '
+                'situation, développe-le avec ton guide.',
+              ),
             ),
             const SizedBox(height: 18),
             if (!detresse) ...[
@@ -192,7 +194,7 @@ class _ChiffreMystereScreenState extends State<ChiffreMystereScreen> {
             ],
             AuryelGoldButton(
               key: const Key('chiffre-talk'),
-              label: 'En parler à mon guide',
+              label: coachText('En parler à mon guide'),
               onTap: () => _parler(s),
             ),
             const SizedBox(height: 10),

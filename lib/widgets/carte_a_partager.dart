@@ -122,7 +122,7 @@ class CarteDuJourPoster extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Le message de ${carte.guide} pour toi',
+            coachText('Le message de ${carte.guide} pour toi'),
             style: AuryelText.body(
               fontSize: 12.5,
               color: AuryelColors.goldLight,

@@ -7,6 +7,7 @@ import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/action_feedback.dart';
+import '../config/app_mode.dart';
 
 /// The legacy route is retained, but now presents the active Rewarded V1
 /// entitlement state rather than the historical Stars wallet.
@@ -193,7 +194,9 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                         const SizedBox(height: 8),
                         Text(
                           adsEnabled
-                              ? 'Regarde une publicité pour poser une question à ton guide.'
+                              ? coachText(
+                                  'Regarde une publicité pour poser une question à ton guide.',
+                                )
                               // Publicités coupées : seules les questions déjà
                               // offertes (roue, cadeau du guide) existent.
                               : 'Tes questions offertes s’utilisent directement '
@@ -220,7 +223,9 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                         const SizedBox(height: 22),
                         if (!adsEnabled)
                           Text(
-                            'Une question comprend ton message et la réponse complète de ton guide.',
+                            coachText(
+                              'Une question comprend ton message et la réponse complète de ton guide.',
+                            ),
                             textAlign: TextAlign.center,
                             style: AuryelText.body(
                               fontSize: 12,
@@ -253,7 +258,9 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Une question comprend ton message et la réponse complète de ton guide.',
+                            coachText(
+                              'Une question comprend ton message et la réponse complète de ton guide.',
+                            ),
                             textAlign: TextAlign.center,
                             style: AuryelText.body(
                               fontSize: 12,

@@ -18,6 +18,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import 'relatives_screen.dart';
+import '../config/app_mode.dart';
 
 // Lectures approfondies à l'unité (11/10/2026) : catalogue, « Mes lectures »
 // et écran de lecture. Prix toujours lus dans le Store ; aucune mise en avant
@@ -239,7 +240,9 @@ class ReadingsEntryCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Ton année, ton couple : écrites par ton guide, à garder.',
+                      coachText(
+                        'Ton année, ton couple : écrites par ton guide, à garder.',
+                      ),
                       style: AuryelText.body(
                         fontSize: 12.5,
                         height: 1.3,
@@ -370,9 +373,11 @@ class _ReadingsCatalogScreenState extends State<ReadingsCatalogScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Ton guide prend le temps d’écrire pour toi, à partir de ton profil '
-          'et de ce que vous vous êtes dit. Tu la retrouves dans « Mes '
-          'lectures ».',
+          coachText(
+            'Ton guide prend le temps d’écrire pour toi, à partir de ton profil '
+            'et de ce que vous vous êtes dit. Tu la retrouves dans « Mes '
+            'lectures ».',
+          ),
           style: AuryelText.body(
             fontSize: 14,
             height: 1.4,
@@ -433,9 +438,11 @@ class _DistressNote extends StatelessWidget {
       border: Border.all(color: AuryelColors.glassBorder),
     ),
     child: Text(
-      'Pour l’instant, prends soin de toi : ton guide reste là si tu as '
-      'besoin de parler. Si tu traverses un moment très difficile, appelle '
-      'le 3114 (gratuit, 24 h/24) ou le 112 en cas d’urgence.',
+      coachText(
+        'Pour l’instant, prends soin de toi : ton guide reste là si tu as '
+        'besoin de parler. Si tu traverses un moment très difficile, appelle '
+        'le 3114 (gratuit, 24 h/24) ou le 112 en cas d’urgence.',
+      ),
       style: AuryelText.body(
         fontSize: 14.5,
         height: 1.5,
@@ -1022,7 +1029,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
           Text(
             r?.advisorName != null
                 ? '${r!.advisorName} écrit ta lecture…'
-                : 'Ton guide écrit ta lecture…',
+                : coachText('Ton guide écrit ta lecture…'),
             key: const Key('reading-writing'),
             textAlign: TextAlign.center,
             style: AuryelText.quote(fontSize: 20),
@@ -1043,8 +1050,10 @@ class _ReadingScreenState extends State<ReadingScreen> {
           Text('Avec qui ?', style: AuryelText.displaySerif(fontSize: 30)),
           const SizedBox(height: 8),
           Text(
-            'Ta lecture de couple est réglée. Choisis la personne de « Mes '
-            'proches » que ton guide va lire avec toi.',
+            coachText(
+              'Ta lecture de couple est réglée. Choisis la personne de « Mes '
+              'proches » que ton guide va lire avec toi.',
+            ),
             style: AuryelText.body(fontSize: 14.5, height: 1.45),
           ),
           const SizedBox(height: 18),

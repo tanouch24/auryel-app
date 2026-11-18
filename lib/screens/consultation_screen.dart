@@ -26,6 +26,7 @@ import 'chat_screen.dart';
 import 'journal_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 import '../widgets/icones_gravees.dart';
+import '../config/app_mode.dart';
 
 /// Onglet central « CONSULTATION » — annuaire des guides (01/11/2026,
 /// remplace J6-F2 « fil du guide personnel uniquement »).
@@ -260,7 +261,7 @@ class _ConsultationScreenState extends State<ConsultationScreen> {
     final controller = _controller;
     final advisor = _preferredAdvisor(context);
     if (controller == null || advisor == null) {
-      _snack('Ton guide n’est pas encore disponible.');
+      _snack(coachText('Ton guide n’est pas encore disponible.'));
       return;
     }
     final existing = <String, ConsultationSummaryDto>{
@@ -605,8 +606,10 @@ class _GuideDirectoryState extends State<_GuideDirectory> {
         ],
         HomeSectionTitle(
           label: _filter == null
-              ? 'TOUS LES GUIDES'
-              : 'GUIDES · ${consultThemeLabel(_filter!).toUpperCase()}',
+              ? coachText('TOUS LES GUIDES')
+              : coachText(
+                  'GUIDES · ${consultThemeLabel(_filter!).toUpperCase()}',
+                ),
         ),
         const SizedBox(height: 4),
         for (final advisor in guides)
@@ -766,7 +769,7 @@ class _GuideRow extends StatelessWidget {
                           const SizedBox(width: 7),
                           Flexible(
                             child: Text(
-                              'TON GUIDE',
+                              coachText('TON GUIDE'),
                               maxLines: 1,
                               overflow: TextOverflow.fade,
                               softWrap: false,
@@ -849,7 +852,7 @@ class _ConsultationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = advisor?.name ?? 'Guide';
+    final name = advisor?.name ?? coachText('Guide');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Semantics(

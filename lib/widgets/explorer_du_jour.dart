@@ -26,6 +26,7 @@ import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
 import 'main_nav_scope.dart';
+import '../config/app_mode.dart';
 
 /// Ce que l'appli sait de l'expérience du jour pour ce compte.
 class ExplorerDuJourEtat {
@@ -117,9 +118,10 @@ String disponibleAvecPremium(BuildContext context) {
 
 /// Expérience fermée hors abonnement (le serveur a répondu
 /// `explorer_premium_required`). Sans prix : peut s'afficher en détresse.
-const String kExplorerPremiumRequis =
-    'Ce tirage est écrit par ton guide : il se débloque à l’unité ou avec '
-    'Premium, depuis l’onglet Tirages.';
+String get kExplorerPremiumRequis => coachText(
+  'Ce tirage est écrit par ton guide : il se débloque à l’unité ou avec '
+  'Premium, depuis l’onglet Tirages.',
+);
 
 /// Lecture du jour déjà faite (`explorer_daily_quota_exhausted`).
 String messageQuotaExplorer(BuildContext context) {

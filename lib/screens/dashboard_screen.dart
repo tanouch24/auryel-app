@@ -755,7 +755,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 // ---------------------------------------------------------------------------
 
 abstract final class _L {
-  static const myGuide = 'Mon guide';
+  static String get myGuide => coachText('Mon guide');
   static const changeGuide = 'Changer';
   static const time = 'Disponible';
   static const addTime = 'Ajouter du temps';
@@ -2336,7 +2336,7 @@ class _GenreRowState extends State<_GenreRow> {
       SnackBar(
         content: Text(
           outcome == ProfileSyncOutcome.ok
-              ? 'C’est noté, ton guide s’en souviendra.'
+              ? coachText('C’est noté, ton guide s’en souviendra.')
               : 'Connexion impossible, réessaie.',
         ),
       ),
@@ -2466,7 +2466,7 @@ class _PrivacySection extends StatelessWidget {
               onTap: () => _openDoc(
                 context,
                 'Politique de confidentialité',
-                kPrivacyPolicyInAppText,
+                coachText(kPrivacyPolicyInAppText),
               ),
             ),
             _ListRow(
@@ -2475,7 +2475,7 @@ class _PrivacySection extends StatelessWidget {
               onTap: () => _openDoc(
                 context,
                 'Conditions d’utilisation',
-                kTermsInAppText,
+                coachText(kTermsInAppText),
               ),
             ),
             _ListRow(
@@ -2484,7 +2484,7 @@ class _PrivacySection extends StatelessWidget {
               onTap: () => _openDoc(
                 context,
                 'Conditions Auryel Premium',
-                kPremiumTermsInAppText,
+                coachText(kPremiumTermsInAppText),
               ),
             ),
             _ListRow(

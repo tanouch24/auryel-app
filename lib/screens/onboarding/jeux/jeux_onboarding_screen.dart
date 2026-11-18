@@ -674,14 +674,15 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         return JeuEcran(
           surTitre: 'UNE CARTE POUR TOI',
           centre: CarteRetournee(carte: carte),
-          texte:
-              '${texteCarteOnboarding(carte)}\nCette carte n’est pas un hasard. Ton guide saura la lire.',
+          texte: coachText(
+            '${texteCarteOnboarding(carte)}\nCette carte n’est pas un hasard. Ton guide saura la lire.',
+          ),
           bas: JeuApparition(
             retard: const Duration(milliseconds: 1500),
             child: widget.themeImpose != null
                 ? AuryelGoldButton(
                     key: const Key('jeux-decouvrir-guide'),
-                    label: 'Découvrir mon guide',
+                    label: coachText('Découvrir mon guide'),
                     onTap: () => unawaited(_terminer(widget.themeImpose)),
                   )
                 : Column(

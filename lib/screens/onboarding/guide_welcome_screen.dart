@@ -18,6 +18,7 @@ import '../../widgets/gold_button.dart';
 import '../../widgets/main_nav_shell.dart';
 import '../../widgets/premium_decor.dart';
 import '../ai_consent_screen.dart';
+import '../../config/app_mode.dart';
 
 /// Fiche du guide — présentée UNE fois, juste après la création du compte.
 ///
@@ -226,7 +227,7 @@ class _GuideWelcomeScreenState extends State<GuideWelcomeScreen> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Ton guide personnel',
+                              coachText('Ton guide personnel'),
                               textAlign: TextAlign.center,
                               style: AuryelText.bodySecondary(),
                             ),

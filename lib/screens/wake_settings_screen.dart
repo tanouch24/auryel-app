@@ -19,6 +19,7 @@ import '../widgets/advisors_carousel.dart' show advisorByNameOrNull;
 import '../widgets/premium_decor.dart';
 import '../widgets/wake_video_stage.dart';
 import 'wake_ringing_screen.dart';
+import '../config/app_mode.dart';
 
 /// Onglet « Réveil » — Réveil Auryel. Volontairement SIMPLE :
 /// l'utilisateur choisit une heure, active/désactive, et éventuellement des
@@ -480,8 +481,8 @@ class _WakeSettingsScreenState extends State<WakeSettingsScreen>
                   const SizedBox(height: 6),
                   Text(
                     guide == null
-                        ? 'Réveille-toi avec ton guide'
-                        : 'Réveille-toi avec $guide',
+                        ? coachText('Réveille-toi avec ton guide')
+                        : coachText('Réveille-toi avec $guide'),
                     style: AuryelText.displaySerif(fontSize: 36, height: 1.06),
                   ),
                   const SizedBox(height: 8),

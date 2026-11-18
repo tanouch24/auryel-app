@@ -8,6 +8,7 @@ import '../theme/auryel_theme.dart';
 import '../data/guide_profiles.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/home_guide_card.dart' show openGuideChat;
+import '../config/app_mode.dart';
 
 /// Fiche complète d'un conseiller : portrait, « répond tout de suite » et
 /// style, vocal, sujets, questions qu'on lui pose souvent (un appui ouvre la
@@ -69,7 +70,8 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
         : null;
 
     if (activeOtherId != null) {
-      final activeName = advisorByGuideKey(activeOtherId)?.name ?? 'ton guide';
+      final activeName =
+          advisorByGuideKey(activeOtherId)?.name ?? coachText('ton guide');
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -79,9 +81,11 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
             style: AuryelText.cardTitle(),
           ),
           content: Text(
-            'Ta consultation avec $activeName reste accessible.\n\n'
-            '${_advisor.name} deviendra ton guide pour ta prochaine '
-            'consultation.',
+            coachText(
+              'Ta consultation avec $activeName reste accessible.\n\n'
+              '${_advisor.name} deviendra ton guide pour ta prochaine '
+              'consultation.',
+            ),
             style: AuryelText.bodySecondary(color: AuryelColors.textSecondary),
           ),
           actions: [
@@ -117,17 +121,23 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
       case AdvisorChangeOutcome.synced:
       case AdvisorChangeOutcome.localOnly:
         messenger.showSnackBar(
-          SnackBar(content: Text('${_advisor.name} est maintenant ton guide.')),
+          SnackBar(
+            content: Text(
+              coachText('${_advisor.name} est maintenant ton guide.'),
+            ),
+          ),
         );
         navigator.popUntil((r) => r.isFirst);
       case AdvisorChangeOutcome.unchanged:
         navigator.popUntil((r) => r.isFirst);
       case AdvisorChangeOutcome.networkFailed:
         messenger.showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'Connexion impossible — ton guide n’a pas été changé. '
-              'Réessaie.',
+              coachText(
+                'Connexion impossible — ton guide n’a pas été changé. '
+                'Réessaie.',
+              ),
             ),
           ),
         );
@@ -256,7 +266,7 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
                     key: const Key('advisor-make-preferred'),
                     onPressed: _busy ? null : _makePreferred,
                     child: Text(
-                      'En faire mon guide',
+                      coachText('En faire mon guide'),
                       style:
                           AuryelText.body(
                             fontSize: 13.5,

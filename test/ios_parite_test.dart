@@ -180,6 +180,25 @@ void main() {
     });
   });
 
+  group('« coach » sur iPhone, « guide » sur Android', () {
+    test('iPhone : guide devient coach, majuscules et pluriel compris', () {
+      debugSetIosApp(true);
+      expect(coachText('En parler à mon guide'), 'En parler à mon coach');
+      expect(coachText('Ton guide t’écoute'), 'Ton coach t’écoute');
+      expect(coachText('TOUS LES GUIDES'), 'TOUS LES COACHS');
+      expect(coachText('Découvre nos guides'), 'Découvre nos coachs');
+      expect(coachText('Guide'), 'Coach');
+      expect(coachText('Une séance guidée'), 'Une séance guidée');
+      expect(coachText(kPrivacyPolicyInAppText), isNot(contains(' guide ')));
+    });
+
+    test('Android : texte inchangé', () {
+      debugSetIosApp(false);
+      expect(coachText('En parler à mon guide'), 'En parler à mon guide');
+      expect(coachText('TON GUIDE'), 'TON GUIDE');
+    });
+  });
+
   group('prix du premier mois (Apple)', () {
     SKProductWrapper produit({
       String prix = '6.99',

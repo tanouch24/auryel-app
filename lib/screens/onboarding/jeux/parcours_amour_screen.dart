@@ -37,6 +37,7 @@ import '../../../widgets/tarot_card_back.dart';
 import '../entree_screens.dart';
 import 'jeux_onboarding_screen.dart';
 import 'jeux_widgets.dart';
+import '../../../config/app_mode.dart';
 
 /// Les deux réponses en un appui de Séléna (cahier du 17/11/2026).
 const List<(String, String)> kReponsesRapidesAmour = [
@@ -706,7 +707,7 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
         // sa lecture par ce jeu.
         return JeuEcran(
           surTitre: 'UN DERNIER MYSTÈRE',
-          titre: 'Avant de découvrir ton guide…',
+          titre: coachText('Avant de découvrir ton guide…'),
           bas: Column(
             children: [
               JeuChoix(
@@ -807,14 +808,16 @@ class _ParcoursAmourScreenState extends State<ParcoursAmourScreen> {
             child: Column(
               children: [
                 Text(
-                  'Maintenant, ton guide aimerait aller plus loin avec toi…',
+                  coachText(
+                    'Maintenant, ton guide aimerait aller plus loin avec toi…',
+                  ),
                   textAlign: TextAlign.center,
                   style: jeuSerif(fontSize: 22, color: AuryelColors.textCream),
                 ),
                 const SizedBox(height: 14),
                 AuryelGoldButton(
                   key: const Key('jeux-decouvrir-guide'),
-                  label: 'Découvrir mon guide',
+                  label: coachText('Découvrir mon guide'),
                   onTap: () => unawaited(_terminer()),
                 ),
               ],

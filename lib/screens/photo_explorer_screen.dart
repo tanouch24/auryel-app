@@ -24,6 +24,7 @@ import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 import '../widgets/explorer_premium.dart';
 import '../widgets/explorer_share.dart';
+import '../config/app_mode.dart';
 
 enum _PhotoPhase { entry, preparing, loading, result }
 
@@ -465,14 +466,14 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
               for (final section in sections) _section(section.$1, section.$2),
               if (_isPalm && palmPresentation!.guideQuestion.isNotEmpty)
                 _section(
-                  'UNE QUESTION POUR TON GUIDE',
+                  coachText('UNE QUESTION POUR TON GUIDE'),
                   palmPresentation.guideQuestion,
                 ),
               const SizedBox(height: 14),
               AuryelGoldButton(
                 key: const Key('photo-explorer-talk-to-guide'),
                 onTap: () => openStructuredExplorerGuide(context, reading),
-                label: 'En parler à mon guide',
+                label: coachText('En parler à mon guide'),
               ),
               const SizedBox(height: 10),
               ExplorerShareButton(reading: reading),

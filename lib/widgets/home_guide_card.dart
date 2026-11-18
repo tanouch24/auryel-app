@@ -20,6 +20,7 @@ import 'gold_button.dart';
 import 'home_consult_sections.dart' show hasWelcomeTime;
 import 'main_nav_scope.dart';
 import 'premium_decor.dart';
+import '../config/app_mode.dart';
 
 /// Ouvre la discussion avec le guide attribué (même chemin que l'onglet
 /// Consultation) : le fil existant s'il y en a un, sinon `POST /open` (ne
@@ -347,7 +348,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
     return Semantics(
       key: const Key('home-guide-hero'),
       container: true,
-      label: 'Guide personnel $name',
+      label: coachText('Guide personnel $name'),
       child: Container(
         decoration: BoxDecoration(
           borderRadius: radius,
@@ -393,7 +394,7 @@ class _HomeGuideCardState extends State<HomeGuideCard>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _Header(
-                    label: widget.guideLabel,
+                    label: coachText(widget.guideLabel),
                     name: name,
                     status: status,
                     live: _thread == _Thread.active && fromGuide,

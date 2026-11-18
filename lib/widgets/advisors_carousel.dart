@@ -3,6 +3,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../screens/advisor_detail_screen.dart';
 import '../theme/auryel_theme.dart';
+import '../config/app_mode.dart';
 
 /// Données d'un conseiller — carrousel de découverte + fiche détaillée. En dur
 /// pour l'instant, structuré pour être branché sur des données réelles plus tard.
@@ -210,7 +211,7 @@ class _AdvisorsCarouselState extends State<AdvisorsCarousel> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Text(
-            'Découvre nos guides',
+            coachText('Découvre nos guides'),
             style: AuryelText.display(
               fontSize: 20,
               fontWeight: FontWeight.w500,
@@ -364,7 +365,7 @@ class _AdvisorCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'MON GUIDE',
+                          coachText('MON GUIDE'),
                           style: AuryelText.body(
                             fontSize: 8,
                             fontWeight: FontWeight.w600,

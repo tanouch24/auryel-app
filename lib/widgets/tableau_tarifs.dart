@@ -11,6 +11,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../data/purchase.dart';
 import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../config/app_mode.dart';
 
 /// Valeur d'une case : oui (coche), non (tiret) ou un court texte.
 sealed class _Case {
@@ -52,18 +53,18 @@ class TableauTarifs extends StatelessWidget {
       ('Premium', '$premium\npar mois'),
     ];
     final pack = _prix(kPack3ConsultationsProductId, '4,99 €');
-    const lignes = <(String, List<_Case>)>[
+    final lignes = <(String, List<_Case>)>[
       ('Carte du jour et horoscope', [_Oui(), _Oui(), _Oui()]),
       (
         'Questions Oui / Non',
         [_Texte('3 par jour'), _Texte('3 par jour'), _Texte('Sans limite')],
       ),
       (
-        'Réponses de ton guide',
+        coachText('Réponses de ton guide'),
         [_Texte('3 offertes'), _Texte('20 réponses'), _Texte('100 par mois')],
       ),
       (
-        'Tirages écrits par ton guide',
+        coachText('Tirages écrits par ton guide'),
         [
           _Texte('0,99 € l’un'),
           _Texte('1 tirage offert'),

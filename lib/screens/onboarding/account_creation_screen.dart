@@ -23,6 +23,7 @@ import 'meta_consent_onboarding_screen.dart';
 import 'wake_onboarding_screen.dart';
 import 'email_auth_screen.dart';
 import '../wake_after_screen.dart';
+import '../../config/app_mode.dart';
 
 /// Étape 5/5 — création de compte AUTH V2 : email + mot de passe, AUCUN code OTP.
 ///
@@ -250,7 +251,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
         if (widget.returnToAssignment) {
           _failSync(
             _Phase.syncRetry,
-            'Reconnecte-toi pour rencontrer ton guide.',
+            coachText('Reconnecte-toi pour rencontrer ton guide.'),
           );
           final loggedIn = await Navigator.of(context).push<bool>(
             MaterialPageRoute(
@@ -430,12 +431,14 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
           : null,
       title: widget.returnToAssignment
           ? (quizGuide == null
-                ? 'Crée ton espace pour rencontrer ton guide.'
+                ? coachText('Crée ton espace pour rencontrer ton guide.')
                 : 'Crée ton espace pour retrouver $quizGuide.')
           : 'Ton compte',
       subtitle: widget.returnToAssignment
-          ? 'Ton guide se souviendra de toi et du fil de ton histoire, à chaque retour.'
-          : 'Pour retrouver ton guide et tes échanges.',
+          ? coachText(
+              'Ton guide se souviendra de toi et du fil de ton histoire, à chaque retour.',
+            )
+          : coachText('Pour retrouver ton guide et tes échanges.'),
       ctaLabel: _ctaLabel,
       ctaEnabled: _ctaEnabled,
       onCta: _onCta,

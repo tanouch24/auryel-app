@@ -16,6 +16,7 @@ import '../theme/auryel_theme.dart';
 import 'explorer_du_jour.dart' show titreExperience, ouvrirTarifsDepuisExplorer;
 import 'gold_button.dart';
 import 'icones_gravees.dart';
+import '../config/app_mode.dart';
 
 /// Prix affiché d'un tirage : celui du Store, sinon le prix de référence.
 String prixTirage(BuildContext context) {
@@ -154,7 +155,7 @@ class _AchatTirageSheetState extends State<_AchatTirageSheet> {
               )
             else ...[
               Text(
-                'Ton guide écrit ce tirage pour toi.',
+                coachText('Ton guide écrit ce tirage pour toi.'),
                 textAlign: TextAlign.center,
                 style: AuryelText.bodySecondary(),
               ),

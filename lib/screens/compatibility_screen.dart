@@ -19,6 +19,7 @@ import 'structured_explorer_guide.dart';
 import '../widgets/explorer_premium.dart';
 import '../widgets/explorer_share.dart';
 import '../widgets/icones_gravees.dart';
+import '../config/app_mode.dart';
 
 enum _CompatibilityPhase { entry, loading, result }
 
@@ -331,7 +332,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
               ElevatedButton(
                 key: const Key('compatibility-talk-to-guide'),
                 onPressed: () => openStructuredExplorerGuide(context, reading),
-                child: const Text('En parler à mon guide'),
+                child: Text(coachText('En parler à mon guide')),
               ),
               const SizedBox(height: 10),
               ExplorerShareButton(reading: reading),

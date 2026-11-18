@@ -5,6 +5,7 @@ import '../state/auryel_state.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart';
 import 'advisor_detail_screen.dart';
+import '../config/app_mode.dart';
 
 /// UX-B §5-§6 — « Changer de conseiller ». Parcours des 10 conseillers dans
 /// une LISTE verticale (jamais un simple mur de visages) : chacun avec photo,
@@ -55,7 +56,9 @@ class AdvisorChooserScreen extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(28, 4, 28, 4),
                 child: Text(
-                  picking ? 'Choisir un autre guide' : 'Changer de guide',
+                  picking
+                      ? coachText('Choisir un autre guide')
+                      : coachText('Changer de guide'),
                   style: AuryelText.screenTitle(),
                 ),
               ),
@@ -64,9 +67,11 @@ class AdvisorChooserScreen extends StatelessWidget {
                 child: Text(
                   picking
                       ? 'Tu pourras en changer plus tard, depuis ton Profil.'
-                      : 'Ton nouveau guide t’accompagnera dès ta prochaine '
-                            'consultation. Une consultation en cours n’est pas '
-                            'interrompue.',
+                      : coachText(
+                          'Ton nouveau guide t’accompagnera dès ta prochaine '
+                          'consultation. Une consultation en cours n’est pas '
+                          'interrompue.',
+                        ),
                   style: AuryelText.bodySecondary(),
                 ),
               ),

@@ -15,6 +15,7 @@ import '../theme/auryel_theme.dart';
 import 'home_daily_tiles.dart' show HomeDailyTile;
 import 'premium_decor.dart';
 import 'icones_gravees.dart';
+import '../config/app_mode.dart';
 
 /// Charge le ciel du jour ; `null` = pas de session (lune locale seule).
 typedef SkyLoader = Future<SkyToday?> Function();
@@ -584,8 +585,10 @@ class _SkyDetailSheet extends StatelessWidget {
                       ],
                       const SizedBox(height: 8),
                       Text(
-                        'Chaque jour compte dès que tu lis ta pensée, ouvres '
-                        'ton ciel, fais un tirage ou écris à ton guide.',
+                        coachText(
+                          'Chaque jour compte dès que tu lis ta pensée, ouvres '
+                          'ton ciel, fais un tirage ou écris à ton guide.',
+                        ),
                         style: AuryelText.body(
                           fontSize: 13,
                           height: 1.45,

@@ -13,6 +13,7 @@ import '../../widgets/widget_install_prompt.dart';
 import '../auryel_experience_screen.dart';
 import '../../widgets/premium_decor.dart';
 import 'meta_consent_onboarding_screen.dart';
+import '../../config/app_mode.dart';
 
 /// Étape 5/6 : demande explicite de permission Push, puis proposition du
 /// widget « Pensée du jour » (une fois) et de la mesure publicitaire (une fois). Un refus ne bloque jamais la
@@ -143,14 +144,16 @@ class _NotificationOnboardingScreenState
                   ),
                   const SizedBox(height: 28),
                   Text(
-                    'Reste proche de ton guide',
+                    coachText('Reste proche de ton guide'),
                     textAlign: TextAlign.center,
                     style: AuryelText.displaySerif(fontSize: 34, height: 1.1),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Reçois ta pensée du jour, les messages de ton guide '
-                    'et tes moments bien-être.',
+                    coachText(
+                      'Reçois ta pensée du jour, les messages de ton guide '
+                      'et tes moments bien-être.',
+                    ),
                     textAlign: TextAlign.center,
                     style: AuryelText.quote(fontSize: 19),
                   ),

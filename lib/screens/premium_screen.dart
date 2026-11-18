@@ -581,25 +581,29 @@ class _LegalFooter extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             kIsWeb
-                ? 'Abonnement mensuel à renouvellement automatique, payé sur '
-                      'le site. Paiement sécurisé par Stripe : le prix est '
-                      'celui indiqué sur la page de paiement avant validation '
-                      '(le premier mois peut être proposé à prix réduit). '
-                      'Chaque mois : 5 consultations (20 réponses chacune) et '
-                      'chaque tirage écrit par ton guide une fois par jour. '
-                      'Résiliation à tout moment avec « Gérer mon abonnement » '
-                      '; l’abonnement reste actif jusqu’à la fin du mois déjà '
-                      'payé. Détails dans les Conditions Premium.'
-                : 'Abonnement mensuel à renouvellement automatique via '
-                      '${storeName == 'Google Play' ? 'Google Play ou l’App Store' : storeName}, '
-                      'au prix indiqué par le Store avant '
-                      'l’achat (le premier mois peut être proposé à prix '
-                      'réduit). Chaque mois : 5 consultations (20 réponses '
-                      'chacune) et chaque tirage écrit par ton guide une fois '
-                      'par jour. Résiliation à tout moment depuis le Store ; '
-                      'l’abonnement reste actif jusqu’à la fin du mois déjà '
-                      'payé. Restauration des achats disponible ci-dessus. '
-                      'Détails dans les Conditions Premium.',
+                ? coachText(
+                    'Abonnement mensuel à renouvellement automatique, payé sur '
+                    'le site. Paiement sécurisé par Stripe : le prix est '
+                    'celui indiqué sur la page de paiement avant validation '
+                    '(le premier mois peut être proposé à prix réduit). '
+                    'Chaque mois : 5 consultations (20 réponses chacune) et '
+                    'chaque tirage écrit par ton guide une fois par jour. '
+                    'Résiliation à tout moment avec « Gérer mon abonnement » '
+                    '; l’abonnement reste actif jusqu’à la fin du mois déjà '
+                    'payé. Détails dans les Conditions Premium.',
+                  )
+                : coachText(
+                    'Abonnement mensuel à renouvellement automatique via '
+                    '${storeName == 'Google Play' ? 'Google Play ou l’App Store' : storeName}, '
+                    'au prix indiqué par le Store avant '
+                    'l’achat (le premier mois peut être proposé à prix '
+                    'réduit). Chaque mois : 5 consultations (20 réponses '
+                    'chacune) et chaque tirage écrit par ton guide une fois '
+                    'par jour. Résiliation à tout moment depuis le Store ; '
+                    'l’abonnement reste actif jusqu’à la fin du mois déjà '
+                    'payé. Restauration des achats disponible ci-dessus. '
+                    'Détails dans les Conditions Premium.',
+                  ),
             style: AuryelText.body(
               fontSize: 10.5,
               height: 1.5,
@@ -653,7 +657,7 @@ class _LegalFooter extends StatelessWidget {
                 onTap: () => _openDoc(
                   context,
                   'Conditions Auryel Premium',
-                  kPremiumTermsInAppText,
+                  coachText(kPremiumTermsInAppText),
                 ),
               ),
               _DocLink(
@@ -661,7 +665,7 @@ class _LegalFooter extends StatelessWidget {
                 onTap: () => _openDoc(
                   context,
                   'Politique de confidentialité',
-                  kPrivacyPolicyInAppText,
+                  coachText(kPrivacyPolicyInAppText),
                 ),
               ),
             ],
@@ -856,14 +860,18 @@ class _OfferBlock extends StatelessWidget {
           const SizedBox(height: 10),
           // 12/11/2026 (Nathanyel) : dire exactement à quoi on a droit. Le
           // ciel, la carte et la pensée du jour sont offerts à tous.
-          const _OfferLine(
-            '5 consultations chaque mois (100 réponses), avec le guide de '
-            'ton choix',
+          _OfferLine(
+            coachText(
+              '5 consultations chaque mois (100 réponses), avec le guide de '
+              'ton choix',
+            ),
           ),
           const SizedBox(height: 6),
-          const _OfferLine(
-            'Chaque tirage écrit par ton guide, une fois par jour : tarot, '
-            'main, marc de café, rêves, compatibilité, boule de cristal',
+          _OfferLine(
+            coachText(
+              'Chaque tirage écrit par ton guide, une fois par jour : tarot, '
+              'main, marc de café, rêves, compatibilité, boule de cristal',
+            ),
           ),
           const SizedBox(height: 6),
           _OfferLine(

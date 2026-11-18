@@ -24,6 +24,7 @@ import '../widgets/explorer_screen_controls.dart';
 import '../widgets/explorer_premium.dart';
 import 'onboarding/email_auth_screen.dart';
 import '../widgets/icones_gravees.dart';
+import '../config/app_mode.dart';
 
 enum _CrystalPhase { entry, activating, result }
 
@@ -451,7 +452,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
               ElevatedButton(
                 key: const Key('crystal-talk-to-guide'),
                 onPressed: _talkToGuide,
-                child: const Text('En parler à mon guide'),
+                child: Text(coachText('En parler à mon guide')),
               ),
               ExplorerReportButton(
                 experienceType: 'crystal_ball',

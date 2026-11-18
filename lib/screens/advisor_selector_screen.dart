@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/advisor_audio.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/advisors_carousel.dart' show AdvisorInfo, kAdvisors;
+import '../config/app_mode.dart';
 
 /// Sélecteur de conseiller — réutilise le feed vertical immersif des 10
 /// conseillers Auryel (un conseiller par page, portrait au centre, voix de
@@ -174,7 +175,7 @@ class _AdvisorSelectorScreenState extends State<AdvisorSelectorScreen>
           child: Column(
             children: [
               _TopBar(
-                title: widget.title,
+                title: coachText(widget.title),
                 muted: _muted,
                 audioAvailable: _voiceFor(_page) != null,
                 onBack: () {
@@ -588,7 +589,7 @@ class _ScrollCueState extends State<_ScrollCue>
       child: Padding(
         padding: const EdgeInsets.only(top: 6),
         child: Semantics(
-          label: 'Fais défiler pour découvrir les autres guides',
+          label: coachText('Fais défiler pour découvrir les autres guides'),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -614,7 +615,7 @@ class _ScrollCueState extends State<_ScrollCue>
                     ),
                   ),
                   child: Text(
-                    'Fais défiler pour découvrir les autres guides',
+                    coachText('Fais défiler pour découvrir les autres guides'),
                     maxLines: 1,
                     style: AuryelText.body(
                       fontSize: 11,

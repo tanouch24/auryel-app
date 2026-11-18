@@ -41,6 +41,7 @@ import '../ai_consent_screen.dart';
 import '../chat_screen.dart';
 import '../legal_document_screen.dart';
 import 'email_auth_screen.dart';
+import '../../config/app_mode.dart';
 
 /// Un sujet de l'écran 1 et le guide qu'il recommande.
 class EntreeSujet {
@@ -494,7 +495,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
                   child: Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'Choisir un autre guide',
+                      coachText('Choisir un autre guide'),
                       style: AuryelText.body(
                         fontSize: 13,
                         color: AuryelColors.goldLight,
@@ -526,7 +527,7 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
   @override
   Widget build(BuildContext context) => _EntreePage(
     etape: 1,
-    surTitre: _guide == null ? 'AURYEL' : 'TON GUIDE T’ATTEND',
+    surTitre: _guide == null ? 'AURYEL' : coachText('TON GUIDE T’ATTEND'),
     titre: _guide == null ? 'Qu’est-ce qui occupe tes pensées ?' : null,
     bas: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -601,7 +602,9 @@ class _EntreeQuestionScreenState extends State<EntreeQuestionScreen> {
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                '${_guide?.name ?? 'Ton guide'} se concentre sur ta lecture…',
+                coachText(
+                  '${_guide?.name ?? 'Ton guide'} se concentre sur ta lecture…',
+                ),
                 style: AuryelText.displaySerif(
                   fontSize: 20,
                   color: AuryelColors.goldLight,
@@ -853,7 +856,7 @@ class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
   Widget build(BuildContext context) => _EntreePage(
     etape: 2,
     surTitre: kEntreeThemes.any((t) => t.id == widget.saisie.sujet.id)
-        ? 'TON GUIDE EST PRÊT À T’ACCOMPAGNER'
+        ? coachText('TON GUIDE EST PRÊT À T’ACCOMPAGNER')
         : 'POUR TA QUESTION, ON TE PROPOSE',
     surTitreCentre: true,
     bas: Column(
@@ -876,7 +879,7 @@ class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
           key: const Key('entree-autre-guide'),
           onPressed: _autreGuide,
           child: Text(
-            'Choisir un autre guide',
+            coachText('Choisir un autre guide'),
             style: AuryelText.body(fontSize: 14, color: AuryelColors.goldLight),
           ),
         ),
@@ -908,8 +911,10 @@ class _EntreeGuideScreenState extends State<EntreeGuideScreen> {
           ),
           const SizedBox(height: 18),
           Text(
-            'Chaque guide a sa façon de lire ta situation. Tu peux changer '
-            'quand tu veux.',
+            coachText(
+              'Chaque guide a sa façon de lire ta situation. Tu peux changer '
+              'quand tu veux.',
+            ),
             textAlign: TextAlign.center,
             style: AuryelText.bodySecondary(),
           ),
@@ -1006,13 +1011,13 @@ class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
                 key: const Key('entree-cgu'),
                 label: 'Conditions générales',
                 titre: 'Conditions générales',
-                texte: kTermsInAppText,
+                texte: coachText(kTermsInAppText),
               ),
               _LienDoc(
                 key: const Key('entree-confidentialite'),
                 label: 'Confidentialité',
                 titre: 'Politique de confidentialité',
-                texte: kPrivacyPolicyInAppText,
+                texte: coachText(kPrivacyPolicyInAppText),
               ),
             ],
           ),

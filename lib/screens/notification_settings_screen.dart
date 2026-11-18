@@ -7,6 +7,7 @@ import '../notifications/notification_service.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
+import '../config/app_mode.dart';
 
 /// « Mon compte » -> Notifications. Écran volontairement minimal : un état, une
 /// action contextuelle. AUCUN toggle par type (pensée / méditation / sommeil…)
@@ -273,9 +274,11 @@ class _NotificationSettingsScreenState
                 ],
                 const SizedBox(height: 14),
                 Text(
-                  'Auryel t’envoie des rappels doux (pensée du jour, ton '
-                  'Moment), parfois un message personnel de ton guide et, si '
-                  'tu n’es pas abonné, des offres que tu peux couper ci-dessus.',
+                  coachText(
+                    'Auryel t’envoie des rappels doux (pensée du jour, ton '
+                    'Moment), parfois un message personnel de ton guide et, si '
+                    'tu n’es pas abonné, des offres que tu peux couper ci-dessus.',
+                  ),
                   style: AuryelText.body(
                     fontSize: 11.5,
                     height: 1.4,

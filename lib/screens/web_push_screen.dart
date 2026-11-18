@@ -15,6 +15,7 @@ import '../web/web_push_prefs.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_page_scaffold.dart';
+import '../config/app_mode.dart';
 
 /// Page « Reçois tes messages » (VERSION WEB uniquement), refaite le
 /// 19/10/2026 pour être limpide :
@@ -135,8 +136,9 @@ class _WebPushScreenState extends State<WebPushScreen> {
       _env = _read();
       _message = switch (status) {
         NotificationPermissionStatus.authorized ||
-        NotificationPermissionStatus.provisional =>
+        NotificationPermissionStatus.provisional => coachText(
           'C’est fait : ton guide pourra t’écrire ici.',
+        ),
         NotificationPermissionStatus.denied => _deniedText,
         _ =>
           'Les notifications ne sont pas encore disponibles sur le web. '
@@ -423,7 +425,7 @@ class _Benefits extends StatelessWidget {
         row(
           PhosphorIconsRegular.gift,
           name.isEmpty
-              ? '3 réponses offertes de ton guide'
+              ? coachText('3 réponses offertes de ton guide')
               : '3 réponses offertes de $name',
           'Pour commencer à parler tout de suite.',
         ),
@@ -435,7 +437,7 @@ class _Benefits extends StatelessWidget {
         row(
           PhosphorIconsRegular.bellRinging,
           'Ta pensée du matin',
-          'Et les petits mots de ton guide.',
+          coachText('Et les petits mots de ton guide.'),
         ),
         row(
           PhosphorIconsRegular.deviceMobile,

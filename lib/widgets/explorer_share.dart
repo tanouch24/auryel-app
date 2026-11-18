@@ -69,7 +69,7 @@ class ExplorerShareContent {
         v('summary').isNotEmpty ? v('summary') : v('title'),
         'Et toi, quelle est ta dynamique amoureuse ?',
       ),
-      _ => ('AURYEL', '', 'Découvre ton guide personnel'),
+      _ => ('AURYEL', '', coachText('Découvre ton guide personnel')),
     };
     final phrase = shorten(raw);
     if (phrase.isEmpty) return null;
@@ -185,7 +185,9 @@ class ExplorerSharePoster extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               // Sans guide (Oui / Non, chiffre mystère…) : juste la marque.
-              guideName.isEmpty ? 'Auryel' : '$guideName, ton guide Auryel',
+              guideName.isEmpty
+                  ? 'Auryel'
+                  : coachText('$guideName, ton guide Auryel'),
               textAlign: TextAlign.center,
               style: AuryelText.body(
                 fontSize: 11.5,
@@ -282,7 +284,7 @@ class ExplorerShareButton extends StatelessWidget {
     for (final a in kAdvisors) {
       if (a.guideKey == advisorId) return a.name;
     }
-    return 'Ton guide';
+    return coachText('Ton guide');
   }
 
   @override

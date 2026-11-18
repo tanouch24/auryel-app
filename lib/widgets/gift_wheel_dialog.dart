@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../api/rewards_api.dart';
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
+import '../config/app_mode.dart';
 
 /// Roue cadeau (09/10/2026) : proposée une seule fois quand le temps gratuit
 /// s'épuise. Toutes les cases sont des minutes offertes et la roue s'arrête
@@ -171,7 +172,9 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
                               : '+$minutes minute${minutes > 1 ? 's' : ''} offerte${minutes > 1 ? 's' : ''} avec ${widget.guideName}.')
                         : 'Ce cadeau n’est plus disponible.')
                   : _question
-                  ? 'Lance la roue et gagne une question à ton guide.'
+                  ? coachText(
+                      'Lance la roue et gagne une question à ton guide.',
+                    )
                   : 'Lance la roue et gagne des minutes en plus.',
               textAlign: TextAlign.center,
               style: AuryelText.body(
@@ -242,10 +245,12 @@ class _GiftWheelDialogState extends State<GiftWheelDialog>
                   title: const Text('Règlement'),
                   content: Text(
                     _question
-                        ? 'Roue « question offerte » : proposée après une '
-                              'notification, une fois par notification. Le gain '
-                              'est garanti : une question complète à ton guide. '
-                              'Gratuit, sans achat, sans valeur monétaire.'
+                        ? coachText(
+                            'Roue « question offerte » : proposée après une '
+                            'notification, une fois par notification. Le gain '
+                            'est garanti : une question complète à ton guide. '
+                            'Gratuit, sans achat, sans valeur monétaire.',
+                          )
                         : 'Roue cadeau : proposée une seule fois par compte quand '
                               'ton temps gratuit s’épuise. Le gain est garanti : '
                               '3 minutes de consultation. Gratuit, sans achat, '

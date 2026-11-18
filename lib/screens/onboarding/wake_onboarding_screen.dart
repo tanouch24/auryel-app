@@ -14,6 +14,7 @@ import '../../theme/auryel_theme.dart';
 import '../../widgets/wake_video_stage.dart';
 import '../wake_settings_screen.dart';
 import 'notification_onboarding_screen.dart';
+import '../../config/app_mode.dart';
 
 /// Découverte ponctuelle du Réveil V2 pendant l'expérience d'accueil.
 ///
@@ -175,7 +176,7 @@ class _WakeOnboardingScreenState extends State<WakeOnboardingScreen> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Réveille-toi avec ton guide',
+                  coachText('Réveille-toi avec ton guide'),
                   style: AuryelText.displaySerif(fontSize: 36, height: 1.08),
                 ),
                 const SizedBox(height: 10),

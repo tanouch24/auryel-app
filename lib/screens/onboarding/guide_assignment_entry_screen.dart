@@ -19,6 +19,7 @@ import '../ai_consent_screen.dart';
 import '../../widgets/premium_decor.dart';
 import '../../web/wa_arrival.dart';
 import '../../widgets/icones_gravees.dart';
+import '../../config/app_mode.dart';
 
 /// Attribution déterministe, révélation du guide, puis sauvegarde par compte.
 /// Aucun guide n'est montré comme attribué avant la fin de l'animation.
@@ -130,7 +131,7 @@ class _GuideAssignmentEntryScreenState
       if (advisor == null) {
         setState(() {
           _phase = _AssignmentPhase.failed;
-          _error = 'Ton guide n’a pas pu être préparé. Réessaie.';
+          _error = coachText('Ton guide n’a pas pu être préparé. Réessaie.');
         });
         return;
       }
@@ -185,7 +186,7 @@ class _GuideAssignmentEntryScreenState
     if (target < 0) {
       setState(() {
         _phase = _AssignmentPhase.failed;
-        _error = 'Ton guide n’a pas pu être retrouvé.';
+        _error = coachText('Ton guide n’a pas pu être retrouvé.');
       });
       return;
     }
@@ -244,7 +245,9 @@ class _GuideAssignmentEntryScreenState
       } else {
         setState(() {
           _phase = _AssignmentPhase.needsAccount;
-          _error = 'Le guide de ton compte n’a pas pu être confirmé.';
+          _error = coachText(
+            'Le guide de ton compte n’a pas pu être confirmé.',
+          );
         });
       }
       return;
@@ -312,8 +315,8 @@ class _GuideAssignmentEntryScreenState
         (auth.status != AuthStatus.signedIn &&
             auth.status != AuthStatus.networkError)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Crée ton compte pour retrouver ton guide.'),
+        SnackBar(
+          content: Text(coachText('Crée ton compte pour retrouver ton guide.')),
         ),
       );
       return;
@@ -432,7 +435,7 @@ class _GuideAssignmentEntryScreenState
                             const SizedBox(height: 22),
                             Text(
                               revealed
-                                  ? 'Voici ton guide.'
+                                  ? coachText('Voici ton guide.')
                                   : 'Bienvenue dans Auryel.',
                               textAlign: TextAlign.center,
                               style: revealed
@@ -466,9 +469,13 @@ class _GuideAssignmentEntryScreenState
                                 spinning
                                     ? 'Les présences se dessinent…'
                                     : _phase == _AssignmentPhase.needsAccount
-                                    ? 'Crée ton espace pour rencontrer ton guide.'
+                                    ? coachText(
+                                        'Crée ton espace pour rencontrer ton guide.',
+                                      )
                                     : _phase == _AssignmentPhase.preparing
-                                    ? 'Ton guide prend forme à partir de ton prénom et de ta date de naissance.'
+                                    ? coachText(
+                                        'Ton guide prend forme à partir de ton prénom et de ta date de naissance.',
+                                      )
                                     : 'La rencontre n’a pas pu être préparée.',
                                 textAlign: TextAlign.center,
                                 style: AuryelText.quote(fontSize: 18),

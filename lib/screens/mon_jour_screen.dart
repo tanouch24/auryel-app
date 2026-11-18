@@ -20,6 +20,7 @@ import 'dashboard_screen.dart';
 import 'journal_screen.dart';
 import 'yes_no_screen.dart';
 import '../widgets/icones_gravees.dart';
+import '../config/app_mode.dart';
 
 /// Onglet central « Mon jour » (18/11/2026, Nathanyel) : tout ce que la
 /// personne a pour aujourd'hui, au même endroit.
@@ -162,7 +163,7 @@ class _MonJourScreenState extends State<MonJourScreen> {
     for (final a in kAdvisors) {
       if (a.guideKey == advisorId) return a.name;
     }
-    return 'Ton guide';
+    return coachText('Ton guide');
   }
 
   @override
@@ -331,14 +332,14 @@ class _MonJourScreenState extends State<MonJourScreen> {
                       children: [
                         _Ligne(
                           cle: 'mon-jour-reponses',
-                          libelle: 'Réponses de ton guide',
+                          libelle: coachText('Réponses de ton guide'),
                           valeur: '$reponses',
                           onTap: () => _aller(kTabConsultation),
                         ),
                         _Ligne(
                           cle: 'mon-jour-tirages',
                           libelle: premium
-                              ? 'Tirages écrits par ton guide'
+                              ? coachText('Tirages écrits par ton guide')
                               : 'Tirages disponibles',
                           valeur: premium ? '1 par jour' : '$tirages',
                           onTap: () => _aller(kTabExplorer),
@@ -394,9 +395,11 @@ class _MonJourScreenState extends State<MonJourScreen> {
                           Text(
                             _recaps == null
                                 ? 'Chargement de tes discussions…'
-                                : 'Tu n’as pas encore de discussion avec ton '
-                                      'guide. Ce que vous retiendrez ensemble '
-                                      'apparaîtra ici.',
+                                : coachText(
+                                    'Tu n’as pas encore de discussion avec ton '
+                                    'guide. Ce que vous retiendrez ensemble '
+                                    'apparaîtra ici.',
+                                  ),
                             style: AuryelText.body(
                               fontSize: 14,
                               height: 1.45,
@@ -410,7 +413,7 @@ class _MonJourScreenState extends State<MonJourScreen> {
                             ),
                             onPressed: () => _aller(kTabConsultation),
                             child: Text(
-                              'Parler à mon guide →',
+                              coachText('Parler à mon guide →'),
                               style: AuryelText.body(
                                 fontSize: 14.5,
                                 fontWeight: FontWeight.w600,

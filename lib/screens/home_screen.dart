@@ -50,6 +50,7 @@ import 'dreams_screen.dart';
 import 'compatibility_screen.dart';
 import 'photo_explorer_screen.dart';
 import '../widgets/icones_gravees.dart';
+import '../config/app_mode.dart';
 
 /// Reset DEBUG uniquement (geste caché — appui long sur l'icône profil,
 /// visible seulement en `kDebugMode`).
@@ -602,7 +603,7 @@ class _HomeAdvisorCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'TON GUIDE',
+                  coachText('TON GUIDE'),
                   style: AuryelText.body(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,

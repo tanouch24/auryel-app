@@ -14,6 +14,7 @@ import '../../widgets/advisors_carousel.dart';
 import '../../widgets/onboarding_scaffold.dart';
 import 'guide_assignment_entry_screen.dart';
 import '../../widgets/birth_date_input_formatter.dart';
+import '../../config/app_mode.dart';
 
 /// Parcours court (11/10/2026) — identité en UN écran : prénom + date de
 /// naissance, puis accord IA, puis compte. Les anciens écrans « une personne
@@ -175,7 +176,9 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
       totalSteps: 2,
       showBack: false,
       title: 'Comment veux-tu qu’on t’appelle ?',
-      subtitle: 'Ton prénom et ta date de naissance suffisent à ton guide.',
+      subtitle: coachText(
+        'Ton prénom et ta date de naissance suffisent à ton guide.',
+      ),
       ctaLabel: 'Continuer',
       ctaEnabled: _valid,
       onCta: _continue,
@@ -250,7 +253,7 @@ class _FirstNameScreenState extends State<FirstNameScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Pour que ton guide te parle au bon accord.',
+            coachText('Pour que ton guide te parle au bon accord.'),
             style: AuryelText.body(fontSize: 12, color: AuryelColors.textMuted),
           ),
         ],
