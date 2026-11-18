@@ -56,6 +56,7 @@ Future<void> _loadFonts() async {
   await fam('packages/phosphor_icons/PhosphorLight', [
     '${ph}Phosphor-Light.ttf',
   ]);
+  await fam('packages/phosphor_icons/PhosphorBold', ['${ph}Phosphor-Bold.ttf']);
   await fam('CormorantGaramond', [
     'fonts/CormorantGaramond/CormorantGaramond-Variable.ttf',
     'fonts/CormorantGaramond/CormorantGaramond-Italic-Variable.ttf',

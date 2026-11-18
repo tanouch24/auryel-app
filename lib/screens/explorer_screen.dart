@@ -151,7 +151,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           titre: 'Carte du jour',
           sousTitre: 'Une par jour',
           image: 'assets/images/tarot/l_etoile.png',
-          badge: 'Offert',
+          badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const TirageScreen(), 'carte_du_jour'),
         ),
       if (ouiNonRestants > 0)
@@ -164,7 +164,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               ? '1 question aujourd’hui'
               : '$ouiNonRestants questions aujourd’hui',
           image: 'assets/images/tarot_card_back.webp',
-          badge: 'Offert',
+          badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const YesNoScreen(), 'oui_non'),
         ),
     ];
@@ -199,7 +199,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     ),
                     if (offerts.isNotEmpty) ...[
                       const SizedBox(height: 18),
-                      const _Titre('OFFERTS'),
+                      const _Titre('GRATUITS AUJOURD’HUI'),
                       const SizedBox(height: 10),
                       _Grille(tuiles: offerts),
                     ],

@@ -114,73 +114,161 @@ const Map<String, (YesNo, String)> kYesNoReadings = {
   ),
 };
 
-/// Conseil de chaque arcane (18/11/2026) : une action simple, qui donne
-/// envie de revenir. Jamais une certitude, jamais une prédiction.
-const Map<String, String> kYesNoConseils = {
-  'le_fou':
-      'Note ce qui te tente vraiment, puis repose ta question demain : '
-      'elle sera plus claire.',
-  'le_bateleur':
-      'Fais un premier pas concret aujourd’hui, même petit, et '
-      'observe ce qui bouge.',
-  'la_papesse':
-      'Écoute avant de parler : observe ce qui se passe cette '
-      'semaine, puis repose ta question.',
-  'l_imperatrice':
-      'Donne un peu d’attention à ce projet chaque jour : c’est '
-      'ce soin qui le fera grandir.',
-  'l_empereur':
-      'Fixe-toi une règle simple et tiens-la : c’est elle qui '
-      'donnera corps à ce oui.',
-  'le_pape':
-      'Demande l’avis d’une personne de confiance avant d’agir : sa '
-      'parole t’aidera.',
-  'l_amoureux':
-      'Vérifie que ce choix te rend léger, pas seulement qu’il '
-      'rassure les autres.',
-  'le_chariot':
-      'Choisis une date et avance : l’élan se perd si tu attends '
-      'trop.',
-  'la_justice':
-      'Pose le pour et le contre sur papier, puis reviens demain '
-      'avec ta question affinée.',
-  'l_ermite':
-      'Prends un moment au calme pour y voir clair : la réponse '
-      'viendra de ce silence.',
-  'la_roue_de_fortune':
-      'Reste attentif aux prochains jours : une occasion '
-      'peut arriver vite.',
-  'la_force':
-      'Garde ton calme et ta douceur : c’est ta patience qui fera '
-      'pencher la balance.',
-  'le_pendu':
-      'Accepte d’attendre un peu : ce temps te montrera ce que tu ne '
-      'vois pas encore.',
-  'la_mort':
-      'Laisse partir ce qui ne te nourrit plus : c’est la place libre '
-      'qui fera venir le neuf.',
-  'temperance':
-      'Avance par petites étapes, sans forcer : l’équilibre '
-      'reviendra.',
-  'le_diable':
-      'Repère ce qui te retient vraiment, puis repose ta question '
-      'quand tu te sentiras plus libre.',
-  'la_maison_dieu':
-      'Ne t’accroche pas à ce qui vacille : protège-toi et '
-      'repars sur des bases solides.',
-  'l_etoile':
-      'Garde confiance et fais un geste concret vers ce que tu '
-      'espères.',
-  'la_lune':
-      'Ne décide rien sous le coup du doute : attends que les choses '
-      's’éclaircissent.',
-  'le_soleil':
-      'Avance le cœur ouvert et partage cette belle énergie autour '
-      'de toi.',
-  'le_jugement':
-      'Ose renouer ou recommencer : c’est le bon moment pour une '
-      'seconde chance.',
-  'le_monde': 'Savoure ce qui s’accomplit, puis fixe-toi un nouvel horizon.',
+/// Ce que dit chaque arcane et le conseil qui va avec (18/11/2026, revu à la
+/// demande de Nathanyel : plus explicite, plus développé). Jamais une
+/// certitude, jamais une prédiction ; la suite se développe avec le guide.
+const Map<String, (String, String)> kYesNoConseils = {
+  'le_fou': (
+    'Le Fou est la carte des départs et de l’élan sans filet. Il montre une '
+        'vraie envie d’avancer, mais aussi le risque de partir sans savoir où '
+        'l’on va.',
+    'Avant de foncer, prends le temps de nommer ce que tu attends vraiment de '
+        'cette situation. Un pas réfléchi vaudra mieux qu’un saut dans le vide.',
+  ),
+  'le_bateleur': (
+    'Le Bateleur est la carte des commencements et du savoir-faire. Tout est '
+        'sur la table : tu as déjà les outils pour agir.',
+    'Fais un premier geste concret dans les jours qui viennent, même modeste. '
+        'C’est en commençant que la situation va se mettre en mouvement.',
+  ),
+  'la_papesse': (
+    'La Papesse garde ses secrets : elle parle de ce qui mûrit en silence et '
+        'de ce qui n’a pas encore été dit.',
+    'Observe plus que tu n’agis pour l’instant. Écoute ton intuition et les '
+        'petits signes : les réponses arrivent souvent quand on cesse de forcer.',
+  ),
+  'l_imperatrice': (
+    'L’Impératrice est la carte de la séduction, de la créativité et de ce '
+        'qui grandit. Ce que tu portes a de quoi s’épanouir.',
+    'Mets en avant ce que tu as de plus lumineux et prends soin de ton projet '
+        'ou de ta relation au quotidien. C’est cette attention qui fera la '
+        'différence.',
+  ),
+  'l_empereur': (
+    'L’Empereur représente la stabilité et la construction. Il penche pour '
+        'oui, à condition de poser des bases solides.',
+    'Clarifie ce que tu veux et donne-toi un cadre : une date, une limite, '
+        'une décision. La solidité de ce oui dépend de la structure que tu lui '
+        'donnes.',
+  ),
+  'le_pape': (
+    'Le Pape est la carte du conseil, de la transmission et des engagements '
+        'sincères. Il annonce un soutien sur ton chemin.',
+    'N’hésite pas à demander l’avis d’une personne de confiance. Tu n’as pas à '
+        'porter cette décision seul : une parole extérieure t’aidera à avancer.',
+  ),
+  'l_amoureux': (
+    'L’Amoureux est la carte des choix du cœur. Il penche pour oui, mais te '
+        'demande d’être au clair avec tes vraies envies.',
+    'Vérifie que ce choix te ressemble vraiment, et pas seulement qu’il '
+        'rassure les autres. Si ton cœur est léger en y pensant, c’est le bon '
+        'chemin.',
+  ),
+  'le_chariot': (
+    'Le Chariot est la carte de la victoire et du mouvement. L’élan est de '
+        'ton côté et les choses peuvent avancer vite.',
+    'Prends les rênes : décide d’une action et fixe-toi une échéance. Trop '
+        'attendre pourrait faire retomber cette belle énergie.',
+  ),
+  'la_justice': (
+    'La Justice pèse et équilibre. Elle ne tranche pas tant que tout n’a pas '
+        'été posé sur la balance.',
+    'Liste honnêtement le pour et le contre, et regarde les faits plus que '
+        'les espoirs. La réponse apparaîtra quand la situation sera équilibrée.',
+  ),
+  'l_ermite': (
+    'L’Ermite avance lentement, sa lanterne à la main. Il parle de recul, de '
+        'patience et de sagesse intérieure.',
+    'Accorde-toi un moment de calme pour faire le point, loin de l’agitation. '
+        'Ce que tu cherches à savoir demande un peu de temps pour s’éclairer.',
+  ),
+  'la_roue_de_fortune': (
+    'La Roue de Fortune annonce un changement de cycle. Quelque chose est en '
+        'train de tourner en ta faveur.',
+    'Reste ouvert aux occasions des prochains jours, même inattendues. Quand '
+        'la roue tourne, il faut être prêt à saisir le moment.',
+  ),
+  'la_force': (
+    'La Force est la carte du courage tranquille et de la maîtrise de soi. '
+        'Elle dit oui à ceux qui restent doux et déterminés.',
+    'Garde ton calme, même si la situation te bouscule. C’est par ta patience '
+        'et ta douceur que tu obtiendras ce que tu souhaites.',
+  ),
+  'le_pendu': (
+    'Le Pendu voit le monde à l’envers : il parle d’attente, de blocage '
+        'passager et de changement de regard.',
+    'Plutôt que de forcer, regarde la situation sous un autre angle. Ce temps '
+        'd’arrêt a un sens : il prépare la suite.',
+  ),
+  'la_mort': (
+    'L’Arcane sans nom n’annonce pas une fin brutale : il parle de '
+        'transformation. Quelque chose doit se terminer pour laisser place au '
+        'neuf.',
+    'Demande-toi ce que tu dois laisser partir dans cette situation. Faire de '
+        'la place est souvent le premier pas vers une réponse plus heureuse.',
+  ),
+  'temperance': (
+    'Tempérance est la carte de l’équilibre et de l’apaisement. Elle invite à '
+        'doser, à concilier, à ne rien précipiter.',
+    'Avance par petites étapes et cherche le compromis plutôt que le tout ou '
+        'rien. L’harmonie que tu cherches se construit doucement.',
+  ),
+  'le_diable': (
+    'Le Diable parle d’attachements, de tentations et de liens qui '
+        'enferment. Il penche pour non tant que quelque chose te retient.',
+    'Repère ce qui te tient vraiment : une peur, une habitude, une personne. '
+        'Tant que tu n’en es pas libéré, mieux vaut ne pas t’engager davantage.',
+  ),
+  'la_maison_dieu': (
+    'La Maison Dieu annonce un ébranlement : ce qui est fragile risque de '
+        'tomber pour mieux être rebâti.',
+    'Ne t’accroche pas à ce qui vacille et protège-toi. Une remise en '
+        'question aujourd’hui peut t’éviter une déception plus grande demain.',
+  ),
+  'l_etoile': (
+    'L’Étoile est la carte de l’espoir et de la confiance retrouvée. Elle '
+        'éclaire ta situation d’une lumière bienveillante.',
+    'Garde confiance et fais un geste concret vers ce que tu espères. Les '
+        'choses s’arrangent souvent quand on ose y croire et agir.',
+  ),
+  'la_lune': (
+    'La Lune brouille les pistes : elle parle de doutes, d’émotions fortes et '
+        'de ce qui n’est pas encore clair.',
+    'Ne prends pas de décision importante sous le coup de l’inquiétude. '
+        'Attends d’avoir des éléments concrets avant de t’engager.',
+  ),
+  'le_soleil': (
+    'Le Soleil est la carte la plus lumineuse du jeu : réussite, joie, '
+        'relations sincères. Il penche franchement pour oui.',
+    'Avance avec confiance et le cœur ouvert. C’est le moment de partager ce '
+        'que tu ressens et de profiter de cette belle énergie.',
+  ),
+  'le_jugement': (
+    'Le Jugement annonce un réveil, une nouvelle chance, parfois un retour. '
+        'Quelque chose se libère.',
+    'Ose renouer, recommencer ou dire ce que tu n’as jamais osé dire. Cette '
+        'carte t’encourage à répondre à l’appel.',
+  ),
+  'le_monde': (
+    'Le Monde est la carte de l’accomplissement : un cycle se termine bien, '
+        'tu touches au but.',
+    'Savoure ce qui se réalise et reconnais le chemin parcouru. Puis fixe-toi '
+        'un nouvel horizon pour continuer d’avancer.',
+  ),
+};
+
+/// Dernière phrase du conseil : on développe avec son guide (Nathanyel,
+/// 18/11/2026), jamais « reviens demain ».
+String yesNoInvitationGuide(YesNo v) => switch (v) {
+  YesNo.yes =>
+    'Pour savoir comment faire de ce oui une réalité, développe ta question '
+        'avec ton guide.',
+  YesNo.no =>
+    'Pour comprendre ce qui bloque et ce que tu peux faire, développe ta '
+        'question avec ton guide.',
+  YesNo.notYet =>
+    'Pour savoir quand et comment avancer, développe ta question avec ton '
+        'guide.',
 };
 
 /// Questions Oui / Non par jour (18/11/2026).
@@ -428,34 +516,18 @@ class _YesNoScreenState extends State<YesNoScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Container(
-                    key: const Key('yesno-conseil'),
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                    decoration: BoxDecoration(
-                      color: AuryelColors.glassSurface,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AuryelColors.hairlineGold),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'CONSEIL',
-                          style: AuryelText.overline(
-                            color: AuryelColors.goldLight,
-                          ).copyWith(fontSize: 10, letterSpacing: 2.2),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          kYesNoConseils[card!.key] ?? '',
-                          style: AuryelText.body(
-                            fontSize: 14.5,
-                            height: 1.5,
-                            color: AuryelColors.textCream,
-                          ),
-                        ),
-                      ],
-                    ),
+                  _BlocTexte(
+                    cle: 'yesno-sens',
+                    titre: 'CE QUE DIT LA CARTE',
+                    texte: kYesNoConseils[card!.key]?.$1 ?? '',
+                  ),
+                  const SizedBox(height: 10),
+                  _BlocTexte(
+                    cle: 'yesno-conseil',
+                    titre: 'CONSEIL',
+                    texte:
+                        '${kYesNoConseils[card.key]?.$2 ?? ''}\n\n'
+                        '${yesNoInvitationGuide(reading.$1)}',
                   ),
                   const SizedBox(height: 18),
                   BoutonPartagerResultat(content: _partage(card, reading)),
@@ -512,4 +584,47 @@ class _YesNoScreenState extends State<YesNoScreen> {
       ),
     );
   }
+}
+
+/// Bloc « Ce que dit la carte » / « Conseil » du Oui / Non.
+class _BlocTexte extends StatelessWidget {
+  const _BlocTexte({
+    required this.cle,
+    required this.titre,
+    required this.texte,
+  });
+
+  final String cle;
+  final String titre;
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    key: Key(cle),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+    decoration: BoxDecoration(
+      color: AuryelColors.glassSurface,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AuryelColors.hairlineGold),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          titre,
+          style: AuryelText.overline(color: AuryelColors.goldLight)
+              .copyWith(fontSize: 10, letterSpacing: 2.2),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          texte,
+          style: AuryelText.body(
+            fontSize: 14.5,
+            height: 1.5,
+            color: AuryelColors.textCream,
+          ),
+        ),
+      ],
+    ),
+  );
 }

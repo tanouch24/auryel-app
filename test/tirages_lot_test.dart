@@ -21,17 +21,21 @@ void main() {
     addTearDown(t.view.reset);
   }
 
-  test('chaque arcane a un conseil, sans certitude ni émoticône', () {
+  test('chaque arcane : ce que dit la carte et un conseil développé, sans '
+      'certitude ni émoticône', () {
+    final emoji = RegExp(r'[\u{1F300}-\u{1FAFF}]', unicode: true);
     for (final a in kTarotMajorArcana) {
       final c = kYesNoConseils[a.key];
       expect(c, isNotNull, reason: a.key);
-      expect(c!.length, greaterThan(20), reason: a.key);
-      expect(c, isNot(contains('certain')), reason: a.key);
-      expect(
-        RegExp(r'[\u{1F300}-\u{1FAFF}]', unicode: true).hasMatch(c),
-        isFalse,
-        reason: a.key,
-      );
+      for (final t in [c!.$1, c.$2]) {
+        expect(t.length, greaterThan(60), reason: a.key);
+        expect(t, isNot(contains('certain')), reason: a.key);
+        expect(t, isNot(contains('Reviens demain')), reason: a.key);
+        expect(emoji.hasMatch(t), isFalse, reason: a.key);
+      }
+    }
+    for (final v in YesNo.values) {
+      expect(yesNoInvitationGuide(v), contains('avec ton guide'));
     }
   });
 
@@ -44,7 +48,10 @@ void main() {
     await t.tap(find.byKey(const Key('yesno-deck')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('yesno-answer')), findsOneWidget);
+    expect(find.byKey(const Key('yesno-sens')), findsOneWidget);
     expect(find.byKey(const Key('yesno-conseil')), findsOneWidget);
+    expect(find.textContaining('avec ton guide'), findsOneWidget);
+    expect(find.text('En parler à mon guide'), findsOneWidget);
     expect(find.byKey(const Key('partager-oui_non')), findsOneWidget);
     expect(find.text('Nouveau tirage'), findsNothing);
     // Toucher la carte une 2e fois ne retire pas la même question.

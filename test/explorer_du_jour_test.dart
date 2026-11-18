@@ -103,6 +103,7 @@ void main() {
     expect(find.text('Tirages'), findsOneWidget);
     expect(find.byKey(const Key('tirages-carte-du-jour')), findsOneWidget);
     expect(find.byKey(const Key('tirages-oui-non')), findsOneWidget);
+    expect(find.text('Gratuit ce jour'), findsNWidgets(2));
     for (final type in const [
       'tarot',
       'palm',
@@ -151,7 +152,7 @@ void main() {
     await _explorer(t, _auth());
     expect(find.byKey(const Key('tirages-carte-du-jour')), findsNothing);
     expect(find.byKey(const Key('tirages-oui-non')), findsNothing);
-    expect(find.text('OFFERTS'), findsNothing);
+    expect(find.text('GRATUITS AUJOURD’HUI'), findsNothing);
     expect(find.byKey(const Key('explorer-tarot')), findsOneWidget);
   });
 
