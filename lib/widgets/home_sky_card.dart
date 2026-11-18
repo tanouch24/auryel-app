@@ -403,10 +403,11 @@ class _StreakChip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              PhosphorIcon(
-                lit ? PhosphorIconsFill.flame : PhosphorIconsRegular.flame,
-                size: 15,
-                color: lit ? AuryelColors.goldLight : AuryelColors.textMuted,
+              IconeGravee(
+                IconeAuryel.flamme,
+                taille: 15,
+                couleur: lit ? AuryelColors.goldLight : AuryelColors.textMuted,
+                active: lit,
               ),
               const SizedBox(width: 4),
               Text(
@@ -556,10 +557,11 @@ class _SkyDetailSheet extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          const PhosphorIcon(
-                            PhosphorIconsFill.flame,
-                            size: 20,
-                            color: AuryelColors.goldLight,
+                          const IconeGravee(
+                            IconeAuryel.flamme,
+                            taille: 20,
+                            couleur: AuryelColors.goldLight,
+                            active: true,
                           ),
                           const SizedBox(width: 8),
                           Text(

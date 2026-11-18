@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/api/api_client.dart';
@@ -21,6 +20,7 @@ import 'package:auryel/screens/tirage_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/widgets/tarot_card_back.dart';
+import 'package:auryel/widgets/icones_gravees.dart';
 
 // ===========================================================================
 // B8.4 §11-19 — écran Tirage SIMPLIFIÉ : UNE seule représentation des cartes
@@ -172,10 +172,10 @@ void main() {
     await t.pumpAndSettle();
 
     final outline = find.byWidgetPredicate(
-      (w) => w is PhosphorIcon && w.icon == PhosphorIconsRegular.heart,
+      (w) => w is IconeGravee && w.icone == IconeAuryel.coeur && !w.active,
     );
     final filled = find.byWidgetPredicate(
-      (w) => w is PhosphorIcon && w.icon == PhosphorIconsFill.heart,
+      (w) => w is IconeGravee && w.icone == IconeAuryel.coeur && w.active,
     );
 
     expect(outline, findsOneWidget);

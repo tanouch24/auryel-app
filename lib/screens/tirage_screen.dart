@@ -34,6 +34,7 @@ import '../widgets/tarot_card_back.dart';
 import '../widgets/tarot_fan.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_screen_controls.dart';
+import '../widgets/icones_gravees.dart';
 
 /// Onglet « Tirage » — l'utilisateur choisit LUI-MÊME 3 cartes parmi les 22
 /// arcanes majeurs, mélangés une fois à l'ouverture. Aucune carte n'est servie
@@ -1197,10 +1198,11 @@ class _TirageLikeButtonState extends State<_TirageLikeButton> {
           onTap: _toggle,
           child: Padding(
             padding: const EdgeInsets.all(10),
-            child: PhosphorIcon(
-              _liked ? PhosphorIconsFill.heart : PhosphorIconsRegular.heart,
-              size: 20,
-              color: _liked ? AuryelColors.goldLight : AuryelColors.textMuted,
+            child: IconeGravee(
+              IconeAuryel.coeur,
+              taille: 20,
+              couleur: _liked ? AuryelColors.goldLight : AuryelColors.textMuted,
+              active: _liked,
             ),
           ),
         ),

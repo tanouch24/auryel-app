@@ -30,6 +30,8 @@ import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
 import 'package:auryel/widgets/daily_message_sheet.dart';
 import 'package:auryel/widgets/main_nav_shell.dart';
+import 'package:auryel/screens/chiffre_mystere_screen.dart';
+import 'package:auryel/data/resultat_web_en_attente.dart';
 
 // ===========================================================================
 // LOT FCM / NOTIFICATIONS — architecture pure Dart (Firebase NON configuré).
@@ -249,6 +251,14 @@ void main() {
   // ROUTER (unitaire)
   // -------------------------------------------------------------------------
   group('NotificationRouter', () {
+    test('resultat_web : type connu, ouvert par MainNavShell', () {
+      expect(_payload('resultat_web').type, NotificationType.resultatWeb);
+      expect(
+        const NotificationRouter().routeFor(NotificationType.resultatWeb),
+        isNull,
+      );
+    });
+
     const router = NotificationRouter();
 
     // 18/11/2026 : horoscope + mot du jour -> onglet « Mon jour ».
@@ -590,6 +600,50 @@ void main() {
       await auth.restore();
       await t.pumpAndSettle();
       expect(_currentIndex(t), kTabConsultation);
+    });
+
+    testWidgets('resultat_web (tirage web) : le résultat s’ouvre au toucher', (
+      t,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        ResultatWebEnAttente.cle: jsonEncode({
+          'experience': 'chiffre',
+          'nombre': 7,
+        }),
+      });
+      ResultatWebEnAttente.annonceCetteSession = true;
+      addTearDown(() => ResultatWebEnAttente.annonceCetteSession = false);
+      final fake = _FakeNotificationService();
+      await _pumpShell(t, fake);
+      // Notification envoyée : rien ne s'ouvre tout seul.
+      expect(find.byType(ChiffreMystereScreen), findsNothing);
+      fake.emitOpened(_payload('resultat_web'));
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(ChiffreMystereScreen), findsOneWidget);
+      // Ouvert une seule fois.
+      expect(await ResultatWebEnAttente.existe(), isFalse);
+    });
+
+    testWidgets('resultat_web en attente au lancement suivant : il s’ouvre', (
+      t,
+    ) async {
+      SharedPreferences.setMockInitialValues({
+        ResultatWebEnAttente.cle: jsonEncode({
+          'experience': 'chiffre',
+          'nombre': 7,
+        }),
+      });
+      final fake = _FakeNotificationService();
+      await _pumpShell(t, fake);
+      await t.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 50)),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(ChiffreMystereScreen), findsOneWidget);
+      expect(await ResultatWebEnAttente.existe(), isFalse);
     });
 
     testWidgets('share_thought ouverte : Accueil puis directement la feuille '

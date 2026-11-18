@@ -30,6 +30,10 @@ enum NotificationType {
   /// Un dimanche sur deux (18/11/2026) : « Avis de recherche gratuit
   /// aujourd'hui », ouvre l'onglet Tirages.
   avisGratuit(wire: 'avis_gratuit'),
+
+  /// Après la création du compte depuis la page web (18/11/2026) :
+  /// « Voir mon résultat », ouvre le résultat du tirage web.
+  resultatWeb(wire: 'resultat_web'),
   unknown(wire: '');
 
   const NotificationType({required this.wire});

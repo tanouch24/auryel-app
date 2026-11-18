@@ -442,10 +442,10 @@ class _AccountAndStarsRow extends StatelessWidget {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const PhosphorIcon(
-                        PhosphorIconsFill.userCircle,
-                        size: 20,
-                        color: AuryelColors.goldLight,
+                      const IconeGravee(
+                        IconeAuryel.profil,
+                        taille: 20,
+                        couleur: AuryelColors.goldLight,
                       ),
                       const SizedBox(width: 7),
                       Text(
@@ -526,10 +526,10 @@ class _FreeConsultationPill extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const PhosphorIcon(
-                      PhosphorIconsLight.chatCircleDots,
-                      size: 16,
-                      color: AuryelColors.goldLight,
+                    const IconeGravee(
+                      IconeAuryel.consultation,
+                      taille: 16,
+                      couleur: AuryelColors.goldLight,
                     ),
                     const SizedBox(width: 6),
                     Column(
@@ -665,10 +665,10 @@ class _ConsultationOffers extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const PhosphorIcon(
-              PhosphorIconsRegular.crown,
-              size: 18,
-              color: AuryelColors.goldLight,
+            const IconeGravee(
+              IconeAuryel.couronne,
+              taille: 18,
+              couleur: AuryelColors.goldLight,
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1112,10 +1112,11 @@ class _DailyLikeButtonState extends State<_DailyLikeButton> {
           onTap: _toggle,
           child: Padding(
             padding: const EdgeInsets.all(6),
-            child: PhosphorIcon(
-              _liked ? PhosphorIconsFill.heart : PhosphorIconsRegular.heart,
-              size: 17,
-              color: _liked ? AuryelColors.goldLight : AuryelColors.textMuted,
+            child: IconeGravee(
+              IconeAuryel.coeur,
+              taille: 17,
+              couleur: _liked ? AuryelColors.goldLight : AuryelColors.textMuted,
+              active: _liked,
             ),
           ),
         ),

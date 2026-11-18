@@ -19,6 +19,7 @@ import '../widgets/premium_decor.dart';
 import 'dashboard_screen.dart';
 import 'journal_screen.dart';
 import 'yes_no_screen.dart';
+import '../widgets/icones_gravees.dart';
 
 /// Onglet central « Mon jour » (18/11/2026, Nathanyel) : tout ce que la
 /// personne a pour aujourd'hui, au même endroit.
@@ -194,10 +195,10 @@ class _MonJourScreenState extends State<MonJourScreen> {
                             builder: (_) => const DashboardScreen(),
                           ),
                         ),
-                        icon: const PhosphorIcon(
-                          PhosphorIconsRegular.userCircle,
-                          size: 28,
-                          color: AuryelColors.goldLight,
+                        icon: const IconeGravee(
+                          IconeAuryel.profil,
+                          taille: 28,
+                          couleur: AuryelColors.goldLight,
                         ),
                       ),
                     ],
@@ -279,10 +280,10 @@ class _MonJourScreenState extends State<MonJourScreen> {
                               padding: EdgeInsets.zero,
                             ),
                             onPressed: () => showTodayThoughtSheet(context),
-                            icon: const PhosphorIcon(
-                              PhosphorIconsLight.shareFat,
-                              size: 18,
-                              color: AuryelColors.goldLight,
+                            icon: const IconeGravee(
+                              IconeAuryel.partager,
+                              taille: 18,
+                              couleur: AuryelColors.goldLight,
                             ),
                             label: Text(
                               'Partager mon mot du jour',

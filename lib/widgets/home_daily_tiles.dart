@@ -435,10 +435,10 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const PhosphorIcon(
-                      PhosphorIconsFill.quotes,
-                      size: 12,
-                      color: AuryelColors.gold,
+                    const IconeGravee(
+                      IconeAuryel.citation,
+                      taille: 12,
+                      couleur: AuryelColors.gold,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -515,10 +515,10 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
                               ),
                               WidgetSpan(
                                 alignment: PlaceholderAlignment.middle,
-                                child: PhosphorIcon(
-                                  PhosphorIconsFill.handHeart,
-                                  size: 13,
-                                  color: AuryelColors.gold,
+                                child: IconeGravee(
+                                  IconeAuryel.mainCoeur,
+                                  taille: 13,
+                                  couleur: AuryelColors.gold,
                                 ),
                               ),
                             ],
@@ -632,10 +632,10 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
             children: [
               Row(
                 children: [
-                  const PhosphorIcon(
-                    PhosphorIconsFill.quotes,
-                    size: 11,
-                    color: AuryelColors.gold,
+                  const IconeGravee(
+                    IconeAuryel.citation,
+                    taille: 11,
+                    couleur: AuryelColors.gold,
                   ),
                   const SizedBox(width: 7),
                   Flexible(
@@ -919,10 +919,10 @@ class _CompactShareButton extends StatelessWidget {
                   ),
                 ),
                 child: const Center(
-                  child: PhosphorIcon(
-                    PhosphorIconsRegular.shareNetwork,
-                    size: 18,
-                    color: AuryelColors.goldLight,
+                  child: IconeGravee(
+                    IconeAuryel.partager,
+                    taille: 18,
+                    couleur: AuryelColors.goldLight,
                   ),
                 ),
               ),

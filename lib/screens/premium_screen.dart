@@ -20,6 +20,7 @@ import '../widgets/premium_page_scaffold.dart';
 import '../widgets/tableau_tarifs.dart';
 import 'legal_document_screen.dart';
 import 'readings_screen.dart' show ReadingsEntryCard;
+import '../widgets/icones_gravees.dart';
 
 /// Écran d'abonnement Premium (F5-C).
 ///
@@ -909,10 +910,10 @@ class WebSecurePaymentNote extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const PhosphorIcon(
-            PhosphorIconsRegular.lock,
-            size: 14,
-            color: AuryelColors.textMuted,
+          const IconeGravee(
+            IconeAuryel.cadenas,
+            taille: 14,
+            couleur: AuryelColors.textMuted,
           ),
           const SizedBox(width: 6),
           Flexible(

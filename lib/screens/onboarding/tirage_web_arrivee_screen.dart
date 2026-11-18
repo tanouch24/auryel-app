@@ -5,6 +5,10 @@ import 'package:flutter/material.dart';
 import '../../api/api_client.dart';
 import '../../data/ai_consent_store.dart';
 import '../../data/portrait_amour.dart';
+import '../../data/resultat_web_en_attente.dart';
+import '../../notifications/local_notification_presenter.dart';
+import '../../notifications/notification_coordinator.dart';
+import '../../notifications/notification_service.dart';
 import '../../data/tirage.dart';
 import '../../data/tirage_web.dart';
 import '../../state/auryel_state.dart';
@@ -67,12 +71,21 @@ Widget? ecranResultatWeb(Map<String, dynamic> r) {
 /// accord (même texte que l'accord de l'appli), puis le résultat en clair.
 /// Profil introuvable (déjà rattaché, expiré) : parcours habituel.
 class TirageWebArriveeScreen extends StatefulWidget {
-  const TirageWebArriveeScreen({super.key, required this.code, this.api});
+  const TirageWebArriveeScreen({
+    super.key,
+    required this.code,
+    this.api,
+    this.prevenir,
+  });
 
   final String code;
 
   /// Injecté par les tests.
   final TirageWebApi? api;
+
+  /// Injecté par les tests : demande l'accord des notifications ; `true` si
+  /// la notification « Voir mon résultat » pourra s'afficher.
+  final Future<bool> Function()? prevenir;
 
   @override
   State<TirageWebArriveeScreen> createState() => _TirageWebArriveeScreenState();
@@ -143,6 +156,7 @@ class _TirageWebArriveeScreenState extends State<TirageWebArriveeScreen> {
     final state = AuryelStateScope.of(context);
     final navigator = Navigator.of(context);
     final consultation = ConsultationScope.maybeOf(context);
+    final notifications = NotificationScope.maybeOf(context);
     try {
       await auth.registerWithPassword(email, mdp);
       _motDePasse.clear();
@@ -191,6 +205,7 @@ class _TirageWebArriveeScreenState extends State<TirageWebArriveeScreen> {
     await consultation?.refresh();
     // Résultat du tirage web, rattaché au compte.
     Widget? resultat;
+    Map<String, dynamic>? brut;
     String? info;
     try {
       final jeton = await auth.currentToken();
@@ -198,6 +213,7 @@ class _TirageWebArriveeScreenState extends State<TirageWebArriveeScreen> {
           ? null
           : await _api.rattacher(bearer: jeton, code: widget.code);
       if (r != null) resultat = ecranResultatWeb(r);
+      if (resultat != null) brut = r;
       if (r == null) info = 'Ton tirage n’a pas pu être retrouvé.';
     } on AvisDejaUtilise {
       info =
@@ -205,18 +221,73 @@ class _TirageWebArriveeScreenState extends State<TirageWebArriveeScreen> {
           'suivants dans l’onglet Tirages.';
     }
     await TirageWebArrivee.oublier();
+    // Notification « Voir mon résultat » (Nathanyel) : l'accord des
+    // notifications est demandé ici (l'onboarding habituel est sauté). Sans
+    // accord, le résultat s'ouvre directement : il n'est jamais perdu.
+    var annonce = false;
+    if (brut != null) {
+      annonce =
+          await (widget.prevenir ??
+              () => _accordNotifications(notifications))();
+      if (annonce) {
+        await ResultatWebEnAttente.garder(brut);
+        ResultatWebEnAttente.annonceCetteSession = true;
+      }
+    }
     if (!mounted) return;
     navigator.pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const AdultGate()),
       (route) => false,
     );
-    if (resultat != null) {
+    if (annonce) {
+      // Laisse l'accueil s'afficher, puis la notification arrive.
+      unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 1200), () async {
+          final ok =
+              await LocalNotificationPresenter.actif?.annoncerResultatWeb() ??
+              false;
+          if (!ok) {
+            final r = await ResultatWebEnAttente.prendre();
+            final ecran = r == null ? null : ecranResultatWeb(r);
+            if (ecran != null) {
+              unawaited(
+                navigator.push(MaterialPageRoute<void>(builder: (_) => ecran)),
+              );
+            }
+          }
+        }),
+      );
+    } else if (resultat != null) {
       unawaited(
         navigator.push(MaterialPageRoute<void>(builder: (_) => resultat!)),
       );
     } else if (info != null) {
       ScaffoldMessenger.maybeOf(navigator.context)
           ?.showSnackBar(SnackBar(content: Text(info)));
+    }
+  }
+
+  /// Demande l'accord des notifications (une fois) ; `true` s'il est donné
+  /// et que la notification peut s'afficher.
+  Future<bool> _accordNotifications(NotificationScope? scope) async {
+    final service = scope?.service;
+    if (service == null || LocalNotificationPresenter.actif == null) {
+      return false;
+    }
+    try {
+      var statut = await service.permissionStatus();
+      if (statut == NotificationPermissionStatus.notDetermined) {
+        statut = await service.requestPermission();
+      }
+      final ok =
+          statut == NotificationPermissionStatus.authorized ||
+          statut == NotificationPermissionStatus.provisional;
+      // Accord donné après la connexion : on enregistre le téléphone pour les
+      // notifications du matin.
+      if (ok) unawaited(scope?.coordinator?.onSignedIn() ?? Future.value());
+      return ok;
+    } catch (_) {
+      return false;
     }
   }
 

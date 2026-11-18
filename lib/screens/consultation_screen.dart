@@ -25,6 +25,7 @@ import 'adult_gate.dart';
 import 'chat_screen.dart';
 import 'journal_screen.dart';
 import 'onboarding/email_auth_screen.dart';
+import '../widgets/icones_gravees.dart';
 
 /// Onglet central « CONSULTATION » — annuaire des guides (01/11/2026,
 /// remplace J6-F2 « fil du guide personnel uniquement »).
@@ -560,10 +561,10 @@ class _GuideDirectoryState extends State<_GuideDirectory> {
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(builder: (_) => const JournalScreen()),
             ),
-            icon: const PhosphorIcon(
-              PhosphorIconsRegular.notebook,
-              size: 16,
-              color: AuryelColors.goldLight,
+            icon: const IconeGravee(
+              IconeAuryel.carnet,
+              taille: 16,
+              couleur: AuryelColors.goldLight,
             ),
             label: Text(
               'Mon journal des séances ›',

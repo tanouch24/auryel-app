@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/api/api_client.dart';
@@ -16,6 +15,7 @@ import 'package:auryel/screens/home_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/rewards_controller.dart';
 import 'package:auryel/widgets/daily_message_sheet.dart';
+import 'package:auryel/widgets/icones_gravees.dart';
 
 // ===========================================================================
 // B8.2 — hiérarchie de l'accueil : zone message du jour compacte, plus de
@@ -244,10 +244,10 @@ void main() {
 
   testWidgets('D. cœur « j\'aime » absent de l\'accueil', (t) async {
     final heartOutline = find.byWidgetPredicate(
-      (w) => w is PhosphorIcon && w.icon == PhosphorIconsRegular.heart,
+      (w) => w is IconeGravee && w.icone == IconeAuryel.coeur && !w.active,
     );
     final heartFilled = find.byWidgetPredicate(
-      (w) => w is PhosphorIcon && w.icon == PhosphorIconsFill.heart,
+      (w) => w is IconeGravee && w.icone == IconeAuryel.coeur && w.active,
     );
 
     await t.pumpWidget(_host());

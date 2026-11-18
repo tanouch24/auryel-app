@@ -20,6 +20,15 @@ enum IconeAuryel {
   pensee,
   etoile,
   lotus,
+  couronne,
+  coeur,
+  profil,
+  partager,
+  flamme,
+  cadenas,
+  citation,
+  carnet,
+  mainCoeur,
 }
 
 class IconeGravee extends StatelessWidget {
@@ -289,6 +298,190 @@ class _Graveur extends CustomPainter {
           teinte: active ? teinte : null,
         );
         _etoile5(canvas, const Offset(24, 25), 9, fin);
+      case IconeAuryel.couronne:
+        // Couronne à trois pointes, perles aux sommets, bandeau gravé.
+        final c = Path()
+          ..moveTo(9, 36)
+          ..lineTo(6, 15)
+          ..lineTo(16, 24)
+          ..lineTo(24, 10)
+          ..lineTo(32, 24)
+          ..lineTo(42, 15)
+          ..lineTo(39, 36)
+          ..close();
+        forme(c);
+        canvas.drawLine(const Offset(9, 41), const Offset(39, 41), trait);
+        canvas.drawLine(
+          const Offset(10.5, 31.5),
+          const Offset(37.5, 31.5),
+          fin,
+        );
+        for (final o in const [Offset(6, 13), Offset(24, 8), Offset(42, 13)]) {
+          canvas.drawCircle(o, 2.2, plein);
+        }
+        _etoile(canvas, const Offset(24, 25), 2.6, plein);
+      case IconeAuryel.coeur:
+        // Cœur gravé ; « actif » (aimé) : plein.
+        final h = Path()
+          ..moveTo(24, 40)
+          ..cubicTo(14, 33, 6, 26, 6, 18)
+          ..cubicTo(6, 12, 10.5, 8, 15.5, 8)
+          ..cubicTo(19.5, 8, 22.5, 10.5, 24, 14)
+          ..cubicTo(25.5, 10.5, 28.5, 8, 32.5, 8)
+          ..cubicTo(37.5, 8, 42, 12, 42, 18)
+          ..cubicTo(42, 26, 34, 33, 24, 40)
+          ..close();
+        if (active) canvas.drawPath(h, plein);
+        canvas.drawPath(h, trait);
+        if (!active) {
+          canvas.drawPath(
+            Path()
+              ..moveTo(11, 18)
+              ..cubicTo(11, 14.5, 13, 12.5, 16, 12.5),
+            fin,
+          );
+        }
+      case IconeAuryel.profil:
+        // Médaillon : cercle, tête, épaules, filet intérieur.
+        forme(
+          Path()..addOval(
+            Rect.fromCircle(center: const Offset(24, 24), radius: 18),
+          ),
+        );
+        canvas.drawCircle(const Offset(24, 24), 15, fin);
+        canvas.drawCircle(const Offset(24, 19.5), 5.5, trait);
+        canvas.drawPath(
+          Path()
+            ..moveTo(13.5, 36)
+            ..cubicTo(15.5, 29.5, 19.5, 27.5, 24, 27.5)
+            ..cubicTo(28.5, 27.5, 32.5, 29.5, 34.5, 36),
+          trait,
+        );
+      case IconeAuryel.partager:
+        // Coffret ouvert et flèche qui s'envole.
+        forme(
+          Path()
+            ..moveTo(17, 20)
+            ..lineTo(11, 20)
+            ..lineTo(11, 41)
+            ..lineTo(37, 41)
+            ..lineTo(37, 20)
+            ..lineTo(31, 20),
+        );
+        canvas.drawLine(
+          const Offset(14.5, 37.5),
+          const Offset(33.5, 37.5),
+          fin,
+        );
+        canvas.drawLine(const Offset(24, 30), const Offset(24, 6), trait);
+        canvas.drawPath(
+          Path()
+            ..moveTo(17, 13)
+            ..lineTo(24, 6)
+            ..lineTo(31, 13),
+          trait,
+        );
+      case IconeAuryel.flamme:
+        // Flamme et sa flamme intérieure ; « active » : pleine.
+        final f = Path()
+          ..moveTo(24, 42)
+          ..cubicTo(15, 42, 10, 35.5, 10, 28.5)
+          ..cubicTo(10, 20, 17, 16, 18, 7)
+          ..cubicTo(23, 11, 25, 15, 25, 20)
+          ..cubicTo(27.5, 18.5, 29, 16, 29.5, 13.5)
+          ..cubicTo(35, 18, 38, 23.5, 38, 28.5)
+          ..cubicTo(38, 35.5, 33, 42, 24, 42)
+          ..close();
+        canvas.saveLayer(const Rect.fromLTWH(-8, -8, 64, 64), Paint());
+        if (active) canvas.drawPath(f, plein);
+        canvas.drawPath(f, trait);
+        final interieur = Path()
+          ..moveTo(24, 38)
+          ..cubicTo(20, 38, 18, 35, 18, 32)
+          ..cubicTo(18, 28, 21.5, 26.5, 23, 22.5)
+          ..cubicTo(27, 26, 30, 29, 30, 32)
+          ..cubicTo(30, 35, 28, 38, 24, 38)
+          ..close();
+        canvas.drawPath(
+          interieur,
+          active ? (Paint()..blendMode = BlendMode.dstOut) : fin,
+        );
+        canvas.restore();
+      case IconeAuryel.cadenas:
+        // Cadenas : anse, corps, trou de serrure.
+        canvas.drawPath(
+          Path()
+            ..moveTo(16, 22)
+            ..lineTo(16, 16)
+            ..arcToPoint(const Offset(32, 16), radius: const Radius.circular(8))
+            ..lineTo(32, 22),
+          trait,
+        );
+        forme(
+          Path()..addRRect(
+            RRect.fromLTRBR(10, 22, 38, 42, const Radius.circular(3.5)),
+          ),
+        );
+        canvas.drawCircle(const Offset(24, 30), 2.6, plein);
+        canvas.drawLine(const Offset(24, 31), const Offset(24, 36.5), trait);
+      case IconeAuryel.citation:
+        // Guillemets ouvrants (deux gouttes pleines).
+        for (final dx in const [0.0, 17.0]) {
+          final g = Path()
+            ..addOval(Rect.fromCircle(center: Offset(14 + dx, 27), radius: 6.5))
+            ..moveTo(8 + dx, 26)
+            ..cubicTo(8 + dx, 18, 12 + dx, 13, 19 + dx, 11)
+            ..lineTo(19.5 + dx, 14)
+            ..cubicTo(15 + dx, 16, 13 + dx, 19, 13 + dx, 22)
+            ..close();
+          canvas.drawPath(g, plein);
+        }
+      case IconeAuryel.carnet:
+        // Carnet relié : couverture, reliure, lignes, signet.
+        forme(
+          Path()..addRRect(
+            RRect.fromLTRBR(11, 6, 38, 42, const Radius.circular(3)),
+          ),
+        );
+        canvas.drawLine(const Offset(16, 6), const Offset(16, 42), trait);
+        for (final y in const [16.0, 22.0, 28.0]) {
+          canvas.drawLine(Offset(21, y), Offset(33, y), fin);
+        }
+        canvas.drawPath(
+          Path()
+            ..moveTo(29, 6)
+            ..lineTo(29, 13)
+            ..lineTo(31.5, 11)
+            ..lineTo(34, 13)
+            ..lineTo(34, 6),
+          fin,
+        );
+      case IconeAuryel.mainCoeur:
+        // Main ouverte qui porte un petit cœur.
+        final coeur = Path()
+          ..moveTo(24, 24)
+          ..cubicTo(19, 20.5, 16, 17.5, 16, 14)
+          ..cubicTo(16, 11, 18, 9, 20.5, 9)
+          ..cubicTo(22, 9, 23.3, 10, 24, 11.5)
+          ..cubicTo(24.7, 10, 26, 9, 27.5, 9)
+          ..cubicTo(30, 9, 32, 11, 32, 14)
+          ..cubicTo(32, 17.5, 29, 20.5, 24, 24)
+          ..close();
+        canvas.drawPath(coeur, active ? plein : trait);
+        final main = Path()
+          ..moveTo(6, 30)
+          ..lineTo(13, 30)
+          ..cubicTo(17, 30, 19, 33, 23, 33)
+          ..lineTo(29, 33)
+          ..moveTo(18, 36.5)
+          ..lineTo(30, 36.5)
+          ..cubicTo(33, 36.5, 37, 31, 42, 28)
+          ..moveTo(6, 30)
+          ..lineTo(6, 41)
+          ..lineTo(13, 41)
+          ..cubicTo(19, 43, 27, 43, 31, 41)
+          ..lineTo(42, 34);
+        canvas.drawPath(main, trait);
       case IconeAuryel.lotus:
         // Lotus : pétale central, deux pétales latéraux, ligne d'eau.
         final centre = Path()

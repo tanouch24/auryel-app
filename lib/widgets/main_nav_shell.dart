@@ -29,6 +29,9 @@ import '../state/auryel_state.dart';
 import '../services/app_update_alert.dart';
 import '../screens/web_push_screen.dart';
 import '../screens/mon_jour_screen.dart';
+import '../screens/onboarding/tirage_web_arrivee_screen.dart'
+    show ecranResultatWeb;
+import '../data/resultat_web_en_attente.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../web/web_platform.dart' as web_platform;
@@ -172,8 +175,29 @@ class _MainNavShellState extends State<MainNavShell> {
               ? false
               : _askNotificationsOnce(),
         );
+        // Résultat du tirage web resté en attente (appli fermée avant le
+        // toucher de la notification) : il s'ouvre au lancement suivant.
+        unawaited(
+          _notificationStepShown.then((_) async {
+            if (!mounted || ResultatWebEnAttente.annonceCetteSession) return;
+            if (await ResultatWebEnAttente.existe()) {
+              await _ouvrirResultatWeb();
+            }
+          }),
+        );
       }
     });
+  }
+
+  /// Ouvre le résultat du tirage web (notification « Voir mon résultat »).
+  Future<void> _ouvrirResultatWeb() async {
+    final r = await ResultatWebEnAttente.prendre();
+    if (!mounted || r == null) return;
+    final ecran = ecranResultatWeb(r);
+    if (ecran == null) return;
+    Navigator.of(context).popUntil((entry) => entry.isFirst);
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => ecran));
   }
 
   static const List<String> _journeyTabs = <String>[
@@ -235,7 +259,8 @@ class _MainNavShellState extends State<MainNavShell> {
             initial.type == NotificationType.premiumOffer ||
             initial.type == NotificationType.giftQuestion ||
             initial.type == NotificationType.shareThought ||
-            initial.type == NotificationType.dailyThought;
+            initial.type == NotificationType.dailyThought ||
+            initial.type == NotificationType.resultatWeb;
         if (opensRoute) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) _handlePayload(initial);
@@ -447,6 +472,11 @@ class _MainNavShellState extends State<MainNavShell> {
       if (!mounted) return;
       Navigator.of(context).popUntil((entry) => entry.isFirst);
       _goToTab(kTabMonJour);
+      return;
+    }
+    if (payload.type == NotificationType.resultatWeb) {
+      if (!mounted) return;
+      unawaited(_ouvrirResultatWeb());
       return;
     }
     if (payload.type == NotificationType.shareThought) {

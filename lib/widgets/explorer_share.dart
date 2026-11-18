@@ -3,7 +3,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../data/structured_explorer.dart';
@@ -310,10 +309,10 @@ class ExplorerShareButton extends StatelessWidget {
         side: const BorderSide(color: AuryelColors.hairlineGold),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
       ),
-      icon: const PhosphorIcon(
-        PhosphorIconsLight.shareFat,
-        size: 18,
-        color: AuryelColors.goldLight,
+      icon: const IconeGravee(
+        IconeAuryel.partager,
+        taille: 18,
+        couleur: AuryelColors.goldLight,
       ),
       label: Text(
         'Partager mon résultat',
@@ -376,10 +375,10 @@ class BoutonPartagerResultat extends StatelessWidget {
       side: const BorderSide(color: AuryelColors.hairlineGold),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
     ),
-    icon: const PhosphorIcon(
-      PhosphorIconsLight.shareFat,
-      size: 18,
-      color: AuryelColors.goldLight,
+    icon: const IconeGravee(
+      IconeAuryel.partager,
+      taille: 18,
+      couleur: AuryelColors.goldLight,
     ),
     label: Text(
       'Partager',
@@ -469,10 +468,10 @@ class _ShareSheetState extends State<_ShareSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const PhosphorIcon(
-                  PhosphorIconsLight.lockSimple,
-                  size: 14,
-                  color: AuryelColors.textMuted,
+                const IconeGravee(
+                  IconeAuryel.cadenas,
+                  taille: 14,
+                  couleur: AuryelColors.textMuted,
                 ),
                 const SizedBox(width: 6),
                 Flexible(

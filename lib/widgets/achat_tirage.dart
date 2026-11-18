@@ -7,7 +7,6 @@
 // Jamais de prix ni de bouton d'achat en détresse.
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../analytics/first_party_analytics.dart';
 import '../data/purchase.dart';
@@ -16,6 +15,7 @@ import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'explorer_du_jour.dart' show titreExperience, ouvrirTarifsDepuisExplorer;
 import 'gold_button.dart';
+import 'icones_gravees.dart';
 
 /// Prix affiché d'un tirage : celui du Store, sinon le prix de référence.
 String prixTirage(BuildContext context) {
@@ -227,10 +227,10 @@ class _AchatTirageSheetState extends State<_AchatTirageSheet> {
                   _versPremium = true;
                   Navigator.of(context).pop();
                 },
-                icon: const PhosphorIcon(
-                  PhosphorIconsLight.crown,
-                  size: 16,
-                  color: AuryelColors.goldLight,
+                icon: const IconeGravee(
+                  IconeAuryel.couronne,
+                  taille: 16,
+                  couleur: AuryelColors.goldLight,
                 ),
                 label: Text(
                   'Avec Premium : chaque tirage, une fois par jour',

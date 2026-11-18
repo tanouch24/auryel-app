@@ -27,6 +27,18 @@ class LocalNotificationPresenter {
     importance: Importance.defaultImportance,
   );
 
+  /// Résultats prêts (tirage web) : importance haute pour que la
+  /// notification apparaisse en haut de l'écran.
+  static const _canalResultats = AndroidNotificationChannel(
+    'auryel_resultats',
+    'Résultats de tirage',
+    description: 'Quand le résultat de ton tirage est prêt.',
+    importance: Importance.high,
+  );
+
+  /// Présentateur de l'appli (celui dont les touchers sont routés).
+  static LocalNotificationPresenter? actif;
+
   bool _ready = false;
   void Function(NotificationPayload payload)? onSelect;
 
@@ -52,7 +64,13 @@ class LocalNotificationPresenter {
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.createNotificationChannel(_channel);
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.createNotificationChannel(_canalResultats);
       _ready = true;
+      actif = this;
     } catch (e) {
       // Plugin non disponible (tests / plateforme) -> présentateur inerte.
       if (kDebugMode) debugPrint('LocalNotificationPresenter init KO: $e');
@@ -93,6 +111,35 @@ class LocalNotificationPresenter {
       );
     } catch (_) {
       /* affichage best-effort */
+    }
+  }
+
+  /// « Ton tirage est prêt / Voir mon résultat » (tirage web). `false` si
+  /// rien n'a pu être affiché.
+  Future<bool> annoncerResultatWeb() async {
+    if (!_ready) return false;
+    try {
+      await _plugin.show(
+        NotificationType.resultatWeb.hashCode & 0x7fffffff,
+        'Ton tirage est prêt',
+        'Voir mon résultat',
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            _canalResultats.id,
+            _canalResultats.name,
+            channelDescription: _canalResultats.description,
+            icon: _smallIcon,
+            importance: Importance.high,
+            priority: Priority.high,
+            visibility: NotificationVisibility.private,
+          ),
+          iOS: const DarwinNotificationDetails(),
+        ),
+        payload: jsonEncode({'type': NotificationType.resultatWeb.wire}),
+      );
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 

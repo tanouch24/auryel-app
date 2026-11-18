@@ -12,20 +12,37 @@ void main() {
     final l = FontLoader('Inter')
       ..addFont(rootBundle.load('fonts/Inter/Inter-Regular.ttf'));
     await l.load();
-    tester.view.physicalSize = const Size(1200, 700);
+    tester.view.physicalSize = const Size(1300, 1100);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    Widget ligne(double t, bool active) => Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    Widget ligne(double t, bool active) => Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 14,
+      runSpacing: 12,
       children: [
         for (final i in IconeAuryel.values)
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconeGravee(i, taille: t, couleur: AuryelColors.goldLight, active: active),
-              const SizedBox(height: 6),
-              Text(i.name, style: const TextStyle(fontFamily: 'Inter', fontSize: 11, color: Colors.white70)),
-            ],
+          SizedBox(
+            width: t < 40 ? 70 : 100,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconeGravee(
+                  i,
+                  taille: t,
+                  couleur: AuryelColors.goldLight,
+                  active: active,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  i.name,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
           ),
       ],
     );
@@ -41,13 +58,21 @@ void main() {
               padding: const EdgeInsets.all(20),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [ligne(96, false), ligne(96, true), ligne(26, false), ligne(26, true)],
+                children: [
+                  ligne(64, false),
+                  ligne(64, true),
+                  ligne(26, false),
+                  ligne(26, true),
+                ],
               ),
             ),
           ),
         ),
       ),
     );
-    await expectLater(find.byKey(const Key('planche')), matchesGoldenFile('../../docs/design/icones/planche.png'));
+    await expectLater(
+      find.byKey(const Key('planche')),
+      matchesGoldenFile('../../docs/design/icones/planche.png'),
+    );
   });
 }
