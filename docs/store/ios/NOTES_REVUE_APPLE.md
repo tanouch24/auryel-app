@@ -109,8 +109,8 @@ créée, l'écran Tarifs affiche simplement 6,99 €/mois.
 >
 > Contact: contact@auryelvoyance.com
 
-(À ne PAS écrire tant que ce n'est pas vrai dans l'appli : les jeux « Défi du
-jour » — ils n'ont pas d'entrée dans le menu, ni sur Android ni sur iPhone.)
+(Les jeux « Défi du jour » ne sont pas proposés, comme sur Android :
+décision de Nathanyel du 18/11, ne pas les citer.)
 
 ## Vérifié dans le simulateur (18/11/2026, serveur local, base jetable)
 
