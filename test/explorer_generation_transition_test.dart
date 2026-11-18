@@ -16,7 +16,10 @@ class _FakeVideoPlatform extends VideoPlayerPlatform {
   final List<int> disposeCalls = [];
   final List<double> volumes = [];
   final List<bool> loopingValues = [];
+  Completer<void>? seekGate;
   int _nextId = 0;
+
+  void emit(int playerId, VideoEvent event) => _events[playerId]?.add(event);
 
   @override
   Future<void> init() async {}
@@ -70,7 +73,9 @@ class _FakeVideoPlatform extends VideoPlayerPlatform {
   }
 
   @override
-  Future<void> seekTo(int playerId, Duration position) async {}
+  Future<void> seekTo(int playerId, Duration position) async {
+    await seekGate?.future;
+  }
 
   @override
   Future<Duration> getPosition(int playerId) async => Duration.zero;
@@ -296,6 +301,46 @@ void main() {
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     expect(videoPlatform.disposeCalls, [0]);
   });
+
+  testWidgets('video ending while the screen closes: no error after dispose', (
+    tester,
+  ) async {
+    // Fin de vidéo : le lecteur fait pause puis se place sur la dernière
+    // image. Si l'écran se ferme pendant ce placement, le lecteur était
+    // libéré trop tôt (« used after being disposed », 18/11/2026).
+    final response = Completer<String>();
+    await _pumpTransition(
+      tester: tester,
+      result: response.future,
+      onSuccess: (_) {},
+      onError: (_) {},
+    );
+    videoPlatform.seekGate = Completer<void>();
+    videoPlatform.emit(0, VideoEvent(eventType: VideoEventType.completed));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpWidget(const MaterialApp(home: SizedBox()));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    videoPlatform.seekGate!.complete();
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+  });
+
+  test(
+    'a generation failing before the transition listens is handled',
+    () async {
+      // Hors ligne ou erreur serveur immédiate : la requête échoue avant que
+      // la transition (construite à l'image suivante) ne l'écoute.
+      final generation = trackExplorerGeneration(
+        Future<String>.error(StateError('api-failed')),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await expectLater(
+        waitForExplorerTransition(generation, Future<void>.value()),
+        throwsStateError,
+      );
+    },
+  );
 
   testWidgets('background pauses and foreground resumes the same player', (
     tester,

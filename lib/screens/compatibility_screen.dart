@@ -111,11 +111,13 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
       return;
     }
     _requestKey ??= generateIdempotencyKey('compatibility');
-    final generation = api!.createCompatibility(
-      bearer: token,
-      otherName: name,
-      relation: relation,
-      idempotencyKey: _requestKey!,
+    final generation = trackExplorerGeneration(
+      api!.createCompatibility(
+        bearer: token,
+        otherName: name,
+        relation: relation,
+        idempotencyKey: _requestKey!,
+      ),
     );
     setState(() {
       _error = null;

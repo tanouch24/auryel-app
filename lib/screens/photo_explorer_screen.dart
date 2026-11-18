@@ -159,11 +159,13 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       return;
     }
     _requestKey ??= generateIdempotencyKey(widget.experienceType);
-    final generation = api.createPhotoReading(
-      bearer: token,
-      experienceType: widget.experienceType,
-      jpegBytes: _photo!,
-      idempotencyKey: _requestKey!,
+    final generation = trackExplorerGeneration(
+      api.createPhotoReading(
+        bearer: token,
+        experienceType: widget.experienceType,
+        jpegBytes: _photo!,
+        idempotencyKey: _requestKey!,
+      ),
     );
     setState(() {
       _phase = _PhotoPhase.loading;

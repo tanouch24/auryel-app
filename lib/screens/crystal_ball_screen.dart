@@ -142,10 +142,12 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       _requestKey = generateIdempotencyKey('crystal_ball');
       _submittedQuestion = question;
     }
-    final generation = api.create(
-      bearer: token,
-      question: question,
-      idempotencyKey: _requestKey!,
+    final generation = trackExplorerGeneration(
+      api.create(
+        bearer: token,
+        question: question,
+        idempotencyKey: _requestKey!,
+      ),
     );
     setState(() {
       _error = null;

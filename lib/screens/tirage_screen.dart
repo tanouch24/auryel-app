@@ -233,13 +233,15 @@ class _TirageScreenState extends State<TirageScreen> {
     }
 
     try {
-      final generation = auth.tirageApi.create(
-        bearer: token,
-        cardKeys: _selectedKeys,
-        experienceType: widget.explorerGeneration ? 'tarot' : null,
-        idempotencyKey: widget.explorerGeneration
-            ? (_generationRequestKey ??= generateIdempotencyKey('tarot'))
-            : null,
+      final generation = trackExplorerGeneration(
+        auth.tirageApi.create(
+          bearer: token,
+          cardKeys: _selectedKeys,
+          experienceType: widget.explorerGeneration ? 'tarot' : null,
+          idempotencyKey: widget.explorerGeneration
+              ? (_generationRequestKey ??= generateIdempotencyKey('tarot'))
+              : null,
+        ),
       );
       if (widget.explorerGeneration) {
         setState(() {

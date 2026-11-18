@@ -97,10 +97,12 @@ class _DreamsScreenState extends State<DreamsScreen> {
       return;
     }
     _requestKey ??= generateIdempotencyKey('dreams');
-    final generation = api!.createDream(
-      bearer: token,
-      dream: text,
-      idempotencyKey: _requestKey!,
+    final generation = trackExplorerGeneration(
+      api!.createDream(
+        bearer: token,
+        dream: text,
+        idempotencyKey: _requestKey!,
+      ),
     );
     setState(() {
       _error = null;

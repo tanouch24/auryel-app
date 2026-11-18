@@ -18,6 +18,39 @@ const Map<String, String> explorerVideoAssets = {
 String? explorerVideoAssetFor(String experienceType) =>
     explorerVideoAssets[experienceType];
 
+/// À appeler sur chaque requête dès qu'elle est lancée : la transition ne
+/// l'écoute qu'à l'image suivante. Une erreur immédiate (hors ligne, erreur
+/// serveur rapide) n'est alors plus « non gérée » ; la transition la reçoit
+/// quand même et affiche le message.
+Future<T> trackExplorerGeneration<T>(Future<T> generation) =>
+    generation..ignore();
+
+/// En fin de vidéo, video_player fait pause puis se place sur la dernière
+/// image. Si l'écran se ferme pendant ce placement, le lecteur est libéré
+/// avant la fin et video_player lève « used after being disposed ».
+/// Ce lecteur ignore ce placement une fois libéré.
+class _TransitionVideoController extends VideoPlayerController {
+  _TransitionVideoController(super.dataSource) : super.asset();
+
+  bool _released = false;
+
+  @override
+  Future<void> seekTo(Duration position) async {
+    if (_released) return;
+    try {
+      await super.seekTo(position);
+    } catch (_) {
+      if (!_released) rethrow;
+    }
+  }
+
+  @override
+  Future<void> dispose() {
+    _released = true;
+    return super.dispose();
+  }
+}
+
 /// Coordinates one already-started generation request with its visual
 /// transition. API errors are surfaced immediately; success waits for both.
 @visibleForTesting
@@ -89,7 +122,7 @@ class _ExplorerGenerationTransitionState<T>
   Future<void> _initializeVideo() async {
     VideoPlayerController? controller;
     try {
-      controller = VideoPlayerController.asset(widget.assetPath);
+      controller = _TransitionVideoController(widget.assetPath);
       _controller = controller;
       controller.addListener(_onVideoTick);
       await controller.initialize();
