@@ -103,7 +103,7 @@ void main() {
     expect(find.text('Tirages'), findsOneWidget);
     expect(find.byKey(const Key('tirages-carte-du-jour')), findsOneWidget);
     expect(find.byKey(const Key('tirages-oui-non')), findsOneWidget);
-    expect(find.text('Gratuit ce jour'), findsNWidgets(3));
+    expect(find.text('Gratuit ce jour'), findsNWidgets(4));
     for (final type in const [
       'tarot',
       'palm',
@@ -147,6 +147,7 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'tirage_fait_carte_du_jour': jour,
       'tirage_fait_compat_signes': jour,
+      'tirage_fait_chiffre_mystere': jour,
       'yesno_jour': jour,
       'yesno_nombre': 3,
     });

@@ -13,6 +13,7 @@ import '../widgets/achat_tirage.dart';
 import '../widgets/explorer_du_jour.dart';
 import '../widgets/premium_decor.dart';
 import 'avis_de_recherche_screen.dart';
+import 'chiffre_mystere_screen.dart';
 import 'compat_signes_screen.dart';
 import 'readings_screen.dart';
 import 'tirage_screen.dart';
@@ -46,6 +47,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
   bool _carteFaite = false;
   bool _compatFaite = false;
+  bool _chiffreFait = false;
   int _ouiNonFaits = 0;
 
   /// Premium : tirages du guide déjà faits aujourd'hui (serveur).
@@ -68,11 +70,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   Future<void> _charger() async {
     final carte = await TiragesDuJour.fait(TiragesDuJour.carteDuJour);
     final compat = await TiragesDuJour.fait(TiragesDuJour.compatSignes);
+    final chiffre = await TiragesDuJour.fait(TiragesDuJour.chiffreMystere);
     final ouiNon = await YesNoQuota.faitesAujourdhui();
     if (!mounted) return;
     setState(() {
       _carteFaite = carte;
       _compatFaite = compat;
+      _chiffreFait = chiffre;
       _ouiNonFaits = ouiNon;
     });
     await Future.wait([_chargerPremium(), _chargerAvis()]);
@@ -203,10 +207,19 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const YesNoScreen(), 'oui_non'),
         ),
+      if (!_chiffreFait)
+        _Tuile(
+          cle: 'tirages-chiffre',
+          titre: 'Chiffre mystère',
+          sousTitre: 'Je devine ton chiffre',
+          image: 'assets/images/tarot/la_roue_de_fortune.png',
+          badge: 'Gratuit ce jour',
+          onTap: () => _ouvrir(const ChiffreMystereScreen(), 'chiffre_mystere'),
+        ),
       if (!_compatFaite)
         _Tuile(
           cle: 'tirages-compat-signes',
-          titre: 'Compatibilité des signes',
+          titre: 'Signes du couple',
           sousTitre: 'Ton signe et le sien',
           image: 'assets/images/explorer/compatibility.jpg',
           badge: 'Gratuit ce jour',

@@ -218,7 +218,7 @@ class _CompatSignesScreenState extends State<CompatSignesScreen> {
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
               children: [
                 Text(
-                  'AURYEL · COMPATIBILITÉ DES SIGNES',
+                  'AURYEL · SIGNES DU COUPLE',
                   style: AuryelText.overline(color: AuryelColors.goldLight)
                       .copyWith(fontSize: 10, letterSpacing: 2.6),
                 ),
