@@ -21,7 +21,18 @@ import '../widgets/premium_decor.dart';
 /// Le 1er avis du compte est gratuit ; ensuite 1 tirage (0,99 €) ou 1 par
 /// jour avec Premium (décidé par le serveur).
 class AvisDeRechercheScreen extends StatefulWidget {
-  const AvisDeRechercheScreen({super.key, this.api, this.attente});
+  const AvisDeRechercheScreen({
+    super.key,
+    this.api,
+    this.attente,
+    this.idInitial,
+    this.demandeInitiale,
+  });
+
+  /// Avis fait sur la page web (18/11/2026) : on attend son portrait puis
+  /// on affiche l'affiche, sans reposer les questions.
+  final String? idInitial;
+  final DemandePortrait? demandeInitiale;
 
   /// Injectés par les tests.
   final AvisCompteApi? api;
@@ -47,6 +58,29 @@ class _AvisDeRechercheScreenState extends State<AvisDeRechercheScreen> {
 
   DemandePortrait get _demande =>
       DemandePortrait(sexe: _sexe!, age: _age!, detail: _detail!);
+
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.idInitial;
+    final d = widget.demandeInitiale;
+    if (id != null && d != null) {
+      _sexe = d.sexe;
+      _age = d.age;
+      _detail = d.detail;
+      _id = id;
+      _etape = _Etape.attente;
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final jeton = await _jeton();
+        if (!mounted) return;
+        if (jeton == null) {
+          _echouer('Reconnecte-toi pour voir ton avis de recherche.');
+          return;
+        }
+        await _attendre(jeton, id);
+      });
+    }
+  }
 
   Future<String?> _jeton() async {
     final auth = AuthScope.maybeOf(context);

@@ -49,6 +49,7 @@ import 'notifications/notification_payload.dart';
 import 'notifications/push_token_registrar.dart';
 import 'analytics/ad_attribution.dart';
 import 'data/purchase.dart';
+import 'data/tirage_web.dart';
 import 'analytics/meta_events.dart';
 import 'analytics/first_party_analytics.dart';
 import 'analytics/journey.dart';
@@ -297,6 +298,8 @@ void main() async {
   // normal si la route n'existe pas ou ne répond pas).
   WaArrival.api = WaApi(apiClient);
   if (launchUri != null) {
+    // Web : pas de referrer Google Play (page web des tirages : Android).
+    TirageWebArrivee.terminer();
     // Lien d'accueil WhatsApp `?wa=<code>` : gardé 7 jours pour l'inscription.
     final waCode = parseWaCode(launchUri);
     await WaCodeStore.load(fromUrl: waCode);
@@ -317,7 +320,11 @@ void main() async {
     // Lu une fois, en tâche de fond (jamais bloquant), puis même flux que le
     // `?wa=` du web. iOS : rien (lecture refusée hors Android).
     unawaited(() async {
+      // 18/11/2026 : code de la page web des tirages (gardé jusqu'au
+      // rattachement), lu avec le même referrer ; le splash l'attend.
+      await TirageWebArrivee.charger();
       final code = await InstallReferrerWa.readOnce();
+      TirageWebArrivee.terminer();
       await WaCodeStore.load(fromUrl: code);
       final kept = WaCodeStore.current;
       if (kept != null) await WaArrival.resolve(kept);

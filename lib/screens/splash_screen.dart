@@ -1,6 +1,7 @@
 import '../analytics/journey.dart';
 
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import '../data/accueil_jeux.dart';
 import '../data/intro_video_store.dart';
 import '../analytics/first_party_analytics.dart';
 import '../data/wake_video.dart';
+import '../data/tirage_web.dart';
 import '../services/wake_alarm_channel.dart';
 import '../state/auryel_state.dart';
 import '../state/auth_controller.dart';
@@ -27,6 +29,7 @@ import 'onboarding/email_auth_screen.dart';
 import 'onboarding/first_name_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
 import 'onboarding/jeux/jeux_onboarding_screen.dart';
+import 'onboarding/tirage_web_arrivee_screen.dart';
 import 'wake_ringing_screen.dart';
 import '../web/wa_arrival.dart';
 import '../web/wa_code.dart';
@@ -206,6 +209,20 @@ class _SplashScreenState extends State<SplashScreen> {
     final effective = fromSafari && step != IntroStep.authRouting
         ? IntroStep.authRouting
         : (step == IntroStep.video ? IntroStep.onboarding : step);
+    // 18/11/2026 : arrivée par la page web des tirages. Avant l'onboarding,
+    // on attend la lecture du referrer Google Play (2,5 s au plus).
+    // Seul Android transmet le referrer : ailleurs, aucune attente.
+    if (effective == IntroStep.onboarding &&
+        !TirageWebArrivee.lu &&
+        !kIsWeb &&
+        Platform.isAndroid) {
+      unawaited(
+        TirageWebArrivee.attendre().then(
+          (_) => _goToNext(auth, introSeen: introSeen),
+        ),
+      );
+      return;
+    }
     switch (effective) {
       case IntroStep.video:
         next = IntroVideoScreen(
@@ -322,6 +339,10 @@ Widget onboardingResumeScreen(String step, {bool? whatsappArrival}) {
       return const GuideAssignmentEntryScreen();
     case 'first_name':
     default:
+      // 18/11/2026 : venue de la page web des tirages -> un seul écran
+      // (e-mail pré-rempli + mot de passe + accord), puis le résultat.
+      final web = TirageWebArrivee.code;
+      if (web != null) return TirageWebArriveeScreen(code: web);
       final wa =
           whatsappArrival ??
           (WaCodeStore.current != null || WaArrival.invite.value != null);

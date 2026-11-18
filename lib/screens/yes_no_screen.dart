@@ -311,7 +311,11 @@ String yesNoLabel(YesNo v) => switch (v) {
 };
 
 class YesNoScreen extends StatefulWidget {
-  const YesNoScreen({super.key, this.random});
+  const YesNoScreen({super.key, this.random, this.carteInitiale});
+
+  /// Carte tirée sur la page web (18/11/2026) : la réponse s'affiche tout de
+  /// suite, sans compter parmi les 3 questions du jour.
+  final String? carteInitiale;
 
   /// Injectable pour les tests.
   final math.Random? random;
@@ -338,6 +342,12 @@ class _YesNoScreenState extends State<YesNoScreen> {
   @override
   void initState() {
     super.initState();
+    final initiale = widget.carteInitiale;
+    if (initiale != null) {
+      for (final a in kTarotMajorArcana) {
+        if (a.key == initiale && kYesNoReadings.containsKey(a.key)) _card = a;
+      }
+    }
     YesNoQuota.faitesAujourdhui().then((n) {
       if (mounted) setState(() => _faites = n);
     });

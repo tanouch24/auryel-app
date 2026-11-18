@@ -16,7 +16,15 @@ import 'consultation_screen.dart';
 /// Ton signe (repris de ton horoscope s'il est connu), son signe, puis la
 /// lecture : en amour, au quotidien, ce qui vous rapproche / éloigne, conseil.
 class CompatSignesScreen extends StatefulWidget {
-  const CompatSignesScreen({super.key, this.monSigne, this.charger});
+  const CompatSignesScreen({
+    super.key,
+    this.monSigne,
+    this.charger,
+    this.lectureInitiale,
+  });
+
+  /// Lecture faite sur la page web (18/11/2026) : affichée tout de suite.
+  final Map<String, dynamic>? lectureInitiale;
 
   /// Signe de la personne (slug), s'il est connu.
   final String? monSigne;
@@ -39,6 +47,7 @@ class _CompatSignesScreenState extends State<CompatSignesScreen> {
   void initState() {
     super.initState();
     _moi = widget.monSigne;
+    _lecture = widget.lectureInitiale;
     if (_moi == null && widget.charger == null) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _signeConnu());
     }

@@ -6,6 +6,7 @@ import 'package:play_install_referrer/play_install_referrer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../web/wa_code.dart';
+import 'tirage_web.dart';
 
 /// Lit le « referrer » du Play Store (ANDROID uniquement).
 typedef InstallReferrerReader = Future<String?> Function();
@@ -61,6 +62,9 @@ class InstallReferrerWa {
       if (prefs.getBool(doneKey) ?? false) return null;
       await prefs.setBool(doneKey, true);
       final ref = await (reader ?? _playReferrer)().timeout(timeout);
+      // 18/11/2026 : arrivée par la page web des tirages (« web=<code> »).
+      final web = webCodeFromReferrer(ref);
+      if (web != null) await TirageWebArrivee.garder(web);
       final code = waCodeFromReferrer(ref);
       if (code != null) arrivedThisSession = true;
       return code;

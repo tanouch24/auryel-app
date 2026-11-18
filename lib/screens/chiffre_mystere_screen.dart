@@ -17,7 +17,10 @@ import 'onboarding/jeux/jeux_widgets.dart';
 /// sans IA, tout se passe sur le téléphone. « Pense à un chiffre entre 1 et
 /// 31 » -> 5 grilles -> le chiffre -> ce qu'il évoque aujourd'hui + conseil.
 class ChiffreMystereScreen extends StatefulWidget {
-  const ChiffreMystereScreen({super.key});
+  const ChiffreMystereScreen({super.key, this.nombreInitial});
+
+  /// Chiffre trouvé sur la page web (18/11/2026) : ouvre directement son sens.
+  final int? nombreInitial;
 
   @override
   State<ChiffreMystereScreen> createState() => _ChiffreMystereScreenState();
@@ -29,6 +32,16 @@ class _ChiffreMystereScreenState extends State<ChiffreMystereScreen> {
   _Phase _phase = _Phase.intro;
   int _grille = 0;
   int _nombre = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    final n = widget.nombreInitial;
+    if (n != null && n >= 1 && n <= 31) {
+      _nombre = n;
+      _phase = _Phase.sens;
+    }
+  }
 
   void _commencer() => setState(() {
     _grille = 0;
