@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../analytics/first_party_analytics.dart';
+import '../api/avis_compte_api.dart';
 import '../data/explorer_experience.dart';
 import '../data/tirages_du_jour.dart';
 import '../state/auth_controller.dart';
@@ -11,6 +12,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/achat_tirage.dart';
 import '../widgets/explorer_du_jour.dart';
 import '../widgets/premium_decor.dart';
+import 'avis_de_recherche_screen.dart';
 import 'readings_screen.dart';
 import 'tirage_screen.dart';
 import 'yes_no_screen.dart';
@@ -48,6 +50,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   final Set<String> _faitsPremium = {};
   bool? _premiumServeur;
 
+  /// Avis de recherche (18/11/2026) : gratuit la 1re fois, puis payant.
+  AvisStatut? _avis;
+
   @override
   void initState() {
     super.initState();
@@ -66,7 +71,34 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
       _carteFaite = carte;
       _ouiNonFaits = ouiNon;
     });
-    await _chargerPremium();
+    await Future.wait([_chargerPremium(), _chargerAvis()]);
+  }
+
+  Future<void> _chargerAvis() async {
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.avisCompteApi;
+    if (auth == null || api == null) return;
+    final token = await auth.currentToken();
+    if (!mounted || token == null || token.isEmpty) return;
+    final s = await api.statut(bearer: token);
+    if (mounted && s != null) setState(() => _avis = s);
+  }
+
+  /// Avis de recherche : gratuit, Premium ou tirage -> ouvert ; sinon,
+  /// fenêtre d'achat d'abord.
+  Future<void> _ouvrirAvis() async {
+    final a = _avis;
+    if (a != null &&
+        !a.gratuit &&
+        !_premium &&
+        tiragesDisponibles(context) <= 0) {
+      final achete = await ouvrirAchatTirage(
+        context,
+        experienceType: 'avis_recherche',
+      );
+      if (!achete || !mounted) return;
+    }
+    await _ouvrir(const AvisDeRechercheScreen(), 'avis_recherche');
   }
 
   /// Statut serveur de chaque tirage du guide (Premium : fait aujourd'hui ?).
@@ -170,6 +202,40 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     ];
     final credits = tiragesDisponibles(context);
     final detresse = ConsultationScope.maybeOf(context)?.distress ?? false;
+    // Avis de recherche : masqué si coupé côté serveur, inconnu (hors ligne)
+    // ou déjà fait aujourd'hui avec Premium.
+    final avis = _avis;
+    final avisVisible =
+        avis != null && avis.actif && !(avis.premium && avis.faitAujourdhui);
+    final avisTuile = !avisVisible
+        ? null
+        : _Tuile(
+            cle: 'tirages-avis',
+            titre: 'Avis de recherche',
+            sousTitre: 'Le visage de ta prochaine rencontre',
+            image: 'assets/images/explorer/poster_compatibility.jpg',
+            badge: detresse
+                ? null
+                : avis.gratuit
+                ? 'Gratuit ce jour'
+                : _badge(),
+            onTap: _ouvrirAvis,
+          );
+    if (avisTuile != null && avis!.gratuit) offerts.add(avisTuile);
+    final payants = <_Tuile>[
+      if (avisTuile != null && !avis!.gratuit) avisTuile,
+      for (final e in guide)
+        _Tuile(
+          cle: e.sourceType == 'tarot'
+              ? 'explorer-tarot'
+              : 'explorer-${e.sourceType}',
+          titre: e.title,
+          sousTitre: e.subtitle,
+          image: 'assets/images/explorer/${e.sourceType}.jpg',
+          badge: detresse ? null : _badge(),
+          onTap: () => _ouvrirTirageGuide(e),
+        ),
+    ];
     return Container(
       key: const Key('explorer-screen'),
       decoration: const BoxDecoration(
@@ -203,9 +269,13 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                       const SizedBox(height: 10),
                       _Grille(tuiles: offerts),
                     ],
-                    if (guide.isNotEmpty) ...[
+                    if (payants.isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      const _Titre('ÉCRITS PAR TON GUIDE'),
+                      _Titre(
+                        _premium
+                            ? 'INCLUS AVEC PREMIUM, UNE FOIS PAR JOUR'
+                            : 'TIRAGES À L’UNITÉ',
+                      ),
                       if (!_premium && credits > 0 && !detresse) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -220,24 +290,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         ),
                       ],
                       const SizedBox(height: 10),
-                      _Grille(
-                        tuiles: [
-                          for (final e in guide)
-                            _Tuile(
-                              cle: e.sourceType == 'tarot'
-                                  ? 'explorer-tarot'
-                                  : 'explorer-${e.sourceType}',
-                              titre: e.title,
-                              sousTitre: e.subtitle,
-                              image:
-                                  'assets/images/explorer/${e.sourceType}.jpg',
-                              badge: detresse ? null : _badge(),
-                              onTap: () => _ouvrirTirageGuide(e),
-                            ),
-                        ],
-                      ),
+                      _Grille(tuiles: payants),
                     ],
-                    if (offerts.isEmpty && guide.isEmpty) ...[
+                    if (offerts.isEmpty && payants.isEmpty) ...[
                       const SizedBox(height: 40),
                       Text(
                         'Tous tes tirages du jour sont faits. Reviens '
@@ -389,28 +444,40 @@ class _Tuile extends StatelessWidget {
               ),
             ),
             if (badge != null)
+              // Le badge tient toujours dans la vignette (« Gratuit ce jour »
+              // rétrécit au lieu d'être coupé sur un petit écran).
               Positioned(
                 top: 8,
+                left: 8,
                 right: 8,
-                child: Container(
-                  key: Key('$cle-badge'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 3,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AuryelColors.backgroundDeep.withValues(alpha: 0.78),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: AuryelColors.gold.withValues(alpha: 0.7),
-                    ),
-                  ),
-                  child: Text(
-                    badge!,
-                    style: AuryelText.body(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      color: AuryelColors.goldLight,
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Container(
+                      key: Key('$cle-badge'),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AuryelColors.backgroundDeep.withValues(
+                          alpha: 0.78,
+                        ),
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: AuryelColors.gold.withValues(alpha: 0.7),
+                        ),
+                      ),
+                      child: Text(
+                        badge!,
+                        maxLines: 1,
+                        style: AuryelText.body(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: AuryelColors.goldLight,
+                        ),
+                      ),
                     ),
                   ),
                 ),

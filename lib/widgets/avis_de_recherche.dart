@@ -44,6 +44,13 @@ String lienAffiche() {
       '&referrer=$referrer';
 }
 
+/// « Envoyer à quelqu'un » (18/11/2026) : la personne choisit elle-même son
+/// contact dans WhatsApp, SMS, Instagram… (aucun accès aux contacts du
+/// téléphone) ; l'affiche part avec ce message.
+String texteEnvoiContact() =>
+    'Regarde qui Auryel a imaginé pour moi… Et si c’était toi ? '
+    'Crée le tien $kHashtagAuryel : ${lienAffiche()}';
+
 String texteDePartage() =>
     'Mon avis de recherche amoureux. Crée le tien sur Auryel '
     '$kHashtagAuryel : ${lienAffiche()}';
@@ -516,11 +523,13 @@ class AffichePartage {
     }
   }
 
-  static Future<void> partager(Uint8List png) async {
+  /// [texte] : message d'accompagnement (par défaut celui du partage
+  /// public ; « Envoyer à quelqu'un » passe un message personnel).
+  static Future<void> partager(Uint8List png, {String? texte}) async {
     try {
       await SharePlus.instance.share(
         ShareParams(
-          text: texteDePartage(),
+          text: texte ?? texteDePartage(),
           files: [
             XFile.fromData(
               png,

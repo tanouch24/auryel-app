@@ -17,6 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/auth_api.dart';
+import 'package:auryel/api/avis_compte_api.dart';
 import 'package:auryel/api/billing_api.dart';
 import 'package:auryel/api/consultation_api.dart';
 import 'package:auryel/api/profile_api.dart';
@@ -115,6 +116,16 @@ _rig() {
   final client = ApiClient(
     baseUrl: 'http://test.local',
     httpClient: MockClient((req) async {
+      if (req.url.path == '/api/app/avis-de-recherche/statut') {
+        return _json({
+          'actif': true,
+          'gratuit': true,
+          'is_premium': false,
+          'fait_aujourdhui': false,
+          'tirage_credits': 0,
+          'peut_creer': true,
+        });
+      }
       if (req.url.path == '/api/app/explorer/generation-status') {
         return _json({
           'experience_type': req.url.queryParameters['experience_type'],
@@ -140,6 +151,7 @@ _rig() {
     tirageApi: TirageApi(client),
     rewardsApi: RewardsApi(client),
     structuredExplorerApi: StructuredExplorerApi(client),
+    avisCompteApi: AvisCompteApi(client: client),
   );
   final consultation = ConsultationController(api: consultationApi, auth: auth);
   final achats = PurchaseController(

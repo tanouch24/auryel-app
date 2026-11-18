@@ -18,6 +18,7 @@ import '../api/tirage_api.dart';
 import '../api/crystal_ball_api.dart';
 import '../api/structured_explorer_api.dart';
 import '../api/wellbeing_api.dart';
+import '../api/avis_compte_api.dart';
 import '../data/account.dart';
 import '../data/app_profile.dart';
 import '../data/auth_repository.dart';
@@ -129,6 +130,7 @@ class AuthController extends ChangeNotifier {
     MiniGameApi? miniGameApi,
     SupportApi? supportApi,
     ReadingsApi? readingsApi,
+    AvisCompteApi? avisCompteApi,
     LocalUserData? localUserData,
     InstallationIdStore? installationIdStore,
     Future<void> Function()? pushUnregister,
@@ -149,6 +151,7 @@ class AuthController extends ChangeNotifier {
        _miniGameApi = miniGameApi,
        _supportApi = supportApi,
        _readingsApi = readingsApi,
+       _avisCompteApi = avisCompteApi,
        _localUserData = localUserData ?? LocalUserData(),
        _installationIdStore = installationIdStore;
 
@@ -171,6 +174,9 @@ class AuthController extends ChangeNotifier {
   final MiniGameApi? _miniGameApi;
   final SupportApi? _supportApi;
   final ReadingsApi? _readingsApi;
+
+  /// Avis de recherche depuis l'onglet Tirages (18/11/2026).
+  final AvisCompteApi? _avisCompteApi;
   final LocalUserData _localUserData;
   final InstallationIdStore? _installationIdStore;
 
@@ -234,6 +240,7 @@ class AuthController extends ChangeNotifier {
 
   /// Lectures approfondies (11/10/2026).
   ReadingsApi? get readingsApi => _readingsApi;
+  AvisCompteApi? get avisCompteApi => _avisCompteApi;
 
   /// `true` si la suppression réelle de compte est disponible (endpoint câblé).
   bool get accountDeletionAvailable => _accountApi != null;

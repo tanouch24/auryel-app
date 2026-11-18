@@ -84,6 +84,7 @@ class ExplorerDuJour {
 
 /// Titre affiché d'une expérience (« Marc de café »).
 String titreExperience(String type) {
+  if (type == 'avis_recherche') return 'Avis de recherche';
   for (final e in kExplorerExperiences) {
     if (e.sourceType == type) return e.title;
   }

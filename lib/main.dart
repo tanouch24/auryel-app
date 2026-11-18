@@ -27,6 +27,7 @@ import 'api/wellbeing_api.dart';
 import 'api/wellbeing_program_api.dart';
 import 'api/wellbeing_ebooks_api.dart';
 import 'api/unread_api.dart';
+import 'api/avis_compte_api.dart';
 import 'data/auth_repository.dart';
 import 'data/content_repository.dart';
 import 'data/iap_gateway.dart';
@@ -151,6 +152,7 @@ void main() async {
     miniGameApi: MiniGameApi(apiClient),
     supportApi: SupportApi(apiClient),
     readingsApi: readingsApi,
+    avisCompteApi: AvisCompteApi(client: apiClient),
     // Signal anti-abus « heure gratuite » (identifiant d'INSTALLATION, pas de
     // compte). Généré LAZY au 1er `auth.installationId()` ; rien n'est envoyé
     // au backend tant que le contrat ne l'accepte pas (cf. rapport / doc).
