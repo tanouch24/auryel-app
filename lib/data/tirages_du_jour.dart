@@ -7,6 +7,7 @@ class TiragesDuJour {
   TiragesDuJour._();
 
   static const carteDuJour = 'carte_du_jour';
+  static const compatSignes = 'compat_signes';
 
   static String _jour(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}-'

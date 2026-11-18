@@ -13,6 +13,7 @@ import '../widgets/achat_tirage.dart';
 import '../widgets/explorer_du_jour.dart';
 import '../widgets/premium_decor.dart';
 import 'avis_de_recherche_screen.dart';
+import 'compat_signes_screen.dart';
 import 'readings_screen.dart';
 import 'tirage_screen.dart';
 import 'yes_no_screen.dart';
@@ -44,6 +45,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   ];
 
   bool _carteFaite = false;
+  bool _compatFaite = false;
   int _ouiNonFaits = 0;
 
   /// Premium : tirages du guide déjà faits aujourd'hui (serveur).
@@ -65,10 +67,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
   Future<void> _charger() async {
     final carte = await TiragesDuJour.fait(TiragesDuJour.carteDuJour);
+    final compat = await TiragesDuJour.fait(TiragesDuJour.compatSignes);
     final ouiNon = await YesNoQuota.faitesAujourdhui();
     if (!mounted) return;
     setState(() {
       _carteFaite = carte;
+      _compatFaite = compat;
       _ouiNonFaits = ouiNon;
     });
     await Future.wait([_chargerPremium(), _chargerAvis()]);
@@ -198,6 +202,15 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           image: 'assets/images/tarot_card_back.webp',
           badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const YesNoScreen(), 'oui_non'),
+        ),
+      if (!_compatFaite)
+        _Tuile(
+          cle: 'tirages-compat-signes',
+          titre: 'Compatibilité des signes',
+          sousTitre: 'Ton signe et le sien',
+          image: 'assets/images/explorer/compatibility.jpg',
+          badge: 'Gratuit ce jour',
+          onTap: () => _ouvrir(const CompatSignesScreen(), 'compat_signes'),
         ),
     ];
     final credits = tiragesDisponibles(context);

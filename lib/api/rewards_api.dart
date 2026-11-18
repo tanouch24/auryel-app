@@ -499,6 +499,20 @@ class RewardsApi {
 
   final ApiClient _client;
 
+  // --- Compatibilité par signes (18/11/2026) -------------------------
+
+  /// Lecture gratuite, sans IA : `{titre, resume, sections, rapproche,
+  /// eloigne, mention}` (slugs : `belier`, `gemeaux`…).
+  Future<Map<String, dynamic>> getCompatibiliteSignes(
+    String bearer, {
+    required String a,
+    required String b,
+  }) => _client.getJson(
+    '/api/app/compatibilite-signes?a=${Uri.encodeQueryComponent(a)}'
+    '&b=${Uri.encodeQueryComponent(b)}',
+    bearer: bearer,
+  );
+
   // --- Ton ciel du jour (11/10/2026) ----------------------------------
 
   Future<SkyToday> getSkyToday(String bearer) async {
