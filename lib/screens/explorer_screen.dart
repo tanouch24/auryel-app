@@ -10,13 +10,11 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/achat_tirage.dart';
-import '../widgets/icones_gravees.dart';
 import '../widgets/explorer_du_jour.dart';
 import '../widgets/premium_decor.dart';
 import 'avis_de_recherche_screen.dart';
 import 'chiffre_mystere_screen.dart';
 import 'compat_signes_screen.dart';
-import 'daily_challenge_screen.dart';
 import 'readings_screen.dart';
 import 'tirage_screen.dart';
 import 'yes_no_screen.dart';
@@ -332,12 +330,6 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                         ),
                       ),
                     ],
-                    // 18/11/2026 : les 3 mini-jeux n'avaient plus d'entrée
-                    // dans le menu (Android comme iPhone).
-                    const SizedBox(height: 20),
-                    const _Titre('POUR LE PLAISIR'),
-                    const SizedBox(height: 10),
-                    const _DefiDuJourCarte(),
                     // Lectures approfondies à l'unité (masquées en détresse).
                     const SizedBox(height: 18),
                     const ReadingsEntryCard(),
@@ -347,66 +339,6 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Entrée « Défi du jour » : Le Jeu Auryel, Suite intuitive, Carte cachée.
-class _DefiDuJourCarte extends StatelessWidget {
-  const _DefiDuJourCarte();
-
-  @override
-  Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(22);
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: const Key('tirages-defi-du-jour'),
-        borderRadius: radius,
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute<void>(builder: (_) => const DailyChallengeScreen()),
-        ),
-        child: Ink(
-          padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-          decoration: BoxDecoration(
-            borderRadius: radius,
-            color: AuryelColors.glassSurface,
-            border: Border.all(color: AuryelColors.hairlineGold),
-          ),
-          child: Row(
-            children: [
-              const IconeGravee(
-                IconeAuryel.etoile,
-                taille: 30,
-                couleur: AuryelColors.goldLight,
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Défi du jour',
-                      style: AuryelText.displaySerif(fontSize: 21),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Trois petits jeux : les paires cachées, la suite '
-                      'intuitive et la carte cachée.',
-                      style: AuryelText.body(
-                        fontSize: 12.5,
-                        height: 1.3,
-                        color: AuryelColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: AuryelColors.textMuted),
-            ],
-          ),
-        ),
       ),
     );
   }
