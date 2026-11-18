@@ -365,7 +365,8 @@ class _TirageWebArriveeScreenState extends State<TirageWebArriveeScreen> {
                       Text(
                         'En continuant, tu confirmes avoir 18 ans ou plus et '
                         'tu acceptes que tes informations soient transmises à '
-                        'ces prestataires d’IA pour obtenir les réponses de '
+                        'nos prestataires d’intelligence artificielle '
+                        '(notamment OpenAI) pour obtenir les réponses de '
                         'ton guide.',
                         key: const Key('tirage-web-accord'),
                         textAlign: TextAlign.center,

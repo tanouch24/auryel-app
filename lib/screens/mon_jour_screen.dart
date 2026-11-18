@@ -54,6 +54,27 @@ class _MonJourScreenState extends State<MonJourScreen> {
     });
   }
 
+  int? _ongletPrecedent;
+
+  /// 18/11/2026 (test sur téléphone) : à chaque retour sur l'onglet, les
+  /// compteurs (Oui / Non, carte du jour, discussions) sont relus ; sinon
+  /// ils restaient ceux de l'ouverture de l'appli.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onglet = MainNavScope.maybeOf(context)?.currentIndex;
+    final retour =
+        onglet == kTabMonJour &&
+        _ongletPrecedent != null &&
+        _ongletPrecedent != kTabMonJour;
+    _ongletPrecedent = onglet;
+    if (retour) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_charger());
+      });
+    }
+  }
+
   /// Horoscope du jour (texte complet), `GET /api/app/sky/today`.
   Future<SkyToday?> _cielDuJour() async {
     final injecte = widget.skyLoader;
@@ -220,10 +241,13 @@ class _MonJourScreenState extends State<MonJourScreen> {
                         Text(
                           (_ciel?.horoscope ?? '').trim().isNotEmpty
                               ? _ciel!.horoscope!.trim()
-                              : _cielCharge
-                              ? 'Ajoute ta date de naissance dans ton profil '
-                                    'pour recevoir ton horoscope.'
-                              : 'Ton horoscope arrive…',
+                              : !_cielCharge
+                              ? 'Ton horoscope arrive…'
+                              : (_ciel?.sign ?? '').isNotEmpty
+                              ? 'Ton horoscope n’est pas encore prêt. Tire '
+                                    'l’écran vers le bas pour réessayer.'
+                              : 'Ajoute ta date de naissance dans ton profil '
+                                    'pour recevoir ton horoscope.',
                           style: AuryelText.body(
                             fontSize: 14.5,
                             height: 1.5,

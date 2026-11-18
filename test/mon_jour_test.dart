@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:auryel/api/rewards_api.dart';
 import 'package:auryel/data/daily_thought.dart';
 import 'package:auryel/screens/mon_jour_screen.dart';
+import 'package:auryel/screens/yes_no_screen.dart';
+import 'package:auryel/widgets/main_nav_scope.dart';
 
 // Onglet central « Mon jour » (18/11/2026, Nathanyel).
 void main() {
@@ -78,5 +80,69 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('signe connu mais horoscope pas prêt : pas de demande de date '
+      'de naissance', (t) async {
+    t.view.physicalSize = const Size(1080, 4000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MonJourScreen(
+            skyLoader: () async => const SkyToday(sign: 'Lion'),
+            thoughtLoader: () async => pensee,
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('pas encore prêt'), findsOneWidget);
+    expect(find.textContaining('date de naissance'), findsNothing);
+  });
+
+  testWidgets('retour sur l’onglet : les Oui / Non sont relus', (t) async {
+    t.view.physicalSize = const Size(1080, 4000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    var onglet = kTabHome;
+    late StateSetter changer;
+    await t.pumpWidget(
+      MaterialApp(
+        home: StatefulBuilder(
+          builder: (context, setState) {
+            changer = setState;
+            return MainNavScope(
+              goToTab: (_) {},
+              currentIndex: onglet,
+              child: Scaffold(
+                body: MonJourScreen(
+                  skyLoader: () async => const SkyToday(sign: 'Lion'),
+                  thoughtLoader: () async => pensee,
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    Finder ouiNon(String n) => find.descendant(
+      of: find.byKey(const Key('mon-jour-oui-non')),
+      matching: find.text(n),
+    );
+    expect(ouiNon('3'), findsOneWidget);
+    // Une question posée ailleurs, puis retour sur Mon jour.
+    await t.runAsync(() => YesNoQuota.ajouter());
+    changer(() => onglet = kTabMonJour);
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(ouiNon('2'), findsOneWidget);
   });
 }

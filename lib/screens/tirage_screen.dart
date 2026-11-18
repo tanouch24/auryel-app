@@ -35,6 +35,7 @@ import '../widgets/tarot_fan.dart';
 import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_screen_controls.dart';
 import '../widgets/icones_gravees.dart';
+import '../widgets/explorer_share.dart';
 
 /// Onglet « Tirage » — l'utilisateur choisit LUI-MÊME 3 cartes parmi les 22
 /// arcanes majeurs, mélangés une fois à l'ouverture. Aucune carte n'est servie
@@ -874,6 +875,24 @@ class _TirageScreenState extends State<TirageScreen> {
                   // ici (double lecture supprimée).
                   _TirageSynthesis(cards: cards, reading: result.reading),
                   const SizedBox(height: 24),
+                  // 18/11/2026 (test sur téléphone) : un vrai « Partager »
+                  // pour le tirage de 3 cartes (#auryel), jamais en détresse.
+                  if (cards.isNotEmpty &&
+                      !(ConsultationScope.maybeReadOf(context)?.distress ??
+                          false)) ...[
+                    BoutonPartagerResultat(
+                      content: ExplorerShareContent(
+                        experienceType: 'tarot',
+                        label: 'TIRAGE DE TAROT',
+                        phrase: ExplorerShareContent.shorten(
+                          '${cards.map((c) => c.name).join(' · ')}. '
+                          '${cards.last.interpretation}',
+                        ),
+                        invitation: 'Et toi, que disent tes cartes ?',
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                  ],
                   AuryelGoldButton(
                     label: 'En parler à mon guide',
                     onTap: () => _talkAboutTirage(result),
