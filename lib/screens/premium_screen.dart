@@ -539,7 +539,8 @@ class _Body extends StatelessWidget {
           const SizedBox(height: 16),
           const ReadingsEntryCard(),
           const SizedBox(height: 20),
-          const _LegalFooter(),
+          // Annuel : mentionné seulement s'il existe dans le Store.
+          _LegalFooter(annuel: controller.yearlyProduct != null),
         ],
       ),
     );
@@ -547,7 +548,10 @@ class _Body extends StatelessWidget {
 }
 
 class _LegalFooter extends StatelessWidget {
-  const _LegalFooter();
+  const _LegalFooter({this.annuel = false});
+
+  /// L'abonnement annuel existe dans le Store (sinon, pas de mention).
+  final bool annuel;
 
   void _openDoc(BuildContext context, String title, String body) {
     Navigator.of(context).push(
@@ -578,52 +582,58 @@ class _LegalFooter extends StatelessWidget {
             kIsWeb
                 ? 'Abonnement mensuel à renouvellement automatique, payé sur '
                       'le site. Paiement sécurisé par Stripe : le prix est '
-                      'celui indiqué sur la page de paiement avant validation. '
-                      '5 consultations par mois (20 réponses chacune). '
-                      'Résiliation à tout moment '
-                      'avec « Gérer mon abonnement » ; l’abonnement reste '
-                      'actif jusqu’à la fin de la période déjà payée. Détails '
-                      'dans les Conditions Premium.'
+                      'celui indiqué sur la page de paiement avant validation '
+                      '(le premier mois peut être proposé à prix réduit). '
+                      'Chaque mois : 5 consultations (20 réponses chacune) et '
+                      'chaque tirage écrit par ton guide une fois par jour. '
+                      'Résiliation à tout moment avec « Gérer mon abonnement » '
+                      '; l’abonnement reste actif jusqu’à la fin du mois déjà '
+                      'payé. Détails dans les Conditions Premium.'
                 : 'Abonnement mensuel à renouvellement automatique via Google '
-                      'Play ou l’App Store. Le prix est celui indiqué par le '
-                      'Store avant l’achat. 5 consultations par mois (20 '
-                      'réponses chacune). '
-                      'Résiliation à tout moment depuis le Store. Restauration '
-                      'des achats disponible ci-dessus. Détails dans les '
-                      'Conditions Premium.',
+                      'Play ou l’App Store, au prix indiqué par le Store avant '
+                      'l’achat (le premier mois peut être proposé à prix '
+                      'réduit). Chaque mois : 5 consultations (20 réponses '
+                      'chacune) et chaque tirage écrit par ton guide une fois '
+                      'par jour. Résiliation à tout moment depuis le Store ; '
+                      'l’abonnement reste actif jusqu’à la fin du mois déjà '
+                      'payé. Restauration des achats disponible ci-dessus. '
+                      'Détails dans les Conditions Premium.',
             style: AuryelText.body(
               fontSize: 10.5,
               height: 1.5,
               color: AuryelColors.textMuted,
             ),
           ),
-          const SizedBox(height: 6),
-          Text(
-            kIsWeb
-                ? 'Abonnement annuel : il se renouvelle automatiquement chaque '
-                      'année, au prix indiqué sur la page de paiement Stripe. '
-                      '5 consultations chaque mois pendant l’année. '
-                      'Résiliable à tout moment avec « Gérer mon '
-                      'abonnement » ; il reste actif jusqu’à la fin de '
-                      'l’année déjà payée.'
-                : 'Abonnement annuel : il se renouvelle automatiquement chaque '
-                      'année via Google Play, au prix indiqué par le Store. '
-                      '5 consultations chaque mois pendant l’année. '
-                      'Résiliable à tout moment dans Google Play → Abonnements '
-                      '; il reste actif jusqu’à la fin de l’année déjà payée.',
-            key: const Key('premium-legal-yearly'),
-            style: AuryelText.body(
-              fontSize: 10.5,
-              height: 1.5,
-              color: AuryelColors.textMuted,
+          if (annuel) ...[
+            const SizedBox(height: 6),
+            Text(
+              kIsWeb
+                  ? 'Abonnement annuel : il se renouvelle automatiquement chaque '
+                        'année, au prix indiqué sur la page de paiement Stripe. '
+                        '5 consultations chaque mois pendant l’année. '
+                        'Résiliable à tout moment avec « Gérer mon '
+                        'abonnement » ; il reste actif jusqu’à la fin de '
+                        'l’année déjà payée.'
+                  : 'Abonnement annuel : il se renouvelle automatiquement chaque '
+                        'année via Google Play, au prix indiqué par le Store. '
+                        '5 consultations chaque mois pendant l’année. '
+                        'Résiliable à tout moment dans Google Play → Abonnements '
+                        '; il reste actif jusqu’à la fin de l’année déjà payée.',
+              key: const Key('premium-legal-yearly'),
+              style: AuryelText.body(
+                fontSize: 10.5,
+                height: 1.5,
+                color: AuryelColors.textMuted,
+              ),
             ),
-          ),
+          ],
           const SizedBox(height: 6),
           Text(
-            'Consultation à l’unité (20 réponses) et pack de 3 '
-            'consultations : achat unique, sans abonnement ni '
-            'renouvellement. Les réponses achetées s’ajoutent à ton compte ; '
-            'le temps acheté avant reste valable.',
+            'Consultation à l’unité (20 réponses et 1 tirage offert), pack '
+            'de 3 consultations (60 réponses et 3 tirages offerts) et tirage '
+            'à l’unité : achat unique, sans abonnement ni renouvellement, au '
+            'prix indiqué par le Store. Les réponses et les tirages achetés '
+            's’ajoutent à ton compte, sans date limite.',
             key: const Key('premium-legal-packs'),
             style: AuryelText.body(
               fontSize: 10.5,

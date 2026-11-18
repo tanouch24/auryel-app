@@ -406,8 +406,39 @@ void main() {
       expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
     });
 
+    testWidgets(
+      'mentions légales : sans annuel dans le Store, pas de mention',
+      (t) async {
+        final e = await _env(_noRoute, products: [_monthly()]);
+        await _pumpPremium(t, e);
+        await t.pump();
+        expect(find.textContaining('Abonnement mensuel'), findsOneWidget);
+        expect(find.byKey(const Key('premium-legal-yearly')), findsNothing);
+        expect(find.textContaining('temps acheté'), findsNothing);
+        final packs = t.widget<Text>(
+          find.byKey(const Key('premium-legal-packs')),
+        );
+        expect(packs.data, contains('1 tirage offert'));
+        expect(packs.data, contains('tirage à l’unité'));
+      },
+    );
+
     testWidgets('mentions légales : mensuel, annuel et packs', (t) async {
-      final e = await _env(_noRoute, products: [_monthly()]);
+      final e = await _env(
+        _noRoute,
+        products: [
+          _monthly(),
+          ProductDetails(
+            id: kPremiumYearlyProductId,
+            title: 'Auryel Premium annuel',
+            description: 'desc',
+            price: '49,99 €',
+            rawPrice: 49.99,
+            currencyCode: 'EUR',
+            currencySymbol: '€',
+          ),
+        ],
+      );
       await _pumpPremium(t, e);
       await t.pump();
       expect(find.textContaining('Abonnement mensuel'), findsOneWidget);

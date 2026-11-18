@@ -30,6 +30,7 @@ import 'package:auryel/data/token_store.dart';
 import 'package:auryel/data/daily_thought.dart';
 import 'package:auryel/screens/explorer_screen.dart';
 import 'package:auryel/screens/mon_jour_screen.dart';
+import 'package:auryel/screens/premium_screen.dart';
 import 'package:auryel/screens/yes_no_screen.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
@@ -313,5 +314,12 @@ void main() {
     );
     await _settle(t);
     await photo(t, 'tarifs_tableau');
+  });
+
+  testWidgets('capture mentions légales de Tarifs', (t) async {
+    await monter(t, const Scaffold(body: PremiumScreen(embedded: true)));
+    await t.ensureVisible(find.byKey(const Key('premium-legal-footer')));
+    await _settle(t);
+    await photo(t, 'tarifs_mentions');
   });
 }
