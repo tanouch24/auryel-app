@@ -122,6 +122,27 @@ void main() {
     expect(find.text('Gratuit ce jour'), findsNWidgets(5));
   });
 
+  testWidgets('Tirages : « Défi du jour » ouvre les 3 jeux', (t) async {
+    await grand(t);
+    final r = _rig();
+    await t.pumpWidget(
+      AuthScope(
+        controller: r.auth,
+        child: const MaterialApp(home: Scaffold(body: ExplorerScreen())),
+      ),
+    );
+    await _pomper(t);
+    final carte = find.byKey(const Key('tirages-defi-du-jour'));
+    expect(carte, findsOneWidget);
+    await t.ensureVisible(carte);
+    await t.tap(carte);
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 500));
+    expect(find.text('Le Jeu Auryel'), findsOneWidget);
+    expect(find.text('Suite intuitive'), findsOneWidget);
+    expect(find.text('Carte cachée'), findsOneWidget);
+  });
+
   testWidgets('Tirages : avis déjà fait -> 0,99 € et achat avant les '
       'questions', (t) async {
     await grand(t);

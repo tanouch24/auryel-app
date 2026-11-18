@@ -78,6 +78,8 @@ créée, l'écran Tarifs affiche simplement 6,99 €/mois.
 >   a "Delete" button on every portrait.
 > - Conversations with the guide continue over days, with memory, and the
 >   guide follows up on what was said before.
+> - "Défi du jour": three original mini-games (find the hidden pairs, repeat
+>   a sequence of symbols, follow a hidden card), playable for fun.
 >
 > **Where to find each feature.**
 > - Tirages tab (bottom bar): free daily items (card of the day, yes/no 3 times
@@ -85,6 +87,7 @@ créée, l'écran Tarifs affiche simplement 6,99 €/mois.
 >   readings written by the guide at 0.99 EUR each (or included in Premium).
 > - "Mon jour" tab (centre): today's page.
 > - "Tarifs" tab: the full price table and the purchases below.
+> - Mini-games: Tirages tab > "Pour le plaisir" > "Défi du jour".
 >
 > **In-app purchases (all through Apple, no external payment).**
 > auryel_premium_monthly (auto-renewable, 1 month, introductory offer for the
@@ -109,8 +112,8 @@ créée, l'écran Tarifs affiche simplement 6,99 €/mois.
 >
 > Contact: contact@auryelvoyance.com
 
-(À ne PAS écrire tant que ce n'est pas vrai dans l'appli : les jeux « Défi du
-jour » — ils n'ont pas d'entrée dans le menu, ni sur Android ni sur iPhone.)
+(Jeux « Défi du jour » : entrée ajoutée le 18/11 dans Tirages > « Pour le
+plaisir », Android et iPhone.)
 
 ## Vérifié dans le simulateur (18/11/2026, serveur local, base jetable)
 
