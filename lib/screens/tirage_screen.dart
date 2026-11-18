@@ -19,6 +19,7 @@ import '../data/daily_mission_tracker.dart';
 import '../data/explorer_context.dart';
 import '../data/tarot_deck.dart';
 import '../data/tirage.dart';
+import '../data/tirages_du_jour.dart';
 import '../screens/chat_screen.dart';
 import '../state/auryel_state.dart';
 import '../screens/onboarding/email_auth_screen.dart';
@@ -289,6 +290,10 @@ class _TirageScreenState extends State<TirageScreen> {
       _save = _SaveState.saved;
     });
     DailyMissionTracker().markDone(DailyMissionTracker.tirage);
+    // 18/11/2026 : la carte du jour quitte l'onglet Tirages jusqu'à demain.
+    if (!widget.explorerGeneration) {
+      unawaited(TiragesDuJour.marquer(TiragesDuJour.carteDuJour));
+    }
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => _onRevealScrollMetrics(),
     );
@@ -338,18 +343,6 @@ class _TirageScreenState extends State<TirageScreen> {
       _explorerGeneration = null;
       _save = _SaveState.saveRetryable;
     });
-  }
-
-  void _restart() {
-    setState(() {
-      _deck = List.of(kTarotMajorArcana)..shuffle(_random);
-      _selectedIndexes.clear();
-      _result = null;
-      _revealed = false;
-      _save = _SaveState.idle;
-      _generationRequestKey = null;
-    });
-    if (widget.explorerGeneration) unawaited(_loadGenerationAccess());
   }
 
   String get _subtitle {
@@ -458,7 +451,7 @@ class _TirageScreenState extends State<TirageScreen> {
               left: 6,
               child: SafeArea(
                 child: ExplorerBackButton(
-                  tooltip: _revealed ? 'Retour' : 'Retour à Explorer',
+                  tooltip: _revealed ? 'Retour' : 'Retour aux tirages',
                 ),
               ),
             ),
@@ -921,19 +914,9 @@ class _TirageScreenState extends State<TirageScreen> {
                         ),
                       ),
                     ),
+                  // 18/11/2026 (Nathanyel) : plus de « Recommencer le
+                  // tirage » ; un tirage par jour, on n'en retire pas un autre.
                   const SizedBox(height: 12),
-                  Center(
-                    child: TextButton(
-                      onPressed: _restart,
-                      child: Text(
-                        'Recommencer le tirage',
-                        style: AuryelText.body(
-                          fontSize: 12.5,
-                          color: AuryelColors.textMuted,
-                        ),
-                      ),
-                    ),
-                  ),
                   ExplorerReportButton(
                     experienceType: 'tarot',
                     readingId: result.tirageId,

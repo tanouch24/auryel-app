@@ -38,6 +38,7 @@ AuthController _auth({
   String duJour = 'coffee',
   bool premium = false,
   bool lectureFaite = false,
+  Set<String> faits = const {},
 }) {
   final client = ApiClient(
     baseUrl: 'http://test.local',
@@ -52,8 +53,9 @@ AuthController _auth({
           'experience_type': type,
           'daily_feature': duJour,
           'is_premium': premium,
-          'can_generate': ouverte && !lectureFaite,
-          'daily_quota_exhausted': ouverte && lectureFaite,
+          'can_generate': ouverte && !lectureFaite && !faits.contains(type),
+          'daily_quota_exhausted':
+              ouverte && (lectureFaite || faits.contains(type)),
           'premium_required': !ouverte,
           'reward_required': false,
         });
@@ -92,44 +94,65 @@ Future<void> _explorer(WidgetTester t, AuthController auth) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('non-abonné : expérience du jour ouverte, les 5 autres '
-      'verrouillées', (t) async {
+  // 18/11/2026 : onglet « Tirages ». Plus d'expérience du jour gratuite
+  // hors abonnement : « Offerts » (carte du jour, Oui / Non) et tirages
+  // écrits par le guide à 0,99 € (ou inclus avec Premium).
+  testWidgets('non-abonné : offerts + tirages du guide à 0,99 €, achat au '
+      'toucher', (t) async {
     await _explorer(t, _auth());
-    expect(find.byKey(const ValueKey('explorer-featured-coffee')), findsOne);
-    expect(
-      find.byKey(const Key('explorer-badge-aujourdhui')),
-      findsNWidgets(2),
-    );
-    expect(find.byType(CadenasDiscret), findsNWidgets(5));
-    expect(ExplorerDuJourMemo.typeDuJour, 'coffee');
+    expect(find.text('Tirages'), findsOneWidget);
+    expect(find.byKey(const Key('tirages-carte-du-jour')), findsOneWidget);
+    expect(find.byKey(const Key('tirages-oui-non')), findsOneWidget);
+    for (final type in const [
+      'tarot',
+      'palm',
+      'coffee',
+      'compatibility',
+      'crystal_ball',
+      'dreams',
+    ]) {
+      expect(
+        find.byKey(Key('explorer-$type-badge')),
+        findsOneWidget,
+        reason: type,
+      );
+    }
+    expect(find.text('0,99 €'), findsNWidgets(6));
+    expect(find.byType(CadenasDiscret), findsNothing);
 
     await t.tap(find.byKey(const Key('explorer-tarot')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('explorer-verrou-sheet')), findsOneWidget);
-    expect(find.text('Disponible avec Premium'), findsOneWidget);
-    expect(
-      find.text('Aujourd’hui, l’expérience offerte est : marc de café.'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('explorer-verrou-tarifs')), findsOneWidget);
+    expect(find.byKey(const Key('achat-tirage-sheet')), findsOneWidget);
+    expect(find.byKey(const Key('achat-tirage-prix')), findsOneWidget);
+    expect(find.byKey(const Key('achat-tirage-premium')), findsOneWidget);
   });
 
-  testWidgets('lecture du jour faite : « Reviens demain » + lien Premium', (
+  testWidgets('Premium : tout inclus, un tirage fait disparaît jusqu’à '
+      'demain', (t) async {
+    await _explorer(t, _auth(premium: true, faits: {'coffee'}));
+    expect(find.byKey(const Key('explorer-coffee')), findsNothing);
+    expect(find.byKey(const Key('explorer-tarot')), findsOneWidget);
+    expect(find.text('Inclus'), findsNWidgets(5));
+    expect(find.text('0,99 €'), findsNothing);
+  });
+
+  testWidgets('carte du jour tirée et 3 Oui / Non posés : offerts masqués', (
     t,
   ) async {
-    await _explorer(t, _auth(lectureFaite: true));
-    expect(
-      find.text('Reviens demain pour l’expérience du jour'),
-      findsOneWidget,
-    );
-    expect(find.byKey(const Key('explorer-demain-premium')), findsOneWidget);
-  });
-
-  testWidgets('Premium : rien de verrouillé', (t) async {
-    await _explorer(t, _auth(premium: true));
-    expect(find.byType(CadenasDiscret), findsNothing);
-    expect(find.byKey(const ValueKey('explorer-featured-coffee')), findsOne);
-    expect(find.byKey(const Key('explorer-demain-premium')), findsNothing);
+    final n = DateTime.now();
+    final jour =
+        '${n.year}-${n.month.toString().padLeft(2, '0')}-'
+        '${n.day.toString().padLeft(2, '0')}';
+    SharedPreferences.setMockInitialValues({
+      'tirage_fait_carte_du_jour': jour,
+      'yesno_jour': jour,
+      'yesno_nombre': 3,
+    });
+    await _explorer(t, _auth());
+    expect(find.byKey(const Key('tirages-carte-du-jour')), findsNothing);
+    expect(find.byKey(const Key('tirages-oui-non')), findsNothing);
+    expect(find.text('OFFERTS'), findsNothing);
+    expect(find.byKey(const Key('explorer-tarot')), findsOneWidget);
   });
 
   testWidgets('hors ligne : rien de verrouillé (le serveur décide)', (t) async {

@@ -91,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_tab('Accueil'), findsOneWidget);
-      expect(_tab('Explorer'), findsOneWidget);
+      expect(_tab('Tirages'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
       expect(_tab('Tarifs'), findsOneWidget);
       expect(_tab('Profil'), findsOneWidget);
@@ -104,7 +104,7 @@ void main() {
       expect(_tab('Mon compte'), findsNothing);
 
       // Ordre visuel : Consultation au centre (index 2), Réveil en dernier.
-      final tirageX = tester.getCenter(_tab('Explorer')).dx;
+      final tirageX = tester.getCenter(_tab('Tirages')).dx;
       final consultX = tester.getCenter(_tab('Consultation')).dx;
       final reveilX = tester.getCenter(_tab('Tarifs')).dx;
       final profilX = tester.getCenter(_tab('Profil')).dx;
@@ -137,7 +137,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Explorer ouvre le hub et réutilise le moteur Tarot existant.
-      await tester.tap(_tab('Explorer'));
+      await tester.tap(_tab('Tirages'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('explorer-screen')), findsOneWidget);
       // Explorer : grille premium, la lecture de la main vient en premier.
@@ -157,16 +157,14 @@ void main() {
         alignment: 0.3,
       );
       await tester.pumpAndSettle();
+      // 18/11/2026 : compte gratuit sans tirage -> fenêtre d'achat (0,99 €)
+      // avant le tarot écrit par le guide.
       await tester.tap(find.byKey(const Key('explorer-tarot')));
       await tester.pumpAndSettle();
-      expect(find.byType(TirageScreen), findsOneWidget);
-      expect(
-        tester
-            .widget<TirageScreen>(find.byType(TirageScreen))
-            .explorerGeneration,
-        isTrue,
-      );
-      Navigator.of(tester.element(find.byType(TirageScreen))).pop();
+      expect(find.byKey(const Key('achat-tirage-sheet')), findsOneWidget);
+      expect(find.byType(TirageScreen), findsNothing);
+      Navigator.of(tester.element(find.byKey(const Key('achat-tirage-sheet'))))
+          .pop();
       await tester.pumpAndSettle();
 
       // Consultation (J6-F2 : LISTE des discussions en cours).

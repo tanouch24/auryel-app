@@ -191,52 +191,56 @@ Future<void> _ecrire(WidgetTester t, String texte) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('question gardée sur le téléphone, puis renvoyée à la réouverture', (
-    t,
-  ) async {
-    var credite = false;
-    final envois = <String>[];
-    Future<http.Response> serveur(http.Request req) async {
-      final path = req.url.path;
-      if (path == '/api/account') {
-        return _json({'user_id': 'u-1', 'email': 'camille@exemple.fr'});
+  testWidgets(
+    'question gardée sur le téléphone, puis renvoyée à la réouverture',
+    (t) async {
+      var credite = false;
+      final envois = <String>[];
+      Future<http.Response> serveur(http.Request req) async {
+        final path = req.url.path;
+        if (path == '/api/account') {
+          return _json({'user_id': 'u-1', 'email': 'camille@exemple.fr'});
+        }
+        if (path == '/api/consultation/message') {
+          envois.add((jsonDecode(req.body) as Map)['message'].toString());
+          if (!credite) return _json(_exhausted(), 402);
+          return _json({
+            'reply': 'Je reprends ta question.',
+            'quota': {'is_premium': false},
+            ..._credited(),
+          });
+        }
+        if (path == '/api/consultation/state') {
+          return _json(credite ? _credited() : _exhausted());
+        }
+        return _json({}, 404);
       }
-      if (path == '/api/consultation/message') {
-        envois.add((jsonDecode(req.body) as Map)['message'].toString());
-        if (!credite) return _json(_exhausted(), 402);
-        return _json({
-          'reply': 'Je reprends ta question.',
-          'quota': {'is_premium': false},
-          ..._credited(),
-        });
-      }
-      if (path == '/api/consultation/state') {
-        return _json(credite ? _credited() : _exhausted());
-      }
-      return _json({}, 404);
-    }
 
-    final e = await _env(serveur);
-    await e.auth.restore();
-    expect(e.auth.account?.userId, 'u-1');
-    await _pumpChat(t, e);
-    await _ecrire(t, 'Et pour lui, il va revenir ?');
-    await t.pumpAndSettle();
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString(PendingQuestionStore.key), contains('Et pour lui'));
+      final e = await _env(serveur);
+      await e.auth.restore();
+      expect(e.auth.account?.userId, 'u-1');
+      await _pumpChat(t, e);
+      await _ecrire(t, 'Et pour lui, il va revenir ?');
+      await t.pumpAndSettle();
+      final prefs = await SharedPreferences.getInstance();
+      expect(
+        prefs.getString(PendingQuestionStore.key),
+        contains('Et pour lui'),
+      );
 
-    // L'appli est fermée, l'achat est confirmé, on rouvre la discussion.
-    credite = true;
-    await t.pumpWidget(const SizedBox());
-    final e2 = await _env(serveur);
-    await e2.auth.restore();
-    await _pumpChat(t, e2);
-    await t.pump(const Duration(seconds: 10));
-    await t.pumpAndSettle();
-    expect(envois.last, 'Et pour lui, il va revenir ?');
-    expect(find.text('Je reprends ta question.'), findsOneWidget);
-    expect(prefs.getString(PendingQuestionStore.key), isNull);
-  });
+      // L'appli est fermée, l'achat est confirmé, on rouvre la discussion.
+      credite = true;
+      await t.pumpWidget(const SizedBox());
+      final e2 = await _env(serveur);
+      await e2.auth.restore();
+      await _pumpChat(t, e2);
+      await t.pump(const Duration(seconds: 10));
+      await t.pumpAndSettle();
+      expect(envois.last, 'Et pour lui, il va revenir ?');
+      expect(find.text('Je reprends ta question.'), findsOneWidget);
+      expect(prefs.getString(PendingQuestionStore.key), isNull);
+    },
+  );
 
   testWidgets('question gardée, formules par-dessus, envoi après achat', (
     t,
@@ -285,11 +289,11 @@ void main() {
     );
     expect(find.text('1 consultation'), findsOneWidget);
     expect(
-      find.text('15 réponses de Séléna, à ton rythme. Sans abonnement.'),
+      find.text('20 réponses de Séléna et 1 tirage offert. Sans abonnement.'),
       findsOneWidget,
     );
     await t.scrollUntilVisible(
-      find.textContaining('Tout l’Explorer'),
+      find.textContaining('Chaque tirage écrit par ton guide'),
       100,
       scrollable: find.descendant(
         of: find.byKey(const Key('continue-sheet')),
@@ -315,9 +319,7 @@ void main() {
     expect(find.byKey(const Key('no-credit-message')), findsNothing);
   });
 
-  testWidgets('sans achat : la question reste gardée, rien ne part', (
-    t,
-  ) async {
+  testWidgets('sans achat : la question reste gardée, rien ne part', (t) async {
     final envois = <String>[];
     final e = await _env((req) async {
       final path = req.url.path;

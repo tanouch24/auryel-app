@@ -109,7 +109,7 @@ void main() {
       await t.pumpAndSettle();
 
       expect(_tab('Accueil'), findsOneWidget);
-      expect(_tab('Explorer'), findsOneWidget);
+      expect(_tab('Tirages'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
       expect(_tab('Tarifs'), findsOneWidget);
       expect(_tab('Profil'), findsOneWidget);
@@ -126,7 +126,7 @@ void main() {
 
       final xs = [
         t.getCenter(_tab('Accueil')).dx,
-        t.getCenter(_tab('Explorer')).dx,
+        t.getCenter(_tab('Tirages')).dx,
         t.getCenter(_tab('Consultation')).dx,
         t.getCenter(_tab('Tarifs')).dx,
         t.getCenter(_tab('Profil')).dx,
@@ -223,7 +223,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('auryel-bottom-tab-bar')), findsOneWidget);
       expect(find.text('Consultation'), findsOneWidget);
-      expect(find.text('Explorer'), findsAtLeastNWidgets(1));
+      expect(find.text('Tirages'), findsAtLeastNWidgets(1));
       expect(find.text('Tarifs'), findsAtLeastNWidgets(1));
       expect(find.text('Profil'), findsAtLeastNWidgets(1));
       expect(find.text('Bien-être'), findsNothing);
@@ -295,13 +295,13 @@ void main() {
         expect(t.takeException(), isNull, reason: 'nav ${w.toInt()} dp');
 
         // Libellés longs lisibles / présents.
-        expect(_tab('Explorer'), findsOneWidget);
+        expect(_tab('Tirages'), findsOneWidget);
         expect(_tab('Tarifs'), findsOneWidget);
 
-        await t.tap(_tab('Explorer'));
+        await t.tap(_tab('Tirages'));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: 'hub ${w.toInt()} dp');
-        expect(find.text('Explorer'), findsWidgets);
+        expect(find.text('Tirages'), findsWidgets);
       });
     }
   });

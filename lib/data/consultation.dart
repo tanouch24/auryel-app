@@ -35,7 +35,8 @@ class ConsultationTimeState {
     this.repliesFree = 0,
     this.repliesPremium = 0,
     this.repliesPurchased = 0,
-    this.repliesPerConsultation = 15,
+    this.repliesPerConsultation = 20,
+    this.tirageCredits = 0,
   });
 
   /// 11/11/2026 (étape 5) : réponses du guide restantes (bloc `time.replies`
@@ -45,6 +46,10 @@ class ConsultationTimeState {
   final int repliesPremium;
   final int repliesPurchased;
   final int repliesPerConsultation;
+
+  /// 18/11/2026 : tirages écrits par le guide disponibles hors abonnement
+  /// (achetés à 0,99 € ou offerts avec les consultations).
+  final int tirageCredits;
   int get repliesTotal => repliesFree + repliesPremium + repliesPurchased;
 
   final int firstFreeRemainingSeconds;
@@ -105,7 +110,8 @@ class ConsultationTimeState {
       repliesFree: _clampPos(_int(replies['free_remaining'])),
       repliesPremium: _clampPos(_int(replies['premium_remaining'])),
       repliesPurchased: _clampPos(_int(replies['purchased_remaining'])),
-      repliesPerConsultation: perConsultation > 0 ? perConsultation : 15,
+      repliesPerConsultation: perConsultation > 0 ? perConsultation : 20,
+      tirageCredits: _clampPos(_int(replies['tirage_credits'])),
       firstFreeRemainingSeconds: ff,
       premiumRemainingSeconds: pr,
       earnedRemainingSeconds: ea,
@@ -137,6 +143,7 @@ class ConsultationTimeState {
       'premium_remaining': repliesPremium,
       'purchased_remaining': repliesPurchased,
       'per_consultation': repliesPerConsultation,
+      'tirage_credits': tirageCredits,
     },
   };
 }

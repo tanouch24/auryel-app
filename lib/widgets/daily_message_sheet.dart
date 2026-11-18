@@ -15,6 +15,7 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/wellbeing_controller.dart';
 import '../theme/auryel_theme.dart';
+import 'explorer_share.dart' show avecHashtagAuryel;
 import 'thought_card.dart';
 
 /// Signature du partage natif — injectable pour les tests (aucun canal
@@ -28,13 +29,15 @@ Future<void> _defaultShare({
   Uint8List? imageBytes,
   required String text,
 }) async {
+  // 18/11/2026 : chaque partage porte #auryel.
+  final texte = avecHashtagAuryel(text);
   if (imageBytes != null && imageBytes.isNotEmpty) {
     // On partage le WEBP FINAL du pack (phrase + interprétation + design déjà
     // dessus). `XFile.fromData` matérialise lui-même un fichier temporaire côté
     // plateforme -> pas de conversion PNG, pas de RepaintBoundary.
     await SharePlus.instance.share(
       ShareParams(
-        text: text,
+        text: texte,
         files: [
           XFile.fromData(
             imageBytes,
@@ -46,7 +49,7 @@ Future<void> _defaultShare({
     );
     return;
   }
-  await SharePlus.instance.share(ShareParams(text: text));
+  await SharePlus.instance.share(ShareParams(text: texte));
 }
 
 /// Ouvre l'aperçu de LA publication du jour : un seul visuel (déjà généré),

@@ -49,11 +49,17 @@ const String kExtraHourProductId = 'auryel_extra_hour';
 const String kPack3hProductId = 'auryel_pack_3h';
 const String kPack10hProductId = 'auryel_pack_10h';
 
-/// 11/11/2026 (étape 5) : on vend des CONSULTATIONS (15 réponses du guide).
+/// 11/11/2026 (étape 5) : on vend des CONSULTATIONS (20 réponses du guide
+/// depuis le 18/11/2026, 15 avant).
 /// Une consultation (1,99 €) et un pack de 3 consultations (4,99 €). Le
 /// nombre de réponses crédité est décidé par le serveur.
 const String kConsultationProductId = 'auryel_consultation';
 const String kPack3ConsultationsProductId = 'auryel_pack_3_consultations';
+
+/// 18/11/2026 : un tirage écrit par le guide (tarot 3 cartes, boule de
+/// cristal, rêves, marc de café, main, compatibilité détaillée), hors
+/// abonnement. 0,99 € (prix du Store) ; le crédit est décidé par le serveur.
+const String kTirageProductId = 'auryel_tirage';
 
 /// Tous les consommables : même pipeline (`POST /api/billing/purchase`), le
 /// crédit est décidé par le serveur. Les anciens produits en heures restent
@@ -61,6 +67,7 @@ const String kPack3ConsultationsProductId = 'auryel_pack_3_consultations';
 const Set<String> kConsumableProductIds = {
   kConsultationProductId,
   kPack3ConsultationsProductId,
+  kTirageProductId,
   kExtraHourProductId,
   kPack3hProductId,
   kPack10hProductId,

@@ -683,24 +683,15 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  // K. Recommencer -> phase initiale
+  // K. 18/11/2026 : plus de « Recommencer le tirage » (un tirage par jour)
   // -------------------------------------------------------------------------
-  testWidgets('K. Recommencer : retour à la phase de choix', (tester) async {
+  testWidgets('K. plus de bouton « Recommencer le tirage »', (tester) async {
     final e = _env((_, keys) async => _json(_tirageBody(keys), 201));
     await _pump(tester, e.auth);
     await _selectThree(tester);
     await _reveal(tester);
     expect(find.text('Ce que dit l’ensemble'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('Recommencer le tirage'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Recommencer le tirage'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Choisis trois cartes.'), findsOneWidget);
-    expect(find.text('0 / 3'), findsOneWidget);
-    expect(_cardFaceImages, findsNothing);
-    expect((_st(tester).debugSelectionKeys as List), isEmpty);
+    expect(find.text('Recommencer le tirage'), findsNothing);
   });
 
   // -------------------------------------------------------------------------
@@ -735,7 +726,7 @@ void main() {
     await _selectThree(tester);
     await _reveal(tester);
     expect(find.text('En parler à mon guide'), findsOneWidget);
-    expect(find.text('Recommencer le tirage'), findsOneWidget);
+    expect(find.text('Recommencer le tirage'), findsNothing);
   });
 
   // -------------------------------------------------------------------------
@@ -891,12 +882,9 @@ void main() {
 
       expect(find.text('Voir la suite'), findsOneWidget);
 
-      // scroll jusqu'en bas du panneau de lecture
-      await tester.scrollUntilVisible(
-        find.text('Recommencer le tirage'),
-        400,
-        scrollable: find.byType(Scrollable).last,
-      );
+      // scroll jusqu'en bas du panneau de lecture (18/11/2026 : plus de
+      // bouton « Recommencer le tirage », on glisse jusqu'au bout).
+      await tester.drag(find.byType(Scrollable).last, const Offset(0, -3000));
       await tester.pumpAndSettle();
 
       expect(find.text('Voir la suite'), findsNothing);

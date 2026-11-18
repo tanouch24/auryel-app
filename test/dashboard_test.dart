@@ -307,15 +307,14 @@ void main() {
     expect(find.text('Bonus'), findsNothing);
   });
 
-  testWidgets(
-    'F — portefeuille vide : « Aucune réponse », jamais « 0 min »',
-    (t) async {
-      await t.pumpWidget(_dash(consultation: _consController()));
-      await t.pump();
-      expect(find.text('Aucune réponse'), findsOneWidget);
-      expect(find.text('0 min'), findsNothing);
-    },
-  );
+  testWidgets('F — portefeuille vide : « Aucune réponse », jamais « 0 min »', (
+    t,
+  ) async {
+    await t.pumpWidget(_dash(consultation: _consController()));
+    await t.pump();
+    expect(find.text('Aucune réponse'), findsOneWidget);
+    expect(find.text('0 min'), findsNothing);
+  });
 
   testWidgets('F bis — compte neuf (bienvenue non encore ouverte, buckets à '
       '0) : Dashboard affiche un libellé neutre, JAMAIS « 0 min », JAMAIS une '
@@ -528,7 +527,7 @@ void main() {
       );
       for (final label in [
         'Accueil',
-        'Explorer',
+        'Tirages',
         'Consultation',
         'Tarifs',
         'Profil',

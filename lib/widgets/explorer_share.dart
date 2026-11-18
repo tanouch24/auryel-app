@@ -10,6 +10,13 @@ import '../data/structured_explorer.dart';
 import '../theme/auryel_theme.dart';
 import 'advisors_carousel.dart' show kAdvisors;
 
+/// Hashtag de marque, ajouté à chaque partage (18/11/2026, Nathanyel).
+const String kHashtagAuryel = '#auryel';
+
+/// Ajoute #auryel à un texte de partage s'il n'y est pas déjà.
+String avecHashtagAuryel(String texte) =>
+    texte.contains(kHashtagAuryel) ? texte : '${texte.trim()} $kHashtagAuryel';
+
 /// Lien Play Store avec suivi de la source (Google Play Install Referrer).
 /// Le jour du parrainage, le code personnel s'ajoute ici sans rien casser.
 String explorerShareStoreLink(String experienceType) {
@@ -177,7 +184,8 @@ class ExplorerSharePoster extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             Text(
-              '$guideName, ton guide Auryel',
+              // Sans guide (Oui / Non, chiffre mystère…) : juste la marque.
+              guideName.isEmpty ? 'Auryel' : '$guideName, ton guide Auryel',
               textAlign: TextAlign.center,
               style: AuryelText.body(
                 fontSize: 11.5,
@@ -318,6 +326,71 @@ class ExplorerShareButton extends StatelessWidget {
   }
 }
 
+/// 18/11/2026 : partage d'un résultat qui n'est pas une lecture Explorer du
+/// serveur (Oui / Non, chiffre mystère, compatibilité par signes…). Même
+/// aperçu, même image, même #auryel.
+Future<void> ouvrirPartageResultat(
+  BuildContext context, {
+  required ExplorerShareContent content,
+  String guideName = '',
+  ExplorerShareCallback? onShare,
+}) => showModalBottomSheet<void>(
+  context: context,
+  isScrollControlled: true,
+  backgroundColor: AuryelColors.backgroundDeep,
+  shape: const RoundedRectangleBorder(
+    borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+  ),
+  builder: (_) => _ShareSheet(
+    content: content,
+    guideName: guideName,
+    onShare: onShare ?? _defaultShare,
+  ),
+);
+
+/// Bouton « Partager » des résultats (même style que celui des lectures).
+class BoutonPartagerResultat extends StatelessWidget {
+  const BoutonPartagerResultat({
+    super.key,
+    required this.content,
+    this.guideName = '',
+    this.onShare,
+  });
+
+  final ExplorerShareContent content;
+  final String guideName;
+  final ExplorerShareCallback? onShare;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    key: Key('partager-${content.experienceType}'),
+    onPressed: () => ouvrirPartageResultat(
+      context,
+      content: content,
+      guideName: guideName,
+      onShare: onShare,
+    ),
+    style: OutlinedButton.styleFrom(
+      minimumSize: const Size.fromHeight(50),
+      side: const BorderSide(color: AuryelColors.hairlineGold),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+    ),
+    icon: const PhosphorIcon(
+      PhosphorIconsLight.shareFat,
+      size: 18,
+      color: AuryelColors.goldLight,
+    ),
+    label: Text(
+      'Partager',
+      style: AuryelText.body(
+        fontSize: 15,
+        fontWeight: FontWeight.w600,
+        color: AuryelColors.goldLight,
+      ),
+    ),
+  );
+}
+
 class _ShareSheet extends StatefulWidget {
   const _ShareSheet({
     required this.content,
@@ -353,7 +426,7 @@ class _ShareSheetState extends State<_ShareSheet> {
       await widget.onShare(
         image: png,
         text:
-            '${widget.content.invitation} '
+            '${widget.content.invitation} $kHashtagAuryel '
             '${explorerShareStoreLink(widget.content.experienceType)}',
       );
     } catch (_) {

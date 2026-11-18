@@ -271,6 +271,7 @@ void main() {
         'auryel_premium_yearly',
         'auryel_consultation',
         'auryel_pack_3_consultations',
+        'auryel_tirage',
         'auryel_extra_hour',
         'auryel_pack_3h',
         'auryel_pack_10h',

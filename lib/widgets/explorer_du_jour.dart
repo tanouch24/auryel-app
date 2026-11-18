@@ -117,8 +117,8 @@ String disponibleAvecPremium(BuildContext context) {
 /// Expérience fermée hors abonnement (le serveur a répondu
 /// `explorer_premium_required`). Sans prix : peut s'afficher en détresse.
 const String kExplorerPremiumRequis =
-    'Cette expérience est disponible avec Premium. Aujourd’hui, une autre '
-    'expérience est offerte dans l’Explorer.';
+    'Ce tirage est écrit par ton guide : il se débloque à l’unité ou avec '
+    'Premium, depuis l’onglet Tirages.';
 
 /// Lecture du jour déjà faite (`explorer_daily_quota_exhausted`).
 String messageQuotaExplorer(BuildContext context) {

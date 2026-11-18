@@ -1,19 +1,28 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../analytics/first_party_analytics.dart';
 import '../data/explorer_experience.dart';
+import '../data/tirages_du_jour.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/achat_tirage.dart';
 import '../widgets/explorer_du_jour.dart';
-import '../widgets/home_featured_experience.dart';
 import '../widgets/premium_decor.dart';
 import 'readings_screen.dart';
+import 'tirage_screen.dart';
+import 'yes_no_screen.dart';
 
-/// Catalogue Explorer : grille premium de cartes images (une image extraite
-/// de la vidéo de chaque expérience). Seules les expériences réellement
-/// disponibles sont affichées et routées ; les expériences « bientôt
-/// disponibles » sont masquées au lancement (plan produit du 08/10/2026).
+/// Onglet « Tirages » (ancien Explorer), refait le 18/11/2026 avec
+/// Nathanyel :
+/// - « Offerts » : ce qui ne passe pas par l'IA (carte du jour, Oui / Non).
+/// - « Écrits par ton guide » : tarot 3 cartes, boule de cristal, rêves, marc
+///   de café, main, compatibilité. Hors abonnement : 1 tirage chacun
+///   (0,99 € ou offert avec les consultations). Premium : chacun une fois
+///   par jour.
+/// - Un tirage fait quitte l'onglet et revient le lendemain.
 class ExplorerScreen extends StatefulWidget {
   const ExplorerScreen({super.key});
 
@@ -22,20 +31,22 @@ class ExplorerScreen extends StatefulWidget {
 }
 
 class _ExplorerScreenState extends State<ExplorerScreen> {
-  /// Ordre d'affichage : expériences photo d'abord (cœur du marketing).
+  /// Ordre d'affichage des tirages écrits par le guide.
   static const _order = <String>[
+    'tarot',
     'palm',
     'coffee',
     'compatibility',
-    'tarot',
     'crystal_ball',
     'dreams',
   ];
 
-  /// Expérience du jour lue sur le serveur (11/11/2026) : source unique,
-  /// la même que l'accueil. `null` tant qu'elle n'est pas connue.
-  ExplorerDuJourEtat? _etat;
-  bool _chargement = true;
+  bool _carteFaite = false;
+  int _ouiNonFaits = 0;
+
+  /// Premium : tirages du guide déjà faits aujourd'hui (serveur).
+  final Set<String> _faitsPremium = {};
+  bool? _premiumServeur;
 
   @override
   void initState() {
@@ -43,74 +54,122 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       FirstPartyAnalyticsScope.maybeReadOf(context)?.log('explorer_opened');
-      _charger();
+      unawaited(_charger());
     });
   }
 
   Future<void> _charger() async {
-    final etat = await ExplorerDuJour.charger(AuthScope.maybeOf(context));
+    final carte = await TiragesDuJour.fait(TiragesDuJour.carteDuJour);
+    final ouiNon = await YesNoQuota.faitesAujourdhui();
     if (!mounted) return;
     setState(() {
-      _etat = etat;
-      _chargement = false;
+      _carteFaite = carte;
+      _ouiNonFaits = ouiNon;
     });
+    await _chargerPremium();
+  }
+
+  /// Statut serveur de chaque tirage du guide (Premium : fait aujourd'hui ?).
+  Future<void> _chargerPremium() async {
+    final auth = AuthScope.maybeOf(context);
+    final rewards = auth?.rewardsApi;
+    if (auth == null || rewards == null) return;
+    final token = await auth.currentToken();
+    if (!mounted || token == null || token.isEmpty) return;
+    try {
+      final statuts = await Future.wait(
+        _order.map(
+          (type) => rewards.getExplorerGenerationStatus(
+            bearer: token,
+            experienceType: type,
+          ),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _premiumServeur = statuts.any((s) => s.isPremium);
+        _faitsPremium
+          ..clear()
+          ..addAll([
+            for (var i = 0; i < _order.length; i++)
+              if (statuts[i].isPremium && statuts[i].dailyQuotaExhausted)
+                _order[i],
+          ]);
+      });
+    } catch (_) {
+      // Hors ligne : on affiche tout, le serveur tranchera à l'ouverture.
+    }
   }
 
   bool get _premium =>
-      (_etat?.isPremium ?? false) ||
+      (_premiumServeur ?? false) ||
       (ConsultationScope.maybeOf(context)?.quota?.isPremium ?? false);
 
-  bool _verrouillee(String type) =>
-      _etat != null && !_premium && type != _etat!.experienceType;
-
-  Future<void> _open(ExplorerExperience experience) async {
-    final type = experience.sourceType;
-    final etat = _etat;
-    if (etat != null && _verrouillee(type)) {
-      await ouvrirExperienceVerrouillee(
-        context,
-        experienceType: type,
-        typeDuJour: etat.experienceType,
-      );
-      return;
-    }
-    final analytics = FirstPartyAnalyticsScope.maybeReadOf(context);
-    analytics?.log(
-      'explorer_experience_opened',
-      properties: {'source_type': type},
-    );
-    if (etat != null && type == etat.experienceType) {
-      analytics?.log(
-        'explorer_daily_opened',
-        properties: {'experience_type': type, 'from': 'explorer'},
-      );
-    }
+  Future<void> _ouvrir(Widget ecran, String type) async {
+    FirstPartyAnalyticsScope.maybeReadOf(context)
+        ?.log('explorer_experience_opened', properties: {'source_type': type});
     await Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => ecranExperience(type)));
-    if (mounted) _charger(); // lecture du jour peut-être faite entre-temps
+        .push(MaterialPageRoute<void>(builder: (_) => ecran));
+    if (!mounted) return;
+    unawaited(ConsultationScope.maybeOf(context)?.refresh());
+    unawaited(_charger());
   }
 
-  int _rank(String type) {
-    final i = _order.indexOf(type);
-    return i < 0 ? _order.length : i;
+  /// Tirage écrit par le guide : Premium ou crédit -> ouvert ; sinon,
+  /// fenêtre d'achat (0,99 €), puis ouverture si l'achat est validé.
+  Future<void> _ouvrirTirageGuide(ExplorerExperience e) async {
+    final type = e.sourceType;
+    if (!_premium && tiragesDisponibles(context) <= 0) {
+      final achete = await ouvrirAchatTirage(context, experienceType: type);
+      if (!achete || !mounted) return;
+    }
+    await _ouvrir(ecranExperience(type), type);
+  }
+
+  String _badge() {
+    if (_premium) return 'Inclus';
+    if (tiragesDisponibles(context) > 0) return '1 tirage';
+    return prixTirage(context);
   }
 
   @override
   Widget build(BuildContext context) {
-    final experiences =
-        kExplorerExperiences.where((e) => e.isAvailable).toList()
-          ..sort((a, b) => _rank(a.sourceType) - _rank(b.sourceType));
-    // « Aujourd'hui » : l'expérience du jour du SERVEUR (la même que sur
-    // l'accueil), gratuite pour tous ; un toucher l'ouvre directement.
-    ExplorerExperience? featured;
-    for (final e in experiences) {
-      if (e.sourceType == _etat?.experienceType) featured = e;
-    }
-    final attendDemain =
-        featured != null && !_premium && (_etat?.lectureFaite ?? false);
+    final guide = kExplorerExperiences.where((e) => e.isAvailable).toList()
+      ..sort(
+        (a, b) => _order
+            .indexOf(a.sourceType)
+            .compareTo(_order.indexOf(b.sourceType)),
+      )
+      ..removeWhere((e) => _premium && _faitsPremium.contains(e.sourceType));
+    final ouiNonRestants = _premium
+        ? kYesNoParJour
+        : kYesNoParJour - _ouiNonFaits;
+    final offerts = <_Tuile>[
+      if (!_carteFaite)
+        _Tuile(
+          cle: 'tirages-carte-du-jour',
+          titre: 'Carte du jour',
+          sousTitre: 'Une par jour',
+          image: 'assets/images/tarot/l_etoile.png',
+          badge: 'Offert',
+          onTap: () => _ouvrir(const TirageScreen(), 'carte_du_jour'),
+        ),
+      if (ouiNonRestants > 0)
+        _Tuile(
+          cle: 'tirages-oui-non',
+          titre: 'Oui / Non',
+          sousTitre: _premium
+              ? 'Sans limite'
+              : ouiNonRestants == 1
+              ? '1 question aujourd’hui'
+              : '$ouiNonRestants questions aujourd’hui',
+          image: 'assets/images/tarot_card_back.webp',
+          badge: 'Offert',
+          onTap: () => _ouvrir(const YesNoScreen(), 'oui_non'),
+        ),
+    ];
+    final credits = tiragesDisponibles(context);
     final detresse = ConsultationScope.maybeOf(context)?.distress ?? false;
-    final screenH = MediaQuery.sizeOf(context).height;
-    final heroH = (screenH * 0.24).clamp(150.0, 220.0);
     return Container(
       key: const Key('explorer-screen'),
       decoration: const BoxDecoration(
@@ -121,86 +180,80 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           const Positioned.fill(child: NightSkyBackground()),
           SafeArea(
             bottom: false,
-            // Tout tient sur un téléphone standard ; défilement de secours
-            // sur les très petits écrans.
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Explorer',
-                    style: AuryelText.displaySerif(fontSize: 34),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Choisis une expérience pour commencer.',
-                    style: AuryelText.quote(fontSize: 16),
-                  ),
-                  const SizedBox(height: 14),
-                  if (featured != null)
-                    HomeFeaturedExperience(
-                      key: ValueKey('explorer-featured-${featured.sourceType}'),
-                      experienceType: featured.sourceType,
-                      title: featured.title,
-                      subtitle: featured.subtitle,
-                      height: heroH,
-                      note: attendDemain
-                          ? 'Reviens demain pour l’expérience du jour'
-                          : null,
-                      onTap: () => _open(featured!),
-                    )
-                  else if (_chargement)
-                    SizedBox(height: heroH),
-                  if (attendDemain && !detresse)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton(
-                        key: const Key('explorer-demain-premium'),
-                        onPressed: () => ouvrirTarifsDepuisExplorer(
-                          context,
-                          from: 'daily_done',
-                        ),
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.only(top: 6),
-                        ),
-                        child: Text(
-                          'Toutes les expériences avec Premium',
+            child: RefreshIndicator(
+              onRefresh: _charger,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Tirages',
+                      style: AuryelText.displaySerif(fontSize: 34),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Choisis ton tirage du jour.',
+                      style: AuryelText.quote(fontSize: 16),
+                    ),
+                    if (offerts.isNotEmpty) ...[
+                      const SizedBox(height: 18),
+                      const _Titre('OFFERTS'),
+                      const SizedBox(height: 10),
+                      _Grille(tuiles: offerts),
+                    ],
+                    if (guide.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      const _Titre('ÉCRITS PAR TON GUIDE'),
+                      if (!_premium && credits > 0 && !detresse) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          credits == 1
+                              ? 'Tu as 1 tirage disponible.'
+                              : 'Tu as $credits tirages disponibles.',
+                          key: const Key('tirages-credits'),
                           style: AuryelText.body(
-                            fontSize: 14,
+                            fontSize: 13,
                             color: AuryelColors.goldLight,
                           ),
                         ),
+                      ],
+                      const SizedBox(height: 10),
+                      _Grille(
+                        tuiles: [
+                          for (final e in guide)
+                            _Tuile(
+                              cle: e.sourceType == 'tarot'
+                                  ? 'explorer-tarot'
+                                  : 'explorer-${e.sourceType}',
+                              titre: e.title,
+                              sousTitre: e.subtitle,
+                              image:
+                                  'assets/images/explorer/${e.sourceType}.jpg',
+                              badge: detresse ? null : _badge(),
+                              onTap: () => _ouvrirTirageGuide(e),
+                            ),
+                        ],
                       ),
-                    ),
-                  const SizedBox(height: 14),
-                  GridView.count(
-                    crossAxisCount: 3,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.zero,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: 0.72,
-                    children: [
-                      for (final e in experiences)
-                        _ExperienceTile(
-                          key: e.sourceType == 'tarot'
-                              ? const Key('explorer-tarot')
-                              : ValueKey('explorer-${e.sourceType}'),
-                          experienceType: e.sourceType,
-                          title: e.title,
-                          subtitle: e.subtitle,
-                          duJour: e.sourceType == _etat?.experienceType,
-                          verrouillee: _verrouillee(e.sourceType),
-                          onTap: () => _open(e),
-                        ),
                     ],
-                  ),
-                  // Lectures approfondies à l'unité (masquées en détresse).
-                  const SizedBox(height: 14),
-                  const ReadingsEntryCard(),
-                ],
+                    if (offerts.isEmpty && guide.isEmpty) ...[
+                      const SizedBox(height: 40),
+                      Text(
+                        'Tous tes tirages du jour sont faits. Reviens '
+                        'demain : ils t’attendront.',
+                        key: const Key('tirages-tous-faits'),
+                        textAlign: TextAlign.center,
+                        style: AuryelText.body(
+                          color: AuryelColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                    // Lectures approfondies à l'unité (masquées en détresse).
+                    const SizedBox(height: 18),
+                    const ReadingsEntryCard(),
+                  ],
+                ),
               ),
             ),
           ),
@@ -210,38 +263,61 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   }
 }
 
-class _ExperienceTile extends StatelessWidget {
-  const _ExperienceTile({
-    super.key,
-    required this.experienceType,
-    required this.title,
-    required this.subtitle,
+class _Titre extends StatelessWidget {
+  const _Titre(this.texte);
+
+  final String texte;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    texte,
+    style: AuryelText.overline(color: AuryelColors.goldLight)
+        .copyWith(fontSize: 10.5, letterSpacing: 2.4),
+  );
+}
+
+class _Grille extends StatelessWidget {
+  const _Grille({required this.tuiles});
+
+  final List<_Tuile> tuiles;
+
+  @override
+  Widget build(BuildContext context) => GridView.count(
+    crossAxisCount: 3,
+    shrinkWrap: true,
+    physics: const NeverScrollableScrollPhysics(),
+    padding: EdgeInsets.zero,
+    mainAxisSpacing: 10,
+    crossAxisSpacing: 10,
+    childAspectRatio: 0.72,
+    children: tuiles,
+  );
+}
+
+class _Tuile extends StatelessWidget {
+  const _Tuile({
+    required this.cle,
+    required this.titre,
+    required this.sousTitre,
+    required this.image,
     required this.onTap,
-    this.duJour = false,
-    this.verrouillee = false,
+    this.badge,
   });
 
-  final String experienceType;
-  final String title;
-  final String subtitle;
+  final String cle;
+  final String titre;
+  final String sousTitre;
+  final String image;
+  final String? badge;
   final VoidCallback onTap;
-
-  /// Expérience du jour (pastille « Aujourd'hui »).
-  final bool duJour;
-
-  /// Compte gratuit : expérience fermée (cadenas discret).
-  final bool verrouillee;
 
   @override
   Widget build(BuildContext context) {
     final radius = BorderRadius.circular(22);
     return Semantics(
+      key: Key(cle),
       button: true,
-      label: verrouillee
-          ? '$title. Disponible avec Premium'
-          : duJour
-          ? '$title. Expérience du jour'
-          : '$title. $subtitle',
+      label: badge == null ? '$titre. $sousTitre' : '$titre. $badge',
       excludeSemantics: true,
       child: ClipRRect(
         borderRadius: radius,
@@ -250,7 +326,7 @@ class _ExperienceTile extends StatelessWidget {
           children: [
             const ColoredBox(color: AuryelColors.surface),
             Image.asset(
-              'assets/images/explorer/$experienceType.jpg',
+              image,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const SizedBox.shrink(),
             ),
@@ -274,9 +350,9 @@ class _ExperienceTile extends StatelessWidget {
                 children: [
                   // Un mot seul (« Compatibilité ») ne doit jamais être coupé
                   // en deux lignes : il rétrécit pour tenir sur une ligne.
-                  if (title.contains(' '))
+                  if (titre.contains(' '))
                     Text(
-                      title,
+                      titre,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AuryelText.displaySerif(
@@ -289,7 +365,7 @@ class _ExperienceTile extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
-                        title,
+                        titre,
                         maxLines: 1,
                         softWrap: false,
                         style: AuryelText.displaySerif(
@@ -300,7 +376,7 @@ class _ExperienceTile extends StatelessWidget {
                     ),
                   const SizedBox(height: 4),
                   Text(
-                    subtitle,
+                    sousTitre,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: AuryelText.body(
@@ -312,23 +388,37 @@ class _ExperienceTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (verrouillee) const ColoredBox(color: Color(0x59120E17)),
-            if (duJour)
-              const Positioned(
+            if (badge != null)
+              Positioned(
                 top: 8,
-                left: 8,
-                child: BadgeAujourdhui(compact: true),
+                right: 8,
+                child: Container(
+                  key: Key('$cle-badge'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AuryelColors.backgroundDeep.withValues(alpha: 0.78),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: AuryelColors.gold.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Text(
+                    badge!,
+                    style: AuryelText.body(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w600,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                ),
               ),
-            if (verrouillee)
-              const Positioned(top: 8, right: 8, child: CadenasDiscret()),
             DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: radius,
-                border: Border.all(
-                  color: duJour
-                      ? AuryelColors.gold.withValues(alpha: 0.75)
-                      : AuryelColors.glassBorder,
-                ),
+                border: Border.all(color: AuryelColors.glassBorder),
               ),
             ),
             Material(

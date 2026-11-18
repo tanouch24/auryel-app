@@ -989,7 +989,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
     final first = sections.expand((s) => s.paragraphs).take(2).join('\n\n');
     SharePlus.instance.share(
       ShareParams(
-        text: '${r.title}\n\n$first\n\n— lu sur Auryel',
+        text: '${r.title}\n\n$first\n\n— lu sur Auryel #auryel',
         subject: r.title,
       ),
     );

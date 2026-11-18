@@ -45,7 +45,8 @@ String lienAffiche() {
 }
 
 String texteDePartage() =>
-    'Mon avis de recherche amoureux. Crée le tien sur Auryel : ${lienAffiche()}';
+    'Mon avis de recherche amoureux. Crée le tien sur Auryel '
+    '$kHashtagAuryel : ${lienAffiche()}';
 
 class AvisDeRecherchePoster extends StatelessWidget {
   const AvisDeRecherchePoster({

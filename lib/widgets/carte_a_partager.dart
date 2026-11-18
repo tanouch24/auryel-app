@@ -214,7 +214,9 @@ class _FeuilleCarteState extends State<_FeuilleCarte> {
     try {
       await widget.partage(
         image: png,
-        text: 'Ma carte du jour sur Auryel ${explorerShareStoreLink('tarot')}',
+        text:
+            'Ma carte du jour sur Auryel $kHashtagAuryel '
+            '${explorerShareStoreLink('tarot')}',
       );
     } catch (_) {
       // Partage annulé : rien à signaler.

@@ -107,7 +107,7 @@ vous décidez de les indiquer, les prénoms de personnes importantes pour
 vous ; à partir de la
 date de naissance, des éléments d'interprétation sont calculés côté serveur.
 Consultations : messages échangés avec le guide, historique des
-consultations et des lectures de l'Explorer, temps de consultation consommé
+consultations et des lectures de l'onglet Tirages, temps de consultation consommé
 et disponible.
 Si vous nous contactez d'abord sur WhatsApp, les messages que vous y écrivez
 (hors numéro de téléphone) sont conservés chiffrés au plus 72 heures ; si
@@ -206,7 +206,7 @@ CE QUE L'APPLICATION NE FAIT PAS
 
 Aucune donnée de localisation précise, de contacts, de micro ou de caméra en
 continu (les photos ne sont prises que si vous les choisissez pour une
-lecture de l'Explorer). Aucun rapport de plantage tiers. Aucune publicité.
+lecture de l'onglet Tirages). Aucun rapport de plantage tiers. Aucune publicité.
 Aucune mesure publicitaire Meta sans votre consentement explicite.
 
 INTELLIGENCE ARTIFICIELLE
@@ -406,8 +406,11 @@ différence, le prix du magasin fait foi.
 
 CONTENU
 
-5 consultations par mois. Une consultation comprend 15 réponses de votre
-guide, utilisables en plusieurs fois. Les consultations non utilisées ne sont
+5 consultations par mois. Une consultation comprend 20 réponses de votre
+guide, utilisables en plusieurs fois. L'abonnement donne aussi accès, une
+fois par jour chacun, aux tirages écrits par votre guide (tarot 3 cartes,
+boule de cristal, rêves, marc de café, lecture de la main, compatibilité
+détaillée). Les consultations non utilisées ne sont
 pas reportées au mois suivant. Une réponse qui n'a pas pu être rédigée (panne
 technique) n'est pas décomptée. Changer de guide ne remet pas le compteur à
 zéro. Le décompte des réponses et des droits est géré par le serveur.
@@ -477,16 +480,32 @@ l'échange montre une situation de détresse.
 
 CONSULTATIONS À L'UNITÉ
 
-Vous pouvez acheter séparément une consultation (15 réponses, identifiant
-auryel_consultation, prix de référence 1,99 €) ou un pack de 3 consultations
-(45 réponses, identifiant auryel_pack_3_consultations, prix de référence
-4,99 €). Le prix effectivement facturé est celui affiché par le magasin au
+Vous pouvez acheter séparément une consultation (20 réponses et 1 tirage
+offert, identifiant auryel_consultation, prix de référence 1,99 €) ou un pack
+de 3 consultations (60 réponses et 3 tirages offerts, identifiant
+auryel_pack_3_consultations, prix de référence 4,99 €). Le prix effectivement facturé est celui affiché par le magasin au
 moment de l'achat, dans votre devise et selon votre région ; en cas de
 différence, le prix du magasin fait foi. C'est un achat unique, sans
 abonnement ni renouvellement automatique, renouvelable autant de fois que
 vous le souhaitez. Après validation de l'achat par notre serveur, les
 réponses sont ajoutées à votre compte ; elles ne sont pas remises à zéro par
 le renouvellement Premium et ne sont pas convertibles en argent.
+
+TIRAGES À L'UNITÉ
+
+Sans abonnement, chaque tirage écrit par votre guide (tarot 3 cartes, boule
+de cristal, rêves, marc de café, lecture de la main, compatibilité détaillée)
+utilise 1 tirage. Vous pouvez acheter un tirage (identifiant auryel_tirage,
+prix de référence 0,99 €) ; le prix effectivement facturé est celui affiché
+par le magasin au moment de l'achat. C'est un achat unique, sans abonnement,
+renouvelable autant de fois que vous le souhaitez. Les tirages achetés ou
+offerts restent sur votre compte sans date limite et ne sont pas
+convertibles en argent. Un tirage dont la lecture n'a pas pu être rédigée
+(panne technique) n'est pas décompté. La carte du jour, le Oui / Non, le
+chiffre mystère et la compatibilité par signes restent gratuits.
+
+Les consultations achetées avant le 18 novembre 2026 gardent le nombre de
+réponses indiqué lors de l'achat (15 par consultation).
 
 Le temps de consultation acheté avant le 11 novembre 2026 (heures
 supplémentaires, packs d'heures) reste valable et utilisable, sans date
@@ -508,7 +527,7 @@ situation de détresse.
 PROGRAMME PARTENAIRES
 
 Si vous saisissez le code d'un partenaire Auryel avant votre premier achat,
-1 consultation (15 réponses) vous est offerte, une seule fois. Un seul code est
+1 consultation (20 réponses) vous est offerte, une seule fois. Un seul code est
 accepté par compte et le rattachement est définitif. Le partenaire perçoit
 une commission sur vos achats pendant 6 mois ; il ne reçoit aucune donnée
 personnelle vous concernant, seulement des chiffres globaux. Conditions du

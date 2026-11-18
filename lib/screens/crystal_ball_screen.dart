@@ -7,6 +7,7 @@ import '../services/review_prompter.dart';
 import '../widgets/explorer_du_jour.dart'
     show kExplorerPremiumRequis, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
+import '../widgets/explorer_share.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
 import '../data/crystal_ball.dart';
@@ -432,20 +433,23 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
                 text: reading.guidance,
               ),
               const SizedBox(height: 28),
+              // 18/11/2026 : chaque résultat se partage (#auryel). Une
+              // vision = un tirage : plus de « Poser une autre question »
+              // ici, on revient dans l'onglet Tirages.
+              BoutonPartagerResultat(
+                content: ExplorerShareContent(
+                  experienceType: 'crystal_ball',
+                  label: 'BOULE DE CRISTAL',
+                  phrase: ExplorerShareContent.shorten(reading.vision),
+                  invitation: 'Et toi, que montre ta boule de cristal ?',
+                ),
+                guideName: ExplorerShareButton.guideNameFor(reading.advisorId),
+              ),
+              const SizedBox(height: 12),
               ElevatedButton(
                 key: const Key('crystal-talk-to-guide'),
                 onPressed: _talkToGuide,
                 child: const Text('En parler à mon guide'),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                onPressed: () => setState(() {
-                  _phase = _CrystalPhase.entry;
-                  _requestKey = null;
-                  _submittedQuestion = null;
-                  _reading = null;
-                }),
-                child: const Text('Poser une autre question'),
               ),
               ExplorerReportButton(
                 experienceType: 'crystal_ball',

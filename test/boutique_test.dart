@@ -62,7 +62,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(_tab('Accueil'), findsOneWidget);
-    expect(_tab('Explorer'), findsOneWidget);
+    expect(_tab('Tirages'), findsOneWidget);
     expect(_tab('Consultation'), findsOneWidget);
     expect(_tab('Tarifs'), findsOneWidget);
     expect(_tab('Profil'), findsOneWidget);

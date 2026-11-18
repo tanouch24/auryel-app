@@ -30,7 +30,7 @@ Future<void> openStructuredExplorerGuide(
     'compatibility' => 'Compatibilité',
     'palm' => 'Lecture de la main',
     'coffee' => 'Marc de café',
-    _ => 'Explorer',
+    _ => 'Tirage',
   };
   final persistedSummary = (reading.result['guide_summary'] ?? '')
       .toString()

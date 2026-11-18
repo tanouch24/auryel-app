@@ -769,7 +769,7 @@ abstract final class _L {
   static const partnerCode = 'Code partenaire';
   static const partnerCodeTitle = 'Tu as un code partenaire ?';
   static const partnerCodeHelp =
-      'Saisis-le avant ton premier achat : 1 consultation (15 réponses) '
+      'Saisis-le avant ton premier achat : 1 consultation (20 réponses) '
       't’est offerte, une seule fois. Un seul code par compte.';
   static const groupAccount = 'Mon compte';
   static const personalInfo = 'Informations personnelles';

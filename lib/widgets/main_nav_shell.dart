@@ -566,9 +566,9 @@ class AuryelTabBar extends StatelessWidget {
       activeIcon: PhosphorIconsFill.house,
     ),
     (
-      label: 'Explorer',
-      icon: PhosphorIconsRegular.compass,
-      activeIcon: PhosphorIconsFill.compass,
+      label: 'Tirages',
+      icon: PhosphorIconsRegular.cardsThree,
+      activeIcon: PhosphorIconsFill.cardsThree,
     ),
     (
       label: 'Consultation',

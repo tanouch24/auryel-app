@@ -17,6 +17,7 @@ import '../widgets/gold_button.dart';
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart';
+import '../widgets/tableau_tarifs.dart';
 import 'legal_document_screen.dart';
 import 'readings_screen.dart' show ReadingsEntryCard;
 
@@ -285,16 +286,14 @@ class _ContinueSheetBodyState extends State<_ContinueSheetBody> {
                       'choisi.'
                 : '$name garde le fil de ton histoire.',
             key: const Key('continue-sheet-sous-titre'),
-            style: AuryelText.body(
-              fontSize: 13,
-              color: AuryelColors.textMuted,
-            ),
+            style: AuryelText.body(fontSize: 13, color: AuryelColors.textMuted),
           ),
           const SizedBox(height: 14),
           _ConsultationBlock(
             controller: controller,
             titre: '1 consultation',
-            sousTitre: '15 réponses de $name, à ton rythme. Sans abonnement.',
+            sousTitre:
+                '20 réponses de $name et 1 tirage offert. Sans abonnement.',
           ),
           if (widget.isPremium)
             _PacksBlock(controller: controller)
@@ -531,6 +530,11 @@ class _Body extends StatelessWidget {
           const SizedBox(height: 14),
           _ConsultationBlock(controller: controller),
           _AutresFormules(controller: controller, isPremium: isPremium),
+          // 18/11/2026 : tableau des formules (jamais en détresse).
+          if (!distress) ...[
+            const SizedBox(height: 16),
+            TableauTarifs(controller: controller),
+          ],
           const SizedBox(height: 16),
           const ReadingsEntryCard(),
           const SizedBox(height: 20),
@@ -574,14 +578,14 @@ class _LegalFooter extends StatelessWidget {
                 ? 'Abonnement mensuel à renouvellement automatique, payé sur '
                       'le site. Paiement sécurisé par Stripe : le prix est '
                       'celui indiqué sur la page de paiement avant validation. '
-                      '5 consultations par mois (15 réponses chacune). '
+                      '5 consultations par mois (20 réponses chacune). '
                       'Résiliation à tout moment '
                       'avec « Gérer mon abonnement » ; l’abonnement reste '
                       'actif jusqu’à la fin de la période déjà payée. Détails '
                       'dans les Conditions Premium.'
                 : 'Abonnement mensuel à renouvellement automatique via Google '
                       'Play ou l’App Store. Le prix est celui indiqué par le '
-                      'Store avant l’achat. 5 consultations par mois (15 '
+                      'Store avant l’achat. 5 consultations par mois (20 '
                       'réponses chacune). '
                       'Résiliation à tout moment depuis le Store. Restauration '
                       'des achats disponible ci-dessus. Détails dans les '
@@ -615,7 +619,7 @@ class _LegalFooter extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            'Consultation à l’unité (15 réponses) et pack de 3 '
+            'Consultation à l’unité (20 réponses) et pack de 3 '
             'consultations : achat unique, sans abonnement ni '
             'renouvellement. Les réponses achetées s’ajoutent à ton compte ; '
             'le temps acheté avant reste valable.',
@@ -840,13 +844,13 @@ class _OfferBlock extends StatelessWidget {
           // 12/11/2026 (Nathanyel) : dire exactement à quoi on a droit. Le
           // ciel, la carte et la pensée du jour sont offerts à tous.
           const _OfferLine(
-            '5 consultations chaque mois (75 réponses), avec le guide de '
+            '5 consultations chaque mois (100 réponses), avec le guide de '
             'ton choix',
           ),
           const SizedBox(height: 6),
           const _OfferLine(
-            'Tout l’Explorer : tarot, lignes de la main, marc de café, '
-            'rêves, compatibilité, boule de cristal',
+            'Chaque tirage écrit par ton guide, une fois par jour : tarot, '
+            'main, marc de café, rêves, compatibilité, boule de cristal',
           ),
           const SizedBox(height: 6),
           _OfferLine(
@@ -1050,14 +1054,14 @@ class _StatusArea extends StatelessWidget {
   }
 }
 
-/// « Une seule consultation ? » (11/11/2026, étape 5) : 15 réponses sans
+/// « Une seule consultation ? » (11/11/2026, étape 5) : 20 réponses sans
 /// abonnement, consommable répétable. Le crédit est décidé par le serveur ;
 /// prix du Store uniquement.
 class _ConsultationBlock extends StatelessWidget {
   const _ConsultationBlock({
     required this.controller,
     this.titre = 'Une seule consultation ?',
-    this.sousTitre = '15 réponses, sans abonnement',
+    this.sousTitre = '20 réponses et 1 tirage offert, sans abonnement',
   });
 
   final PurchaseController controller;
@@ -1407,7 +1411,7 @@ class _YearlyOption extends StatelessWidget {
   }
 }
 
-/// Pack de 3 consultations (45 réponses), affiché seulement s'il existe dans
+/// Pack de 3 consultations (60 réponses), affiché seulement s'il existe dans
 /// le Store. Même suivi d'état que la consultation à l'unité.
 class _PacksBlock extends StatelessWidget {
   const _PacksBlock({required this.controller});
@@ -1443,7 +1447,7 @@ class _PacksBlock extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '45 réponses, sans abonnement',
+                  '60 réponses et 3 tirages offerts, sans abonnement',
                   style: AuryelText.body(
                     fontSize: 12.5,
                     color: AuryelColors.textMuted,
