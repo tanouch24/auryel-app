@@ -15,6 +15,7 @@ import 'package:auryel/api/profile_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/iap_gateway.dart';
+import 'package:auryel/data/ios_intro_price.dart';
 import 'package:auryel/data/purchase.dart';
 import 'package:auryel/data/token_store.dart';
 import 'package:auryel/state/auth_controller.dart';
@@ -207,6 +208,7 @@ _Rig _rig({
   required Future<http.Response> Function(http.Request req) handler,
   List<(String, Map<String, dynamic>)>? events,
   PurchaseEventLogger? onEvent,
+  IntroPriceReader? introPriceReader,
 }) {
   final log = <String>[];
   final tokens = InMemoryTokenStore(token);
@@ -234,6 +236,7 @@ _Rig _rig({
     platformOverride: platform,
     onEvent:
         onEvent ?? (events == null ? (_, _) {} : (e, p) => events.add((e, p))),
+    introPriceReader: introPriceReader ?? (_) async => null,
   );
   addTearDown(() async {
     controller.dispose();
@@ -1565,6 +1568,57 @@ void main() {
       expect(c.contains(' '), isFalse);
       expect(c.length <= 80, isTrue);
       expect(PurchaseController.codeCourt('  '), '_');
+    });
+  });
+
+  group('iPhone : prix du premier mois (18/11/2026)', () {
+    test(
+      'iOS : le prix lu chez Apple s’affiche comme « premier mois »',
+      () async {
+        final lus = <String>[];
+        final rig = _rig(
+          platform: TargetPlatform.iOS,
+          handler: _happy,
+          introPriceReader: (id) async {
+            lus.add(id);
+            return '2,99 €';
+          },
+        );
+        rig.gateway.products = [_product()];
+        await rig.controller.initialize();
+        await pumpEventQueue();
+        expect(lus, [kPremiumMonthlyProductId]);
+        expect(rig.controller.offreMensuelle?.prixPremierMois, '2,99 €');
+        expect(rig.controller.offreMensuelle?.prixMensuel, '4,99 €');
+      },
+    );
+
+    test('iOS sans offre de lancement : prix normal seulement', () async {
+      final rig = _rig(
+        platform: TargetPlatform.iOS,
+        handler: _happy,
+        introPriceReader: (_) async => null,
+      );
+      rig.gateway.products = [_product()];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(rig.controller.offreMensuelle?.prixPremierMois, isNull);
+    });
+
+    test('Android : la lecture Apple n’est jamais appelée', () async {
+      var appels = 0;
+      final rig = _rig(
+        handler: _happy,
+        introPriceReader: (_) async {
+          appels++;
+          return '2,99 €';
+        },
+      );
+      rig.gateway.products = [_product()];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(appels, 0);
+      expect(rig.controller.offreMensuelle?.prixPremierMois, isNull);
     });
   });
 }

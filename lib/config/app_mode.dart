@@ -21,12 +21,51 @@ bool get wellbeingMode =>
 @visibleForTesting
 void debugSetWellbeingMode(bool? value) => _wellbeingModeOverride = value;
 
+bool? _iosAppOverride;
+
+/// Appli iPhone/iPad installée (pas le site web ouvert sur un iPhone).
+bool get iosApp =>
+    _iosAppOverride ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+
+/// Tests uniquement : force « appli iPhone » (`null` = plateforme).
+@visibleForTesting
+void debugSetIosApp(bool? value) => _iosAppOverride = value;
+
+/// Écran d'accord IA AVANT tout envoi (App Store 5.1.2(i)) : appli iPhone
+/// seulement. Android et web suivent la décision du 11/11/2026 (information
+/// dans les CGU, sans écran).
+bool get aiConsentRequired => iosApp;
+
+/// Code de la page web des tirages saisi à la main : iPhone seulement
+/// (Android le reçoit par Google Play).
+bool get codeTirageWebManuel => iosApp;
+
 /// Magasin de l'appareil, pour les textes d'achat (« depuis Google Play »
 /// sur Android, « depuis l'App Store » sur iPhone), quel que soit le mode.
 bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
+/// Identifiant App Store d'Auryel (fiche publique, 18/11/2026).
+const String kAppStoreId = '6822256060';
+
+/// Fiche App Store (sans suivi : les liens de campagne Apple demandent un
+/// jeton fournisseur).
+const String kAppStoreUrl = 'https://apps.apple.com/app/id$kAppStoreId';
+
+/// Lien vers le magasin de l'appareil : App Store sur iPhone/iPad (appli ou
+/// Safari), sinon Google Play avec le suivi [playReferrer] (non encodé).
+String storeLink({String? playReferrer}) {
+  if (_isIos) return kAppStoreUrl;
+  const play =
+      'https://play.google.com/store/apps/details?id=com.auryel.auryel';
+  if (playReferrer == null || playReferrer.isEmpty) return play;
+  return '$play&referrer=${Uri.encodeComponent(playReferrer)}';
+}
+
 /// « Google Play » ou « l’App Store » (avec article, après « via/depuis »).
 String get storeName => _isIos ? 'l’App Store' : 'Google Play';
+
+/// Où résilier « en deux appuis ».
+String get storeCancelPlace => _isIos ? 'les Réglages' : 'Google Play';
 
 /// Chemin vers la gestion des abonnements.
 String get storeSubscriptionsPath =>

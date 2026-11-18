@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:url_launcher/url_launcher.dart';
 
 import '../api/stripe_billing_api.dart';
+import '../config/app_mode.dart';
 import 'purchase.dart';
 import 'web_stripe_gateway.dart' show openInSameTab;
 
@@ -106,8 +107,7 @@ SubscriptionManager? webSubscriptionManager;
 String get manageSubscriptionFallbackMessage => kIsWeb
     ? 'Aucun abonnement souscrit sur le site. S’il a été pris sur ton '
           'téléphone, gère-le depuis Google Play ou l’App Store.'
-    : 'Ouvre l’app Google Play puis Abonnements pour gérer ou résilier '
-          'ton abonnement Auryel.';
+    : storeManageHint;
 
 /// Instance par défaut : réelle en mobile, portail Stripe sur le web, inerte
 /// ailleurs (bureau/CI).

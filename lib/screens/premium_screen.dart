@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../config/app_mode.dart';
 import '../config/legal_texts.dart';
 import '../data/subscription_manager.dart';
 import '../data/purchase.dart';
@@ -589,8 +590,9 @@ class _LegalFooter extends StatelessWidget {
                       'Résiliation à tout moment avec « Gérer mon abonnement » '
                       '; l’abonnement reste actif jusqu’à la fin du mois déjà '
                       'payé. Détails dans les Conditions Premium.'
-                : 'Abonnement mensuel à renouvellement automatique via Google '
-                      'Play ou l’App Store, au prix indiqué par le Store avant '
+                : 'Abonnement mensuel à renouvellement automatique via '
+                      '${storeName == 'Google Play' ? 'Google Play ou l’App Store' : storeName}, '
+                      'au prix indiqué par le Store avant '
                       'l’achat (le premier mois peut être proposé à prix '
                       'réduit). Chaque mois : 5 consultations (20 réponses '
                       'chacune) et chaque tirage écrit par ton guide une fois '
@@ -615,9 +617,9 @@ class _LegalFooter extends StatelessWidget {
                         'abonnement » ; il reste actif jusqu’à la fin de '
                         'l’année déjà payée.'
                   : 'Abonnement annuel : il se renouvelle automatiquement chaque '
-                        'année via Google Play, au prix indiqué par le Store. '
+                        'année via $storeName, au prix indiqué par le Store. '
                         '5 consultations chaque mois pendant l’année. '
-                        'Résiliable à tout moment dans Google Play → Abonnements '
+                        'Résiliable à tout moment dans $storeSubscriptionsPath '
                         '; il reste actif jusqu’à la fin de l’année déjà payée.',
               key: const Key('premium-legal-yearly'),
               style: AuryelText.body(
@@ -757,7 +759,7 @@ class _ActiveBlock extends StatelessWidget {
                     'résilier à tout moment avec « Gérer mon abonnement » ; '
                     'il reste actif jusqu’à la fin de la période déjà payée.'
               : 'Ton abonnement se renouvelle automatiquement chaque mois. '
-                    'Tu peux le résilier à tout moment depuis Google Play ; il '
+                    'Tu peux le résilier à tout moment depuis $storeName ; il '
                     'reste actif jusqu’à la fin de la période déjà payée.',
           style: AuryelText.body(
             fontSize: 11.5,
@@ -867,8 +869,8 @@ class _OfferBlock extends StatelessWidget {
           _OfferLine(
             kIsWeb
                 ? 'Sans engagement : résiliable à tout moment en un clic'
-                : 'Sans engagement : résiliable en deux appuis dans Google '
-                      'Play',
+                : 'Sans engagement : résiliable en deux appuis dans '
+                      '$storeCancelPlace',
           ),
           const SizedBox(height: 12),
           _StatusArea(state: controller.state, errorCode: controller.errorCode),

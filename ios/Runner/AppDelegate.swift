@@ -55,7 +55,7 @@ private struct AuryelAlarmMetadata: AlarmMetadata {
 }
 #endif
 
-private final class WakeAlarmCoordinator: NSObject, UNUserNotificationCenterDelegate {
+private final class WakeAlarmCoordinator: NSObject {
   private let defaults = UserDefaults.standard
   private var channel: FlutterMethodChannel?
 
@@ -68,7 +68,19 @@ private final class WakeAlarmCoordinator: NSObject, UNUserNotificationCenterDele
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result: result)
     }
-    UNUserNotificationCenter.current().delegate = self
+    // 18/11/2026 : plus de `delegate = self` ici. Il prenait la place de
+    // Flutter (Firebase, notifications locales) : sur iPhone, les appuis sur
+    // les autres notifications et leur affichage appli ouverte étaient
+    // perdus. C'est l'AppDelegate qui reçoit tout (voir plus bas).
+  }
+
+  /// Appui sur une notification du réveil : `true` si elle était à nous.
+  func gererAppui(_ response: UNNotificationResponse) -> Bool {
+    guard response.notification.request.content.userInfo["kind"] as? String == "auryel.wake_alarm" else {
+      return false
+    }
+    defaults.set(true, forKey: wakeAlarmPendingKey)
+    return true
   }
 
   private func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -314,16 +326,6 @@ private final class WakeAlarmCoordinator: NSObject, UNUserNotificationCenterDele
     }
   }
 
-  func userNotificationCenter(
-    _ center: UNUserNotificationCenter,
-    didReceive response: UNNotificationResponse,
-    withCompletionHandler completionHandler: @escaping () -> Void
-  ) {
-    if response.notification.request.content.userInfo["kind"] as? String == "auryel.wake_alarm" {
-      defaults.set(true, forKey: wakeAlarmPendingKey)
-    }
-    completionHandler()
-  }
 }
 
 @main
@@ -334,7 +336,22 @@ private final class WakeAlarmCoordinator: NSObject, UNUserNotificationCenterDele
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // Montage standard Flutter : l'AppDelegate reçoit les notifications et
+    // les transmet aux modules (Firebase, notifications locales).
+    UNUserNotificationCenter.current().delegate = self
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  override func userNotificationCenter(
+    _ center: UNUserNotificationCenter,
+    didReceive response: UNNotificationResponse,
+    withCompletionHandler completionHandler: @escaping () -> Void
+  ) {
+    if wakeAlarmCoordinator.gererAppui(response) {
+      completionHandler()
+      return
+    }
+    super.userNotificationCenter(center, didReceive: response, withCompletionHandler: completionHandler)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {

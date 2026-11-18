@@ -13,6 +13,7 @@ import 'package:auryel/api/consultation_api.dart';
 import 'package:auryel/api/profile_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/config/app_mode.dart';
+import 'package:auryel/data/ai_consent_store.dart';
 import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/consultation_intro.dart';
 import 'package:auryel/data/discovery_quiz.dart';
@@ -413,7 +414,10 @@ void main() {
       expect(saved.sign, 'Gémeaux');
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('profile_genre'), 'f');
-      expect(prefs.getInt('ai_consent.accepted_version'), 1);
+      expect(
+        prefs.getInt('ai_consent.accepted_version'),
+        AiConsentStore.currentVersion,
+      );
     });
 
     testWidgets('mode bien-être : pas de signe, thèmes bien-être', (t) async {

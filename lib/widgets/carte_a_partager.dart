@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config/app_mode.dart';
 import '../data/tarot_deck.dart';
 import '../theme/auryel_theme.dart';
 import 'explorer_share.dart';
@@ -139,7 +140,7 @@ class CarteDuJourPoster extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Lecture symbolique · sur Google Play',
+            'Lecture symbolique · sur $storeName',
             style: AuryelText.body(
               fontSize: 10.5,
               color: AuryelColors.textMuted,

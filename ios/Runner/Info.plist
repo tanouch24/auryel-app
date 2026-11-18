@@ -37,9 +37,11 @@
 	<key>NSAlarmKitUsageDescription</key>
 	<string>Auryel utilise les alarmes pour te réveiller avec ton guide à l’heure choisie.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Pour photographier ta paume ou l’intérieur de ta tasse dans Explorer.</string>
+	<string>Pour photographier ta paume ou l’intérieur de ta tasse dans Tirages.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Pour enregistrer ton avis de recherche dans tes photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Pour choisir une photo de ta paume ou de ta tasse dans Explorer.</string>
+	<string>Pour choisir une photo de ta paume ou de ta tasse dans Tirages.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

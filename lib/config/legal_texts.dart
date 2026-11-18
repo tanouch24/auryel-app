@@ -238,7 +238,8 @@ pour son compte : hébergeur de l'infrastructure (Railway), Google (Google
 Play Billing) et Apple (App Store) pour le paiement et la vérification des
 achats, Google (Firebase Cloud Messaging) pour les notifications push,
 prestataires d'intelligence artificielle (OpenAI ; Groq et OpenRouter en
-secours, OpenRouter pouvant faire appel à un modèle de Google), Resend
+secours, OpenRouter pouvant faire appel à un modèle de Google ; fal.ai
+pour les portraits imaginés de l'avis de recherche), Resend
 pour les e-mails transactionnels. Meta
 Platforms, Inc. reçoit des événements de mesure non nominatifs UNIQUEMENT si
 vous avez activé la mesure publicitaire. Auryel ne vend pas vos données.
@@ -515,7 +516,7 @@ LECTURES APPROFONDIES
 
 Vous pouvez acheter à l'unité des lectures écrites par votre guide (par
 exemple « Ton année à venir » ou « Lecture de couple »). Le prix facturé est
-celui affiché par le magasin (Google Play) au moment de l'achat ; c'est un
+celui affiché par le magasin (Google Play ou App Store) au moment de l'achat ; c'est un
 achat unique, sans abonnement. Après validation de l'achat par notre
 serveur, la lecture est rédigée puis conservée dans « Mes lectures ». Si la
 rédaction échoue, vous pouvez la relancer sans payer à nouveau. Ces lectures

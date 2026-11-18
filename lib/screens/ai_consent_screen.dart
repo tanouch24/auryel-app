@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../analytics/first_party_analytics.dart';
+import '../config/app_mode.dart';
 import '../config/legal_texts.dart';
 import '../data/ai_consent_store.dart';
 import '../theme/auryel_theme.dart';
@@ -190,8 +191,9 @@ class AiConsentDetails extends StatelessWidget {
             'À nos prestataires d’intelligence artificielle '
             '(notamment OpenAI, et selon la configuration '
             'Groq ou OpenRouter, qui peut faire appel à un '
-            'modèle de Google), uniquement pour produire les '
-            'réponses de ton guide.',
+            'modèle de Google ; fal.ai pour les portraits '
+            'imaginés de l’avis de recherche), uniquement pour '
+            'produire les réponses de ton guide et ces portraits.',
       ),
       _Point(
         icon: PhosphorIconsLight.shieldCheck,
@@ -244,13 +246,44 @@ class _Point extends StatelessWidget {
 }
 
 /// 11/11/2026 (décision juridique de Nathanyel) : plus aucun écran
-/// d'information sur l'IA, les conditions générales suffisent. La porte
-/// laisse toujours passer ; elle reste pour ne pas toucher aux appelants.
-class AiConsentGate extends StatelessWidget {
+/// d'information sur l'IA sur Android et le web, les conditions générales
+/// suffisent : la porte laisse passer.
+///
+/// 18/11/2026 : sur iPhone, Apple exige un accord explicite qui nomme les
+/// prestataires AVANT tout envoi (règle 5.1.2(i)) : la porte montre
+/// [AiConsentScreen] tant que l'accord (version courante) n'est pas donné.
+class AiConsentGate extends StatefulWidget {
   const AiConsentGate({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => child;
+  State<AiConsentGate> createState() => _AiConsentGateState();
+}
+
+class _AiConsentGateState extends State<AiConsentGate> {
+  /// `null` : lecture de l'accord en cours.
+  bool? _accorde;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!aiConsentRequired) {
+      _accorde = true;
+      return;
+    }
+    AiConsentStore.hasConsented().then((ok) {
+      if (mounted) setState(() => _accorde = ok);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final accorde = _accorde;
+    if (accorde == true) return widget.child;
+    if (accorde == null) {
+      return const Scaffold(backgroundColor: AuryelColors.backgroundDeep);
+    }
+    return AiConsentScreen(onAccepted: () => setState(() => _accorde = true));
+  }
 }

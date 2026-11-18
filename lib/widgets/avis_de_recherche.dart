@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../analytics/jeux_mesure.dart';
 import '../api/portrait_api.dart';
+import '../config/app_mode.dart';
 import '../data/portrait_store.dart';
 import 'gold_button.dart';
 
@@ -36,13 +37,10 @@ const String kAccrocheAffiche =
     'Si tu te reconnais, le destin a peut-être quelque chose à nous dire…';
 
 /// Lien Google Play suivi (installations venues de l'affiche).
-String lienAffiche() {
-  final referrer = Uri.encodeComponent(
-    'utm_source=share&utm_medium=affiche&utm_campaign=avis_de_recherche',
-  );
-  return 'https://play.google.com/store/apps/details?id=com.auryel.auryel'
-      '&referrer=$referrer';
-}
+String lienAffiche() => storeLink(
+  playReferrer:
+      'utm_source=share&utm_medium=affiche&utm_campaign=avis_de_recherche',
+);
 
 /// « Envoyer à quelqu'un » (18/11/2026) : la personne choisit elle-même son
 /// contact dans WhatsApp, SMS, Instagram… (aucun accès aux contacts du

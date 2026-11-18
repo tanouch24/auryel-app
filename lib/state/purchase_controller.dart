@@ -14,6 +14,7 @@ import '../api/readings_api.dart';
 import '../analytics/journey.dart';
 import '../analytics/meta_events.dart';
 import '../data/iap_gateway.dart';
+import '../data/ios_intro_price.dart';
 import '../data/purchase.dart';
 import '../data/reading.dart';
 import 'auth_controller.dart';
@@ -162,7 +163,9 @@ class PurchaseController extends ChangeNotifier {
     TargetPlatform? platformOverride,
     MetaEvents metaEvents = const NoopMetaEvents(),
     PurchaseEventLogger? onEvent,
+    IntroPriceReader? introPriceReader,
   }) : _billing = billing,
+       _introPriceReader = introPriceReader ?? lirePrixPremierMoisApple,
        _readings = readings,
        _gateway = gateway,
        _auth = auth,
@@ -172,6 +175,9 @@ class PurchaseController extends ChangeNotifier {
        _onEvent = onEvent ?? Journey.log;
 
   final PurchaseEventLogger _onEvent;
+
+  /// iPhone : prix du premier mois lu chez Apple (StoreKit 2 ne le donne pas).
+  final IntroPriceReader _introPriceReader;
 
   // Produit concerné par l'étape en cours, par circuit (mesure seulement).
   String _produitPremium = kPremiumMonthlyProductId;
@@ -496,7 +502,19 @@ class PurchaseController extends ChangeNotifier {
       }
 
       // --- Premium --- (11/11/2026 : offre « premier mois » si proposée)
-      final offre = choisirOffreMensuelle(mensuels);
+      var offre = choisirOffreMensuelle(mensuels);
+      if (offre != null &&
+          offre.prixPremierMois == null &&
+          _platform == TargetPlatform.iOS) {
+        final premier = await _introPriceReader(offre.produit.id);
+        if (premier != null) {
+          offre = OffreMensuelle(
+            produit: offre.produit,
+            prixMensuel: offre.prixMensuel,
+            prixPremierMois: premier,
+          );
+        }
+      }
       _offreMensuelle = offre;
       if (offre == null ||
           resp.notFoundIDs.contains(kPremiumMonthlyProductId)) {

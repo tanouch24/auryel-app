@@ -37,6 +37,14 @@ String? webCodeFromReferrer(String? referrer) {
   }
 }
 
+/// Code copié sur la page web (iPhone, 18/11/2026) : retrouvé dans le texte
+/// collé (code seul, lien ou phrase), ou `null`.
+String? codeWebDepuisTexte(String? texte) {
+  final m = RegExp(r'(?<![a-z0-9])w[a-z0-9]{20}(?![a-z0-9])')
+      .firstMatch((texte ?? '').toLowerCase());
+  return m?.group(0);
+}
+
 /// Code en attente (gardé jusqu'au rattachement au compte).
 class TirageWebArrivee {
   TirageWebArrivee._();

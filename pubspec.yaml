@@ -49,6 +49,8 @@ dependencies:
   in_app_purchase: ^3.3.0
   # Consommation EXPLICITE des consommables Android (après réponse serveur).
   in_app_purchase_android: ^0.5.3
+  # iPhone : prix du premier mois (offre de lancement) lu chez Apple.
+  in_app_purchase_storekit: ^0.4.11
   video_player: ^2.14.0
   # Sortie vers la gestion d'abonnement Google Play (résiliation / modification).
   # Aucun paiement web, aucun steering — uniquement l'URL OFFICIELLE du store.

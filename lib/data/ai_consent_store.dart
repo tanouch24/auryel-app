@@ -8,7 +8,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AiConsentStore {
   AiConsentStore._();
 
-  static const currentVersion = 1;
+  /// 2 (18/11/2026) : fal.ai (portraits de l'avis de recherche) ajouté.
+  static const currentVersion = 2;
   static const kKey = 'ai_consent.accepted_version';
   static const kAtKey = 'ai_consent.accepted_at';
 

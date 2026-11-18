@@ -17,10 +17,12 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../analytics/jeux_mesure.dart';
+import '../../../config/app_mode.dart';
 import '../../../data/accueil_jeux.dart';
 import '../../../data/prenom_engine.dart';
 import '../../../data/tarot_deck.dart';
 import '../../../theme/auryel_theme.dart';
+import '../../../widgets/code_tirage_web.dart';
 import '../../../widgets/gold_button.dart';
 import '../../../widgets/premium_decor.dart';
 import '../../../widgets/tarot_card_back.dart';
@@ -757,7 +759,22 @@ class JeuxOuEntreeScreen extends StatelessWidget {
           body: NightSkyBackground(),
         );
       }
-      return snap.data! ? const EntreeQuestionScreen() : const AmeneScreen();
+      final ecran = snap.data!
+          ? const EntreeQuestionScreen()
+          : const AmeneScreen();
+      // iPhone : le code du tirage fait sur la page web se colle ici
+      // (Android le reçoit par Google Play).
+      if (!codeTirageWebManuel) return ecran;
+      return Stack(
+        children: [
+          ecran,
+          const Positioned(
+            top: 0,
+            right: 6,
+            child: SafeArea(child: CodeTirageWebLien()),
+          ),
+        ],
+      );
     },
   );
 }

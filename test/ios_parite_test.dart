@@ -1,0 +1,260 @@
+// iPhone au niveau d'Android (18/11/2026) : ce qui change pour Apple.
+//
+// - magasin : « l'App Store » et le lien App Store sur iPhone, Google Play
+//   inchangé sur Android ;
+// - accord IA (règle Apple 5.1.2(i)) : écran sur iPhone seulement, qui nomme
+//   les prestataires, fal.ai compris ;
+// - code de la page web des tirages : collé à la main sur iPhone ;
+// - prix du premier mois lu chez Apple.
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:auryel/config/app_mode.dart';
+import 'package:auryel/config/legal_texts.dart';
+import 'package:auryel/data/ai_consent_store.dart';
+import 'package:auryel/data/ios_intro_price.dart';
+import 'package:auryel/data/subscription_manager.dart';
+import 'package:auryel/data/tirage_web.dart';
+import 'package:auryel/screens/ai_consent_screen.dart';
+import 'package:auryel/screens/onboarding/jeux/jeux_onboarding_screen.dart';
+import 'package:auryel/screens/splash_screen.dart';
+import 'package:auryel/widgets/avis_de_recherche.dart';
+import 'package:auryel/widgets/explorer_share.dart';
+
+const _play = 'https://play.google.com/store/apps/details?id=com.auryel.auryel';
+
+void main() {
+  tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
+    debugSetIosApp(null);
+  });
+
+  group('magasin', () {
+    test('Android : Google Play, liens suivis inchangés', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      expect(storeName, 'Google Play');
+      expect(storeCancelPlace, 'Google Play');
+      expect(storeSubscriptionsPath, 'Google Play → Abonnements');
+      expect(
+        explorerShareStoreLink('tarot'),
+        '$_play&referrer=${Uri.encodeComponent('utm_source=share&utm_medium=explorer&utm_campaign=tarot')}',
+      );
+      expect(lienAffiche(), startsWith('$_play&referrer='));
+      expect(storeLink(), _play);
+      expect(manageSubscriptionFallbackMessage, contains('Google Play'));
+    });
+
+    test('iPhone : App Store partout, jamais Google Play', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      expect(storeName, 'l’App Store');
+      expect(storeCancelPlace, 'les Réglages');
+      expect(storeSubscriptionsPath, 'Réglages → Abonnements');
+      expect(kAppStoreUrl, 'https://apps.apple.com/app/id6822256060');
+      expect(explorerShareStoreLink('tarot'), kAppStoreUrl);
+      expect(lienAffiche(), kAppStoreUrl);
+      expect(storeLink(playReferrer: 'utm_source=x'), kAppStoreUrl);
+      expect(manageSubscriptionFallbackMessage, isNot(contains('Google')));
+    });
+  });
+
+  group('code de la page web (iPhone)', () {
+    const code = 'wabcdefghij0123456789';
+
+    test('code seul, lien ou phrase : le code est retrouvé', () {
+      expect(codeWebDepuisTexte(code), code);
+      expect(codeWebDepuisTexte('  WABCDEFGHIJ0123456789 \n'), code);
+      expect(codeWebDepuisTexte('Mon code : $code merci'), code);
+      expect(codeWebDepuisTexte('https://auryel.app/t?web=$code'), code);
+    });
+
+    test('rien de valable : null', () {
+      expect(codeWebDepuisTexte(null), isNull);
+      expect(codeWebDepuisTexte(''), isNull);
+      expect(codeWebDepuisTexte('wabc'), isNull);
+      expect(codeWebDepuisTexte('x${code}x'), isNull);
+      expect(codeWebDepuisTexte('${code}9'), isNull);
+    });
+
+    test('le lien « J’ai un code » n’est proposé que sur iPhone', () {
+      debugSetIosApp(false);
+      expect(codeTirageWebManuel, isFalse);
+      debugSetIosApp(true);
+      expect(codeTirageWebManuel, isTrue);
+    });
+
+    testWidgets('iPhone : « J’ai un code » ouvre la saisie', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      debugSetIosApp(true);
+      await t.pumpWidget(const MaterialApp(home: JeuxOuEntreeScreen()));
+      await t.pump();
+      await t.pump();
+      expect(find.byKey(const Key('code-tirage-web-lien')), findsOneWidget);
+      await t.tap(find.byKey(const Key('code-tirage-web-lien')));
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.byKey(const Key('code-tirage-web-champ')), findsOneWidget);
+      await t.enterText(
+        find.byKey(const Key('code-tirage-web-champ')),
+        'mauvais',
+      );
+      await t.tap(find.byKey(const Key('code-tirage-web-valider')));
+      await t.pump();
+      expect(find.textContaining('Ce code ne fonctionne pas'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+    });
+
+    testWidgets('Android : pas de lien « J’ai un code »', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      debugSetIosApp(false);
+      await t.pumpWidget(const MaterialApp(home: JeuxOuEntreeScreen()));
+      await t.pump();
+      await t.pump();
+      expect(find.byKey(const Key('code-tirage-web-lien')), findsNothing);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+    });
+  });
+
+  group('accord IA (Apple 5.1.2(i))', () {
+    Widget app() => const MaterialApp(
+      home: AiConsentGate(child: Scaffold(body: Text('APP'))),
+    );
+
+    testWidgets('iPhone sans accord : écran d’accord qui nomme les '
+        'prestataires, puis l’appli', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      debugSetIosApp(true);
+      await t.pumpWidget(app());
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('ai-consent-screen')), findsOneWidget);
+      expect(find.text('APP'), findsNothing);
+      for (final nom in ['OpenAI', 'Groq', 'OpenRouter', 'fal.ai']) {
+        expect(find.textContaining(nom), findsWidgets, reason: nom);
+      }
+      await t.tap(find.byKey(const Key('ai-consent-accept')));
+      await t.pumpAndSettle();
+      expect(find.text('APP'), findsOneWidget);
+      expect(await AiConsentStore.hasConsented(), isTrue);
+    });
+
+    testWidgets('iPhone, ancien accord (sans fal.ai) : redemandé', (t) async {
+      SharedPreferences.setMockInitialValues({
+        'ai_consent.accepted_version': 1,
+      });
+      debugSetIosApp(true);
+      await t.pumpWidget(app());
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('ai-consent-screen')), findsOneWidget);
+    });
+
+    testWidgets('iPhone, accord à jour : l’appli directement', (t) async {
+      SharedPreferences.setMockInitialValues({
+        'ai_consent.accepted_version': AiConsentStore.currentVersion,
+      });
+      debugSetIosApp(true);
+      await t.pumpWidget(app());
+      await t.pumpAndSettle();
+      expect(find.text('APP'), findsOneWidget);
+    });
+
+    test('iPhone : le parcours commence par l’accord', () {
+      debugSetIosApp(true);
+      expect(
+        onboardingResumeScreen('first_name', whatsappArrival: false),
+        isA<AiConsentGate>(),
+      );
+      debugSetIosApp(false);
+      expect(
+        onboardingResumeScreen('first_name', whatsappArrival: false),
+        isA<JeuxOuEntreeScreen>(),
+      );
+    });
+
+    test('la politique de confidentialité cite fal.ai', () {
+      expect(kPrivacyPolicyInAppText, contains('fal.ai'));
+    });
+  });
+
+  group('prix du premier mois (Apple)', () {
+    SKProductWrapper produit({
+      String prix = '6.99',
+      SKProductDiscountWrapper? intro,
+    }) => SKProductWrapper(
+      productIdentifier: 'auryel_premium_monthly',
+      localizedTitle: 'Premium',
+      localizedDescription: '',
+      priceLocale: SKPriceLocaleWrapper(
+        currencySymbol: '€',
+        currencyCode: 'EUR',
+        countryCode: 'FR',
+      ),
+      price: prix,
+      introductoryPrice: intro,
+      discounts: const [],
+    );
+
+    SKProductDiscountWrapper offre({
+      String prix = '2.99',
+      SKProductDiscountPaymentMode mode =
+          SKProductDiscountPaymentMode.payAsYouGo,
+      SKSubscriptionPeriodUnit unite = SKSubscriptionPeriodUnit.month,
+      int periodes = 1,
+    }) => SKProductDiscountWrapper(
+      price: prix,
+      priceLocale: SKPriceLocaleWrapper(
+        currencySymbol: '€',
+        currencyCode: 'EUR',
+        countryCode: 'FR',
+      ),
+      numberOfPeriods: periodes,
+      paymentMode: mode,
+      subscriptionPeriod: SKProductSubscriptionPeriodWrapper(
+        numberOfUnits: 1,
+        unit: unite,
+      ),
+      identifier: null,
+      type: SKProductDiscountType.introductory,
+    );
+
+    test('1 mois à 2,99 € : « 2,99 € »', () {
+      expect(prixPremierMoisDepuis(produit(intro: offre())), '2,99 €');
+    });
+
+    test('pas d’offre, essai gratuit, plusieurs mois ou pas moins cher : '
+        'rien', () {
+      expect(prixPremierMoisDepuis(produit()), isNull);
+      expect(
+        prixPremierMoisDepuis(
+          produit(
+            intro: offre(
+              prix: '0',
+              mode: SKProductDiscountPaymentMode.freeTrail,
+            ),
+          ),
+        ),
+        isNull,
+      );
+      expect(prixPremierMoisDepuis(produit(intro: offre(periodes: 3))), isNull);
+      expect(
+        prixPremierMoisDepuis(
+          produit(intro: offre(unite: SKSubscriptionPeriodUnit.week)),
+        ),
+        isNull,
+      );
+      expect(
+        prixPremierMoisDepuis(produit(intro: offre(prix: '6.99'))),
+        isNull,
+      );
+    });
+
+    test('format français', () {
+      expect(formaterPrixApple('2.99', '€'), '2,99 €');
+      expect(formaterPrixApple('3', 'CHF'), '3,00 CHF');
+    });
+  });
+}

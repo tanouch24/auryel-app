@@ -3,6 +3,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../api/rewards_api.dart';
+import '../config/app_mode.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/action_feedback.dart';
@@ -10,9 +11,6 @@ import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import 'compatibility_screen.dart';
 import 'consultation_screen.dart';
-
-const String _kPlayStoreUrl =
-    'https://play.google.com/store/apps/details?id=com.auryel.auryel';
 
 /// « Mes proches » (11/10/2026) : les personnes qui comptent, connues du
 /// guide. Depuis chacune : compatibilité, en parler au guide, inviter.
@@ -140,7 +138,7 @@ class _RelativesScreenState extends State<RelativesScreen> {
       text:
           '${r.name}, je t’ai pensé·e en découvrant Auryel : un guide '
           'personnel qui garde le fil de tes échanges. 3 réponses offertes '
-          'pour commencer → $_kPlayStoreUrl',
+          'pour commencer → ${storeLink()}',
     ),
   );
 

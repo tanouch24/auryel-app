@@ -10,6 +10,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/memory_api.dart';
 import '../api/rewards_api.dart';
+import '../config/app_mode.dart';
 import '../config/roue_config.dart';
 import '../config/ads_config.dart';
 import '../config/legal_texts.dart';
@@ -1879,8 +1880,8 @@ class _SubscriptionSection extends StatelessWidget {
               kIsWeb
                   ? 'Renouvellement automatique. Résiliation avec « Gérer mon '
                         'abonnement ». Paiement sécurisé par Stripe.'
-                  : 'Renouvellement automatique. Résiliation depuis Google '
-                        'Play → Abonnements.',
+                  : 'Renouvellement automatique. Résiliation depuis '
+                        '$storeSubscriptionsPath.',
               style: AuryelText.body(
                 fontSize: 10.5,
                 color: AuryelColors.textMuted,

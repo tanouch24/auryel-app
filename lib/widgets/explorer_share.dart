@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../config/app_mode.dart';
 import '../data/structured_explorer.dart';
 import '../theme/auryel_theme.dart';
 import 'advisors_carousel.dart' show kAdvisors;
@@ -20,11 +21,10 @@ String avecHashtagAuryel(String texte) =>
 /// Lien Play Store avec suivi de la source (Google Play Install Referrer).
 /// Le jour du parrainage, le code personnel s'ajoute ici sans rien casser.
 String explorerShareStoreLink(String experienceType) {
-  final referrer = Uri.encodeComponent(
-    'utm_source=share&utm_medium=explorer&utm_campaign=$experienceType',
+  return storeLink(
+    playReferrer:
+        'utm_source=share&utm_medium=explorer&utm_campaign=$experienceType',
   );
-  return 'https://play.google.com/store/apps/details?id=com.auryel.auryel'
-      '&referrer=$referrer';
 }
 
 /// Contenu partageable d'un résultat Explorer : UNIQUEMENT une phrase clé du
@@ -219,7 +219,7 @@ class ExplorerSharePoster extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Auryel · sur Google Play',
+              'Auryel · sur $storeName',
               style: AuryelText.body(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,

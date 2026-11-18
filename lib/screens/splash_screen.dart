@@ -1,4 +1,5 @@
 import '../analytics/journey.dart';
+import '../config/app_mode.dart';
 
 import 'dart:async';
 import 'dart:io' show Platform;
@@ -25,6 +26,7 @@ import '../theme/auryel_theme.dart';
 import '../startup_trace.dart';
 import 'adult_gate.dart';
 import 'intro_video_screen.dart';
+import 'ai_consent_screen.dart';
 import 'onboarding/email_auth_screen.dart';
 import 'onboarding/first_name_screen.dart';
 import 'onboarding/guide_assignment_entry_screen.dart';
@@ -211,11 +213,12 @@ class _SplashScreenState extends State<SplashScreen> {
         : (step == IntroStep.video ? IntroStep.onboarding : step);
     // 18/11/2026 : arrivée par la page web des tirages. Avant l'onboarding,
     // on attend la lecture du referrer Google Play (2,5 s au plus).
-    // Seul Android transmet le referrer : ailleurs, aucune attente.
+    // Android : referrer Google Play. iPhone (18/11/2026) : code collé à la
+    // main et gardé sur le téléphone (lecture immédiate). Web : rien.
     if (effective == IntroStep.onboarding &&
         !TirageWebArrivee.lu &&
         !kIsWeb &&
-        Platform.isAndroid) {
+        (Platform.isAndroid || Platform.isIOS)) {
       unawaited(
         TirageWebArrivee.attendre().then(
           (_) => _goToNext(auth, introSeen: introSeen),
@@ -328,6 +331,15 @@ class _SplashScreenState extends State<SplashScreen> {
 /// Destination locale de reprise. Le mot de passe n'est jamais inclus dans
 /// l'état persisté : l'étape `account` rouvre simplement le formulaire.
 Widget onboardingResumeScreen(String step, {bool? whatsappArrival}) {
+  final ecran = _onboardingResumeScreen(step, whatsappArrival: whatsappArrival);
+  // 18/11/2026 : sur iPhone, l'accord IA (règle Apple 5.1.2(i)) passe AVANT
+  // le premier écran du parcours (jeux, question : premiers envois). La
+  // venue de la page web a son propre écran d'accord.
+  if (!aiConsentRequired || ecran is TirageWebArriveeScreen) return ecran;
+  return AiConsentGate(child: ecran);
+}
+
+Widget _onboardingResumeScreen(String step, {bool? whatsappArrival}) {
   // Parcours court (11/10/2026) : les anciennes étapes `birth_date`,
   // `profile` et `world_intro` reprennent sur le début du parcours
   // (prérempli). 22/10/2026 : quiz de découverte, sauf arrivée WhatsApp
