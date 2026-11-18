@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
+import '../widgets/icones_gravees.dart';
 
 const _lastAnnouncedBuildKey = 'auryel_last_announced_build_v1';
 
@@ -127,10 +127,10 @@ class AppUpdateDialog extends StatelessWidget {
                   children: [
                     const Padding(
                       padding: EdgeInsets.only(top: 2),
-                      child: PhosphorIcon(
-                        PhosphorIconsRegular.sparkle,
-                        size: 16,
-                        color: AuryelColors.goldLight,
+                      child: IconeGravee(
+                        IconeAuryel.etoile,
+                        taille: 16,
+                        couleur: AuryelColors.goldLight,
                       ),
                     ),
                     const SizedBox(width: 10),

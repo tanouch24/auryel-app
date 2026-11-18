@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
 import '../widgets/explorer_du_jour.dart'
@@ -24,6 +23,7 @@ import '../widgets/explorer_generation_transition.dart';
 import '../widgets/explorer_screen_controls.dart';
 import '../widgets/explorer_premium.dart';
 import 'onboarding/email_auth_screen.dart';
+import '../widgets/icones_gravees.dart';
 
 enum _CrystalPhase { entry, activating, result }
 
@@ -398,7 +398,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
             ElevatedButton.icon(
               key: const Key('crystal-activate'),
               onPressed: _createReading,
-              icon: const Icon(PhosphorIconsRegular.sparkle),
+              icon: const IconeGravee(IconeAuryel.etoile, taille: 20),
               label: const Text('Entrer dans la vision'),
             ),
           ],

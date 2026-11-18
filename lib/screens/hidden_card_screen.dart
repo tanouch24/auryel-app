@@ -8,6 +8,7 @@ import '../api/mini_game_api.dart';
 import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/icones_gravees.dart';
 
 /// « Carte cachée » — GROS CHANTIER AURYEL (Prompt 3/5). Mini-jeu de mémoire/
 /// attention : 3 cartes retournées, une cible brièvement montrée, mélange
@@ -261,7 +262,7 @@ class _HiddenCardScreenState extends State<HiddenCardScreen> {
         children: [
           PhosphorIcon(
             _correct
-                ? PhosphorIconsFill.sparkle
+                ? PhosphorIconsFill.star
                 : PhosphorIconsRegular.checkCircle,
             size: 34,
             color: AuryelColors.goldLight,
@@ -401,10 +402,10 @@ class _CardTile extends StatelessWidget {
             ),
             alignment: Alignment.center,
             child: faceUp
-                ? const PhosphorIcon(
-                    PhosphorIconsLight.sparkle,
-                    size: 28,
-                    color: AuryelColors.goldLight,
+                ? const IconeGravee(
+                    IconeAuryel.etoile,
+                    taille: 28,
+                    couleur: AuryelColors.goldLight,
                   )
                 : PhosphorIcon(
                     PhosphorIconsRegular.question,

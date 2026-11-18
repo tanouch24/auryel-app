@@ -11,6 +11,7 @@ import '../state/auth_controller.dart';
 import '../state/memory_rewards_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/icones_gravees.dart';
 
 /// Jeu Auryel — jeu de paires (Memory). Le joueur retourne deux cartes ; si
 /// elles correspondent elles restent découvertes, sinon elles se retournent.
@@ -447,8 +448,7 @@ class _DifficultyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rewardLine =
-        'Moins de ${difficulty.rewardThresholdSeconds} secondes';
+    final rewardLine = 'Moins de ${difficulty.rewardThresholdSeconds} secondes';
     const String? statusLine = null;
 
     return Semantics(
@@ -542,7 +542,6 @@ class _DifficultyCard extends StatelessWidget {
       ),
     );
   }
-
 }
 
 class _GameHeader extends StatelessWidget {
@@ -730,10 +729,10 @@ class _Back extends StatelessWidget {
           MemoryGame.backAsset,
           fit: BoxFit.cover,
           errorBuilder: (_, _, _) => const Center(
-            child: PhosphorIcon(
-              PhosphorIconsRegular.sparkle,
-              size: 22,
-              color: AuryelColors.gold,
+            child: IconeGravee(
+              IconeAuryel.etoile,
+              taille: 22,
+              couleur: AuryelColors.gold,
             ),
           ),
         ),
@@ -812,10 +811,10 @@ class _WinOverlay extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const PhosphorIcon(
-                  PhosphorIconsFill.sparkle,
-                  size: 34,
-                  color: AuryelColors.goldLight,
+                const IconeGravee(
+                  IconeAuryel.etoile,
+                  taille: 34,
+                  couleur: AuryelColors.goldLight,
                 ),
                 const SizedBox(height: 12),
                 Text(
@@ -912,7 +911,7 @@ class _RewardOutcomeOverlay extends StatelessWidget {
           'La récompense n’a pas pu être validée. Ta partie reste jouable, '
           'réessaie plus tard.';
     } else if (result!.rewardCredited) {
-      icon = PhosphorIconsFill.sparkle;
+      icon = PhosphorIconsFill.star;
       title = 'Bravo';
       body = 'Ta partie est terminée.';
       note = 'Les jeux restent des fonctionnalités de contenu.';

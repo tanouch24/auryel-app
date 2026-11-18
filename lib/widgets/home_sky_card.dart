@@ -14,6 +14,7 @@ import '../state/auryel_state.dart';
 import '../theme/auryel_theme.dart';
 import 'home_daily_tiles.dart' show HomeDailyTile;
 import 'premium_decor.dart';
+import 'icones_gravees.dart';
 
 /// Charge le ciel du jour ; `null` = pas de session (lune locale seule).
 typedef SkyLoader = Future<SkyToday?> Function();
@@ -239,7 +240,7 @@ class _HomeSkyCardState extends State<HomeSkyCard> with WidgetsBindingObserver {
     if (widget.compact) {
       return HomeDailyTile(
         key: const Key('home-sky-card'),
-        icon: PhosphorIconsRegular.moonStars,
+        icone: IconeAuryel.ciel,
         title: 'Ciel du jour',
         snippet: _phrase,
         loading: _loading,

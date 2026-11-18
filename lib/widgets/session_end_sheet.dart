@@ -9,6 +9,7 @@ import '../screens/journal_screen.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'advisors_carousel.dart';
+import 'icones_gravees.dart';
 
 /// Fin de séance (01/11/2026) : en quittant une discussion où la personne a
 /// écrit, une feuille « Ce qu'on retient » (2 ou 3 phrases du guide, gardées
@@ -202,10 +203,10 @@ class _SessionEndBodyState extends State<_SessionEndBody> {
                         children: [
                           const Padding(
                             padding: EdgeInsets.only(top: 4),
-                            child: PhosphorIcon(
-                              PhosphorIconsFill.sparkle,
-                              size: 12,
-                              color: AuryelColors.gold,
+                            child: IconeGravee(
+                              IconeAuryel.etoile,
+                              taille: 12,
+                              couleur: AuryelColors.gold,
                             ),
                           ),
                           const SizedBox(width: 9),

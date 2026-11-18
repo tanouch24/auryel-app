@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
 import '../widgets/explorer_du_jour.dart'
@@ -19,6 +18,7 @@ import 'onboarding/email_auth_screen.dart';
 import 'structured_explorer_guide.dart';
 import '../widgets/explorer_premium.dart';
 import '../widgets/explorer_share.dart';
+import '../widgets/icones_gravees.dart';
 
 enum _CompatibilityPhase { entry, loading, result }
 
@@ -288,7 +288,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
             ElevatedButton.icon(
               key: const Key('compatibility-analyze'),
               onPressed: _create,
-              icon: const Icon(PhosphorIconsRegular.sparkle),
+              icon: const IconeGravee(IconeAuryel.etoile, taille: 20),
               label: const Text('Éclairer la dynamique'),
             ),
             if (_lastReading != null) ...[

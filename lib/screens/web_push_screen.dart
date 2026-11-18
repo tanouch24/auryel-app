@@ -428,7 +428,7 @@ class _Benefits extends StatelessWidget {
           'Pour commencer à parler tout de suite.',
         ),
         row(
-          PhosphorIconsRegular.sparkle,
+          PhosphorIconsRegular.star,
           'Une lecture offerte chaque jour',
           'Tarot, rêves, compatibilité…',
         ),

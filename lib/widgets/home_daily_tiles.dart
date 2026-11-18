@@ -15,6 +15,7 @@ import '../theme/auryel_theme.dart';
 import 'daily_message_sheet.dart';
 import 'gold_button.dart';
 import 'premium_decor.dart';
+import 'icones_gravees.dart';
 
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
 /// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le
@@ -44,7 +45,7 @@ class HomeDailyTilesRow extends StatelessWidget {
 class HomeDailyTile extends StatelessWidget {
   const HomeDailyTile({
     super.key,
-    required this.icon,
+    required this.icone,
     required this.title,
     required this.snippet,
     required this.onTap,
@@ -52,7 +53,7 @@ class HomeDailyTile extends StatelessWidget {
     this.semanticsLabel,
   });
 
-  final IconData icon;
+  final IconeAuryel icone;
   final String title;
   final String snippet;
   final VoidCallback? onTap;
@@ -92,7 +93,7 @@ class HomeDailyTile extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                PhosphorIcon(icon, size: 22, color: AuryelColors.goldLight),
+                IconeGravee(icone, taille: 26, couleur: AuryelColors.goldLight),
                 const SizedBox(height: 8),
                 Text(
                   title,
@@ -151,10 +152,10 @@ class HomeDailyTile extends StatelessWidget {
                     border: Border.all(color: AuryelColors.hairlineGold),
                   ),
                   alignment: Alignment.center,
-                  child: PhosphorIcon(
-                    icon,
-                    size: 15,
-                    color: AuryelColors.goldLight,
+                  child: IconeGravee(
+                    icone,
+                    taille: 19,
+                    couleur: AuryelColors.goldLight,
                   ),
                 ),
                 const SizedBox(width: 9),
@@ -219,7 +220,7 @@ class HomeYesNoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HomeDailyTile(
     key: const Key('home-yes-no-tile'),
-    icon: PhosphorIconsRegular.cards,
+    icone: IconeAuryel.ouiNon,
     title: 'Oui ou non',
     snippet: 'Une question, une carte',
     semanticsLabel: 'Tirage oui ou non',
@@ -974,7 +975,7 @@ class HomeCardOfDayTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => HomeDailyTile(
     key: const Key('home-card-of-day-tile'),
-    icon: PhosphorIconsRegular.sparkle,
+    icone: IconeAuryel.carteDuJour,
     title: 'Ta carte du jour',
     snippet: 'Tire ta carte',
     semanticsLabel: 'Ta carte du jour',

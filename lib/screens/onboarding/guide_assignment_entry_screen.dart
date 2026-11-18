@@ -3,7 +3,6 @@ import '../../analytics/journey.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../../analytics/first_party_analytics.dart';
 import '../../data/guide_assignment.dart';
@@ -19,6 +18,7 @@ import 'onboarding_activation_screen.dart';
 import '../ai_consent_screen.dart';
 import '../../widgets/premium_decor.dart';
 import '../../web/wa_arrival.dart';
+import '../../widgets/icones_gravees.dart';
 
 /// Attribution déterministe, révélation du guide, puis sauvegarde par compte.
 /// Aucun guide n'est montré comme attribué avant la fin de l'animation.
@@ -413,10 +413,10 @@ class _GuideAssignmentEntryScreenState
                                     ? SizedBox(
                                         height: compactHeight ? 200 : 290,
                                         child: const Center(
-                                          child: PhosphorIcon(
-                                            PhosphorIconsFill.sparkle,
-                                            size: 22,
-                                            color: AuryelColors.goldLight,
+                                          child: IconeGravee(
+                                            IconeAuryel.etoile,
+                                            taille: 22,
+                                            couleur: AuryelColors.goldLight,
                                           ),
                                         ),
                                       )

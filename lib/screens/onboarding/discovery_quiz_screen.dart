@@ -26,6 +26,7 @@ import '../advisor_chooser_screen.dart';
 import 'first_name_screen.dart' show WaInviteBanner;
 import 'guide_assignment_entry_screen.dart';
 import 'quiz_consent_screen.dart';
+import '../../widgets/icones_gravees.dart';
 
 /// Étapes du quiz de découverte, dans l'ordre. [sign] n'existe qu'en mode
 /// astro (Android, web) : jamais en mode Bien-être (iPhone).
@@ -1211,10 +1212,10 @@ class _GuideRoulette extends StatelessWidget {
                 top: cy - 17 - ry * 0.2,
                 child: Opacity(
                   opacity: 1 - focus,
-                  child: const PhosphorIcon(
-                    PhosphorIconsFill.sparkle,
-                    size: 34,
-                    color: AuryelColors.goldLight,
+                  child: const IconeGravee(
+                    IconeAuryel.etoile,
+                    taille: 34,
+                    couleur: AuryelColors.goldLight,
                   ),
                 ),
               ),

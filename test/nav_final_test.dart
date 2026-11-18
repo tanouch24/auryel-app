@@ -22,6 +22,7 @@ import 'package:auryel/screens/home_screen.dart';
 import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/widgets/main_nav_shell.dart';
+import 'package:auryel/widgets/icones_gravees.dart';
 
 // ===========================================================================
 // LOT « NAVIGATION FINALE + TIRAGE & JEU + MON COMPTE »
@@ -143,18 +144,13 @@ void main() {
       await t.pumpWidget(_shell());
       await t.pumpAndSettle();
 
-      double iconSize(String label) =>
-          t
-              .widget<PhosphorIcon>(
-                find
-                    .descendant(
-                      of: _tab(label),
-                      matching: find.byType(PhosphorIcon),
-                    )
-                    .first,
-              )
-              .size ??
-          0;
+      double iconSize(String label) => t
+          .widget<IconeGravee>(
+            find
+                .descendant(of: _tab(label), matching: find.byType(IconeGravee))
+                .first,
+          )
+          .taille;
 
       expect(
         iconSize('Mon jour'),

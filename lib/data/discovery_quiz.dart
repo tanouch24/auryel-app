@@ -49,7 +49,7 @@ const List<QuizOption> kQuizThemesAstro = [
   QuizOption('travail', 'Travail', PhosphorIconsLight.briefcase),
   QuizOption('argent', 'Argent', PhosphorIconsLight.coins),
   QuizOption('famille', 'Famille', PhosphorIconsLight.usersThree),
-  QuizOption('moi', 'Moi-même', PhosphorIconsLight.sparkle),
+  QuizOption('moi', 'Moi-même', PhosphorIconsLight.star),
 ];
 
 const List<QuizOption> kQuizThemesWellbeing = [

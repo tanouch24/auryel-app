@@ -145,7 +145,7 @@ class _DailyChallengeScreenState extends State<DailyChallengeScreen>
                 ),
                 const SizedBox(height: 12),
                 _GameCard(
-                  icon: PhosphorIconsRegular.sparkle,
+                  icon: PhosphorIconsRegular.star,
                   title: 'Suite intuitive',
                   body: 'Observe l’ordre des symboles et reproduis-le.',
                   onTap: () => _openGame(const SequenceRecallScreen()),

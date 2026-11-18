@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../theme/auryel_theme.dart';
+import 'icones_gravees.dart';
 
 // Décor « premium » partagé (accueil, révélation du guide, partage) : fond
 // nuit étoilé, portrait du guide en arche, séparateur étoilé.
@@ -173,10 +173,10 @@ class StarOrnament extends StatelessWidget {
       Expanded(child: Container(height: 1, color: AuryelColors.hairlineGold)),
       const Padding(
         padding: EdgeInsets.symmetric(horizontal: 12),
-        child: PhosphorIcon(
-          PhosphorIconsFill.sparkle,
-          size: 13,
-          color: AuryelColors.goldLight,
+        child: IconeGravee(
+          IconeAuryel.etoile,
+          taille: 13,
+          couleur: AuryelColors.goldLight,
         ),
       ),
       Expanded(child: Container(height: 1, color: AuryelColors.hairlineGold)),

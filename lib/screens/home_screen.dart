@@ -49,6 +49,7 @@ import 'crystal_ball_screen.dart';
 import 'dreams_screen.dart';
 import 'compatibility_screen.dart';
 import 'photo_explorer_screen.dart';
+import '../widgets/icones_gravees.dart';
 
 /// Reset DEBUG uniquement (geste caché — appui long sur l'icône profil,
 /// visible seulement en `kDebugMode`).
@@ -1269,17 +1270,11 @@ class _MissionsSectionState extends State<_MissionsSection>
     if (mounted) await _refresh();
   }
 
-  static const Map<String, ({String label, IconData icon})> _labels = {
-    'pensee': (label: 'Pensée du jour', icon: PhosphorIconsRegular.sparkle),
-    'tirage': (label: 'Carte du jour', icon: PhosphorIconsRegular.cardsThree),
-    'consultation': (
-      label: 'Consultation',
-      icon: PhosphorIconsRegular.chatCircle,
-    ),
-    'moment': (
-      label: 'Prends ton temps',
-      icon: PhosphorIconsRegular.flowerLotus,
-    ),
+  static const Map<String, ({String label, IconeAuryel icon})> _labels = {
+    'pensee': (label: 'Pensée du jour', icon: IconeAuryel.pensee),
+    'tirage': (label: 'Carte du jour', icon: IconeAuryel.carteDuJour),
+    'consultation': (label: 'Consultation', icon: IconeAuryel.consultation),
+    'moment': (label: 'Prends ton temps', icon: IconeAuryel.lotus),
   };
 
   @override
@@ -1361,7 +1356,7 @@ class _MissionRow extends StatelessWidget {
   });
 
   final String label;
-  final IconData icon;
+  final IconeAuryel icon;
   final bool done;
   final VoidCallback onTap;
 
@@ -1405,7 +1400,7 @@ class _MissionRow extends StatelessWidget {
                         ),
                 ),
                 const SizedBox(width: 12),
-                PhosphorIcon(icon, size: 15, color: color),
+                IconeGravee(icon, taille: 18, couleur: color),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

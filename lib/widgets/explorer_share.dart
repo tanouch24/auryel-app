@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../data/structured_explorer.dart';
 import '../theme/auryel_theme.dart';
 import 'advisors_carousel.dart' show kAdvisors;
+import 'icones_gravees.dart';
 
 /// Hashtag de marque, ajouté à chaque partage (18/11/2026, Nathanyel).
 const String kHashtagAuryel = '#auryel';
@@ -200,10 +201,10 @@ class ExplorerSharePoster extends StatelessWidget {
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 10),
-                  child: PhosphorIcon(
-                    PhosphorIconsFill.sparkle,
-                    size: 11,
-                    color: AuryelColors.goldLight,
+                  child: IconeGravee(
+                    IconeAuryel.etoile,
+                    taille: 11,
+                    couleur: AuryelColors.goldLight,
                   ),
                 ),
                 Expanded(

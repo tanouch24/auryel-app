@@ -2040,7 +2040,7 @@ class _RewardsSection extends StatelessWidget {
           // (qui gère lui-même chargement/erreur).
           _LinkRow(
             label: 'Voir ma consultation gratuite',
-            icon: PhosphorIconsRegular.sparkle,
+            icon: PhosphorIconsRegular.star,
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const RewardsWalletScreen()),
             ),

@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../notifications/notification_coordinator.dart';
@@ -42,6 +41,7 @@ import '../state/unread_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'main_nav_scope.dart';
 import '../startup_trace.dart';
+import 'icones_gravees.dart';
 
 export 'main_nav_scope.dart'
     show
@@ -558,32 +558,13 @@ class AuryelTabBar extends StatelessWidget {
   final ValueChanged<int> onTap;
   final int consultationUnread;
 
+  // Icônes « gravure dorée » (18/11/2026, style A choisi par Nathanyel).
   static const _tabs = [
-    (
-      label: 'Accueil',
-      icon: PhosphorIconsRegular.house,
-      activeIcon: PhosphorIconsFill.house,
-    ),
-    (
-      label: 'Tirages',
-      icon: PhosphorIconsRegular.cardsThree,
-      activeIcon: PhosphorIconsFill.cardsThree,
-    ),
-    (
-      label: 'Mon jour',
-      icon: PhosphorIconsRegular.sunHorizon,
-      activeIcon: PhosphorIconsFill.sunHorizon,
-    ),
-    (
-      label: 'Consultation',
-      icon: PhosphorIconsRegular.chatsCircle,
-      activeIcon: PhosphorIconsFill.chatsCircle,
-    ),
-    (
-      label: 'Tarifs',
-      icon: PhosphorIconsRegular.tag,
-      activeIcon: PhosphorIconsFill.tag,
-    ),
+    (label: 'Accueil', icone: IconeAuryel.accueil),
+    (label: 'Tirages', icone: IconeAuryel.tirages),
+    (label: 'Mon jour', icone: IconeAuryel.monJour),
+    (label: 'Consultation', icone: IconeAuryel.consultation),
+    (label: 'Tarifs', icone: IconeAuryel.tarifs),
   ];
 
   @override
@@ -607,7 +588,7 @@ class AuryelTabBar extends StatelessWidget {
               final active = i == currentIndex;
               final centre = i == kTabMonJour;
               final color = active ? AuryelColors.gold : AuryelColors.textMuted;
-              final iconSize = centre ? 26.0 : 22.0;
+              final iconSize = centre ? 28.0 : 25.0;
 
               final iconWidget = centre
                   ? Container(
@@ -626,18 +607,20 @@ class AuryelTabBar extends StatelessWidget {
                         ),
                       ),
                       alignment: Alignment.center,
-                      child: PhosphorIcon(
-                        active ? tab.activeIcon : tab.icon,
-                        size: iconSize,
-                        color: active
+                      child: IconeGravee(
+                        tab.icone,
+                        taille: iconSize,
+                        couleur: active
                             ? AuryelColors.goldLight
                             : AuryelColors.gold,
+                        active: active,
                       ),
                     )
-                  : PhosphorIcon(
-                      active ? tab.activeIcon : tab.icon,
-                      size: iconSize,
-                      color: color,
+                  : IconeGravee(
+                      tab.icone,
+                      taille: iconSize,
+                      couleur: color,
+                      active: active,
                     );
 
               final unread = i == kTabConsultation ? consultationUnread : 0;

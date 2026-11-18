@@ -30,6 +30,7 @@ import '../ai_consent_screen.dart';
 import '../wake_settings_screen.dart';
 import 'meta_consent_onboarding_screen.dart';
 import 'notification_onboarding_screen.dart';
+import '../../widgets/icones_gravees.dart';
 
 /// Activations après la création du compte (22/10/2026), une par écran,
 /// toujours avec « Plus tard » : notifications, widget, Réveil en douceur,
@@ -441,7 +442,7 @@ class _OnboardingActivationScreenState
               const Expanded(
                 child: _GestureStep(
                   number: 3,
-                  icon: PhosphorIconsLight.sparkle,
+                  icon: PhosphorIconsLight.star,
                   label: 'Choisis Auryel',
                 ),
               ),
@@ -632,10 +633,10 @@ class _NotificationPreview extends StatelessWidget {
               gradient: AuryelColors.goldMetalGradient,
             ),
             child: const Center(
-              child: PhosphorIcon(
-                PhosphorIconsFill.sparkle,
-                size: 18,
-                color: AuryelColors.backgroundDeep,
+              child: IconeGravee(
+                IconeAuryel.etoile,
+                taille: 18,
+                couleur: AuryelColors.backgroundDeep,
               ),
             ),
           ),

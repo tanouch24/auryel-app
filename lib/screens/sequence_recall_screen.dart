@@ -8,6 +8,7 @@ import '../api/mini_game_api.dart';
 import '../state/auth_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/icones_gravees.dart';
 
 /// « Suite intuitive » — GROS CHANTIER AURYEL (Prompt 3/5). Mini-jeu de
 /// mémoire/attention : 4 symboles apparaissent brièvement dans un certain
@@ -32,7 +33,7 @@ class SequenceRecallScreen extends StatefulWidget {
 const _kSymbols = <(IconData, String)>[
   (PhosphorIconsLight.moon, 'lune'),
   (PhosphorIconsLight.star, 'étoile'),
-  (PhosphorIconsLight.sparkle, 'éclat'),
+  (PhosphorIconsLight.planet, 'planète'),
   (PhosphorIconsLight.sun, 'soleil'),
 ];
 const _kSequenceLength = 4;
@@ -233,10 +234,10 @@ class _SequenceRecallScreenState extends State<SequenceRecallScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const PhosphorIcon(
-            PhosphorIconsFill.sparkle,
-            size: 26,
-            color: AuryelColors.goldLight,
+          const IconeGravee(
+            IconeAuryel.etoile,
+            taille: 26,
+            couleur: AuryelColors.goldLight,
           ),
           const SizedBox(height: 14),
           Text(
@@ -311,7 +312,7 @@ class _SequenceRecallScreenState extends State<SequenceRecallScreen> {
         children: [
           PhosphorIcon(
             _correct
-                ? PhosphorIconsFill.sparkle
+                ? PhosphorIconsFill.star
                 : PhosphorIconsRegular.checkCircle,
             size: 34,
             color: AuryelColors.goldLight,
