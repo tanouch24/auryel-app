@@ -80,6 +80,7 @@ class NotificationRouter {
         return const NotificationRoute(tabIndex: kTabBienEtre);
       // Expérience du jour : l'Explorer, où elle porte « Aujourd'hui ».
       case NotificationType.dailyExplorer:
+      case NotificationType.avisGratuit:
         return const NotificationRoute(tabIndex: kTabExplorer);
       // Offre Premium : ouverte en page dédiée par MainNavShell, pas un onglet.
       case NotificationType.premiumOffer:

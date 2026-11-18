@@ -15,6 +15,9 @@ import 'package:auryel/api/rewards_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/token_store.dart';
+import 'package:auryel/notifications/notification_payload.dart';
+import 'package:auryel/notifications/notification_router.dart';
+import 'package:auryel/widgets/main_nav_scope.dart';
 import 'package:auryel/screens/avis_de_recherche_screen.dart';
 import 'package:auryel/screens/explorer_screen.dart';
 import 'package:auryel/state/auth_controller.dart';
@@ -188,5 +191,14 @@ void main() {
     await _pomper(t);
     expect(find.byKey(const Key('avis-erreur')), findsOneWidget);
     expect(find.textContaining('rendu'), findsOneWidget);
+  });
+
+  test('notification « Avis de recherche gratuit aujourd’hui » -> Tirages', () {
+    final p = NotificationPayload.fromData({'type': 'avis_gratuit'});
+    expect(p.type, NotificationType.avisGratuit);
+    expect(
+      const NotificationRouter().routeForPayload(p)!.tabIndex,
+      kTabExplorer,
+    );
   });
 }

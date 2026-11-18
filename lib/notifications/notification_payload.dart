@@ -26,6 +26,10 @@ enum NotificationType {
 
   /// Expérience du jour de l'Explorer (11/11/2026) : ouvre l'Explorer.
   dailyExplorer(wire: 'daily_explorer'),
+
+  /// Un dimanche sur deux (18/11/2026) : « Avis de recherche gratuit
+  /// aujourd'hui », ouvre l'onglet Tirages.
+  avisGratuit(wire: 'avis_gratuit'),
   unknown(wire: '');
 
   const NotificationType({required this.wire});
