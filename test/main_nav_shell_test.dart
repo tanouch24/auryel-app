@@ -94,7 +94,9 @@ void main() {
       expect(_tab('Tirages'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
       expect(_tab('Tarifs'), findsOneWidget);
-      expect(_tab('Profil'), findsOneWidget);
+      expect(_tab('Mon jour'), findsOneWidget);
+      // 18/11/2026 : le Profil s'ouvre par « Mon compte », plus un onglet.
+      expect(_tab('Profil'), findsNothing);
       expect(_tab('Bien-être'), findsNothing);
       expect(_tab('Boutique'), findsNothing);
       // Boutique retirée de la bottom nav V1 ; Mon compte n'y est plus (V2).
@@ -103,14 +105,14 @@ void main() {
       expect(_tab('Mon espace'), findsNothing);
       expect(_tab('Mon compte'), findsNothing);
 
-      // Ordre visuel : Consultation au centre (index 2), Réveil en dernier.
+      // Ordre visuel (18/11/2026) : Mon jour au centre, Tarifs en dernier.
       final tirageX = tester.getCenter(_tab('Tirages')).dx;
+      final jourX = tester.getCenter(_tab('Mon jour')).dx;
       final consultX = tester.getCenter(_tab('Consultation')).dx;
-      final reveilX = tester.getCenter(_tab('Tarifs')).dx;
-      final profilX = tester.getCenter(_tab('Profil')).dx;
-      expect(consultX, greaterThan(tirageX));
-      expect(reveilX, greaterThan(consultX));
-      expect(profilX, greaterThan(reveilX));
+      final tarifsX = tester.getCenter(_tab('Tarifs')).dx;
+      expect(jourX, greaterThan(tirageX));
+      expect(consultX, greaterThan(jourX));
+      expect(tarifsX, greaterThan(consultX));
     },
   );
 
@@ -126,11 +128,11 @@ void main() {
       expect(find.byType(HomeScreen), findsOneWidget);
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
 
-      // « Mon compte » : bouton d'en-tête Accueil -> le Dashboard existant
-      // (une seule implémentation), plus un onglet dédié.
-      await tester.tap(_tab('Profil'));
+      // Mon jour (18/11/2026) : l'onglet central.
+      await tester.tap(_tab('Mon jour'));
       await tester.pumpAndSettle();
-      expect(find.byType(DashboardScreen), findsOneWidget);
+      expect(find.byKey(const Key('mon-jour-screen')), findsOneWidget);
+      expect(find.byKey(const Key('mon-jour-compte')), findsOneWidget);
       // Dashboard utilise une flèche retour custom (PhosphorIcon), pas un
       // BackButton Material -> `pageBack()` ne la reconnaît pas.
       await tester.tap(_tab('Accueil'));
@@ -173,10 +175,8 @@ void main() {
       expect(find.byType(ConsultationScreen), findsOneWidget);
       expect(find.byKey(const Key('consultation-directory')), findsOneWidget);
 
-      // Boutique : V1 sans produit ni paiement.
-      await tester.tap(_tab('Profil'));
-      await tester.pumpAndSettle();
-      expect(find.byType(DashboardScreen), findsOneWidget);
+      // Le Dashboard n'est plus un onglet (ouvert par « Mon compte »).
+      expect(find.byType(DashboardScreen), findsNothing);
 
       // Tarifs remplace Réveil (14/10/2026) : accès direct aux achats.
       // (écran construit à la 1re ouverture : testé dans premium_screen_test).

@@ -102,75 +102,76 @@ void main() {
   // NAVIGATION (5 cas)
   // -------------------------------------------------------------------------
   group('Navigation V1', () {
-    testWidgets('N1 — les 5 onglets finaux sont présents avec Boutique', (
-      t,
-    ) async {
+    // 18/11/2026 (Nathanyel) : Accueil · Tirages · Mon jour (centre) ·
+    // Consultation · Tarifs ; le Profil s'ouvre par « Mon compte ».
+    testWidgets('N1 — les 5 onglets finaux, Mon jour au milieu', (t) async {
       await t.pumpWidget(_shell());
       await t.pumpAndSettle();
 
       expect(_tab('Accueil'), findsOneWidget);
       expect(_tab('Tirages'), findsOneWidget);
+      expect(_tab('Mon jour'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
       expect(_tab('Tarifs'), findsOneWidget);
-      expect(_tab('Profil'), findsOneWidget);
+      expect(_tab('Profil'), findsNothing);
       expect(_tab('Bien-être'), findsNothing);
       expect(_tab('Boutique'), findsNothing);
       expect(_tab('Méditation'), findsNothing);
       expect(_tab('Mon compte'), findsNothing);
     });
 
-    testWidgets('N2 — CONSULTATION est au centre (index 2) entre Bien-être '
-        'et Boutique', (t) async {
+    testWidgets('N2 — MON JOUR est au centre (index 2)', (t) async {
       await t.pumpWidget(_shell());
       await t.pumpAndSettle();
 
       final xs = [
         t.getCenter(_tab('Accueil')).dx,
         t.getCenter(_tab('Tirages')).dx,
+        t.getCenter(_tab('Mon jour')).dx,
         t.getCenter(_tab('Consultation')).dx,
         t.getCenter(_tab('Tarifs')).dx,
-        t.getCenter(_tab('Profil')).dx,
       ];
       final sorted = [...xs]..sort();
       expect(xs, sorted, reason: 'ordre gauche→droite');
-      // Consultation strictement au milieu des 5.
+      // Mon jour strictement au milieu des 5.
       expect(xs[2], sorted[2]);
     });
 
+    testWidgets('N3 — MON JOUR mis en avant : icône centrale plus grande', (
+      t,
+    ) async {
+      await t.pumpWidget(_shell());
+      await t.pumpAndSettle();
+
+      double iconSize(String label) =>
+          t
+              .widget<PhosphorIcon>(
+                find
+                    .descendant(
+                      of: _tab(label),
+                      matching: find.byType(PhosphorIcon),
+                    )
+                    .first,
+              )
+              .size ??
+          0;
+
+      expect(
+        iconSize('Mon jour'),
+        greaterThan(iconSize('Accueil')),
+        reason: 'icône Mon jour centrale plus grande',
+      );
+    });
+
     testWidgets(
-      'N3 — CONSULTATION mise en avant : icône centrale plus grande',
+      'N4 — « Mon compte » (en-tête de Mon jour) ouvre le Dashboard existant',
       (t) async {
         await t.pumpWidget(_shell());
         await t.pumpAndSettle();
 
-        double iconSize(String label) =>
-            t
-                .widget<PhosphorIcon>(
-                  find
-                      .descendant(
-                        of: _tab(label),
-                        matching: find.byType(PhosphorIcon),
-                      )
-                      .first,
-                )
-                .size ??
-            0;
-
-        expect(
-          iconSize('Consultation'),
-          greaterThan(iconSize('Accueil')),
-          reason: 'icône Consultation centrale plus grande',
-        );
-      },
-    );
-
-    testWidgets(
-      'N4 — la destination Profil unique ouvre le Dashboard existant',
-      (t) async {
-        await t.pumpWidget(_shell());
+        await t.tap(_tab('Mon jour'));
         await t.pumpAndSettle();
-
-        await t.tap(_tab('Profil'));
+        await t.tap(find.byKey(const Key('mon-jour-compte')));
         await t.pumpAndSettle();
         expect(find.byType(DashboardScreen), findsOneWidget);
         expect(find.text('Mon espace'), findsOneWidget);
@@ -225,7 +226,7 @@ void main() {
       expect(find.text('Consultation'), findsOneWidget);
       expect(find.text('Tirages'), findsAtLeastNWidgets(1));
       expect(find.text('Tarifs'), findsAtLeastNWidgets(1));
-      expect(find.text('Profil'), findsAtLeastNWidgets(1));
+      expect(find.text('Mon jour'), findsAtLeastNWidgets(1));
       expect(find.text('Bien-être'), findsNothing);
       expect(find.text('Boutique'), findsNothing);
       expect(find.text('Méditation'), findsNothing);

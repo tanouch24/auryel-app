@@ -27,9 +27,9 @@ import '../data/streak_sync.dart';
 import 'question_wheel_flow.dart';
 import 'widget_install_prompt.dart';
 import '../state/auryel_state.dart';
-import '../screens/dashboard_screen.dart';
 import '../services/app_update_alert.dart';
 import '../screens/web_push_screen.dart';
+import '../screens/mon_jour_screen.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../web/web_platform.dart' as web_platform;
@@ -49,12 +49,13 @@ export 'main_nav_scope.dart'
         kTabHome,
         kTabExplorer,
         kTabBienEtre,
+        kTabMonJour,
         kTabConsultation,
         kTabTarifs;
 
-/// Coquille de navigation produit : Accueil · Explorer · Consultation ·
-/// Tarifs · Profil. Les destinations historiques restent dans le code, mais
-/// ne sont plus des onglets principaux.
+/// Coquille de navigation produit (18/11/2026) : Accueil · Tirages · Mon
+/// jour (centre) · Consultation · Tarifs. Les destinations historiques
+/// restent dans le code, mais ne sont plus des onglets principaux.
 class MainNavShell extends StatefulWidget {
   /// Nombre d'accueils montés (> 0 : l'app a quitté le démarrage). Lu par
   /// la reprise web après paiement pour ne pas ouvrir la discussion sous
@@ -140,6 +141,7 @@ class _MainNavShellState extends State<MainNavShell> {
     _screens = [
       const HomeScreen(),
       const ExplorerScreen(),
+      const MonJourScreen(),
       ConsultationScreen(
         notificationAdvisorId: _pendingAdvisorId,
         initialAdvisorId: widget.initialConsultationAdvisorId,
@@ -149,7 +151,6 @@ class _MainNavShellState extends State<MainNavShell> {
         onFirstConsultationExitToHome: () => _goToTab(kTabHome),
       ),
       const PremiumScreen(embedded: true),
-      const DashboardScreen(showBackButton: false),
     ];
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
@@ -178,9 +179,9 @@ class _MainNavShellState extends State<MainNavShell> {
   static const List<String> _journeyTabs = <String>[
     'onglet:accueil',
     'onglet:explorer',
+    'onglet:mon_jour',
     'onglet:consultation',
     'onglet:tarifs',
-    'onglet:profil',
   ];
 
   void _goToTab(int i) {
@@ -439,18 +440,16 @@ class _MainNavShellState extends State<MainNavShell> {
         (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
       return;
     }
-    // Pensée de 8:30 (23/10/2026) : comme `share_thought`, elle ouvre
-    // directement la feuille de partage de la pensée du jour. En détresse,
-    // seulement l'accueil (aucune invitation à partager).
-    if (payload.type == NotificationType.dailyThought &&
-        (ConsultationScope.maybeReadOf(context)?.distress ?? false)) {
+    // Notification du matin (18/11/2026, Nathanyel) : horoscope et mot du
+    // jour -> onglet « Mon jour » (partage possible depuis la page, jamais
+    // proposé en détresse).
+    if (payload.type == NotificationType.dailyThought) {
       if (!mounted) return;
       Navigator.of(context).popUntil((entry) => entry.isFirst);
-      _goToTab(kTabHome);
+      _goToTab(kTabMonJour);
       return;
     }
-    if (payload.type == NotificationType.shareThought ||
-        payload.type == NotificationType.dailyThought) {
+    if (payload.type == NotificationType.shareThought) {
       // « Une amie a peut-être besoin de cette pensée aujourd'hui » :
       // l'accueil, puis directement la feuille de partage du jour.
       if (!mounted) return;
@@ -571,19 +570,19 @@ class AuryelTabBar extends StatelessWidget {
       activeIcon: PhosphorIconsFill.cardsThree,
     ),
     (
+      label: 'Mon jour',
+      icon: PhosphorIconsRegular.sunHorizon,
+      activeIcon: PhosphorIconsFill.sunHorizon,
+    ),
+    (
       label: 'Consultation',
-      icon: PhosphorIconsRegular.sparkle,
-      activeIcon: PhosphorIconsFill.sparkle,
+      icon: PhosphorIconsRegular.chatsCircle,
+      activeIcon: PhosphorIconsFill.chatsCircle,
     ),
     (
       label: 'Tarifs',
       icon: PhosphorIconsRegular.tag,
       activeIcon: PhosphorIconsFill.tag,
-    ),
-    (
-      label: 'Profil',
-      icon: PhosphorIconsRegular.userCircle,
-      activeIcon: PhosphorIconsFill.userCircle,
     ),
   ];
 
@@ -606,7 +605,7 @@ class AuryelTabBar extends StatelessWidget {
             children: List.generate(_tabs.length, (i) {
               final tab = _tabs[i];
               final active = i == currentIndex;
-              final centre = i == kTabConsultation;
+              final centre = i == kTabMonJour;
               final color = active ? AuryelColors.gold : AuryelColors.textMuted;
               final iconSize = centre ? 26.0 : 22.0;
 

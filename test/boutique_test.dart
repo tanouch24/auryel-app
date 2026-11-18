@@ -65,7 +65,9 @@ void main() {
     expect(_tab('Tirages'), findsOneWidget);
     expect(_tab('Consultation'), findsOneWidget);
     expect(_tab('Tarifs'), findsOneWidget);
-    expect(_tab('Profil'), findsOneWidget);
+    // 18/11/2026 : Mon jour au centre ; le Profil s'ouvre par « Mon compte ».
+    expect(_tab('Mon jour'), findsOneWidget);
+    expect(_tab('Profil'), findsNothing);
     expect(_tab('Bien-être'), findsNothing);
     expect(_tab('Boutique'), findsNothing);
 

@@ -39,7 +39,7 @@ class NotificationRoute {
 
 /// Traduit un [NotificationType] en onglet. Table figée V1 :
 ///
-///   daily_thought       -> Accueil        (0, carte « Ton ciel du jour » en haut)
+///   daily_thought       -> Mon jour       (2, horoscope + mot du jour ; 18/11/2026)
 ///   moon_phase          -> Accueil        (0)
 ///   daily_meditation    -> Bien-être      (1, le lecteur reste une route interne)
 ///   weekly_sleep        -> Bien-être      (1)
@@ -55,10 +55,10 @@ class NotificationRouter {
 
   NotificationRoute? routeFor(NotificationType type) {
     switch (type) {
-      // Pensée du matin : l'accueil, puis la feuille de partage ouverte par
-      // MainNavShell (comme share_thought ; jamais en détresse).
+      // Notification du matin (18/11/2026, Nathanyel) : horoscope et mot du
+      // jour, on les retrouve dans l'onglet « Mon jour ».
       case NotificationType.dailyThought:
-        return const NotificationRoute(tabIndex: kTabHome);
+        return const NotificationRoute(tabIndex: kTabMonJour);
       // Lune : l'accueil s'ouvre sur la carte « Ton ciel du jour ».
       case NotificationType.moonPhase:
         return const NotificationRoute(tabIndex: kTabHome);

@@ -1,0 +1,82 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:auryel/api/rewards_api.dart';
+import 'package:auryel/data/daily_thought.dart';
+import 'package:auryel/screens/mon_jour_screen.dart';
+
+// Onglet central « Mon jour » (18/11/2026, Nathanyel).
+void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  final pensee = DailyThought(
+    id: 1,
+    publishDate: DateTime(2026, 11, 18),
+    phrase: 'Ce qui doit venir à toi trouvera son chemin.',
+    interpretation: 'Laisse un peu de place à l’inattendu aujourd’hui.',
+    imageAsset: 'assets/pensees/1.webp',
+  );
+
+  Future<void> monter(WidgetTester t) async {
+    t.view.physicalSize = const Size(1080, 4000);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: MonJourScreen(
+            skyLoader: () async => const SkyToday(
+              sign: 'Lion',
+              horoscope: 'Une journée pour oser dire ce que tu ressens.',
+              moonFraction: 0.3,
+            ),
+            thoughtLoader: () async => pensee,
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  testWidgets('horoscope, mot du jour, ce que tu as, discussions', (t) async {
+    await monter(t);
+    expect(find.text('Mon jour'), findsOneWidget);
+    expect(find.text('TON HOROSCOPE'), findsOneWidget);
+    expect(find.byKey(const Key('mon-jour-horoscope')), findsOneWidget);
+    expect(find.text('TON MOT DU JOUR'), findsOneWidget);
+    expect(find.textContaining(pensee.phrase), findsOneWidget);
+    expect(find.text(pensee.interpretation), findsOneWidget);
+    expect(find.byKey(const Key('mon-jour-partager-mot')), findsOneWidget);
+    expect(find.text('CE QUE TU AS'), findsOneWidget);
+    expect(find.byKey(const Key('mon-jour-reponses')), findsOneWidget);
+    expect(find.byKey(const Key('mon-jour-tirages')), findsOneWidget);
+    expect(find.byKey(const Key('mon-jour-oui-non')), findsOneWidget);
+    expect(find.text('À tirer'), findsOneWidget);
+    expect(find.text('TES DISCUSSIONS'), findsOneWidget);
+    expect(find.byKey(const Key('mon-jour-compte')), findsOneWidget);
+  });
+
+  testWidgets('carte du jour tirée et 2 Oui / Non posés', (t) async {
+    final n = DateTime.now();
+    final jour =
+        '${n.year}-${n.month.toString().padLeft(2, '0')}-'
+        '${n.day.toString().padLeft(2, '0')}';
+    SharedPreferences.setMockInitialValues({
+      'tirage_fait_carte_du_jour': jour,
+      'yesno_jour': jour,
+      'yesno_nombre': 2,
+    });
+    await monter(t);
+    expect(find.text('Tirée'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('mon-jour-oui-non')),
+        matching: find.text('1'),
+      ),
+      findsOneWidget,
+    );
+  });
+}

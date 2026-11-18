@@ -251,10 +251,11 @@ void main() {
   group('NotificationRouter', () {
     const router = NotificationRouter();
 
-    test('1 — daily_thought -> Accueil (0)', () {
+    // 18/11/2026 : horoscope + mot du jour -> onglet « Mon jour ».
+    test('1 — daily_thought -> Mon jour', () {
       expect(
         router.routeFor(NotificationType.dailyThought)!.tabIndex,
-        kTabHome,
+        kTabMonJour,
       );
     });
     test('2 — daily_meditation -> Bien-être (1)', () {
@@ -513,10 +514,10 @@ void main() {
   // ROUTING dans MainNavShell
   // -------------------------------------------------------------------------
   group('MainNavShell routing', () {
-    testWidgets('1 — initial daily_thought -> onglet 0', (t) async {
+    testWidgets('1 — initial daily_thought -> Mon jour', (t) async {
       final fake = _FakeNotificationService(initial: _payload('daily_thought'));
       final idx = await _pumpShell(t, fake);
-      expect(idx, kTabHome);
+      expect(idx, kTabMonJour);
     });
 
     testWidgets('2 — initial daily_meditation -> Bien-être', (t) async {
@@ -636,9 +637,8 @@ void main() {
       expect(find.byType(DailyMessageSheet), findsNothing);
     });
 
-    testWidgets('daily_thought (8:30) : feuille de partage de la pensée', (
-      t,
-    ) async {
+    testWidgets('daily_thought (8:30) : onglet Mon jour, sans fenêtre '
+        'par-dessus', (t) async {
       final fake = _FakeNotificationService();
       await _pumpShell(t, fake);
       fake.emitOpened(_payload('daily_thought'));
@@ -647,11 +647,12 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await t.pumpAndSettle();
-      expect(_currentIndex(t), kTabHome);
-      expect(find.byType(DailyMessageSheet), findsOneWidget);
+      expect(_currentIndex(t), kTabMonJour);
+      expect(find.byType(DailyMessageSheet), findsNothing);
     });
 
-    testWidgets('daily_thought en détresse : accueil seulement', (t) async {
+    testWidgets('daily_thought en détresse : Mon jour, aucune invitation à '
+        'partager', (t) async {
       final fake = _FakeNotificationService();
       await _pumpShell(t, fake, distress: true);
       fake.emitOpened(_payload('daily_thought'));
@@ -660,8 +661,9 @@ void main() {
         () => Future<void>.delayed(const Duration(milliseconds: 50)),
       );
       await t.pumpAndSettle();
-      expect(_currentIndex(t), kTabHome);
+      expect(_currentIndex(t), kTabMonJour);
       expect(find.byType(DailyMessageSheet), findsNothing);
+      expect(find.byKey(const Key('mon-jour-partager-mot')), findsNothing);
     });
 
     testWidgets(

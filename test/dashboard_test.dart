@@ -530,7 +530,7 @@ void main() {
         'Tirages',
         'Consultation',
         'Tarifs',
-        'Profil',
+        'Mon jour',
       ]) {
         expect(tab(label), findsOneWidget);
       }
@@ -540,8 +540,12 @@ void main() {
       expect(tab('Bibliothèque'), findsNothing);
       expect(tab('Mon compte'), findsNothing);
 
-      // Profil réutilise le Dashboard existant comme destination principale.
-      await t.tap(tab('Profil'));
+      // 18/11/2026 : le Profil n'est plus un onglet ; « Mon compte » (en-tête
+      // de Mon jour) ouvre le Dashboard existant.
+      expect(tab('Profil'), findsNothing);
+      await t.tap(tab('Mon jour'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('mon-jour-compte')));
       await t.pumpAndSettle();
       expect(find.byType(DashboardScreen), findsOneWidget);
     },

@@ -157,7 +157,7 @@ void main() {
       expect(find.text('Tirages'), findsOneWidget);
       expect(find.text('Consultation'), findsOneWidget);
       expect(find.text('Tarifs'), findsOneWidget);
-      expect(find.text('Profil'), findsOneWidget);
+      expect(find.text('Mon jour'), findsOneWidget);
       expect(openRequests, 1, reason: 'le retour ne doit pas rouvrir le fil');
       expect(userMessageRequests, 0);
       expect(

@@ -26,7 +26,9 @@ import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/iap_gateway.dart';
 import 'package:auryel/data/token_store.dart';
+import 'package:auryel/data/daily_thought.dart';
 import 'package:auryel/screens/explorer_screen.dart';
+import 'package:auryel/screens/mon_jour_screen.dart';
 import 'package:auryel/screens/yes_no_screen.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
@@ -240,6 +242,33 @@ void main() {
     );
     await t.pump(const Duration(milliseconds: 300));
     await photo(t, 'oui_non_resultat_bas');
+  });
+
+  testWidgets('capture Mon jour', (t) async {
+    await monter(
+      t,
+      Scaffold(
+        body: MonJourScreen(
+          skyLoader: () async => const SkyToday(
+            sign: 'Lion',
+            horoscope:
+                'Une journée pour oser dire ce que tu ressens : une '
+                'parole sincère ouvre une porte que tu croyais fermée.',
+            moonFraction: 0.32,
+          ),
+          thoughtLoader: () async => DailyThought(
+            id: 1,
+            publishDate: DateTime(2026, 11, 18),
+            phrase: 'Ce qui doit venir à toi trouvera son chemin.',
+            interpretation:
+                'Laisse un peu de place à l’inattendu aujourd’hui, '
+                'sans chercher à tout contrôler.',
+            imageAsset: 'assets/pensees/1.webp',
+          ),
+        ),
+      ),
+    );
+    await photo(t, 'mon_jour');
   });
 
   testWidgets('capture tableau des formules', (t) async {

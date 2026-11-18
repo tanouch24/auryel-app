@@ -24,11 +24,14 @@ void main() {
     expect(SkyToday.fromJson({}).moonLabel, isNull);
   });
 
-  test('les notifications de lune et du matin ouvrent l\'accueil', () {
+  test('la lune ouvre l\'accueil, le matin ouvre Mon jour', () {
     final p = NotificationPayload.fromData({'type': 'moon_phase'});
     expect(p.type, NotificationType.moonPhase);
     expect(const NotificationRouter().routeForPayload(p)!.tabIndex, kTabHome);
     final m = NotificationPayload.fromData({'type': 'daily_thought'});
-    expect(const NotificationRouter().routeForPayload(m)!.tabIndex, kTabHome);
+    expect(
+      const NotificationRouter().routeForPayload(m)!.tabIndex,
+      kTabMonJour,
+    );
   });
 }
