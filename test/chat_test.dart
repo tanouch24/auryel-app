@@ -226,8 +226,8 @@ Future<void> _tapSend(WidgetTester tester) async {
 }
 
 const _confirmText =
-    'Ce premier message ouvre ta consultation. Le temps se décompte '
-    'ensuite de ton temps disponible.';
+    'Ce premier message ouvre ta consultation. Chaque réponse de '
+    'ton guide est ensuite décomptée de tes réponses disponibles.';
 
 void main() {
   test('délai de présentation naturel borné selon la taille', () {
@@ -293,10 +293,10 @@ void main() {
     expect(r.quota.monthlyUsed, 0);
   });
 
-  test('formatRemaining : portefeuille de temps / épuisé', () {
-    expect(_ChatScreenStateFormat.f(6500), '1 h 48 min disponibles');
-    expect(_ChatScreenStateFormat.f(600), '10 min disponibles');
-    expect(_ChatScreenStateFormat.f(0), 'Temps de consultation épuisé');
+  test('formatRemaining : ancien temps montré en réponses / épuisé', () {
+    expect(_ChatScreenStateFormat.f(6500), '28 réponses disponibles');
+    expect(_ChatScreenStateFormat.f(600), '3 réponses disponibles');
+    expect(_ChatScreenStateFormat.f(0), 'Plus de réponse disponible');
   });
 
   // =========================================================================

@@ -234,7 +234,7 @@ void main() {
         ),
       );
       expect(find.byKey(const Key('welcome-time-banner')), findsOneWidget);
-      expect(find.textContaining('18 min offertes'), findsOneWidget);
+      expect(find.textContaining('5 réponses offertes'), findsOneWidget);
 
       _quota(rig.controller, firstFree: 1080, distress: true);
       await t.pumpWidget(

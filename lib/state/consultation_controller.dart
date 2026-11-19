@@ -181,22 +181,43 @@ class ConsultationController extends ChangeNotifier {
   ///   portefeuille vide                       -> « 0 min »
   ///   sinon (fallback backend ancien, bloc `time` absent) -> idem
   String get availableTimeLabel {
-    // Étape 5 (11/11/2026) : on vend des réponses ; elles priment.
-    if (repliesRemaining > 0) return formatReplies(repliesRemaining);
-    if (hasActiveSession) return formatTotalTime(_walletSeconds);
-    final t = _time;
-    if (t != null && t.hasTime) return formatTotalTime(_walletSeconds);
+    // 19/11/2026 (Nathanyel) : plus jamais d'heures à l'écran. L'ancien
+    // temps encore en compte est montré en réponses (même règle que le
+    // serveur : 1 réponse ~ 4 min, affichage seulement).
+    final n = repliesDisplayed;
+    if (n > 0) return formatReplies(n);
     final q = _quota;
     if (q?.firstFreeAvailable == true) return '3 réponses offertes';
-    // 11/11/2026 : plus rien -> en réponses, jamais « 0 min ».
-    if (t != null) return kAucuneReponse;
+    if (_time != null) return kAucuneReponse;
     // Fallback backend ancien (bloc `time` absent).
     if (q == null) return '3 réponses offertes';
-    if ((q.isPremium && q.monthlyRemaining > 0) || q.earnedAvailable > 0) {
-      return formatTotalTime(_walletSeconds);
-    }
     return kAucuneReponse;
   }
+
+  /// Réponses à afficher : réponses du compte + ancien temps converti.
+  /// Arrondi poste par poste (comme le détail du Profil), pour que le total
+  /// soit toujours la somme des lignes affichées.
+  int get repliesDisplayed {
+    final t = _time;
+    if (t == null) return repliesRemaining + reponsesPour(_walletSeconds);
+    return repliesRemaining +
+        reponsesPour(t.firstFreeRemainingSeconds) +
+        reponsesPour(t.premiumRemainingSeconds) +
+        reponsesPour(t.earnedRemainingSeconds) +
+        reponsesPour(t.purchasedRemainingSeconds);
+  }
+
+  /// Règle d'affichage du serveur (`_SECONDES_AFFICHAGE_PAR_REPONSE`).
+  static const int kSecondesParReponse = 240;
+
+  /// Ancien temps (secondes) -> réponses, arrondi au-dessus.
+  static int reponsesPour(int seconds) => seconds <= 0
+      ? 0
+      : (seconds + kSecondesParReponse - 1) ~/ kSecondesParReponse;
+
+  /// Ancien temps montré en réponses : « 15 réponses ».
+  static String formatEnReponses(int seconds) =>
+      formatReplies(reponsesPour(seconds));
 
   /// Libellé quand il ne reste ni réponse ni temps (11/11/2026).
   static const String kAucuneReponse = 'Aucune réponse';

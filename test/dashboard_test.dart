@@ -246,22 +246,24 @@ void main() {
   testWidgets('E — temps disponible vient de ConsultationController', (
     t,
   ) async {
-    // 2 buckets -> le total (8 h 42 min) est distinct de chaque ligne détail.
+    // 2 buckets -> le total (131 réponses) est distinct de chaque ligne.
     await t.pumpWidget(
       _dash(consultation: _consController(firstFree: 3600, premium: 27720)),
     );
     await t.pump();
     // Résumé de la page principale : total seul.
     expect(find.text('DISPONIBLE'), findsOneWidget);
-    expect(find.text('8 h 42 min'), findsOneWidget); // total
+    expect(find.text('131 réponses'), findsOneWidget); // total
     // Détail dans « Abonnement & achats ».
     await _openSub(t, 'Abonnement & achats');
-    expect(find.text('Temps disponible'), findsOneWidget);
-    expect(find.text('8 h 42 min'), findsOneWidget); // total
-    // détail par bucket (source ConsultationTimeState, jamais inventé)
-    expect(find.text('Bienvenue'), findsOneWidget);
-    expect(find.text('Temps Premium'), findsOneWidget);
-    expect(find.text('7 h 42 min'), findsOneWidget);
+    expect(find.text('Disponible'), findsOneWidget);
+    expect(find.text('131 réponses'), findsOneWidget); // total
+    // détail par poste, en réponses (19/11/2026 : jamais d'heures)
+    expect(find.text('Offertes'), findsOneWidget);
+    expect(find.text('15 réponses'), findsOneWidget);
+    expect(find.text('Premium'), findsOneWidget);
+    expect(find.text('116 réponses'), findsOneWidget);
+    expect(find.textContaining(' h '), findsNothing);
     // pas de fenêtre 5 min / expires
     expect(find.textContaining('expir'), findsNothing);
   });
@@ -270,8 +272,8 @@ void main() {
       'lignes visibles (ordre first_free -> premium -> bonus -> acheté)', (
     t,
   ) async {
-    // 3600 (offerte) + 1800 (premium) + 900 (gagné) + 600 (acheté) = 6900 s
-    // -> total « 1 h 55 min ».
+    // 3600 (offerte) + 1800 (premium) + 900 (gagné) + 600 (acheté), en
+    // réponses : 15 + 8 + 4 + 3 = 30.
     await t.pumpWidget(
       _dash(
         consultation: _consController(
@@ -284,16 +286,16 @@ void main() {
     );
     await t.pump();
     await _openSub(t, 'Abonnement & achats');
-    expect(find.text('Bienvenue'), findsOneWidget);
-    expect(find.text('Temps Premium'), findsOneWidget);
+    expect(find.text('Offertes'), findsOneWidget);
+    expect(find.text('Premium'), findsOneWidget);
     expect(find.text('Bonus'), findsOneWidget);
-    expect(find.text('Temps acheté'), findsOneWidget);
-    // total = somme des buckets visibles
-    expect(find.text('1 h 55 min'), findsOneWidget);
+    expect(find.text('Achetées'), findsOneWidget);
+    // total = somme des lignes visibles
+    expect(find.text('30 réponses'), findsOneWidget);
     // ordre vertical : bonus entre Premium et acheté
-    final yPremium = t.getTopLeft(find.text('Temps Premium')).dy;
+    final yPremium = t.getTopLeft(find.text('Premium')).dy;
     final yEarned = t.getTopLeft(find.text('Bonus')).dy;
-    final yPurchased = t.getTopLeft(find.text('Temps acheté')).dy;
+    final yPurchased = t.getTopLeft(find.text('Achetées')).dy;
     expect(yPremium < yEarned, isTrue);
     expect(yEarned < yPurchased, isTrue);
   });
@@ -332,7 +334,7 @@ void main() {
     expect(find.text('3 réponses offertes'), findsOneWidget);
     expect(find.text('0 min'), findsNothing);
     await _openSub(t, 'Abonnement & achats');
-    expect(find.text('Temps disponible'), findsOneWidget);
+    expect(find.text('Disponible'), findsOneWidget);
     expect(find.text('3 réponses offertes'), findsOneWidget);
     expect(find.text('0 min'), findsNothing);
   });
@@ -892,7 +894,7 @@ void main() {
     await t.pumpWidget(_dash(consultation: _consController(isPremium: true)));
     await t.pump();
     // Premium : le bouton doré propose d'ajouter du temps.
-    expect(find.text('Ajouter du temps'), findsOneWidget);
+    expect(find.text('Ajouter des réponses'), findsOneWidget);
     expect(find.textContaining('Premium actif'), findsOneWidget);
     await t.tap(find.byKey(const Key('profil-guide-row')));
     await t.pumpAndSettle();

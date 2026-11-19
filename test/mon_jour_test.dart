@@ -76,7 +76,7 @@ void main() {
     expect(
       find.descendant(
         of: find.byKey(const Key('mon-jour-oui-non')),
-        matching: find.text('1'),
+        matching: find.text('1 sur 3'),
       ),
       findsOneWidget,
     );
@@ -136,13 +136,13 @@ void main() {
       of: find.byKey(const Key('mon-jour-oui-non')),
       matching: find.text(n),
     );
-    expect(ouiNon('3'), findsOneWidget);
+    expect(ouiNon('3 sur 3'), findsOneWidget);
     // Une question posée ailleurs, puis retour sur Mon jour.
     await t.runAsync(() => YesNoQuota.ajouter());
     changer(() => onglet = kTabMonJour);
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(ouiNon('2'), findsOneWidget);
+    expect(ouiNon('2 sur 3'), findsOneWidget);
   });
 }

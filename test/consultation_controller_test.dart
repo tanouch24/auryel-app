@@ -513,21 +513,22 @@ void main() {
       },
     );
 
+    test('availableTimeLabel — portefeuille vide -> « Aucune réponse »', () {
+      expect(labelRig(timeQuota()).availableTimeLabel, 'Aucune réponse');
+    });
+
     test(
-      'availableTimeLabel — portefeuille vide -> « Aucune réponse »',
+      'availableTimeLabel — ancien temps montré en réponses, jamais en heures',
       () {
-        expect(labelRig(timeQuota()).availableTimeLabel, 'Aucune réponse');
+        // 3600 offerte (15 réponses) + 27720 premium (116 réponses), à
+        // raison d'1 réponse ~ 4 min : jamais d'heures (19/11/2026).
+        expect(
+          labelRig(timeQuota(ff: 3600, pr: 27720)).availableTimeLabel,
+          '131 réponses',
+        );
+        expect(labelRig(timeQuota(pr: 3600)).availableTimeLabel, '15 réponses');
       },
     );
-
-    test('availableTimeLabel — portefeuille mixte -> format existant', () {
-      // 3600 offerte crédité + 27720 premium = 31320 s = 8 h 42 min
-      expect(
-        labelRig(timeQuota(ff: 3600, pr: 27720)).availableTimeLabel,
-        '8 h 42 min',
-      );
-      expect(labelRig(timeQuota(pr: 3600)).availableTimeLabel, '1 h');
-    });
   });
 
   // =========================================================================
@@ -830,7 +831,7 @@ void main() {
       );
       await t.pump();
       expect(find.byKey(const Key('chat-low-time')), findsOneWidget);
-      expect(find.text('Il te reste 4 min avec Maïa'), findsOneWidget);
+      expect(find.text('Il te reste 1 réponse avec Maïa'), findsOneWidget);
       rig.controller.dispose();
     });
 
@@ -884,8 +885,8 @@ void main() {
 
       expect(
         find.text(
-          'Ce premier message ouvre ta consultation. Le temps se décompte '
-          'ensuite de ton temps disponible.',
+          'Ce premier message ouvre ta consultation. Chaque réponse de '
+          'ton guide est ensuite décomptée de tes réponses disponibles.',
         ),
         findsNothing,
       );
@@ -918,8 +919,8 @@ void main() {
 
       expect(
         find.text(
-          'Ce premier message ouvre ta consultation. Le temps se décompte '
-          'ensuite de ton temps disponible.',
+          'Ce premier message ouvre ta consultation. Chaque réponse de '
+          'ton guide est ensuite décomptée de tes réponses disponibles.',
         ),
         findsOneWidget,
       );

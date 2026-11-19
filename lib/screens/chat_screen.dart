@@ -1291,8 +1291,10 @@ class _ChatScreenState extends State<ChatScreen> {
           style: AuryelText.display(fontSize: 18, fontWeight: FontWeight.w600),
         ),
         content: Text(
-          'Ce premier message ouvre ta consultation. Le temps se décompte '
-          'ensuite de ton temps disponible.',
+          coachText(
+            'Ce premier message ouvre ta consultation. Chaque réponse de '
+            'ton guide est ensuite décomptée de tes réponses disponibles.',
+          ),
           style: AuryelText.body(
             fontSize: 13.5,
             color: AuryelColors.textSecondary,
@@ -1397,8 +1399,8 @@ class _ChatScreenState extends State<ChatScreen> {
   /// « 7 h 42 min disponibles » / « Temps de consultation épuisé ». Jamais de
   /// countdown seconde par seconde.
   static String formatRemaining(int seconds) {
-    if (seconds <= 0) return 'Temps de consultation épuisé';
-    return '${ConsultationController.formatTotalTime(seconds)} disponibles';
+    if (seconds <= 0) return 'Plus de réponse disponible';
+    return '${ConsultationController.formatEnReponses(seconds)} disponibles';
   }
 
   /// TIMER-D.2 — statut d'en-tête (le temps est dans la pastille) :
@@ -2641,7 +2643,7 @@ class _LowTimeBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final minutes = (seconds / 60).ceil();
+    final reponses = ConsultationController.formatEnReponses(seconds);
     return Container(
       key: const Key('chat-low-time'),
       width: double.infinity,
@@ -2654,7 +2656,7 @@ class _LowTimeBanner extends StatelessWidget {
         children: [
           Expanded(
             child: Text(
-              'Il te reste $minutes min avec $advisorName',
+              'Il te reste $reponses avec $advisorName',
               style: AuryelText.body(
                 fontSize: 13,
                 color: AuryelColors.textCream,

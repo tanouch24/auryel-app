@@ -51,6 +51,7 @@ import 'compatibility_screen.dart';
 import 'photo_explorer_screen.dart';
 import '../widgets/icones_gravees.dart';
 import '../config/app_mode.dart';
+import '../widgets/ton_compte.dart';
 
 /// Reset DEBUG uniquement (geste caché — appui long sur l'icône profil,
 /// visible seulement en `kDebugMode`).
@@ -152,6 +153,14 @@ class HomeScreen extends StatelessWidget {
                     HomeRetrouveGuide(
                       advisor: advisor,
                       portraitAsset: variant?.assetPath ?? advisor.assetPath,
+                    ),
+                    // 19/11/2026 (Nathanyel) : ce qu'il reste, dès
+                    // l'Accueil.
+                    const SizedBox(height: 14),
+                    const TonCompteCarte(
+                      prefixe: 'home-compte',
+                      onglet: kTabHome,
+                      compact: true,
                     ),
                     const SizedBox(height: 22),
                     Text(

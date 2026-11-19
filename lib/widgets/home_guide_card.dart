@@ -654,7 +654,7 @@ class _Waiting extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Tes 20 premières minutes sont offertes.',
+                'Tes 3 premières réponses sont offertes.',
                 style: AuryelText.body(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
@@ -684,7 +684,7 @@ class HomeGuideMetaLine extends StatelessWidget {
     if (t == null) {
       if (quota?.firstFreeAvailable == true) return '3 réponses offertes';
       if (quota == null) return 'Chargement du temps disponible';
-      return '0 min disponibles';
+      return ConsultationController.kAucuneReponse;
     }
     // Étape 5 (11/11/2026) : réponses du guide d'abord.
     if (t.repliesTotal > 0) {
@@ -696,17 +696,17 @@ class HomeGuideMetaLine extends StatelessWidget {
     }
     final premium = t.premiumRemainingSeconds;
     if (quota?.isPremium == true && premium > 0) {
-      return '${ConsultationController.formatTotalTime(premium)} Premium restantes';
+      return '${ConsultationController.formatEnReponses(premium)} Premium restantes';
     }
     final firstFree = t.firstFreeRemainingSeconds;
     if (firstFree > 0 && quota?.isPremium != true) {
-      return '${ConsultationController.formatTotalTime(firstFree)} offertes restantes';
+      return '${ConsultationController.formatEnReponses(firstFree)} offertes restantes';
     }
     if (t.totalRemainingSeconds > 0) {
-      return '${ConsultationController.formatTotalTime(t.totalRemainingSeconds)} disponibles';
+      return '${ConsultationController.formatEnReponses(t.totalRemainingSeconds)} disponibles';
     }
     if (quota?.firstFreeAvailable == true) return '3 réponses offertes';
-    return '0 min disponibles';
+    return ConsultationController.kAucuneReponse;
   }
 
   /// Compte gratuit CONNU (jamais sur un statut inconnu), temps bas ou

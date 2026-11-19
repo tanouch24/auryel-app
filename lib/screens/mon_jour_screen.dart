@@ -1,13 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/rewards_api.dart' show SkyToday;
 import '../data/consultation_recap.dart';
 import '../data/content_repository.dart';
 import '../data/daily_thought.dart';
-import '../data/tirages_du_jour.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
@@ -18,9 +16,9 @@ import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import 'dashboard_screen.dart';
 import 'journal_screen.dart';
-import 'yes_no_screen.dart';
 import '../widgets/icones_gravees.dart';
 import '../config/app_mode.dart';
+import '../widgets/ton_compte.dart';
 
 /// Onglet central « Mon jour » (18/11/2026, Nathanyel) : tout ce que la
 /// personne a pour aujourd'hui, au même endroit.
@@ -43,8 +41,6 @@ class _MonJourScreenState extends State<MonJourScreen> {
   DailyThought? _pensee;
   SkyToday? _ciel;
   bool _cielCharge = false;
-  bool _carteFaite = false;
-  int _ouiNonFaits = 0;
   List<ConsultationRecap>? _recaps;
 
   @override
@@ -113,8 +109,6 @@ class _MonJourScreenState extends State<MonJourScreen> {
     final resultats = await Future.wait<Object?>([
       _penseeDuJour(),
       _cielDuJour(),
-      TiragesDuJour.fait(TiragesDuJour.carteDuJour),
-      YesNoQuota.faitesAujourdhui(),
       consultation?.journal() ?? Future<List<ConsultationRecap>?>.value(),
     ]);
     if (!mounted) return;
@@ -122,9 +116,7 @@ class _MonJourScreenState extends State<MonJourScreen> {
       _pensee = resultats[0] as DailyThought?;
       _ciel = resultats[1] as SkyToday?;
       _cielCharge = true;
-      _carteFaite = resultats[2]! as bool;
-      _ouiNonFaits = resultats[3]! as int;
-      _recaps = resultats[4] as List<ConsultationRecap>?;
+      _recaps = resultats[2] as List<ConsultationRecap>?;
     });
     if (actualiser) unawaited(consultation?.refresh());
   }
@@ -169,11 +161,6 @@ class _MonJourScreenState extends State<MonJourScreen> {
   @override
   Widget build(BuildContext context) {
     final consultation = ConsultationScope.maybeOf(context);
-    final temps = consultation?.time;
-    final premium = consultation?.quota?.isPremium ?? false;
-    final reponses = temps?.repliesTotal ?? 0;
-    final tirages = temps?.tirageCredits ?? 0;
-    final ouiNonRestants = premium ? null : kYesNoParJour - _ouiNonFaits;
     final detresse = consultation?.distress ?? false;
     final recaps = (_recaps ?? const <ConsultationRecap>[]).take(3).toList();
     return Container(
@@ -324,64 +311,11 @@ class _MonJourScreenState extends State<MonJourScreen> {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const _Titre('CE QUE TU AS'),
-                  const SizedBox(height: 8),
-                  _Carte(
-                    cle: 'mon-jour-droits',
-                    enfant: Column(
-                      children: [
-                        _Ligne(
-                          cle: 'mon-jour-reponses',
-                          libelle: coachText('Réponses de ton guide'),
-                          valeur: '$reponses',
-                          onTap: () => _aller(kTabConsultation),
-                        ),
-                        _Ligne(
-                          cle: 'mon-jour-tirages',
-                          libelle: premium
-                              ? coachText('Tirages écrits par ton guide')
-                              : 'Tirages disponibles',
-                          valeur: premium ? '1 par jour' : '$tirages',
-                          onTap: () => _aller(kTabExplorer),
-                        ),
-                        _Ligne(
-                          cle: 'mon-jour-oui-non',
-                          libelle: 'Questions Oui / Non aujourd’hui',
-                          valeur: ouiNonRestants == null
-                              ? 'Sans limite'
-                              : '$ouiNonRestants',
-                          onTap: () => _aller(kTabExplorer),
-                        ),
-                        _Ligne(
-                          cle: 'mon-jour-carte',
-                          libelle: 'Carte du jour',
-                          valeur: _carteFaite ? 'Tirée' : 'À tirer',
-                          onTap: () => _aller(kTabExplorer),
-                          derniere: true,
-                        ),
-                        if (!premium && !detresse) ...[
-                          const SizedBox(height: 10),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              key: const Key('mon-jour-formules'),
-                              style: TextButton.styleFrom(
-                                padding: EdgeInsets.zero,
-                              ),
-                              onPressed: () => _aller(kTabTarifs),
-                              child: Text(
-                                'Voir les formules →',
-                                style: AuryelText.body(
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AuryelColors.goldLight,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
+                  // 19/11/2026 : même bloc que l'Accueil (ton_compte.dart).
+                  const TonCompteCarte(
+                    prefixe: 'mon-jour',
+                    onglet: kTabMonJour,
+                    titre: 'CE QUE TU AS',
                   ),
                   const SizedBox(height: 18),
                   const _Titre('TES DISCUSSIONS'),
@@ -512,62 +446,5 @@ class _Carte extends StatelessWidget {
       border: Border.all(color: AuryelColors.hairlineGold),
     ),
     child: enfant,
-  );
-}
-
-class _Ligne extends StatelessWidget {
-  const _Ligne({
-    required this.cle,
-    required this.libelle,
-    required this.valeur,
-    required this.onTap,
-    this.derniere = false,
-  });
-
-  final String cle;
-  final String libelle;
-  final String valeur;
-  final VoidCallback onTap;
-  final bool derniere;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    key: Key(cle),
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      decoration: BoxDecoration(
-        border: derniere
-            ? null
-            : const Border(bottom: BorderSide(color: AuryelColors.glassBorder)),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              libelle,
-              style: AuryelText.body(
-                fontSize: 14,
-                color: AuryelColors.textSecondary,
-              ),
-            ),
-          ),
-          Text(
-            valeur,
-            style: AuryelText.body(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: AuryelColors.goldLight,
-            ),
-          ),
-          const SizedBox(width: 6),
-          const PhosphorIcon(
-            PhosphorIconsRegular.caretRight,
-            size: 14,
-            color: AuryelColors.textMuted,
-          ),
-        ],
-      ),
-    ),
   );
 }

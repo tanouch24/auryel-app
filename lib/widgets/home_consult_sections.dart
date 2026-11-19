@@ -46,7 +46,7 @@ class HomeTimePill extends StatelessWidget {
     final quota = c?.quota;
     final premium = t.premiumRemainingSeconds;
     if (quota?.isPremium == true && premium > 0) {
-      return ConsultationController.formatTotalTime(t.totalRemainingSeconds);
+      return ConsultationController.formatEnReponses(t.totalRemainingSeconds);
     }
     if (t.totalRemainingSeconds <= 0 && quota?.firstFreeAvailable == true) {
       return '3 réponses offertes';
@@ -55,7 +55,7 @@ class HomeTimePill extends StatelessWidget {
     if (t.totalRemainingSeconds <= 0) {
       return ConsultationController.kAucuneReponse;
     }
-    return ConsultationController.formatTotalTime(t.totalRemainingSeconds);
+    return ConsultationController.formatEnReponses(t.totalRemainingSeconds);
   }
 
   @override
@@ -464,7 +464,7 @@ class WelcomeTimeBanner extends StatelessWidget {
     if (!hasWelcomeTime(c)) return const SizedBox.shrink();
     final seconds = c!.time?.firstFreeRemainingSeconds ?? 0;
     final label = seconds > 0
-        ? '${ConsultationController.formatTotalTime(seconds)} offertes'
+        ? '${ConsultationController.formatEnReponses(seconds)} offertes'
         : '3 réponses offertes';
     return Container(
       key: const Key('welcome-time-banner'),

@@ -758,7 +758,7 @@ abstract final class _L {
   static String get myGuide => coachText('Mon guide');
   static const changeGuide = 'Changer';
   static const time = 'Disponible';
-  static const addTime = 'Ajouter du temps';
+  static const addTime = 'Ajouter des réponses';
   static const goPremium = 'Premium';
   static const groupContent = 'Mes contenus';
   static const freeConsultation = 'Ma consultation gratuite';
@@ -1153,12 +1153,16 @@ class _SummaryCard extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
-                            timeLabel,
-                            maxLines: 2,
-                            style: AuryelText.displaySerif(
-                              fontSize: 28,
-                              color: AuryelColors.goldLight,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              timeLabel,
+                              maxLines: 1,
+                              style: AuryelText.displaySerif(
+                                fontSize: 28,
+                                color: AuryelColors.goldLight,
+                              ),
                             ),
                           ),
                         ),
@@ -1696,13 +1700,13 @@ class _TimeSection extends StatelessWidget {
         c?.availableTimeLabel ?? ConsultationController.kAucuneReponse;
     final t = c?.time;
     return _Section(
-      title: 'Mon temps de consultation',
-      icon: PhosphorIconsRegular.hourglass,
+      title: 'Mes réponses',
+      icon: PhosphorIconsRegular.chatCircleText,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Temps disponible',
+            'Disponible',
             style: AuryelText.body(
               fontSize: 11,
               color: AuryelColors.textMuted,
@@ -1720,36 +1724,36 @@ class _TimeSection extends StatelessWidget {
           ),
           if (t != null) ...[
             const SizedBox(height: 12),
-            if (t.firstFreeRemainingSeconds > 0)
-              _TimeRow(
-                'Bienvenue',
-                ConsultationController.formatTotalTime(
-                  t.firstFreeRemainingSeconds,
-                ),
+            // 19/11/2026 : en réponses (ancien temps converti, 1 ~ 4 min).
+            for (final (libelle, n) in [
+              (
+                'Offertes',
+                t.repliesFree +
+                    ConsultationController.reponsesPour(
+                      t.firstFreeRemainingSeconds,
+                    ),
               ),
-            if (t.premiumRemainingSeconds > 0)
-              _TimeRow(
-                'Temps Premium',
-                ConsultationController.formatTotalTime(
-                  t.premiumRemainingSeconds,
-                ),
+              (
+                'Premium',
+                t.repliesPremium +
+                    ConsultationController.reponsesPour(
+                      t.premiumRemainingSeconds,
+                    ),
               ),
-            // Ordre = ordre de débit backend (first_free -> premium -> earned
-            // -> purchased) pour que le total se réconcilie avec les lignes.
-            if (t.earnedRemainingSeconds > 0)
-              _TimeRow(
+              (
                 'Bonus',
-                ConsultationController.formatTotalTime(
-                  t.earnedRemainingSeconds,
-                ),
+                ConsultationController.reponsesPour(t.earnedRemainingSeconds),
               ),
-            if (t.purchasedRemainingSeconds > 0)
-              _TimeRow(
-                'Temps acheté',
-                ConsultationController.formatTotalTime(
-                  t.purchasedRemainingSeconds,
-                ),
+              (
+                'Achetées',
+                t.repliesPurchased +
+                    ConsultationController.reponsesPour(
+                      t.purchasedRemainingSeconds,
+                    ),
               ),
+            ])
+              if (n > 0)
+                _TimeRow(libelle, ConsultationController.formatReplies(n)),
           ],
         ],
       ),
