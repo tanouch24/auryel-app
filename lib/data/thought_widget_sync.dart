@@ -4,6 +4,7 @@ import 'package:home_widget/home_widget.dart';
 
 import 'daily_streak.dart';
 import 'daily_thought.dart';
+import '../config/app_mode.dart';
 
 /// Widget « Pensée du jour » (Android `ThoughtWidgetProvider`, iOS
 /// WidgetKit `ThoughtWidget` via l'App Group [iosAppGroupId]) (11/10/2026) : phrase du jour, ciel du
@@ -80,7 +81,8 @@ class ThoughtWidgetSync {
     DateTime? now,
   }) async {
     final text = horoscope?.trim() ?? '';
-    if (text.isEmpty) return;
+    // iPhone : pas d'horoscope, même dans le widget (19/11/2026).
+    if (text.isEmpty || !tirageVisible('horoscope')) return;
     try {
       await ensureAppGroup();
       await HomeWidget.saveWidgetData<String>('sky_label', skyLabel(sign));

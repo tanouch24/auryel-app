@@ -331,7 +331,10 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
   @override
   Widget build(BuildContext context) {
     final etat = _etat;
-    if (etat == null) return const SizedBox.shrink();
+    // iPhone : jamais un divertissement laissé à Android (19/11/2026).
+    if (etat == null || !tirageVisible(etat.experienceType)) {
+      return const SizedBox.shrink();
+    }
     final premium =
         etat.isPremium ||
         (ConsultationScope.maybeOf(context)?.quota?.isPremium ?? false);

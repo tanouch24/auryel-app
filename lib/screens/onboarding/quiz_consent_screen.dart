@@ -58,7 +58,7 @@ class _QuizConsentScreenState extends State<QuizConsentScreen> {
     MaterialPageRoute(
       builder: (_) => LegalDocumentScreen(
         title: 'Politique de confidentialité',
-        body: coachText(kPrivacyPolicyInAppText),
+        body: texteLegal(kPrivacyPolicyInAppText),
       ),
     ),
   );

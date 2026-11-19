@@ -175,13 +175,16 @@ class _WellbeingProgramScreenState extends State<WellbeingProgramScreen> {
                   onTap: _openConsultation,
                 ),
               ],
-              if (_sky != null &&
+              if (tirageVisible('horoscope') &&
+                  _sky != null &&
                   (_sky!.horoscope != null || _sky!.moonLabel != null)) ...[
                 const SizedBox(height: 22),
                 _skyCard(_sky!),
               ],
-              const SizedBox(height: 22),
-              _yesNoEntry(),
+              if (tirageVisible('oui_non')) ...[
+                const SizedBox(height: 22),
+                _yesNoEntry(),
+              ],
               const SizedBox(height: 28),
               _libraryEntry(ebooks),
             ],

@@ -40,6 +40,27 @@ bool get aiConsentRequired => iosApp;
 /// (Android le reçoit par Google Play).
 bool get codeTirageWebManuel => iosApp;
 
+/// iPhone (plan du 19/11/2026, avis ChatGPT validé par Nathanyel, règle
+/// Apple 4.3(b)) : divertissements laissés à Android et au site. Sur
+/// iPhone ils n'apparaissent nulle part (ni onglet, ni Accueil, ni lien).
+const Set<String> kTiragesAndroidSeulement = {
+  'palm',
+  'coffee',
+  'crystal_ball',
+  'soulmate',
+  'oui_non',
+  'compat_signes',
+  'horoscope',
+};
+
+/// Texte propre à l'app iPhone (règle Apple 4.3(b), 19/11/2026) : aucun
+/// mot de voyance ni de prédiction. Android garde son texte.
+String pourIphone(String android, String iphone) => iosApp ? iphone : android;
+
+/// `false` pour un divertissement absent de l'app iPhone.
+bool tirageVisible(String id) =>
+    !iosApp || !kTiragesAndroidSeulement.contains(id);
+
 /// Sur l'app iPhone, les guides s'appellent « coachs » (décision de
 /// Nathanyel du 18/11/2026, comme la version acceptée par Apple) :
 /// « ton guide » -> « ton coach ». Libellés de l'app uniquement ; Android et

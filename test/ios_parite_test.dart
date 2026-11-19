@@ -24,6 +24,9 @@ import 'package:auryel/screens/onboarding/jeux/jeux_onboarding_screen.dart';
 import 'package:auryel/screens/splash_screen.dart';
 import 'package:auryel/widgets/avis_de_recherche.dart';
 import 'package:auryel/widgets/explorer_share.dart';
+import 'package:auryel/widgets/advisors_carousel.dart';
+import 'package:auryel/data/discovery_quiz.dart';
+import 'package:auryel/screens/onboarding/entree_screens.dart';
 
 const _play = 'https://play.google.com/store/apps/details?id=com.auryel.auryel';
 
@@ -196,6 +199,68 @@ void main() {
       debugSetIosApp(false);
       expect(coachText('En parler à mon guide'), 'En parler à mon guide');
       expect(coachText('TON GUIDE'), 'TON GUIDE');
+    });
+  });
+
+  group('iPhone sans voyance (règle Apple 4.3(b), 19/11/2026)', () {
+    test('divertissements laissés à Android', () {
+      debugSetIosApp(true);
+      for (final id in [
+        'palm',
+        'coffee',
+        'crystal_ball',
+        'soulmate',
+        'oui_non',
+        'compat_signes',
+        'horoscope',
+      ]) {
+        expect(tirageVisible(id), isFalse, reason: id);
+      }
+      for (final id in ['tarot', 'dreams', 'compatibility']) {
+        expect(tirageVisible(id), isTrue, reason: id);
+      }
+      debugSetIosApp(false);
+      expect(tirageVisible('palm'), isTrue);
+      expect(tirageVisible('horoscope'), isTrue);
+    });
+
+    test('textes légaux iPhone : plus de voyance ni de main ou de tasse', () {
+      debugSetIosApp(true);
+      for (final t in [
+        kPrivacyPolicyInAppText,
+        kTermsInAppText,
+        kPremiumTermsInAppText,
+      ]) {
+        final ios = texteLegal(t).toLowerCase();
+        for (final mot in [
+          'expérience de voyance',
+          'contenus de voyance',
+          'marc de café',
+          'lecture de la main',
+          'boule de cristal',
+          'oui / non',
+        ]) {
+          expect(ios, isNot(contains(mot)), reason: mot);
+        }
+      }
+      debugSetIosApp(false);
+      expect(texteLegal(kTermsInAppText), contains('voyance'));
+    });
+
+    test('coachs et parcours : sans « perçoit », « TAROT », « avenir »', () {
+      debugSetIosApp(true);
+      for (final a in kAdvisors) {
+        expect(a.tagline, isNot(contains('perçoi')), reason: a.name);
+        expect(a.bio, isNot(contains('perçoi')), reason: a.name);
+        expect(a.specialty, isNot('TAROT'), reason: a.name);
+      }
+      expect(kEntreeThemes.map((t) => t.label), isNot(contains('Mon avenir')));
+      debugSetIosApp(false);
+      expect(
+        kAdvisors.firstWhere((a) => a.guideKey == 'myriam').specialty,
+        'TAROT',
+      );
+      expect(kEntreeThemes.map((t) => t.label), contains('Mon avenir'));
     });
   });
 

@@ -143,7 +143,7 @@ class _MetaConsentOnboardingScreenState
       MaterialPageRoute<void>(
         builder: (_) => LegalDocumentScreen(
           title: 'Confidentialité',
-          body: coachText(kPrivacyPolicyInAppText),
+          body: texteLegal(kPrivacyPolicyInAppText),
         ),
       ),
     );

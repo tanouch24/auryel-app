@@ -7,6 +7,7 @@ import 'package:flutter/rendering.dart';
 
 import '../data/daily_thought.dart';
 import '../theme/auryel_theme.dart';
+import '../config/app_mode.dart';
 
 /// Fiche « Pensée du jour » dessinée dans l'app (09/10/2026), à la place des
 /// visuels WEBP figés. Même rendu à l'écran et dans l'image partagée
@@ -162,7 +163,7 @@ class _CardBody extends StatelessWidget {
                 ),
                 const SizedBox(height: 22),
                 Text(
-                  'auryelvoyance.com',
+                  pourIphone('auryelvoyance.com', 'AURYEL'),
                   style: AuryelText.body(
                     fontSize: 26,
                     letterSpacing: 3,

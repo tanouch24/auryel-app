@@ -172,9 +172,10 @@ class HomeScreen extends StatelessWidget {
                       tiles:
                           dailyTiles ??
                           [
-                            HomeSkyCard(loader: skyLoader, compact: true),
+                            if (tirageVisible('horoscope'))
+                              HomeSkyCard(loader: skyLoader, compact: true),
                             const HomeCardOfDayTile(),
-                            const HomeYesNoTile(),
+                            if (tirageVisible('oui_non')) const HomeYesNoTile(),
                           ],
                     ),
                     const SizedBox(height: 12),

@@ -9,6 +9,7 @@ import '../theme/auryel_theme.dart';
 import '../widgets/auryel_wordmark.dart';
 import '../widgets/gold_button.dart';
 import 'adult_gate.dart';
+import '../config/app_mode.dart';
 
 /// « Bienvenue dans Auryel » — écran premium de TRANSITION, affiché UNE FOIS
 /// automatiquement juste après la création du compte + la synchro du profil.
@@ -36,9 +37,12 @@ class AuryelExperienceScreen extends StatelessWidget {
   /// Injectable pour les tests.
   final ExperienceIntroStore? store;
 
-  static const _slogan =
-      'Auryel réinvente la voyance et la méditation pour en faire une '
-      'véritable expérience quotidienne, personnelle et immersive.';
+  static String get _slogan => pourIphone(
+    'Auryel réinvente la voyance et la méditation pour en faire une '
+        'véritable expérience quotidienne, personnelle et immersive.',
+    'Auryel t’accompagne chaque jour avec des coachs qui se souviennent de '
+        'toi, des moments de réflexion et des jeux.',
+  );
 
   static const _blocks = <_ExperienceBlock>[
     _ExperienceBlock(

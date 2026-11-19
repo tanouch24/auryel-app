@@ -657,7 +657,7 @@ class _LegalFooter extends StatelessWidget {
                 onTap: () => _openDoc(
                   context,
                   'Conditions Auryel Premium',
-                  coachText(kPremiumTermsInAppText),
+                  texteLegal(kPremiumTermsInAppText),
                 ),
               ),
               _DocLink(
@@ -665,7 +665,7 @@ class _LegalFooter extends StatelessWidget {
                 onTap: () => _openDoc(
                   context,
                   'Politique de confidentialité',
-                  coachText(kPrivacyPolicyInAppText),
+                  texteLegal(kPrivacyPolicyInAppText),
                 ),
               ),
             ],
@@ -869,8 +869,12 @@ class _OfferBlock extends StatelessWidget {
           const SizedBox(height: 6),
           _OfferLine(
             coachText(
-              'Chaque tirage écrit par ton guide, une fois par jour : tarot, '
-              'main, marc de café, rêves, compatibilité, boule de cristal',
+              pourIphone(
+                'Chaque tirage écrit par ton guide, une fois par jour : tarot, '
+                    'main, marc de café, rêves, compatibilité, boule de cristal',
+                'Chaque tirage écrit par ton guide, une fois par jour : tarot '
+                    'de réflexion, rêves, compatibilité',
+              ),
             ),
           ),
           const SizedBox(height: 6),

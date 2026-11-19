@@ -182,12 +182,13 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
         valeur: etat.valeurReponses,
         onTap: () => _aller(kTabConsultation),
       ),
-      _Ligne(
-        cle: '$p-oui-non',
-        libelle: 'Questions Oui / Non aujourd’hui',
-        valeur: etat.valeurOuiNon,
-        onTap: () => _aller(kTabExplorer),
-      ),
+      if (tirageVisible('oui_non'))
+        _Ligne(
+          cle: '$p-oui-non',
+          libelle: 'Questions Oui / Non aujourd’hui',
+          valeur: etat.valeurOuiNon,
+          onTap: () => _aller(kTabExplorer),
+        ),
       _Ligne(
         cle: '$p-carte',
         libelle: 'Carte du jour',
@@ -218,7 +219,8 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
           'Réponses',
           kTabConsultation,
         ),
-        ('$p-oui-non', etat.valeurOuiNon, 'Oui / Non', kTabExplorer),
+        if (tirageVisible('oui_non'))
+          ('$p-oui-non', etat.valeurOuiNon, 'Oui / Non', kTabExplorer),
         ('$p-carte', etat.valeurCarte, 'Ta carte', kTabExplorer),
         if (etat.avisGratuit)
           ('$p-avis', '1 gratuit', 'Avis de recherche', kTabExplorer)

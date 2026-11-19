@@ -32,9 +32,14 @@ const Color _orClair = Color(0xFFF3DC9B);
 const Color _creme = Color(0xFFF5ECD8);
 const Color _encreNuit = Color(0xFF16112A);
 
-const String kMentionPortrait = 'Portrait imaginé à titre indicatif';
-const String kAccrocheAffiche =
-    'Si tu te reconnais, le destin a peut-être quelque chose à nous dire…';
+String get kMentionPortrait => pourIphone(
+  'Portrait imaginé à titre indicatif',
+  'Portrait fictif, imaginé pour jouer',
+);
+String get kAccrocheAffiche => pourIphone(
+  'Si tu te reconnais, le destin a peut-être quelque chose à nous dire…',
+  'Si tu te reconnais, fais-moi signe…',
+);
 
 /// Lien Google Play suivi (installations venues de l'affiche).
 String lienAffiche() => storeLink(
@@ -353,7 +358,7 @@ class AvisDeRecherchePoster extends StatelessWidget {
                   const Icon(Icons.favorite, size: 10, color: _or),
                   const SizedBox(width: 4),
                   Text(
-                    'Âme sœur probable · 98 %',
+                    pourIphone('Âme sœur probable · 98 %', 'Portrait fictif'),
                     style: _sans(
                       9.5,
                       graisse: FontWeight.w700,

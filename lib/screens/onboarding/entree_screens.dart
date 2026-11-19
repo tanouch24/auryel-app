@@ -45,10 +45,14 @@ import '../../config/app_mode.dart';
 
 /// Un sujet de l'écran 1 et le guide qu'il recommande.
 class EntreeSujet {
-  const EntreeSujet(this.id, this.label, this.guideKey);
+  const EntreeSujet(this.id, this._label, this.guideKey, [this._labelIphone]);
   final String id;
-  final String label;
+  final String _label;
   final String guideKey;
+
+  /// Libellé propre à l'iPhone (sans « avenir », règle Apple 4.3(b)).
+  final String? _labelIphone;
+  String get label => iosApp ? (_labelIphone ?? _label) : _label;
 }
 
 const List<EntreeSujet> kEntreeSujets = [
@@ -65,7 +69,7 @@ const List<EntreeSujet> kEntreeSujets = [
 /// la carte révélée), une personne = Cassandre. Le guide reste modifiable.
 const List<EntreeSujet> kEntreeThemes = [
   EntreeSujet('theme_amour', 'Amour et relations', 'selena'),
-  EntreeSujet('theme_avenir', 'Mon avenir', 'myriam'),
+  EntreeSujet('theme_avenir', 'Mon avenir', 'myriam', 'Mes projets'),
   EntreeSujet('theme_personne', 'Une personne en particulier', 'cassandre'),
 ];
 
@@ -1011,13 +1015,13 @@ class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
                 key: const Key('entree-cgu'),
                 label: 'Conditions générales',
                 titre: 'Conditions générales',
-                texte: coachText(kTermsInAppText),
+                texte: texteLegal(kTermsInAppText),
               ),
               _LienDoc(
                 key: const Key('entree-confidentialite'),
                 label: 'Confidentialité',
                 titre: 'Politique de confidentialité',
-                texte: coachText(kPrivacyPolicyInAppText),
+                texte: texteLegal(kPrivacyPolicyInAppText),
               ),
             ],
           ),

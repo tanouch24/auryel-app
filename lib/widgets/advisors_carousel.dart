@@ -11,12 +11,14 @@ class AdvisorInfo {
   const AdvisorInfo({
     required this.name,
     required this.guideKey,
-    required this.specialty,
-    required this.tagline,
-    required this.bio,
+    required String specialty,
+    required String tagline,
+    required String bio,
     required this.assetPath,
     required this.voicePath,
-  });
+  }) : _specialty = specialty,
+       _tagline = tagline,
+       _bio = bio;
 
   /// Nom affiché (accentué), tel que stocké dans `AuryelState.selectedAdvisor`.
   final String name;
@@ -26,9 +28,14 @@ class AdvisorInfo {
   /// raphael. Explicite par conseiller — jamais dérivée du nom accentué.
   final String guideKey;
 
-  final String specialty;
-  final String tagline;
-  final String bio;
+  final String _specialty;
+  final String _tagline;
+  final String _bio;
+
+  /// Sur iPhone, sans mot de voyance (règle Apple 4.3(b), 19/11/2026).
+  String get specialty => _surIphone(_specialty);
+  String get tagline => _surIphone(_tagline);
+  String get bio => _surIphone(_bio);
   final String assetPath;
 
   /// Chemin relatif au dossier `assets/` (convention audioplayers `AssetSource`),
@@ -187,15 +194,16 @@ class _AdvisorsCarouselState extends State<AdvisorsCarousel> {
 
   void _onScroll() {
     if (!_controller.hasClients) return;
-    final end =
-        _controller.offset >= _controller.position.maxScrollExtent - 4;
+    final end = _controller.offset >= _controller.position.maxScrollExtent - 4;
     if (end != _atEnd) setState(() => _atEnd = end);
   }
 
   void _scrollForward() {
     if (!_controller.hasClients) return;
-    final target = (_controller.offset + 200)
-        .clamp(0.0, _controller.position.maxScrollExtent);
+    final target = (_controller.offset + 200).clamp(
+      0.0,
+      _controller.position.maxScrollExtent,
+    );
     _controller.animateTo(
       target,
       duration: const Duration(milliseconds: 320),
@@ -297,9 +305,7 @@ class _CarouselEdgeArrow extends StatelessWidget {
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AuryelColors.surface,
-            border: Border.all(
-              color: AuryelColors.gold.withValues(alpha: 0.5),
-            ),
+            border: Border.all(color: AuryelColors.gold.withValues(alpha: 0.5)),
           ),
           child: const PhosphorIcon(
             PhosphorIconsBold.caretRight,
@@ -434,3 +440,40 @@ class _AdvisorCard extends StatelessWidget {
     );
   }
 }
+
+String _surIphone(String texte) {
+  if (!iosApp) return texte;
+  var t = texte;
+  for (final (avant, apres) in _kCoachsIphone) {
+    t = t.replaceAll(avant, apres);
+  }
+  return t;
+}
+
+const List<(String, String)> _kCoachsIphone = [
+  ('elle dit ce qu’elle perçoit', 'elle dit ce qu’elle observe'),
+  (
+    'Mon approche est directe et intuitive. Je ne cherche pas à embellir ce '
+        'que je perçois.',
+    'Mon approche est directe. Je ne cherche pas à embellir ce que '
+        'j’observe.',
+  ),
+  ('TAROT', 'CARTES DE RÉFLEXION'),
+  (
+    'Rigoureuse, elle s’appuie sur le tarot pour des réponses claires.',
+    'Rigoureuse, elle s’appuie sur les cartes pour t’aider à réfléchir.',
+  ),
+  (
+    'Le tarot est mon outil principal. Je l’utilise pour structurer la '
+        'lecture et aller chercher ce que la situation ne montre pas '
+        'immédiatement. Une question précise donne souvent un tirage beaucoup '
+        'plus parlant. Je reste rigoureuse dans mon interprétation : je relie '
+        'les cartes à ce que tu vis réellement, sans transformer le tirage en '
+        'réponse vague ou passe-partout.',
+    'Les cartes du tarot sont mon support de réflexion. Chaque carte ouvre '
+        'une question : où tu en es, ce que tu ressens, ce que tu peux faire. '
+        'Une question précise donne souvent un échange beaucoup plus utile. '
+        'Je reste rigoureuse : je relie chaque carte à ce que tu vis '
+        'réellement, sans rien prétendre deviner.',
+  ),
+];

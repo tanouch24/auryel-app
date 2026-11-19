@@ -38,7 +38,7 @@ class _AiConsentScreenState extends State<AiConsentScreen> {
     MaterialPageRoute(
       builder: (_) => LegalDocumentScreen(
         title: 'Politique de confidentialité',
-        body: coachText(kPrivacyPolicyInAppText),
+        body: texteLegal(kPrivacyPolicyInAppText),
       ),
     ),
   );

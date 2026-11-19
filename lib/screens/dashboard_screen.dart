@@ -2470,7 +2470,7 @@ class _PrivacySection extends StatelessWidget {
               onTap: () => _openDoc(
                 context,
                 'Politique de confidentialité',
-                coachText(kPrivacyPolicyInAppText),
+                texteLegal(kPrivacyPolicyInAppText),
               ),
             ),
             _ListRow(
@@ -2479,7 +2479,7 @@ class _PrivacySection extends StatelessWidget {
               onTap: () => _openDoc(
                 context,
                 'Conditions d’utilisation',
-                coachText(kTermsInAppText),
+                texteLegal(kTermsInAppText),
               ),
             ),
             _ListRow(
@@ -2488,7 +2488,7 @@ class _PrivacySection extends StatelessWidget {
               onTap: () => _openDoc(
                 context,
                 'Conditions Auryel Premium',
-                coachText(kPremiumTermsInAppText),
+                texteLegal(kPremiumTermsInAppText),
               ),
             ),
             _ListRow(
@@ -2518,7 +2518,10 @@ class _PrivacySection extends StatelessWidget {
               const SizedBox(height: 16),
               const Divider(height: 1, color: AuryelColors.glassBorder),
               const SizedBox(height: 16),
-              Text(kAuryelDisclaimerText, style: note),
+              Text(
+                pourIphone(kAuryelDisclaimerText, kAuryelDisclaimerIphoneText),
+                style: note,
+              ),
               // 11/11/2026 : plus de note IA ici (décision juridique, les
               // conditions générales suffisent).
             ],

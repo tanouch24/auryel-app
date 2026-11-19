@@ -21,10 +21,15 @@ bool get quizWellbeingMode => wellbeingMode && !kIsWeb;
 
 /// Un choix affiché sur une grande carte.
 class QuizOption {
-  const QuizOption(this.id, this.label, this.icon, {this.hint});
+  const QuizOption(this.id, this._label, this.icon, {this.hint});
 
   final String id;
-  final String label;
+  final String _label;
+
+  /// iPhone : pas de « ce qui m'attend » (règle Apple 4.3(b), 19/11/2026).
+  String get label => id == 'avenir'
+      ? pourIphone(_label, 'Y voir plus clair sur la suite')
+      : _label;
   final IconData icon;
 
   /// Petite ligne sous le libellé (facultative).

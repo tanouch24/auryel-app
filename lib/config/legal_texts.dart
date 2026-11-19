@@ -13,6 +13,8 @@
 /// `LegalLinks` quand les pages seront réellement en ligne.
 library;
 
+import 'app_mode.dart';
+
 // --------------------------------------------------------------------------
 // Identité de l'éditeur (informations connues et confirmées).
 // --------------------------------------------------------------------------
@@ -47,6 +49,16 @@ const String kAuryelDisclaimerText =
     'aucun événement ou résultat futur et ne remplacent pas l’avis d’un '
     'professionnel de santé, psychologue ou psychiatre, avocat, conseiller '
     'financier ou tout autre professionnel qualifié.';
+
+/// iPhone (19/11/2026, règle Apple 4.3(b)) : même portée, sans le mot
+/// « voyance ». À faire relire avec le texte Android.
+const String kAuryelDisclaimerIphoneText =
+    'Les contenus proposés par Auryel (échanges avec les coachs, cartes de '
+    'réflexion, jeux) sont fournis à titre d’accompagnement et de '
+    'divertissement. Ils ne prédisent aucun événement ou résultat futur et ne '
+    'remplacent pas l’avis d’un professionnel de santé, psychologue ou '
+    'psychiatre, avocat, conseiller financier ou tout autre professionnel '
+    'qualifié.';
 
 /// Note IA complémentaire — wording canonique J3.
 const String kAiResponsesDisclaimerText =
@@ -549,3 +561,53 @@ CONTACT
 
 contact@auryelvoyance.com
 ''';
+
+/// Textes légaux tels qu'affichés : « coach » sur iPhone, et sur iPhone
+/// seulement, sans les divertissements laissés à Android (19/11/2026).
+String texteLegal(String texte) {
+  var t = coachText(texte);
+  if (!iosApp) return t;
+  for (final (avant, apres) in _kLegalIphone) {
+    t = t.replaceAll(avant, apres);
+  }
+  return t;
+}
+
+const List<(String, String)> _kLegalIphone = [
+  (
+    'Photos (Explorer, facultatif) : pour une lecture de la main ou du marc de\n'
+        'café, la photo choisie est réduite puis transmise à notre prestataire\n'
+        "d'intelligence artificielle (OpenAI) pour produire la lecture. Auryel ne\n"
+        'conserve pas la photo : seul le texte de la lecture est enregistré.\n'
+        'Photographiez uniquement votre main ou votre tasse, sans visage ni document.\n',
+    '',
+  ),
+  (
+    'Auryel propose une expérience de voyance, tarot, guidance, consultation,\n'
+        'contenus quotidiens et méditation.',
+    'Auryel propose des échanges avec des coachs personnels, des contenus\n'
+        'quotidiens, des cartes de réflexion, des jeux et de la méditation.',
+  ),
+  (
+    'Les contenus de voyance, tarot et guidance sont fournis à titre indicatif et\n'
+        'de divertissement.',
+    'Les contenus proposés (échanges avec les coachs, cartes de réflexion,\n'
+        'jeux) sont fournis à titre indicatif et de divertissement.',
+  ),
+  (
+    '(tarot 3 cartes,\n'
+        'boule de cristal, rêves, marc de café, lecture de la main, compatibilité\n'
+        'détaillée)',
+    '(tarot 3 cartes de réflexion,\nrêves, compatibilité détaillée)',
+  ),
+  (
+    '(tarot 3 cartes, boule\n'
+        'de cristal, rêves, marc de café, lecture de la main, compatibilité détaillée)',
+    '(tarot 3 cartes de réflexion,\nrêves, compatibilité détaillée)',
+  ),
+  (
+    'La carte du jour, le Oui / Non, le\n'
+        'chiffre mystère et la compatibilité par signes restent gratuits.',
+    'La carte du jour et le\nchiffre mystère restent gratuits.',
+  ),
+];

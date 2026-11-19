@@ -18,6 +18,7 @@ import 'compat_signes_screen.dart';
 import 'readings_screen.dart';
 import 'tirage_screen.dart';
 import 'yes_no_screen.dart';
+import '../config/app_mode.dart';
 
 /// Onglet « Tirages » (ancien Explorer), refait le 18/11/2026 avec
 /// Nathanyel :
@@ -174,13 +175,18 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final guide = kExplorerExperiences.where((e) => e.isAvailable).toList()
-      ..sort(
-        (a, b) => _order
-            .indexOf(a.sourceType)
-            .compareTo(_order.indexOf(b.sourceType)),
-      )
-      ..removeWhere((e) => _premium && _faitsPremium.contains(e.sourceType));
+    final guide =
+        kExplorerExperiences
+            .where((e) => e.isAvailable && tirageVisible(e.sourceType))
+            .toList()
+          ..sort(
+            (a, b) => _order
+                .indexOf(a.sourceType)
+                .compareTo(_order.indexOf(b.sourceType)),
+          )
+          ..removeWhere(
+            (e) => _premium && _faitsPremium.contains(e.sourceType),
+          );
     final ouiNonRestants = _premium
         ? kYesNoParJour
         : kYesNoParJour - _ouiNonFaits;
@@ -194,7 +200,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const TirageScreen(), 'carte_du_jour'),
         ),
-      if (ouiNonRestants > 0)
+      if (ouiNonRestants > 0 && tirageVisible('oui_non'))
         _Tuile(
           cle: 'tirages-oui-non',
           titre: 'Oui / Non',
@@ -216,7 +222,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const ChiffreMystereScreen(), 'chiffre_mystere'),
         ),
-      if (!_compatFaite)
+      if (!_compatFaite && tirageVisible('compat_signes'))
         _Tuile(
           cle: 'tirages-compat-signes',
           titre: 'Signes du couple',
@@ -238,7 +244,10 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         : _Tuile(
             cle: 'tirages-avis',
             titre: 'Avis de recherche',
-            sousTitre: 'Le visage de ta prochaine rencontre',
+            sousTitre: pourIphone(
+              'Le visage de ta prochaine rencontre',
+              'Le portrait de ton idéal',
+            ),
             image: 'assets/images/explorer/poster_compatibility.jpg',
             badge: detresse
                 ? null

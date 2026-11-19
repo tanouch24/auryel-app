@@ -12,8 +12,12 @@ const _lastAnnouncedBuildKey = 'auryel_last_announced_build_v1';
 
 /// Nouveautés affichées après une mise à jour : à réécrire à chaque version.
 List<String> get kWhatsNew => [
-  'Ton ciel du jour et ta série de jours, en haut de l’accueil',
-  'Ton horoscope dans le widget de l’écran d’accueil',
+  pourIphone(
+    'Ton ciel du jour et ta série de jours, en haut de l’accueil',
+    'Ta série de jours, en haut de l’accueil',
+  ),
+  if (tirageVisible('horoscope'))
+    'Ton horoscope dans le widget de l’écran d’accueil',
   coachText('Ton guide se souvient de ce qu’il t’a annoncé'),
   'Une app plus belle, sans aucune publicité',
 ];

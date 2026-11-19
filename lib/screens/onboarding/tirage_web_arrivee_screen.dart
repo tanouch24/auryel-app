@@ -34,9 +34,12 @@ Widget? ecranResultatWeb(Map<String, dynamic> r) {
       final n = r['nombre'];
       return n is int ? ChiffreMystereScreen(nombreInitial: n) : null;
     case 'oui_non':
+      // iPhone : le Oui / Non reste sur Android et le site (19/11/2026).
+      if (!tirageVisible('oui_non')) return null;
       final c = r['carte'];
       return c is String ? YesNoScreen(carteInitiale: c) : null;
     case 'compat':
+      if (!tirageVisible('compat_signes')) return null;
       final l = r['compat'];
       return l is Map<String, dynamic>
           ? CompatSignesScreen(lectureInitiale: l)

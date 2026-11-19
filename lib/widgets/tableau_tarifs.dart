@@ -54,11 +54,15 @@ class TableauTarifs extends StatelessWidget {
     ];
     final pack = _prix(kPack3ConsultationsProductId, '4,99 €');
     final lignes = <(String, List<_Case>)>[
-      ('Carte du jour et horoscope', [_Oui(), _Oui(), _Oui()]),
       (
-        'Questions Oui / Non',
-        [_Texte('3 par jour'), _Texte('3 par jour'), _Texte('Sans limite')],
+        pourIphone('Carte du jour et horoscope', 'Carte du jour'),
+        [_Oui(), _Oui(), _Oui()],
       ),
+      if (tirageVisible('oui_non'))
+        (
+          'Questions Oui / Non',
+          [_Texte('3 par jour'), _Texte('3 par jour'), _Texte('Sans limite')],
+        ),
       (
         coachText('Réponses de ton guide'),
         [_Texte('3 offertes'), _Texte('20 réponses'), _Texte('100 par mois')],

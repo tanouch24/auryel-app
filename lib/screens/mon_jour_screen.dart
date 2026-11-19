@@ -212,49 +212,52 @@ class _MonJourScreenState extends State<MonJourScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  const _Titre('TON HOROSCOPE'),
-                  const SizedBox(height: 8),
-                  _Carte(
-                    cle: 'mon-jour-horoscope',
-                    enfant: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if ((_ciel?.sign ?? '').isNotEmpty)
+                  // iPhone : pas d'horoscope (laissé à Android, 19/11/2026).
+                  if (tirageVisible('horoscope')) ...[
+                    const SizedBox(height: 16),
+                    const _Titre('TON HOROSCOPE'),
+                    const SizedBox(height: 8),
+                    _Carte(
+                      cle: 'mon-jour-horoscope',
+                      enfant: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if ((_ciel?.sign ?? '').isNotEmpty)
+                            Text(
+                              _ciel!.sign!,
+                              style: AuryelText.displaySerif(fontSize: 22),
+                            ),
+                          const SizedBox(height: 4),
                           Text(
-                            _ciel!.sign!,
-                            style: AuryelText.displaySerif(fontSize: 22),
-                          ),
-                        const SizedBox(height: 4),
-                        Text(
-                          (_ciel?.horoscope ?? '').trim().isNotEmpty
-                              ? _ciel!.horoscope!.trim()
-                              : !_cielCharge
-                              ? 'Ton horoscope arrive…'
-                              : (_ciel?.sign ?? '').isNotEmpty
-                              ? 'Ton horoscope n’est pas encore prêt. Tire '
-                                    'l’écran vers le bas pour réessayer.'
-                              : 'Ajoute ta date de naissance dans ton profil '
-                                    'pour recevoir ton horoscope.',
-                          style: AuryelText.body(
-                            fontSize: 14.5,
-                            height: 1.5,
-                            color: AuryelColors.textCream,
-                          ),
-                        ),
-                        if (_ciel?.moonLabel != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            _ciel!.moonLabel!,
+                            (_ciel?.horoscope ?? '').trim().isNotEmpty
+                                ? _ciel!.horoscope!.trim()
+                                : !_cielCharge
+                                ? 'Ton horoscope arrive…'
+                                : (_ciel?.sign ?? '').isNotEmpty
+                                ? 'Ton horoscope n’est pas encore prêt. Tire '
+                                      'l’écran vers le bas pour réessayer.'
+                                : 'Ajoute ta date de naissance dans ton profil '
+                                      'pour recevoir ton horoscope.',
                             style: AuryelText.body(
-                              fontSize: 12.5,
-                              color: AuryelColors.goldLight,
+                              fontSize: 14.5,
+                              height: 1.5,
+                              color: AuryelColors.textCream,
                             ),
                           ),
+                          if (_ciel?.moonLabel != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              _ciel!.moonLabel!,
+                              style: AuryelText.body(
+                                fontSize: 12.5,
+                                color: AuryelColors.goldLight,
+                              ),
+                            ),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                   const SizedBox(height: 18),
                   const _Titre('TON MOT DU JOUR'),
                   const SizedBox(height: 8),

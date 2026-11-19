@@ -190,7 +190,9 @@ class AmeneScreen extends StatelessWidget {
             if (id != 'amour' || kParcoursAmour) ...[
               JeuChoix(
                 key: Key('arrivee-$id'),
-                label: label,
+                label: id == 'avenir'
+                    ? pourIphone(label, 'Je m’interroge sur la suite')
+                    : label,
                 onTap: () => _choisir(context, id),
               ),
               const SizedBox(height: 10),

@@ -67,8 +67,11 @@ const Map<String, String> _textesDouxOnboarding = {
   'la_maison_dieu': 'Un déclic se prépare. Ce qui ne te ressemblait plus laisse la place à quelque chose de plus solide pour toi.',
 };
 
-String texteCarteOnboarding(TarotArcana carte) =>
-    _textesDouxOnboarding[carte.key] ?? carte.interpretation;
+String texteCarteOnboarding(TarotArcana carte) => iosApp
+    // iPhone (19/11/2026) : une question de réflexion, jamais d'annonce.
+    ? '${nomCarteLisible(carte)}. Prends un instant : qu’est-ce que cette '
+          'carte t’évoque aujourd’hui ?'
+    : _textesDouxOnboarding[carte.key] ?? carte.interpretation;
 
 /// Carte tirée au hasard parmi les 22 arcanes majeurs (demande du 16/11/2026,
 /// remplace la règle `n % 22`).
@@ -355,11 +358,20 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
     final prenom = _prenomPourTheme(theme);
     final nombre = _nombreTrouve && _nombre > 0 ? _nombre : null;
     if (prenom != null) {
-      return '$prenom… et $carte. Ce n’est pas un hasard. Regardons ensemble ce que cela éclaire pour toi.';
+      return pourIphone(
+        '$prenom… et $carte. Ce n’est pas un hasard. Regardons ensemble ce que cela éclaire pour toi.',
+        '$prenom… et $carte. Regardons ensemble ce que ça t’inspire.',
+      );
     }
     return nombre != null
-        ? 'Ton $nombre et $carte : ce n’est pas un hasard. Regardons ensemble ce qui se prépare pour toi.'
-        : '$carte s’est révélée à toi. Regardons ensemble ce qui se prépare pour toi.';
+        ? pourIphone(
+            'Ton $nombre et $carte : ce n’est pas un hasard. Regardons ensemble ce qui se prépare pour toi.',
+            'Ton $nombre et $carte. Regardons ensemble ce que ça t’inspire.',
+          )
+        : pourIphone(
+            '$carte s’est révélée à toi. Regardons ensemble ce qui se prépare pour toi.',
+            '$carte. Regardons ensemble ce qu’elle t’inspire.',
+          );
   }
 
   /// « Passer » : on saute l'expérience en cours.
@@ -591,7 +603,10 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
         return JeuEcran(
           surTitre: 'UN PRÉNOM BIEN GARDÉ',
           titre: 'Ce prénom reste bien gardé.',
-          texte: 'Mais ton histoire mérite d’être explorée.\nLa carte, elle, va te parler.',
+          texte: pourIphone(
+            'Mais ton histoire mérite d’être explorée.\nLa carte, elle, va te parler.',
+            'Mais ton histoire mérite d’être explorée.\nUne carte va t’aider à y réfléchir.',
+          ),
           bas: AuryelGoldButton(label: 'Continuer', onTap: _apresPrenom),
         );
       case _Phase.transition:
@@ -675,7 +690,10 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           surTitre: 'UNE CARTE POUR TOI',
           centre: CarteRetournee(carte: carte),
           texte: coachText(
-            '${texteCarteOnboarding(carte)}\nCette carte n’est pas un hasard. Ton guide saura la lire.',
+            pourIphone(
+              '${texteCarteOnboarding(carte)}\nCette carte n’est pas un hasard. Ton guide saura la lire.',
+              '${texteCarteOnboarding(carte)}\nTon guide t’aidera à y réfléchir.',
+            ),
           ),
           bas: JeuApparition(
             retard: const Duration(milliseconds: 1500),
