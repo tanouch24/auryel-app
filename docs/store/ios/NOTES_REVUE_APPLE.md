@@ -229,3 +229,22 @@ toutes les expériences sans payer.
   **à essayer en sandbox sur un vrai iPhone avant l'envoi**.
 - Non vérifié : textes réels de l'IA en mode réflexion (après mise en
   ligne), achats sandbox, appui sur une notification sur un vrai iPhone.
+
+## 10. Préparé dans App Store Connect le 19/11/2026 (rien de soumis)
+
+- Version **1.1.18** créée, publication **manuelle** après validation.
+- Informations sur l'app : nom « Auryel : coach et réflexion », sous-titre
+  « Un coach qui garde le fil », catégories Style de vie / Divertissement.
+- Texte promotionnel, description, nouveautés, mots-clés : sections 3.
+- Images : iPhone 6,3 pouces (1206 × 2622, obligatoire) et 6,9 pouces
+  (1320 × 2868), iPad 13 pouces : 6 images chacune. Anciennes images et
+  anciennes vidéos d'aperçu retirées de cette version (gardées dans la
+  bibliothèque Apple).
+- Vérification : notes en anglais (section 8, avec mention de la vidéo),
+  pièce jointe `auryel_app_review_1.1.18.mp4` (95 s). Compte de démo et
+  coordonnées déjà remplis (repris de la 1.1.1).
+- Reste à faire par Nathanyel : envoyer le build 1.1.18 (39) depuis Xcode,
+  le choisir dans la version ; ensuite joindre les 4 achats (la section
+  n'apparaît qu'avec un build) ; vérifier que le compte de démo est Premium
+  sur le vrai serveur ; mettre à jour Confidentialité (section 5) ; tester un
+  achat sandbox à 0,99 € sur un vrai iPhone ; puis soumettre.
