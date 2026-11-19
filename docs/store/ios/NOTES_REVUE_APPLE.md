@@ -2,7 +2,8 @@
 
 Préparé le 19/11/2026. **Rien n'a été envoyé à Apple.** Appli : branche
 `lot/ios-tirages`. Serveur : branche `lot/ios-tirages-serveur` (mode
-« réflexion »), **à mettre en ligne avant l'envoi**.
+« réflexion »), **en ligne depuis le 19/11/2026 (commit ad7ef78 sur
+`ebook-covers-on-main`)**.
 
 ## 0. Contexte à ne pas oublier
 
@@ -19,7 +20,7 @@ Préparé le 19/11/2026. **Rien n'a été envoyé à Apple.** Appli : branche
 
 ## 1. Ordre des étapes (chaque étape avec l'accord de Nathanyel)
 
-1. Mettre le serveur en ligne (mode réflexion, notifications iPhone).
+1. ~~Mettre le serveur en ligne (mode réflexion, notifications iPhone).~~ Fait le 19/11.
 2. Envoyer le message à App Review (section 7), attendre la réponse.
 3. Créer les produits et l'offre (section 2).
 4. Préparer le compte de démonstration (section 6) sur le vrai serveur.
