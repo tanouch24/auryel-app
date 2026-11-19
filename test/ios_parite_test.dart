@@ -266,6 +266,13 @@ void main() {
     });
   });
 
+  test('en-tête du mode réflexion : iPhone seulement', () {
+    debugSetIosApp(true);
+    expect(kEnTetesPlateforme, {'X-App-Mode': 'reflexion'});
+    debugSetIosApp(false);
+    expect(kEnTetesPlateforme, isEmpty);
+  });
+
   group('cartes de réflexion (iPhone)', () {
     test('chaque arcane a un thème, sans mot de prédiction', () {
       for (final c in kTarotMajorArcana) {

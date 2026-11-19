@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../config/app_mode.dart';
 
 /// Erreur applicative renvoyée par le backend (statut HTTP hors 2xx, réponse
 /// lisible). `code` reprend le champ `error` du JSON quand il existe.
@@ -226,6 +227,9 @@ class ApiClient {
       // 11/11/2026 (étape 5) : cette version lit les réponses du guide
       // (`time.replies`) ; sans cet en-tête le serveur les montre en minutes.
       'X-Auryel-Billing': 'replies',
+      // 19/11/2026 : app iPhone -> mode « réflexion » côté serveur (coach,
+      // aucune prédiction, tirages conservés ; règle Apple 4.3(b)).
+      ...kEnTetesPlateforme,
       if (json) 'Content-Type': 'application/json',
       if (bearer != null && bearer.isNotEmpty)
         'Authorization': 'Bearer $bearer',

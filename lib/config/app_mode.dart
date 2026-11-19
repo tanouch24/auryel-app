@@ -53,6 +53,11 @@ const Set<String> kTiragesAndroidSeulement = {
   'horoscope',
 };
 
+/// En-têtes envoyés au serveur selon l'appli : l'iPhone demande le mode
+/// « réflexion » (coach, aucune prédiction). Android et le web : rien.
+Map<String, String> get kEnTetesPlateforme =>
+    iosApp ? const {'X-App-Mode': 'reflexion'} : const {};
+
 /// Texte propre à l'app iPhone (règle Apple 4.3(b), 19/11/2026) : aucun
 /// mot de voyance ni de prédiction. Android garde son texte.
 String pourIphone(String android, String iphone) => iosApp ? iphone : android;
