@@ -279,6 +279,8 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
                 Expanded(
                   child: Stack(
                     clipBehavior: Clip.none,
+                    // La case prend toute la largeur (écran large, web).
+                    fit: StackFit.passthrough,
                     children: [
                       Material(
                         color: AuryelColors.glassSurface,
