@@ -355,6 +355,28 @@ void main() {
     expect(rig.gateway.buyCalls, 1);
   });
 
+  testWidgets('tableau en haut : prix et bouton sous chaque colonne, '
+      '« S’abonner » -> buyPremium', (t) async {
+    final rig = _rig(handler: _happy);
+    rig.gateway.products = [_product()];
+    await rig.controller.initialize();
+    await _pump(t, rig.controller);
+    await t.pump();
+
+    final tableau = t.getTopLeft(find.byKey(const Key('tableau-tarifs')));
+    final offre = t.getTopLeft(find.byKey(const Key('premium-plan')));
+    expect(tableau.dy, lessThan(offre.dy));
+    expect(find.byKey(const Key('tableau-gratuit-prix')), findsOneWidget);
+    expect(find.byKey(const Key('tableau-unite-prix')), findsOneWidget);
+    expect(find.byKey(const Key('tableau-premium-prix')), findsOneWidget);
+    expect(find.byKey(const Key('tableau-unite-bouton')), findsOneWidget);
+
+    await t.ensureVisible(find.byKey(const Key('tableau-premium-bouton')));
+    await t.tap(find.byKey(const Key('tableau-premium-bouton')));
+    await t.pump();
+    expect(rig.gateway.buyCalls, 1);
+  });
+
   testWidgets('D "Restaurer mes achats" -> restorePurchases', (t) async {
     final rig = _rig(handler: _happy);
     rig.gateway.products = [_product()];

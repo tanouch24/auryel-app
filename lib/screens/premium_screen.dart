@@ -521,6 +521,19 @@ class _Body extends StatelessWidget {
             ),
             const SizedBox(height: 16),
           ],
+          // 19/11/2026 (Nathanyel) : le tableau des formules en premier,
+          // avec le prix et un bouton sous chaque colonne.
+          if (!distress && !isPremium) ...[
+            TableauTarifs(
+              controller: controller,
+              onGratuit: () {
+                final nav = MainNavScope.maybeOf(context);
+                if (!embedded) Navigator.of(context).maybePop();
+                nav?.goToTab(kTabConsultation);
+              },
+            ),
+            const SizedBox(height: 20),
+          ],
           if (isPremium)
             _ActiveBlock(
               timeLabel: timeLabel,
@@ -535,10 +548,11 @@ class _Body extends StatelessWidget {
           const SizedBox(height: 14),
           _ConsultationBlock(controller: controller),
           _AutresFormules(controller: controller, isPremium: isPremium),
-          // 18/11/2026 : tableau des formules (jamais en détresse).
-          if (!distress) ...[
+          // 18/11/2026 : tableau des formules (jamais en détresse). Abonné :
+          // il reste ici, sous son offre.
+          if (!distress && isPremium) ...[
             const SizedBox(height: 16),
-            TableauTarifs(controller: controller),
+            TableauTarifs(controller: controller, isPremium: true),
           ],
           const SizedBox(height: 16),
           const ReadingsEntryCard(),

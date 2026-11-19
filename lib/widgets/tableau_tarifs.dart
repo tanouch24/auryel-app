@@ -32,9 +32,21 @@ class _Texte extends _Case {
 }
 
 class TableauTarifs extends StatelessWidget {
-  const TableauTarifs({super.key, required this.controller});
+  const TableauTarifs({
+    super.key,
+    required this.controller,
+    this.isPremium = false,
+    this.onGratuit,
+  });
 
   final PurchaseController controller;
+
+  /// Premium déjà actif : la colonne Premium affiche « Ton offre ».
+  final bool isPremium;
+
+  /// Bouton « Commencer » de la colonne Gratuit (ex. ouvrir Consultation).
+  /// `null` : pas de bouton.
+  final VoidCallback? onGratuit;
 
   /// Index de la colonne Premium (mise en avant).
   static const _premium = 2;
@@ -46,12 +58,20 @@ class TableauTarifs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final premium = controller.offreMensuelle?.prixMensuel ?? '6,99 €';
-    final colonnes = <(String, String)>[
-      ('Gratuit', '0 €'),
-      ('À l’unité', _prix(kConsultationProductId, '1,99 €')),
-      ('Premium', '$premium\npar mois'),
-    ];
+    final offre = controller.offreMensuelle;
+    final premium = offre?.prixMensuel ?? '6,99 €';
+    final premierMois = offre?.prixPremierMois;
+    final unite = _prix(kConsultationProductId, '1,99 €');
+    // 19/11/2026 (Nathanyel) : les noms en haut, le prix et un bouton
+    // cliquable en bas de chaque colonne.
+    final colonnes = <String>['Gratuit', 'À l’unité', 'Premium'];
+    final s = controller.extraHourState;
+    final occupe =
+        s == ExtraHourPurchaseState.purchasing ||
+        s == ExtraHourPurchaseState.pendingStore ||
+        s == ExtraHourPurchaseState.verifying;
+    final uniteAchetable =
+        controller.packProduct(kConsultationProductId) != null && !occupe;
     final pack = _prix(kPack3ConsultationsProductId, '4,99 €');
     final lignes = <(String, List<_Case>)>[
       (
@@ -154,32 +174,17 @@ class TableauTarifs extends StatelessWidget {
                   const SizedBox.shrink(),
                   for (var i = 0; i < colonnes.length; i++)
                     cellule(
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            colonnes[i].$1,
-                            textAlign: TextAlign.center,
-                            style: AuryelText.body(
-                              fontSize: 12.5,
-                              height: 1.15,
-                              fontWeight: FontWeight.w700,
-                              color: i == _premium
-                                  ? AuryelColors.goldLight
-                                  : AuryelColors.textCream,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            colonnes[i].$2,
-                            textAlign: TextAlign.center,
-                            style: AuryelText.body(
-                              fontSize: 11.5,
-                              height: 1.15,
-                              color: AuryelColors.goldLight,
-                            ),
-                          ),
-                        ],
+                      Text(
+                        colonnes[i],
+                        textAlign: TextAlign.center,
+                        style: AuryelText.body(
+                          fontSize: 12.5,
+                          height: 1.15,
+                          fontWeight: FontWeight.w700,
+                          color: i == _premium
+                              ? AuryelColors.goldLight
+                              : AuryelColors.textCream,
+                        ),
                       ),
                       premiumCol: i == _premium,
                     ),
@@ -210,6 +215,58 @@ class TableauTarifs extends StatelessWidget {
                       ),
                   ],
                 ),
+              TableRow(
+                key: const ValueKey('tableau-prix'),
+                children: [
+                  const SizedBox.shrink(),
+                  TableCell(
+                    verticalAlignment: TableCellVerticalAlignment.bottom,
+                    child: cellule(
+                      _PiedColonne(
+                        cle: 'tableau-gratuit',
+                        prix: '0 €',
+                        detail: coachText('3 réponses offertes'),
+                        label: onGratuit == null ? null : 'Commencer',
+                        onTap: onGratuit,
+                      ),
+                    ),
+                  ),
+                  TableCell(
+                    verticalAlignment: TableCellVerticalAlignment.bottom,
+                    child: cellule(
+                      _PiedColonne(
+                        cle: 'tableau-unite',
+                        prix: unite,
+                        detail: '20 réponses',
+                        label: occupe ? '…' : 'Acheter',
+                        onTap: uniteAchetable
+                            ? () => controller.buyConsumable(
+                                kConsultationProductId,
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                  TableCell(
+                    verticalAlignment: TableCellVerticalAlignment.bottom,
+                    child: cellule(
+                      _PiedColonne(
+                        cle: 'tableau-premium',
+                        prix: premierMois ?? premium,
+                        detail: premierMois != null
+                            ? 'le 1er mois, puis $premium/mois'
+                            : 'par mois',
+                        label: isPremium ? 'Ton offre' : 'S’abonner',
+                        principal: true,
+                        onTap: !isPremium && controller.canBuy
+                            ? controller.buyPremium
+                            : null,
+                      ),
+                      premiumCol: true,
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           const SizedBox(height: 10),
@@ -226,6 +283,100 @@ class TableauTarifs extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Bas de colonne : le prix, un court détail et un bouton cliquable.
+class _PiedColonne extends StatelessWidget {
+  const _PiedColonne({
+    required this.cle,
+    required this.prix,
+    this.detail,
+    this.label,
+    this.onTap,
+    this.principal = false,
+  });
+
+  final String cle;
+  final String prix;
+  final String? detail;
+  final String? label;
+  final VoidCallback? onTap;
+  final bool principal;
+
+  @override
+  Widget build(BuildContext context) {
+    final actif = onTap != null;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          prix,
+          key: Key('$cle-prix'),
+          textAlign: TextAlign.center,
+          style: AuryelText.displaySerif(
+            fontSize: 18,
+            color: AuryelColors.goldLight,
+          ),
+        ),
+        if (detail != null) ...[
+          const SizedBox(height: 2),
+          Text(
+            detail!,
+            textAlign: TextAlign.center,
+            style: AuryelText.body(
+              fontSize: 10.5,
+              height: 1.2,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+        ],
+        if (label != null) ...[
+          const SizedBox(height: 8),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: Key('$cle-bouton'),
+              borderRadius: BorderRadius.circular(18),
+              onTap: onTap,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  gradient: principal && actif
+                      ? const LinearGradient(
+                          colors: [Color(0xFFE2C27A), Color(0xFFB8913F)],
+                        )
+                      : null,
+                  border: Border.all(
+                    color: actif
+                        ? AuryelColors.goldLight
+                        : AuryelColors.glassBorder,
+                  ),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label!,
+                    style: AuryelText.body(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: principal && actif
+                          ? const Color(0xFF1A1226)
+                          : actif
+                          ? AuryelColors.goldLight
+                          : AuryelColors.textMuted,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
