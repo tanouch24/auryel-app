@@ -261,3 +261,16 @@ toutes les expériences sans payer.
   (`flutter build ios --release --config-only
   --dart-define=AURYEL_API_BASE_URL=https://web-production-93330.up.railway.app`).
   Refaire cette commande avant chaque archive Xcode.
+
+## 11. 19/11/2026 soir
+
+- iPhone : build 1.1.18 (39) archivé (vrai serveur vérifié dans l'archive),
+  envoyé par Nathanyel depuis l'Organiseur Xcode, traité par Apple
+  (« Prêt à soumettre ») et rattaché à la version 1.1.18. Rien de soumis.
+  Les achats se joignent au moment de la soumission (« Ajouter pour
+  vérification » sur chaque achat, même envoi que la version).
+- Android : AAB 1.1.18 (39) signé (clé d'envoi de app-tirages), Meta et
+  vrai serveur vérifiés, chargé par Nathanyel dans la Play Console,
+  release de production à 100 % avec notes de version, **envoyée à Google
+  pour examen le 19/11/2026** (accord de Nathanyel). Seul avertissement :
+  pas de fichier de désobscurcissement (comme avant).
