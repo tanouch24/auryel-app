@@ -274,3 +274,5 @@ toutes les expériences sans payer.
   release de production à 100 % avec notes de version, **envoyée à Google
   pour examen le 19/11/2026** (accord de Nathanyel). Seul avertissement :
   pas de fichier de désobscurcissement (comme avant).
+
+- **iPhone 1.1.18 (39) soumis à Apple le 19/11/2026 à 19 h 21** (accord de Nathanyel) : version + 1 consultation + pack 3 + expérience 0,99 € + Premium mensuel (5 éléments). Publication manuelle après validation. Non vérifié avant envoi : compte de démo Premium sur le vrai serveur (lecture de la base refusée par les réglages), achat sandbox 0,99 € sur vrai iPhone.
