@@ -531,6 +531,11 @@ class _Body extends StatelessWidget {
                 if (!embedded) Navigator.of(context).maybePop();
                 nav?.goToTab(kTabConsultation);
               },
+              onExperiences: () {
+                final nav = MainNavScope.maybeOf(context);
+                if (!embedded) Navigator.of(context).maybePop();
+                nav?.goToTab(kTabExplorer);
+              },
             ),
             const SizedBox(height: 20),
           ],
@@ -552,7 +557,12 @@ class _Body extends StatelessWidget {
           // il reste ici, sous son offre.
           if (!distress && isPremium) ...[
             const SizedBox(height: 16),
-            TableauTarifs(controller: controller, isPremium: true),
+            TableauTarifs(
+              controller: controller,
+              isPremium: true,
+              onExperiences: () =>
+                  MainNavScope.maybeOf(context)?.goToTab(kTabExplorer),
+            ),
           ],
           const SizedBox(height: 16),
           const ReadingsEntryCard(),

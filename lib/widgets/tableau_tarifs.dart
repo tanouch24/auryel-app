@@ -37,6 +37,7 @@ class TableauTarifs extends StatelessWidget {
     required this.controller,
     this.isPremium = false,
     this.onGratuit,
+    this.onExperiences,
   });
 
   final PurchaseController controller;
@@ -47,6 +48,10 @@ class TableauTarifs extends StatelessWidget {
   /// Bouton « Commencer » de la colonne Gratuit (ex. ouvrir Consultation).
   /// `null` : pas de bouton.
   final VoidCallback? onGratuit;
+
+  /// Bouton « Choisir » de la ligne « une expérience à 0,99 € » (ouvre
+  /// l'onglet des expériences). `null` : pas de bouton.
+  final VoidCallback? onExperiences;
 
   /// Index de la colonne Premium (mise en avant).
   static const _premium = 2;
@@ -269,17 +274,37 @@ class TableauTarifs extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            'À l’unité : 1 consultation de 20 réponses. Pack de 3 '
-            'consultations : $pack pour 60 réponses et 3 '
-            '${pourIphone('tirages offerts', 'expériences offertes')}.',
-            key: const Key('tableau-pack'),
-            style: AuryelText.body(
-              fontSize: 12,
-              height: 1.4,
-              color: AuryelColors.textMuted,
+          const SizedBox(height: 14),
+          // 19/11/2026 (Nathanyel) : l'expérience à 0,99 € et le pack, avec
+          // leur prix et un bouton.
+          _LigneAchat(
+            cle: 'tableau-experience',
+            titre: pourIphone(
+              'Un tirage à l’unité',
+              'Une expérience à l’unité',
             ),
+            detail: pourIphone(
+              'Écrit par ton guide, sans abonnement',
+              'Écrite par ton coach, sans abonnement',
+            ),
+            prix: _prix(kTirageProductId, '0,99 €'),
+            label: 'Choisir',
+            onTap: onExperiences,
+          ),
+          const SizedBox(height: 8),
+          _LigneAchat(
+            cle: 'tableau-pack',
+            titre: 'Pack 3 consultations',
+            detail:
+                '60 réponses et 3 '
+                '${pourIphone('tirages offerts', 'expériences offertes')}',
+            prix: pack,
+            label: 'Acheter',
+            onTap:
+                controller.packProduct(kPack3ConsultationsProductId) != null &&
+                    !occupe
+                ? () => controller.buyConsumable(kPack3ConsultationsProductId)
+                : null,
           ),
         ],
       ),
@@ -377,6 +402,108 @@ class _PiedColonne extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Achat sous le tableau : titre, détail, prix et bouton.
+class _LigneAchat extends StatelessWidget {
+  const _LigneAchat({
+    required this.cle,
+    required this.titre,
+    required this.detail,
+    required this.prix,
+    required this.label,
+    this.onTap,
+  });
+
+  final String cle;
+  final String titre;
+  final String detail;
+  final String prix;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final actif = onTap != null;
+    return Container(
+      key: Key(cle),
+      padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AuryelColors.glassBorder),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  titre,
+                  style: AuryelText.body(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AuryelColors.textCream,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  style: AuryelText.body(
+                    fontSize: 11.5,
+                    height: 1.25,
+                    color: AuryelColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            prix,
+            key: Key('$cle-prix'),
+            style: AuryelText.displaySerif(
+              fontSize: 18,
+              color: AuryelColors.goldLight,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              key: Key('$cle-bouton'),
+              borderRadius: BorderRadius.circular(18),
+              onTap: onTap,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: actif
+                        ? AuryelColors.goldLight
+                        : AuryelColors.glassBorder,
+                  ),
+                ),
+                child: Text(
+                  label,
+                  style: AuryelText.body(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: actif
+                        ? AuryelColors.goldLight
+                        : AuryelColors.textMuted,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
