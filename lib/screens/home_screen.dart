@@ -52,6 +52,7 @@ import 'photo_explorer_screen.dart';
 import '../widgets/icones_gravees.dart';
 import '../config/app_mode.dart';
 import '../widgets/ton_compte.dart';
+import '../widgets/motivation_du_jour.dart';
 
 /// Reset DEBUG uniquement (geste caché — appui long sur l'icône profil,
 /// visible seulement en `kDebugMode`).
@@ -203,6 +204,9 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    // 19/11/2026 (Nathanyel) : l'écran était trop vide en bas.
+                    const SizedBox(height: 6),
+                    const MotivationDuJour(),
                   ],
                 );
                 const pad = EdgeInsets.fromLTRB(20, 4, 20, 10);

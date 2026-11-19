@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:auryel/api/avis_compte_api.dart';
 import 'package:auryel/state/consultation_controller.dart';
+import 'package:auryel/widgets/motivation_du_jour.dart';
 import 'package:auryel/widgets/ton_compte.dart';
 
 TonCompteEtat _etat({
@@ -84,5 +85,39 @@ void main() {
     expect(find.text('1 gratuit'), findsOneWidget);
     expect(find.byKey(const Key('home-compte-tirages')), findsNothing);
     expect(find.textContaining(' min'), findsNothing);
+  });
+
+  group('mot de motivation du jour', () {
+    test('numéro retiré', () {
+      expect(
+        phraseSansNumero('001 — Debout. Une nouvelle journée commence.'),
+        'Debout. Une nouvelle journée commence.',
+      );
+    });
+
+    test('même phrase toute la journée, une autre le lendemain', () {
+      final phrases = List.generate(50, (i) => 'P$i');
+      final matin = phraseDuJour(phrases, DateTime(2026, 11, 19, 7));
+      final soir = phraseDuJour(phrases, DateTime(2026, 11, 19, 23));
+      final demain = phraseDuJour(phrases, DateTime(2026, 11, 20, 7));
+      expect(matin, soir);
+      expect(demain, isNot(matin));
+    });
+
+    testWidgets('carte affichée avec la phrase du jour', (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MotivationDuJour(
+              chargeur: () async => ['Avance, même doucement.'],
+              maintenant: () => DateTime(2026, 11, 19),
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(find.text('TON MOT DE MOTIVATION'), findsOneWidget);
+      expect(find.text('Avance, même doucement.'), findsOneWidget);
+    });
   });
 }

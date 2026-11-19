@@ -11,11 +11,14 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../api/avis_compte_api.dart';
 import '../config/app_mode.dart';
 import '../data/tirages_du_jour.dart';
-import '../screens/yes_no_screen.dart' show YesNoQuota, kYesNoParJour;
+import '../screens/yes_no_screen.dart'
+    show YesNoQuota, YesNoScreen, kYesNoParJour;
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'main_nav_scope.dart';
+import '../screens/tirage_screen.dart';
+import '../screens/avis_de_recherche_screen.dart';
 
 /// Ce que montre le bloc, calculé sans widget (testé seul).
 class TonCompteEtat {
@@ -149,6 +152,24 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
 
   void _aller(int onglet) => MainNavScope.maybeOf(context)?.goToTab(onglet);
 
+  /// 19/11/2026 (Nathanyel) : chaque case lance l'expérience elle-même.
+  Future<void> _ouvrirEcran(Widget ecran) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => ecran));
+    if (!mounted) return;
+    unawaited(ConsultationScope.maybeOf(context)?.refresh());
+    unawaited(_charger());
+  }
+
+  void _ouiNon() => unawaited(_ouvrirEcran(const YesNoScreen()));
+
+  void _carte() => _carteFaite
+      ? _aller(kTabExplorer)
+      : unawaited(_ouvrirEcran(const TirageScreen()));
+
+  void _avisDeRecherche() =>
+      unawaited(_ouvrirEcran(const AvisDeRechercheScreen()));
+
   @override
   Widget build(BuildContext context) {
     final consultation = ConsultationScope.maybeOf(context);
@@ -187,20 +208,20 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
           cle: '$p-oui-non',
           libelle: 'Questions Oui / Non aujourd’hui',
           valeur: etat.valeurOuiNon,
-          onTap: () => _aller(kTabExplorer),
+          onTap: _ouiNon,
         ),
       _Ligne(
         cle: '$p-carte',
         libelle: 'Carte du jour',
         valeur: etat.valeurCarte,
-        onTap: () => _aller(kTabExplorer),
+        onTap: _carte,
       ),
       if (etat.avisGratuit)
         _Ligne(
           cle: '$p-avis',
           libelle: 'Avis de recherche',
           valeur: '1 gratuit',
-          onTap: () => _aller(kTabExplorer),
+          onTap: _avisDeRecherche,
         ),
       _Ligne(
         cle: '$p-tirages',
@@ -212,18 +233,18 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
       ),
     ];
     if (widget.compact) {
-      final cases = <(String, String, String, int)>[
+      final cases = <(String, String, String, VoidCallback)>[
         (
           '$p-reponses',
           premium ? '${etat.reponses}' : etat.valeurReponses,
           'Réponses',
-          kTabConsultation,
+          () => _aller(kTabConsultation),
         ),
         if (tirageVisible('oui_non'))
-          ('$p-oui-non', etat.valeurOuiNon, 'Oui / Non', kTabExplorer),
-        ('$p-carte', etat.valeurCarte, 'Ta carte', kTabExplorer),
+          ('$p-oui-non', etat.valeurOuiNon, 'Oui / Non', _ouiNon),
+        ('$p-carte', etat.valeurCarte, 'Ta carte', _carte),
         if (etat.avisGratuit)
-          ('$p-avis', '1 gratuit', 'Avis de recherche', kTabExplorer)
+          ('$p-avis', '1 gratuit', 'Avis', _avisDeRecherche)
         else
           (
             '$p-tirages',
@@ -233,7 +254,7 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
                       ? '${etat.tirages} tirages'
                       : '${etat.tirages} tirage'),
             premium ? 'Par tirage' : 'Disponible',
-            kTabExplorer,
+            () => _aller(kTabExplorer),
           ),
       ];
       return Column(
@@ -246,60 +267,59 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
                 .copyWith(fontSize: 10.5, letterSpacing: 2.4),
           ),
           const SizedBox(height: 8),
-          Container(
+          Row(
             key: Key('$p-droits'),
-            decoration: BoxDecoration(
-              color: AuryelColors.glassSurface,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AuryelColors.hairlineGold),
-            ),
-            child: Material(
-              type: MaterialType.transparency,
-              child: Row(
-                children: [
-                  for (final (cle, valeur, libelle, onglet) in cases)
-                    Expanded(
-                      child: InkWell(
-                        key: Key(cle),
-                        borderRadius: BorderRadius.circular(16),
-                        onTap: () => _aller(onglet),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 10,
-                            horizontal: 4,
-                          ),
-                          child: Column(
-                            children: [
-                              Text(
-                                valeur,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AuryelText.body(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w700,
-                                  color: AuryelColors.goldLight,
-                                ),
+            children: [
+              for (var i = 0; i < cases.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: Material(
+                    color: AuryelColors.glassSurface,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: const BorderSide(color: AuryelColors.hairlineGold),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      key: Key(cases[i].$1),
+                      onTap: cases[i].$4,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 10,
+                          horizontal: 4,
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              cases[i].$2,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.body(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AuryelColors.goldLight,
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                libelle,
-                                textAlign: TextAlign.center,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AuryelText.body(
-                                  fontSize: 11,
-                                  color: AuryelColors.textMuted,
-                                ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              cases[i].$3,
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.body(
+                                fontSize: 11,
+                                color: AuryelColors.textMuted,
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                ],
-              ),
-            ),
+                  ),
+                ),
+              ],
+            ],
           ),
         ],
       );
