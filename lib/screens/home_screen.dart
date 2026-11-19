@@ -196,7 +196,7 @@ class HomeScreen extends StatelessWidget {
                                 ?.goToTab(kTabExplorer),
                         style: TextButton.styleFrom(padding: EdgeInsets.zero),
                         child: Text(
-                          'Voir tous les tirages →',
+                          'Voir toutes les expériences →',
                           style: AuryelText.body(
                             fontSize: 15,
                             color: AuryelColors.goldLight,

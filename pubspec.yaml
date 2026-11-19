@@ -119,6 +119,7 @@ flutter:
     - assets/vocaux/
     - assets/videos/
     - assets/videos/explorer/
+    - assets/videos/accueil/
     - assets/images/tarot/
     - assets/images/explorer/
     - assets/images/tarot_card_back.webp

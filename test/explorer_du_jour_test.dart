@@ -100,7 +100,7 @@ void main() {
   testWidgets('non-abonné : offerts + tirages du guide à 0,99 €, achat au '
       'toucher', (t) async {
     await _explorer(t, _auth());
-    expect(find.text('Tirages'), findsOneWidget);
+    expect(find.text('Expériences'), findsOneWidget);
     expect(find.byKey(const Key('tirages-carte-du-jour')), findsOneWidget);
     expect(find.byKey(const Key('tirages-oui-non')), findsOneWidget);
     expect(find.text('Gratuit ce jour'), findsNWidgets(4));
@@ -193,7 +193,12 @@ void main() {
     expect(find.byKey(const Key('home-experience-du-jour')), findsOneWidget);
     expect(find.text('Lecture de la main'), findsOneWidget);
     expect(find.text('Ta lecture du jour est offerte.'), findsOneWidget);
-    expect(find.byKey(const Key('explorer-badge-aujourdhui')), findsOneWidget);
+    // 19/11/2026 : « Ta suggestion du jour », carré animé + explication.
+    expect(find.byKey(const Key('home-suggestion-titre')), findsOneWidget);
+    expect(
+      find.byKey(const Key('home-suggestion-explication')),
+      findsOneWidget,
+    );
   });
 
   test('notification du jour : ouvre l’Explorer', () {

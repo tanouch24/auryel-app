@@ -154,7 +154,7 @@ void main() {
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
       expect(find.byKey(const Key('auryel-bottom-tab-bar')), findsOneWidget);
       expect(find.text('Accueil'), findsOneWidget);
-      expect(find.text('Tirages'), findsOneWidget);
+      expect(find.text('Expériences'), findsOneWidget);
       expect(find.text('Consultation'), findsOneWidget);
       expect(find.text('Tarifs'), findsOneWidget);
       expect(find.text('Mon jour'), findsOneWidget);

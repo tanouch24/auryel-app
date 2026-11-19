@@ -27,6 +27,8 @@ import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
 import 'main_nav_scope.dart';
 import '../config/app_mode.dart';
+import 'tuiles_animees.dart';
+import 'explorer_generation_transition.dart';
 
 /// Ce que l'appli sait de l'expérience du jour pour ce compte.
 class ExplorerDuJourEtat {
@@ -92,6 +94,23 @@ String titreExperience(String type) {
   return 'Tarot';
 }
 
+/// Explication courte de l'expérience (suggestion du jour, 19/11/2026).
+String explicationExperience(String type) => coachText(switch (type) {
+  'tarot' => pourIphone(
+    'Tire trois cartes : ton guide t’aide à éclairer ta situation.',
+    'Tire trois cartes pour réfléchir à ta situation avec ton guide.',
+  ),
+  'dreams' =>
+    'Raconte ton rêve : ton guide t’aide à comprendre ce qu’il dit de toi.',
+  'compatibility' =>
+    'Regarde ce qui se joue entre toi et une personne qui compte.',
+  'crystal_ball' => 'Pose ta question et découvre la vision du jour.',
+  'palm' => 'Photographie ta main : ton guide lit les lignes de ta paume.',
+  'coffee' => 'Photographie ta tasse : ton guide lit les formes du marc.',
+  'soulmate' => 'Découvre le portrait de la personne qui te correspond.',
+  _ => 'Une expérience à découvrir avec ton guide.',
+});
+
 /// Écran d'une expérience Explorer.
 Widget ecranExperience(String type) => switch (type) {
   'crystal_ball' => const CrystalBallScreen(),
@@ -114,6 +133,17 @@ String disponibleAvecPremium(BuildContext context) {
     return 'Disponible avec Premium · ${offre.prixMensuel} par mois';
   }
   return 'Disponible avec Premium';
+}
+
+/// iPhone : expérience suggérée quand celle du serveur n'y existe pas.
+String suggestionIphone(DateTime jour) {
+  const types = ['tarot', 'dreams', 'compatibility'];
+  final rang = DateTime(
+    jour.year,
+    jour.month,
+    jour.day,
+  ).difference(DateTime(jour.year)).inDays;
+  return types[rang % types.length];
 }
 
 /// Expérience fermée hors abonnement (le serveur a répondu
@@ -330,91 +360,137 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
 
   @override
   Widget build(BuildContext context) {
-    final etat = _etat;
-    // iPhone : jamais un divertissement laissé à Android (19/11/2026).
-    if (etat == null || !tirageVisible(etat.experienceType)) {
-      return const SizedBox.shrink();
-    }
+    final serveur = _etat;
+    if (serveur == null) return const SizedBox.shrink();
+    // iPhone : jamais un divertissement laissé à Android (19/11/2026) ; on
+    // suggère alors une expérience gardée sur iPhone, ouverte depuis
+    // l'onglet Expériences.
+    final remplacee = !tirageVisible(serveur.experienceType);
+    final etat = remplacee
+        ? ExplorerDuJourEtat(
+            experienceType: suggestionIphone(DateTime.now()),
+            isPremium: serveur.isPremium,
+            lectureFaite: true,
+          )
+        : serveur;
     final premium =
         etat.isPremium ||
         (ConsultationScope.maybeOf(context)?.quota?.isPremium ?? false);
     final texte = premium
         ? 'Ta lecture t’attend.'
+        : remplacee
+        ? 'À découvrir aujourd’hui'
         : etat.lectureFaite
         ? 'Reviens demain pour l’expérience du jour.'
         : 'Ta lecture du jour est offerte.';
     final radius = BorderRadius.circular(20);
     final titre = titreExperience(etat.experienceType);
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Semantics(
-        button: true,
-        label: 'Expérience du jour : $titre. $texte',
-        excludeSemantics: true,
-        child: Material(
-          color: Colors.transparent,
-          child: InkWell(
-            key: const Key('home-experience-du-jour'),
-            borderRadius: radius,
-            onTap: () => _ouvrir(etat),
-            child: Ink(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AuryelColors.glassSurface,
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 19/11/2026 (Nathanyel) : « la suggestion du jour », pour tous.
+          Text(
+            'TA SUGGESTION DU JOUR',
+            key: const Key('home-suggestion-titre'),
+            style: AuryelText.overline(color: AuryelColors.goldLight)
+                .copyWith(fontSize: 10.5, letterSpacing: 2.4),
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            button: true,
+            label: 'Suggestion du jour : $titre. $texte',
+            excludeSemantics: true,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: const Key('home-experience-du-jour'),
                 borderRadius: radius,
-                border: Border.all(color: AuryelColors.hairlineGold),
-              ),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: SizedBox(
-                      width: 62,
-                      height: 62,
-                      child: Image.asset(
-                        'assets/images/explorer/${etat.experienceType}.jpg',
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            const ColoredBox(color: AuryelColors.surface),
+                onTap: () => remplacee
+                    ? MainNavScope.maybeOf(context)?.goToTab(kTabExplorer)
+                    : _ouvrir(etat),
+                child: Ink(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: AuryelColors.glassSurface,
+                    borderRadius: radius,
+                    border: Border.all(color: AuryelColors.hairlineGold),
+                  ),
+                  child: Row(
+                    children: [
+                      // Carré animé : la vidéo de l'expérience en boucle.
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: SizedBox(
+                          width: 96,
+                          height: 96,
+                          child:
+                              explorerVideoAssetFor(etat.experienceType) != null
+                              ? VideoBoucle(
+                                  asset: explorerVideoAssetFor(
+                                    etat.experienceType,
+                                  )!,
+                                )
+                              : Image.asset(
+                                  'assets/images/explorer/${etat.experienceType}.jpg',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const ColoredBox(
+                                    color: AuryelColors.surface,
+                                  ),
+                                ),
+                        ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const BadgeAujourdhui(compact: true),
-                        const SizedBox(height: 4),
-                        Text(
-                          titre,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AuryelText.displaySerif(fontSize: 21),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              titre,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.displaySerif(fontSize: 21),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              explicationExperience(etat.experienceType),
+                              key: const Key('home-suggestion-explication'),
+                              maxLines: 3,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.body(
+                                fontSize: 12.5,
+                                height: 1.3,
+                                color: AuryelColors.textSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              texte,
+                              key: const Key('home-experience-du-jour-texte'),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuryelText.body(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: AuryelColors.goldLight,
+                              ),
+                            ),
+                          ],
                         ),
-                        Text(
-                          texte,
-                          key: const Key('home-experience-du-jour-texte'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AuryelText.body(
-                            fontSize: 13,
-                            color: AuryelColors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                      const PhosphorIcon(
+                        PhosphorIconsLight.caretRight,
+                        size: 16,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ],
                   ),
-                  const PhosphorIcon(
-                    PhosphorIconsLight.caretRight,
-                    size: 16,
-                    color: AuryelColors.goldLight,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

@@ -290,12 +290,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      'Tirages',
+                      'Expériences',
                       style: AuryelText.displaySerif(fontSize: 34),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Choisis ton tirage du jour.',
+                      'Choisis ton expérience du jour.',
                       style: AuryelText.quote(fontSize: 16),
                     ),
                     if (offerts.isNotEmpty) ...[

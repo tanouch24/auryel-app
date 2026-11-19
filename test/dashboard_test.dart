@@ -529,7 +529,7 @@ void main() {
       );
       for (final label in [
         'Accueil',
-        'Tirages',
+        'Expériences',
         'Consultation',
         'Tarifs',
         'Mon jour',

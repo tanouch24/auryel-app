@@ -16,6 +16,7 @@ import 'daily_message_sheet.dart';
 import 'gold_button.dart';
 import 'premium_decor.dart';
 import 'icones_gravees.dart';
+import 'tuiles_animees.dart';
 
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
 /// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le
@@ -51,7 +52,11 @@ class HomeDailyTile extends StatelessWidget {
     required this.onTap,
     this.loading = false,
     this.semanticsLabel,
+    this.fond,
   });
+
+  /// Fond animé (vidéo, carte, animation) : remplace l'icône (19/11/2026).
+  final Widget? fond;
 
   final IconeAuryel icone;
   final String title;
@@ -82,40 +87,162 @@ class HomeDailyTile extends StatelessWidget {
         child: InkWell(
           borderRadius: radius,
           onTap: onTap,
-          child: Ink(
-            height: 104,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(color: AuryelColors.hairlineGold),
-              color: AuryelColors.glassSurface,
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                IconeGravee(icone, taille: 26, couleur: AuryelColors.goldLight),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AuryelText.body(
-                    fontSize: 14,
-                    height: 1.2,
-                    color: AuryelColors.textCream,
+          child: fond != null
+              ? _avecFond(radius)
+              : Ink(
+                  height: 104,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: AuryelColors.hairlineGold),
+                    color: AuryelColors.glassSurface,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconeGravee(
+                        icone,
+                        taille: 26,
+                        couleur: AuryelColors.goldLight,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AuryelText.body(
+                          fontSize: 14,
+                          height: 1.2,
+                          color: AuryelColors.textCream,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
         ),
       ),
     );
   }
 
+  Widget _avecFond(BorderRadius radius) => Container(
+    height: 104,
+    foregroundDecoration: BoxDecoration(
+      borderRadius: radius,
+      border: Border.all(color: AuryelColors.hairlineGold),
+    ),
+    child: ClipRRect(
+      borderRadius: radius,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          fond!,
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.45, 1],
+                colors: [Color(0x00000000), Color(0xCC0B0816)],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.bottomCenter,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
+              child: Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AuryelText.body(
+                  fontSize: 13.5,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// Vignette seule sur la largeur (iPhone : la carte du jour) : le carré
+  /// animé à gauche, le titre et l'invitation à droite.
+  Widget _largeAvecFond(BorderRadius radius) => SizedBox(
+    height: 96,
+    child: Ink(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: AuryelColors.hairlineGold),
+        color: AuryelColors.glassSurface,
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.horizontal(left: radius.topLeft),
+            child: SizedBox(width: 96, height: 96, child: fond),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AuryelText.displaySerif(fontSize: 21),
+                ),
+                const SizedBox(height: 2),
+                Flexible(
+                  child: Text(
+                    snippet,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AuryelText.body(
+                      fontSize: 13,
+                      color: AuryelColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Padding(
+            padding: EdgeInsets.only(right: 12),
+            child: Icon(Icons.chevron_right, color: AuryelColors.goldLight),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _horizontal(BuildContext context) {
     final radius = BorderRadius.circular(18);
+    if (fond != null) {
+      return Semantics(
+        button: true,
+        label: semanticsLabel ?? title,
+        excludeSemantics: true,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: radius,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: onTap,
+            child: _largeAvecFond(radius),
+          ),
+        ),
+      );
+    }
     return Semantics(
       button: true,
       label: semanticsLabel ?? title,
@@ -221,6 +348,7 @@ class HomeYesNoTile extends StatelessWidget {
   Widget build(BuildContext context) => HomeDailyTile(
     key: const Key('home-yes-no-tile'),
     icone: IconeAuryel.ouiNon,
+    fond: const OuiNonAnime(),
     title: 'Oui ou non',
     snippet: 'Une question, une carte',
     semanticsLabel: 'Tirage oui ou non',
@@ -976,8 +1104,9 @@ class HomeCardOfDayTile extends StatelessWidget {
   Widget build(BuildContext context) => HomeDailyTile(
     key: const Key('home-card-of-day-tile'),
     icone: IconeAuryel.carteDuJour,
+    fond: const CarteFlottante(),
     title: 'Ta carte du jour',
-    snippet: 'Tire ta carte',
+    snippet: 'Tire ta carte du jour.',
     semanticsLabel: 'Ta carte du jour',
     onTap: () => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const TirageScreen())),

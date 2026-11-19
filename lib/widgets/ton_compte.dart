@@ -19,6 +19,7 @@ import '../theme/auryel_theme.dart';
 import 'main_nav_scope.dart';
 import '../screens/tirage_screen.dart';
 import '../screens/avis_de_recherche_screen.dart';
+import 'tuiles_animees.dart';
 
 /// Ce que montre le bloc, calculé sans widget (testé seul).
 class TonCompteEtat {
@@ -233,18 +234,20 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
       ),
     ];
     if (widget.compact) {
-      final cases = <(String, String, String, VoidCallback)>[
+      final ouiNonDispo = premium || etat.ouiNonFaits < kYesNoParJour;
+      final cases = <(String, String, String, VoidCallback, bool)>[
         (
           '$p-reponses',
           premium ? '${etat.reponses}' : etat.valeurReponses,
           'Réponses',
           () => _aller(kTabConsultation),
+          etat.reponses > 0,
         ),
         if (tirageVisible('oui_non'))
-          ('$p-oui-non', etat.valeurOuiNon, 'Oui / Non', _ouiNon),
-        ('$p-carte', etat.valeurCarte, 'Ta carte', _carte),
+          ('$p-oui-non', etat.valeurOuiNon, 'Oui / Non', _ouiNon, ouiNonDispo),
+        ('$p-carte', etat.valeurCarte, 'Ta carte', _carte, !etat.carteFaite),
         if (etat.avisGratuit)
-          ('$p-avis', '1 gratuit', 'Avis', _avisDeRecherche)
+          ('$p-avis', '1 gratuit', 'Avis', _avisDeRecherche, true)
         else
           (
             '$p-tirages',
@@ -255,6 +258,7 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
                       : '${etat.tirages} tirage'),
             premium ? 'Par tirage' : 'Disponible',
             () => _aller(kTabExplorer),
+            premium || etat.tirages > 0,
           ),
       ];
       return Column(
@@ -266,56 +270,69 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
             style: AuryelText.overline(color: AuryelColors.goldLight)
                 .copyWith(fontSize: 10.5, letterSpacing: 2.4),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 14),
           Row(
             key: Key('$p-droits'),
             children: [
               for (var i = 0; i < cases.length; i++) ...[
                 if (i > 0) const SizedBox(width: 8),
                 Expanded(
-                  child: Material(
-                    color: AuryelColors.glassSurface,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      side: const BorderSide(color: AuryelColors.hairlineGold),
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      key: Key(cases[i].$1),
-                      onTap: cases[i].$4,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 10,
-                          horizontal: 4,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Material(
+                        color: AuryelColors.glassSurface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          side: BorderSide(
+                            color: cases[i].$5
+                                ? AuryelColors.goldLight.withValues(alpha: 0.7)
+                                : AuryelColors.hairlineGold,
+                          ),
                         ),
-                        child: Column(
-                          children: [
-                            Text(
-                              cases[i].$2,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AuryelText.body(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
-                                color: AuryelColors.goldLight,
-                              ),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          key: Key(cases[i].$1),
+                          onTap: cases[i].$4,
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(4, 14, 4, 9),
+                            child: Column(
+                              children: [
+                                Text(
+                                  cases[i].$2,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AuryelText.body(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                    color: AuryelColors.goldLight,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  cases[i].$3,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AuryelText.body(
+                                    fontSize: 11,
+                                    color: AuryelColors.textMuted,
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 2),
-                            Text(
-                              cases[i].$3,
-                              textAlign: TextAlign.center,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AuryelText.body(
-                                fontSize: 11,
-                                color: AuryelColors.textMuted,
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
+                      if (cases[i].$5)
+                        const Positioned(
+                          top: -9,
+                          left: 0,
+                          right: 0,
+                          child: Center(child: PastilleDispo()),
+                        ),
+                    ],
                   ),
                 ),
               ],

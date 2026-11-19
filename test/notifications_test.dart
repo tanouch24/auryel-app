@@ -650,7 +650,7 @@ void main() {
         'de partage de la pensée du jour', (t) async {
       final fake = _FakeNotificationService();
       await _pumpShell(t, fake);
-      await t.tap(find.text('Tirages').last);
+      await t.tap(find.text('Expériences').last);
       await t.pumpAndSettle();
       expect(_currentIndex(t), kTabExplorer);
 

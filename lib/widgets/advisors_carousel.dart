@@ -11,14 +11,12 @@ class AdvisorInfo {
   const AdvisorInfo({
     required this.name,
     required this.guideKey,
-    required String specialty,
-    required String tagline,
-    required String bio,
+    required this._specialty,
+    required this._tagline,
+    required this._bio,
     required this.assetPath,
     required this.voicePath,
-  }) : _specialty = specialty,
-       _tagline = tagline,
-       _bio = bio;
+  });
 
   /// Nom affiché (accentué), tel que stocké dans `AuryelState.selectedAdvisor`.
   final String name;

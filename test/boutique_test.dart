@@ -62,7 +62,7 @@ void main() {
     await t.pumpAndSettle();
 
     expect(_tab('Accueil'), findsOneWidget);
-    expect(_tab('Tirages'), findsOneWidget);
+    expect(_tab('Expériences'), findsOneWidget);
     expect(_tab('Consultation'), findsOneWidget);
     expect(_tab('Tarifs'), findsOneWidget);
     // 18/11/2026 : Mon jour au centre ; le Profil s'ouvre par « Mon compte ».

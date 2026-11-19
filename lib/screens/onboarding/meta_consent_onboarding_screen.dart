@@ -11,7 +11,6 @@ import '../../state/meta_consent_controller.dart';
 import '../../theme/auryel_theme.dart';
 import '../../widgets/premium_decor.dart';
 import '../legal_document_screen.dart';
-import '../../config/app_mode.dart';
 
 /// Fin d'inscription : demande d'accord EXPLICITE à la mesure publicitaire
 /// Meta. Rien n'est pré-coché, « Refuser » et « Accepter » sont deux boutons

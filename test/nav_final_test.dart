@@ -110,7 +110,7 @@ void main() {
       await t.pumpAndSettle();
 
       expect(_tab('Accueil'), findsOneWidget);
-      expect(_tab('Tirages'), findsOneWidget);
+      expect(_tab('Expériences'), findsOneWidget);
       expect(_tab('Mon jour'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
       expect(_tab('Tarifs'), findsOneWidget);
@@ -127,7 +127,7 @@ void main() {
 
       final xs = [
         t.getCenter(_tab('Accueil')).dx,
-        t.getCenter(_tab('Tirages')).dx,
+        t.getCenter(_tab('Expériences')).dx,
         t.getCenter(_tab('Mon jour')).dx,
         t.getCenter(_tab('Consultation')).dx,
         t.getCenter(_tab('Tarifs')).dx,
@@ -220,7 +220,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.byKey(const Key('auryel-bottom-tab-bar')), findsOneWidget);
       expect(find.text('Consultation'), findsOneWidget);
-      expect(find.text('Tirages'), findsAtLeastNWidgets(1));
+      expect(find.text('Expériences'), findsAtLeastNWidgets(1));
       expect(find.text('Tarifs'), findsAtLeastNWidgets(1));
       expect(find.text('Mon jour'), findsAtLeastNWidgets(1));
       expect(find.text('Bien-être'), findsNothing);
@@ -292,13 +292,13 @@ void main() {
         expect(t.takeException(), isNull, reason: 'nav ${w.toInt()} dp');
 
         // Libellés longs lisibles / présents.
-        expect(_tab('Tirages'), findsOneWidget);
+        expect(_tab('Expériences'), findsOneWidget);
         expect(_tab('Tarifs'), findsOneWidget);
 
-        await t.tap(_tab('Tirages'));
+        await t.tap(_tab('Expériences'));
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: 'hub ${w.toInt()} dp');
-        expect(find.text('Tirages'), findsWidgets);
+        expect(find.text('Expériences'), findsWidgets);
       });
     }
   });

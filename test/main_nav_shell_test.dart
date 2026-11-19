@@ -91,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(_tab('Accueil'), findsOneWidget);
-      expect(_tab('Tirages'), findsOneWidget);
+      expect(_tab('Expériences'), findsOneWidget);
       expect(_tab('Consultation'), findsOneWidget);
       expect(_tab('Tarifs'), findsOneWidget);
       expect(_tab('Mon jour'), findsOneWidget);
@@ -106,7 +106,7 @@ void main() {
       expect(_tab('Mon compte'), findsNothing);
 
       // Ordre visuel (18/11/2026) : Mon jour au centre, Tarifs en dernier.
-      final tirageX = tester.getCenter(_tab('Tirages')).dx;
+      final tirageX = tester.getCenter(_tab('Expériences')).dx;
       final jourX = tester.getCenter(_tab('Mon jour')).dx;
       final consultX = tester.getCenter(_tab('Consultation')).dx;
       final tarifsX = tester.getCenter(_tab('Tarifs')).dx;
@@ -139,7 +139,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Explorer ouvre le hub et réutilise le moteur Tarot existant.
-      await tester.tap(_tab('Tirages'));
+      await tester.tap(_tab('Expériences'));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('explorer-screen')), findsOneWidget);
       // Explorer : grille premium, la lecture de la main vient en premier.

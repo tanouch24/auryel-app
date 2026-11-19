@@ -591,7 +591,7 @@ class AuryelTabBar extends StatelessWidget {
   // Icônes « gravure dorée » (18/11/2026, style A choisi par Nathanyel).
   static const _tabs = [
     (label: 'Accueil', icone: IconeAuryel.accueil),
-    (label: 'Tirages', icone: IconeAuryel.tirages),
+    (label: 'Expériences', icone: IconeAuryel.tirages),
     (label: 'Mon jour', icone: IconeAuryel.monJour),
     (label: 'Consultation', icone: IconeAuryel.consultation),
     (label: 'Tarifs', icone: IconeAuryel.tarifs),
