@@ -1,6 +1,7 @@
 import 'package:facebook_app_events/facebook_app_events.dart';
 import 'package:flutter/foundation.dart';
 
+import '../config/app_mode.dart';
 import 'ad_attribution.dart';
 import 'meta_pixel.dart';
 
@@ -57,6 +58,9 @@ abstract class MetaEvents {
       await web.setConsent(consentGranted);
       return web;
     }
+    // iPhone (19/11/2026) : aucune mesure Meta, l'appli ne demande pas le
+    // suivi Apple (ATT). Rien n'est collecté pour la publicité.
+    if (iosApp) return const NoopMetaEvents();
     if (!config.isComplete) return const NoopMetaEvents();
     final impl = FacebookMetaEvents();
     await impl.setConsent(consentGranted);

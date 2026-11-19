@@ -674,7 +674,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _Group(
                       title: _L.groupPrivacy,
                       rows: [
-                        if (metaConsent != null)
+                        // Pas de mesure publicitaire Meta sur iPhone.
+                        if (metaConsent != null && !iosApp)
                           const MetaConsentTile(embedded: true),
                         if (adsEnabled)
                           const Padding(

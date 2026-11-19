@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:auryel/analytics/meta_events.dart';
 import 'package:auryel/config/app_mode.dart';
 import 'package:auryel/config/legal_texts.dart';
 import 'package:auryel/data/ai_consent_store.dart';
@@ -431,5 +432,15 @@ void main() {
         contains('Mon ex va-t-il revenir ?'),
       );
     });
+  });
+
+  test('iPhone : aucune mesure Meta, même configurée et acceptée', () async {
+    debugSetIosApp(true);
+    final e = await MetaEvents.create(
+      config: const MetaConfig(appId: '123', clientToken: 'abc'),
+      consentGranted: true,
+    );
+    expect(e, isA<NoopMetaEvents>());
+    expect(e.isActive, isFalse);
   });
 }

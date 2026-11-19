@@ -248,3 +248,15 @@ toutes les expériences sans payer.
   n'apparaît qu'avec un build) ; vérifier que le compte de démo est Premium
   sur le vrai serveur ; mettre à jour Confidentialité (section 5) ; tester un
   achat sandbox à 0,99 € sur un vrai iPhone ; puis soumettre.
+
+- Confidentialité (19/11/2026) : les réponses App Store Connect couvrent
+  déjà « Autre contenu utilisateur » (personnalisation et fonctionnement,
+  lié au compte, sans pistage) : rien à changer. Meta est coupé sur iPhone
+  (aucune mesure, réglage « Mesure publicitaire » masqué) : pas de pistage,
+  pas besoin de la fenêtre ATT. Politique de confidentialité et page
+  d'assistance du site coach mises à jour en local
+  (`~/Developer/auryel-release/coach-site`), **à mettre en ligne**.
+- Build iPhone : réglages Xcode remis sur le vrai serveur
+  (`flutter build ios --release --config-only
+  --dart-define=AURYEL_API_BASE_URL=https://web-production-93330.up.railway.app`).
+  Refaire cette commande avant chaque archive Xcode.
