@@ -276,3 +276,5 @@ toutes les expériences sans payer.
   pas de fichier de désobscurcissement (comme avant).
 
 - **iPhone 1.1.18 (39) soumis à Apple le 19/11/2026 à 19 h 21** (accord de Nathanyel) : version + 1 consultation + pack 3 + expérience 0,99 € + Premium mensuel (5 éléments). Publication manuelle après validation. Non vérifié avant envoi : compte de démo Premium sur le vrai serveur (lecture de la base refusée par les réglages), achat sandbox 0,99 € sur vrai iPhone.
+
+- **Webapp 1.1.18 (39) en ligne le 19/11/2026** sur app.auryelvoyance.com (Netlify magical-chaja-623fee, `flutter build web --release --dart-define=AURYEL_API_BASE_URL=https://web-production-93330.up.railway.app`), accord de Nathanyel. Stripe web branché le même soir (STRIPE_APP_WEBHOOK_SECRET ajouté par Nathanyel sur Railway ; webhook signé vérifié).
