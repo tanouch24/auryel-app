@@ -207,10 +207,11 @@ class _AdvisorDetailScreenState extends State<AdvisorDetailScreen> {
                       const SizedBox(height: 10),
                       _Availability(style: profile?.style),
                       const SizedBox(height: 24),
-                      _VoicePlayer(
-                        advisorName: _advisor.name,
-                        voicePath: _advisor.voicePath,
-                      ),
+                      if (_advisor.voicePath.isNotEmpty)
+                        _VoicePlayer(
+                          advisorName: _advisor.name,
+                          voicePath: _advisor.voicePath,
+                        ),
                       if (profile != null) ...[
                         const SizedBox(height: 26),
                         _SectionLabel('SES SUJETS'),

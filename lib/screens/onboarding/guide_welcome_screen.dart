@@ -77,7 +77,9 @@ class _GuideWelcomeScreenState extends State<GuideWelcomeScreen> {
         properties: {'advisor_id': widget.advisor.guideKey},
       ),
     );
-    unawaited(_audio.play(widget.advisor.voicePath));
+    if (widget.advisor.voicePath.isNotEmpty) {
+      unawaited(_audio.play(widget.advisor.voicePath));
+    }
     unawaited(_readNotificationStatus());
   }
 
@@ -105,7 +107,7 @@ class _GuideWelcomeScreenState extends State<GuideWelcomeScreen> {
 
   void _toggleSound() {
     setState(() => _soundOn = !_soundOn);
-    if (_soundOn) {
+    if (_soundOn && widget.advisor.voicePath.isNotEmpty) {
       unawaited(_audio.play(widget.advisor.voicePath));
     } else {
       unawaited(_audio.stop());

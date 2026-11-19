@@ -15,7 +15,7 @@ class AdvisorInfo {
     required this._tagline,
     required this._bio,
     required this.assetPath,
-    required this.voicePath,
+    required this._voicePath,
   });
 
   /// Nom affiché (accentué), tel que stocké dans `AuryelState.selectedAdvisor`.
@@ -38,8 +38,16 @@ class AdvisorInfo {
 
   /// Chemin relatif au dossier `assets/` (convention audioplayers `AssetSource`),
   /// PAS le chemin complet utilisé par `Image.asset`.
-  final String voicePath;
+  final String _voicePath;
+
+  /// Voix de présentation. iPhone (19/11/2026) : pas de voix pour Myriam
+  /// (« le tarot occupe une place importante ») ni pour Séléna (« ce que je
+  /// perçois ») : vide = aucun lecteur. À réenregistrer si besoin.
+  String get voicePath =>
+      iosApp && _kSansVoixIphone.contains(guideKey) ? '' : _voicePath;
 }
+
+const Set<String> _kSansVoixIphone = {'myriam', 'selena'};
 
 const List<AdvisorInfo> kAdvisors = [
   AdvisorInfo(

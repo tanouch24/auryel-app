@@ -29,6 +29,7 @@ import '../../../widgets/tarot_card_back.dart';
 import '../entree_screens.dart';
 import 'jeux_widgets.dart';
 import 'parcours_amour_screen.dart';
+import '../../../data/cartes_reflexion.dart';
 
 /// Les jeux ne se jouent qu'une fois par téléphone.
 class JeuxOnboardingMemo {
@@ -69,8 +70,7 @@ const Map<String, String> _textesDouxOnboarding = {
 
 String texteCarteOnboarding(TarotArcana carte) => iosApp
     // iPhone (19/11/2026) : une question de réflexion, jamais d'annonce.
-    ? '${nomCarteLisible(carte)}. Prends un instant : qu’est-ce que cette '
-          'carte t’évoque aujourd’hui ?'
+    ? '${nomCarteLisible(carte)} : ${reflexionCarteSeule(carte.key)}'
     : _textesDouxOnboarding[carte.key] ?? carte.interpretation;
 
 /// Carte tirée au hasard parmi les 22 arcanes majeurs (demande du 16/11/2026,

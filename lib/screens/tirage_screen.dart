@@ -37,6 +37,7 @@ import '../widgets/explorer_screen_controls.dart';
 import '../widgets/icones_gravees.dart';
 import '../widgets/explorer_share.dart';
 import '../config/app_mode.dart';
+import '../data/cartes_reflexion.dart';
 
 /// Onglet « Tirage » — l'utilisateur choisit LUI-MÊME 3 cartes parmi les 22
 /// arcanes majeurs, mélangés une fois à l'ouverture. Aucune carte n'est servie
@@ -889,7 +890,7 @@ class _TirageScreenState extends State<TirageScreen> {
                         label: 'TIRAGE DE TAROT',
                         phrase: ExplorerShareContent.shorten(
                           '${cards.map((c) => c.name).join(' · ')}. '
-                          '${cards.last.interpretation}',
+                          '${iosApp ? 'Trois cartes pour réfléchir à ma situation.' : cards.last.interpretation}',
                         ),
                         invitation: 'Et toi, que disent tes cartes ?',
                       ),
@@ -1255,6 +1256,7 @@ class _TirageSynthesis extends StatelessWidget {
   }
 
   String get _body {
+    if (iosApp) return coachText(kEnsembleReflexion);
     if (cards.length < 3) {
       return 'Prises ensemble, ces cartes dessinent un même mouvement. '
           'Garde-le comme une piste à explorer, pas comme une certitude.';
@@ -1331,14 +1333,18 @@ class _CardDetail extends StatelessWidget {
           children: [
             Text('Carte ${index + 1}', style: label),
             if (index < _roles.length)
-              Text('  ·  ${_roles[index]}', style: label),
+              Text(
+                '  ·  ${iosApp ? kPlacesReflexion[index] : _roles[index]}',
+                style: label,
+              ),
           ],
         ),
         const SizedBox(height: 6),
         Text(card.name, style: AuryelText.displaySerif(fontSize: 26)),
         const SizedBox(height: 8),
         Text(
-          card.interpretation,
+          // iPhone : une question de réflexion, jamais une annonce.
+          iosApp ? questionReflexion(card.key, index) : card.interpretation,
           style: AuryelText.bodyText(color: AuryelColors.textSecondary),
         ),
       ],

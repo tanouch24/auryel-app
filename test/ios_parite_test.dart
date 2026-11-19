@@ -25,7 +25,9 @@ import 'package:auryel/screens/splash_screen.dart';
 import 'package:auryel/widgets/avis_de_recherche.dart';
 import 'package:auryel/widgets/explorer_share.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
+import 'package:auryel/data/cartes_reflexion.dart';
 import 'package:auryel/data/discovery_quiz.dart';
+import 'package:auryel/data/tarot_deck.dart';
 import 'package:auryel/screens/onboarding/entree_screens.dart';
 
 const _play = 'https://play.google.com/store/apps/details?id=com.auryel.auryel';
@@ -261,6 +263,32 @@ void main() {
         'TAROT',
       );
       expect(kEntreeThemes.map((t) => t.label), contains('Mon avenir'));
+    });
+  });
+
+  group('cartes de réflexion (iPhone)', () {
+    test('chaque arcane a un thème, sans mot de prédiction', () {
+      for (final c in kTarotMajorArcana) {
+        expect(kThemesReflexion[c.key], isNotNull, reason: c.key);
+        final q = questionReflexion(c.key, 2).toLowerCase();
+        for (final mot in ['destin', 'avenir', 'prédi', 'arrive', 'bientôt']) {
+          expect(q, isNot(contains(mot)), reason: '${c.key} : $mot');
+        }
+      }
+      expect(questionReflexion('l_etoile', 0), contains('?'));
+      expect(questionReflexion('inconnue', 1), contains('évoque'));
+    });
+
+    test('voix : ni Myriam ni Séléna sur iPhone, toutes sur Android', () {
+      debugSetIosApp(true);
+      for (final a in kAdvisors) {
+        final sansVoix = a.guideKey == 'myriam' || a.guideKey == 'selena';
+        expect(a.voicePath.isEmpty, sansVoix, reason: a.guideKey);
+      }
+      debugSetIosApp(false);
+      for (final a in kAdvisors) {
+        expect(a.voicePath, isNotEmpty, reason: a.guideKey);
+      }
     });
   });
 
