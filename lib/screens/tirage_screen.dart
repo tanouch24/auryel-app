@@ -360,7 +360,7 @@ class _TirageScreenState extends State<TirageScreen> {
       case 2:
         return 'Encore une carte…';
       default:
-        return 'Ton tirage est prêt.';
+        return pourIphone('Ton tirage est prêt.', 'Tes cartes sont prêtes.');
     }
   }
 
@@ -507,7 +507,7 @@ class _TirageScreenState extends State<TirageScreen> {
       children: [
         const SizedBox(height: 24),
         Text(
-          'Ton tirage',
+          pourIphone('Ton tirage', 'Tes cartes'),
           style: AuryelText.displaySerif(fontSize: 32),
         ).animate().fadeIn(duration: 500.ms),
         const SizedBox(height: 8),
@@ -599,7 +599,12 @@ class _TirageScreenState extends State<TirageScreen> {
           AuryelGoldButton(
             label: saving
                 ? 'Enregistrement…'
-                : (retry ? 'Réessayer' : 'Révéler mon tirage'),
+                : (retry
+                      ? 'Réessayer'
+                      : pourIphone(
+                          'Révéler mon tirage',
+                          'Retourner mes cartes',
+                        )),
             enabled: !saving,
             onTap: _saveAndReveal,
           ).animate().fadeIn(duration: 300.ms),
@@ -818,7 +823,7 @@ class _TirageScreenState extends State<TirageScreen> {
               right: 0,
               child: Center(
                 child: Text(
-                  'Ton tirage est prêt.',
+                  pourIphone('Ton tirage est prêt.', 'Tes cartes sont prêtes.'),
                   style: AuryelText.quote(fontSize: 18),
                 ),
               ),

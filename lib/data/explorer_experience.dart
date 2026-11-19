@@ -3,20 +3,35 @@
 /// Une entrée décrit uniquement la disponibilité produit et le routage. Les
 /// expériences non implémentées restent explicitement `comingSoon` et ne
 /// fabriquent aucun écran ou résultat fictif.
+library;
+
+import '../config/app_mode.dart';
+
 enum ExplorerExperienceAvailability { available, comingSoon, hidden }
 
 class ExplorerExperience {
   const ExplorerExperience({
     required this.sourceType,
-    required this.title,
-    required this.subtitle,
+    required String title,
+    required String subtitle,
     required this.availability,
-  });
+    String? titleIphone,
+    String? subtitleIphone,
+  }) : _title = title,
+       _subtitle = subtitle,
+       _titleIphone = titleIphone,
+       _subtitleIphone = subtitleIphone;
 
   final String sourceType;
-  final String title;
-  final String subtitle;
+  final String _title;
+  final String _subtitle;
+  final String? _titleIphone;
+  final String? _subtitleIphone;
   final ExplorerExperienceAvailability availability;
+
+  /// Sur iPhone (19/11/2026, règle Apple 4.3(b)) : noms de réflexion.
+  String get title => iosApp ? (_titleIphone ?? _title) : _title;
+  String get subtitle => iosApp ? (_subtitleIphone ?? _subtitle) : _subtitle;
 
   bool get isAvailable =>
       availability == ExplorerExperienceAvailability.available;
@@ -27,6 +42,8 @@ const List<ExplorerExperience> kExplorerExperiences = [
     sourceType: 'tarot',
     title: 'Tarot',
     subtitle: 'Tirage de 3 cartes',
+    titleIphone: 'Réflexion',
+    subtitleIphone: '3 cartes, 3 questions',
     availability: ExplorerExperienceAvailability.available,
   ),
   ExplorerExperience(
@@ -57,6 +74,8 @@ const List<ExplorerExperience> kExplorerExperiences = [
     sourceType: 'compatibility',
     title: 'Compatibilité',
     subtitle: 'Lire une dynamique relationnelle',
+    titleIphone: 'Relation',
+    subtitleIphone: 'Besoins et attentes',
     availability: ExplorerExperienceAvailability.available,
   ),
   ExplorerExperience(

@@ -44,16 +44,19 @@ class AuryelExperienceScreen extends StatelessWidget {
         'toi, des moments de réflexion et des jeux.',
   );
 
-  static const _blocks = <_ExperienceBlock>[
-    _ExperienceBlock(
+  static List<_ExperienceBlock> get _blocks => <_ExperienceBlock>[
+    const _ExperienceBlock(
       icon: PhosphorIconsRegular.sun,
       title: 'Pensée du jour',
       text: 'Une pensée à découvrir chaque matin.',
     ),
     _ExperienceBlock(
       icon: PhosphorIconsRegular.cardsThree,
-      title: 'Tirage quotidien',
-      text: 'Ta carte et son message du jour.',
+      title: pourIphone('Tirage quotidien', 'Carte du jour'),
+      text: pourIphone(
+        'Ta carte et son message du jour.',
+        'Une carte pour réfléchir, chaque jour.',
+      ),
     ),
     _ExperienceBlock(
       icon: PhosphorIconsRegular.gameController,

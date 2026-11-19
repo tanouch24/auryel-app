@@ -227,8 +227,11 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
       _Ligne(
         cle: '$p-tirages',
         libelle: premium
-            ? coachText('Tirages écrits par ton guide')
-            : 'Tirages disponibles',
+            ? pourIphone(
+                'Tirages écrits par ton guide',
+                'Expériences écrites par ton coach',
+              )
+            : pourIphone('Tirages disponibles', 'Expériences disponibles'),
         valeur: etat.valeurTirages,
         onTap: () => _aller(kTabExplorer),
       ),

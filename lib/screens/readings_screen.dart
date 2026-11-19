@@ -195,6 +195,9 @@ class ReadingsEntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // iPhone (19/11/2026) : pas de lectures « ton année, ton couple »
+    // (règle Apple 4.3(b)) ; elles restent sur Android et le site.
+    if (iosApp) return const SizedBox.shrink();
     if (ConsultationScope.maybeOf(context)?.distress ?? false) {
       return const SizedBox.shrink();
     }

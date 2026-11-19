@@ -91,7 +91,7 @@ String titreExperience(String type) {
   for (final e in kExplorerExperiences) {
     if (e.sourceType == type) return e.title;
   }
-  return 'Tarot';
+  return pourIphone('Tarot', 'Réflexion');
 }
 
 /// Explication courte de l'expérience (suggestion du jour, 19/11/2026).
@@ -148,9 +148,11 @@ String suggestionIphone(DateTime jour) {
 
 /// Expérience fermée hors abonnement (le serveur a répondu
 /// `explorer_premium_required`). Sans prix : peut s'afficher en détresse.
-String get kExplorerPremiumRequis => coachText(
+String get kExplorerPremiumRequis => pourIphone(
   'Ce tirage est écrit par ton guide : il se débloque à l’unité ou avec '
-  'Premium, depuis l’onglet Tirages.',
+      'Premium, depuis l’onglet Tirages.',
+  'Cette expérience est écrite par ton coach : elle se débloque à l’unité '
+      'ou avec Premium, depuis l’onglet Expériences.',
 );
 
 /// Lecture du jour déjà faite (`explorer_daily_quota_exhausted`).

@@ -68,10 +68,13 @@ class TableauTarifs extends StatelessWidget {
         [_Texte('3 offertes'), _Texte('20 réponses'), _Texte('100 par mois')],
       ),
       (
-        coachText('Tirages écrits par ton guide'),
+        pourIphone(
+          'Tirages écrits par ton guide',
+          'Expériences écrites par ton coach',
+        ),
         [
           _Texte('0,99 € l’un'),
-          _Texte('1 tirage offert'),
+          _Texte(pourIphone('1 tirage offert', '1 expérience offerte')),
           _Texte('1 par jour chacun'),
         ],
       ),
@@ -212,7 +215,8 @@ class TableauTarifs extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             'À l’unité : 1 consultation de 20 réponses. Pack de 3 '
-            'consultations : $pack pour 60 réponses et 3 tirages offerts.',
+            'consultations : $pack pour 60 réponses et 3 '
+            '${pourIphone('tirages offerts', 'expériences offertes')}.',
             key: const Key('tableau-pack'),
             style: AuryelText.body(
               fontSize: 12,

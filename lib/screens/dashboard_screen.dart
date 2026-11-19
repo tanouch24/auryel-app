@@ -614,12 +614,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           icon: PhosphorIconsRegular.notebook,
                           onTap: () => _push(const JournalScreen()),
                         ),
-                        _row(
-                          key: const Key('profil-row-readings'),
-                          label: _L.readings,
-                          icon: PhosphorIconsRegular.scroll,
-                          onTap: () => _push(const MyReadingsScreen()),
-                        ),
+                        // Pas de lectures « ton année » sur iPhone.
+                        if (!iosApp)
+                          _row(
+                            key: const Key('profil-row-readings'),
+                            label: _L.readings,
+                            icon: PhosphorIconsRegular.scroll,
+                            onTap: () => _push(const MyReadingsScreen()),
+                          ),
                         _row(
                           key: const Key('profil-row-daily'),
                           label: _L.daily,

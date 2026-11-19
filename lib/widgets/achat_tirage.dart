@@ -148,14 +148,20 @@ class _AchatTirageSheetState extends State<_AchatTirageSheet> {
             const SizedBox(height: 8),
             if (detresse)
               Text(
-                'Ce tirage n’est pas disponible pour le moment.',
+                pourIphone(
+                  'Ce tirage n’est pas disponible pour le moment.',
+                  'Cette expérience n’est pas disponible pour le moment.',
+                ),
                 key: const Key('achat-tirage-detresse'),
                 textAlign: TextAlign.center,
                 style: AuryelText.bodySecondary(),
               )
             else ...[
               Text(
-                coachText('Ton guide écrit ce tirage pour toi.'),
+                pourIphone(
+                  'Ton guide écrit ce tirage pour toi.',
+                  'Ton coach écrit cette expérience pour toi.',
+                ),
                 textAlign: TextAlign.center,
                 style: AuryelText.bodySecondary(),
               ),
@@ -181,7 +187,12 @@ class _AchatTirageSheetState extends State<_AchatTirageSheet> {
               const SizedBox(height: 18),
               AuryelGoldButton(
                 key: const Key('achat-tirage-acheter'),
-                label: occupe ? 'Paiement en cours…' : 'Acheter ce tirage',
+                label: occupe
+                    ? 'Paiement en cours…'
+                    : pourIphone(
+                        'Acheter ce tirage',
+                        'Acheter cette expérience',
+                      ),
                 enabled: produit != null && !occupe,
                 onTap: (produit == null || occupe)
                     ? () {}
@@ -234,7 +245,10 @@ class _AchatTirageSheetState extends State<_AchatTirageSheet> {
                   couleur: AuryelColors.goldLight,
                 ),
                 label: Text(
-                  'Avec Premium : chaque tirage, une fois par jour',
+                  pourIphone(
+                    'Avec Premium : chaque tirage, une fois par jour',
+                    'Avec Premium : chaque expérience, une fois par jour',
+                  ),
                   style: AuryelText.body(
                     fontSize: 13.5,
                     color: AuryelColors.goldLight,

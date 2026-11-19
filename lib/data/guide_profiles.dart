@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
+import '../config/app_mode.dart';
+
 /// Thèmes de consultation (accueil, onglet Consulter, fiches) : un appui
 /// ouvre la discussion avec la phrase en BROUILLON dans le champ, jamais
 /// envoyée automatiquement (même règle que les amorces du premier message).
@@ -9,15 +11,21 @@ class ConsultTheme {
     required this.key,
     required this.label,
     required this.icon,
-    required this.phrase,
-  });
+    required String phrase,
+    String? phraseIphone,
+  }) : _phrase = phrase,
+       _phraseIphone = phraseIphone;
 
   /// Clé stable (tests, filtres) : amour / ex / travail / argent / famille /
   /// decision.
   final String key;
   final String label;
   final IconData icon;
-  final String phrase;
+  final String _phrase;
+  final String? _phraseIphone;
+
+  /// Sur iPhone (19/11/2026, règle Apple 4.3(b)) : formulation de coach.
+  String get phrase => iosApp ? (_phraseIphone ?? _phrase) : _phrase;
 }
 
 const List<ConsultTheme> kConsultThemes = [
@@ -32,6 +40,7 @@ const List<ConsultTheme> kConsultThemes = [
     label: 'Mon ex',
     icon: PhosphorIconsRegular.heartBreak,
     phrase: 'J’aimerais savoir où en est mon ex par rapport à moi… ',
+    phraseIphone: 'J’aimerais parler de mon ex et de ce que je ressens… ',
   ),
   ConsultTheme(
     key: 'travail',
@@ -203,11 +212,114 @@ const Map<String, GuideProfile> kGuideProfiles = {
 };
 
 /// Profil d'un guide par sa clé backend ; jamais `null` pour les 10 guides.
-GuideProfile? guideProfileOf(String guideKey) => kGuideProfiles[guideKey];
+GuideProfile? guideProfileOf(String guideKey) =>
+    (iosApp ? kGuideProfilesIphone[guideKey] : null) ??
+    kGuideProfiles[guideKey];
+
+/// iPhone (19/11/2026, règle Apple 4.3(b)) : questions et exemples de coach,
+/// sans rien prédire. Les guides absents gardent leur fiche commune.
+const Map<String, GuideProfile> kGuideProfilesIphone = {
+  'selena': GuideProfile(
+    themes: ['amour', 'ex', 'famille'],
+    style: 'Directe et posée',
+    questions: [
+      'Comment lui dire ce que je ressens ?',
+      'Pourquoi ce silence me pèse autant ?',
+      'Qu’est-ce que je veux vraiment dans cette relation ?',
+    ],
+    sample:
+        'Ce silence te pèse parce que tu attends une réponse. Et si tu '
+        'écrivais d’abord ce que toi, tu as envie de dire ?',
+  ),
+  'luna': GuideProfile(
+    themes: ['amour', 'ex'],
+    style: 'Franche et chaleureuse',
+    questions: [
+      'Comment tourner la page ?',
+      'Dois-je reprendre contact ?',
+      'Pourquoi je pense encore à lui ?',
+    ],
+    sample:
+        'Tu regardes encore en arrière, et c’est normal. Regardons ensemble '
+        'ce qui te retient, et ce dont tu as besoin maintenant.',
+  ),
+  'maia': GuideProfile(
+    themes: ['decision', 'travail', 'argent'],
+    style: 'Posée et précise',
+    questions: [
+      'Dois-je accepter ce poste ?',
+      'Comment choisir entre deux options ?',
+      'Comment sortir de cette situation ?',
+    ],
+    sample:
+        'Tu hésites entre deux options. Posons-les côte à côte, point par '
+        'point, et regardons laquelle te ressemble.',
+  ),
+  'thea': GuideProfile(
+    themes: ['amour', 'famille', 'decision'],
+    style: 'Analytique et claire',
+    questions: [
+      'Pourquoi je revis toujours la même histoire ?',
+      'Comment sortir de ce schéma ?',
+      'Qu’est-ce qui bloque chez moi ?',
+    ],
+    sample:
+        'Ce n’est pas la première fois que tu attends quelqu’un qui recule. '
+        'Le schéma est là, et cette fois tu le vois.',
+  ),
+  'cassandre': GuideProfile(
+    themes: ['amour', 'travail', 'famille', 'decision'],
+    style: 'Équilibrée, sans jugement',
+    questions: [
+      'Où en est ma vie en ce moment ?',
+      'Sur quoi dois-je me concentrer ?',
+      'Comment prendre de la hauteur ?',
+    ],
+    sample:
+        'En prenant de la hauteur, on voit souvent une période de tri : '
+        'gardons ce qui compte vraiment pour toi.',
+  ),
+  'myriam': GuideProfile(
+    themes: ['tarot', 'amour', 'decision'],
+    style: 'Rigoureuse, cartes de réflexion',
+    questions: [
+      'Peux-tu m’aider à réfléchir avec mes cartes ?',
+      'Que m’évoque ma carte du jour ?',
+      'Comment voir ma relation autrement ?',
+    ],
+    sample:
+        'Ta carte parle de patience. Où en as-tu besoin en ce moment, et '
+        'quel petit pas pourrais-tu faire ?',
+  ),
+  'ezra': GuideProfile(
+    themes: ['decision', 'amour', 'travail'],
+    style: 'Franc, sans détour',
+    questions: [
+      'Dis-moi franchement ce que tu en penses.',
+      'Comment savoir s’il est sincère avec moi ?',
+      'Suis-je en train de perdre mon temps ?',
+    ],
+    sample:
+        'Je vais être franc : tu connais déjà la réponse, tu attends juste '
+        'qu’on te donne la permission de la suivre.',
+  ),
+  'kael': GuideProfile(
+    themes: ['ex', 'travail', 'decision'],
+    style: 'Doux et progressif',
+    questions: [
+      'Comment vivre ce nouveau départ ?',
+      'Comment savoir si ce changement me convient ?',
+      'Comment aller mieux, pas à pas ?',
+    ],
+    sample:
+        'Tu es entre deux étapes, et c’est inconfortable. Ce qui se ferme '
+        'te laisse de la place pour la suite.',
+  ),
+};
 
 /// Libellé court d'un thème (`tarot` compris) pour les puces de filtre.
 String consultThemeLabel(String key) {
-  if (key == 'tarot') return 'Tarot';
+  if (key == 'tarot') return pourIphone('Tarot', 'Réflexion');
   for (final t in kConsultThemes) {
     if (t.key == key) return t.label;
   }

@@ -181,10 +181,15 @@ class AiConsentDetails extends StatelessWidget {
       _Point(
         icon: PhosphorIconsLight.chatCircleText,
         title: 'Ce qui est transmis',
-        text:
-            'Tes messages, les photos que tu choisis d’envoyer '
-            '(main, tasse) et ce que tu partages sur toi, '
-            'comme ton prénom et ta date de naissance.',
+        text: pourIphone(
+          'Tes messages, les photos que tu choisis d’envoyer '
+              '(main, tasse) et ce que tu partages sur toi, '
+              'comme ton prénom et ta date de naissance.',
+          // iPhone : ni main ni tasse (19/11/2026).
+          'Tes messages, ce que tu écris pour tes expériences (un rêve, une '
+              'relation) et ce que tu partages sur toi, comme ton prénom et '
+              'ta date de naissance.',
+        ),
       ),
       _Point(
         icon: PhosphorIconsLight.cpu,

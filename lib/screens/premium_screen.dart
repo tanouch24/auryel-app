@@ -294,8 +294,11 @@ class _ContinueSheetBodyState extends State<_ContinueSheetBody> {
           _ConsultationBlock(
             controller: controller,
             titre: '1 consultation',
-            sousTitre:
-                '20 réponses de $name et 1 tirage offert. Sans abonnement.',
+            sousTitre: pourIphone(
+              '20 réponses de $name et 1 tirage offert. Sans abonnement.',
+              '20 réponses de $name et 1 expérience offerte. Sans '
+                  'abonnement.',
+            ),
           ),
           if (widget.isPremium)
             _PacksBlock(controller: controller)
@@ -598,7 +601,7 @@ class _LegalFooter extends StatelessWidget {
                     'au prix indiqué par le Store avant '
                     'l’achat (le premier mois peut être proposé à prix '
                     'réduit). Chaque mois : 5 consultations (20 réponses '
-                    'chacune) et chaque tirage écrit par ton guide une fois '
+                    'chacune) et chaque ${pourIphone('tirage écrit', 'expérience écrite')} par ton guide une fois '
                     'par jour. Résiliation à tout moment depuis le Store ; '
                     'l’abonnement reste actif jusqu’à la fin du mois déjà '
                     'payé. Restauration des achats disponible ci-dessus. '
@@ -635,11 +638,20 @@ class _LegalFooter extends StatelessWidget {
           ],
           const SizedBox(height: 6),
           Text(
-            'Consultation à l’unité (20 réponses et 1 tirage offert), pack '
-            'de 3 consultations (60 réponses et 3 tirages offerts) et tirage '
-            'à l’unité : achat unique, sans abonnement ni renouvellement, au '
-            'prix indiqué par le Store. Les réponses et les tirages achetés '
-            's’ajoutent à ton compte, sans date limite.',
+            pourIphone(
+              'Consultation à l’unité (20 réponses et 1 tirage offert), pack '
+                  'de 3 consultations (60 réponses et 3 tirages offerts) et '
+                  'tirage à l’unité : achat unique, sans abonnement ni '
+                  'renouvellement, au prix indiqué par le Store. Les réponses '
+                  'et les tirages achetés s’ajoutent à ton compte, sans date '
+                  'limite.',
+              'Échange à l’unité (20 réponses et 1 expérience offerte), pack '
+                  'de 3 échanges (60 réponses et 3 expériences offertes) et '
+                  'expérience à l’unité : achat unique, sans abonnement ni '
+                  'renouvellement, au prix indiqué par le Store. Les réponses '
+                  'et les expériences achetées s’ajoutent à ton compte, sans '
+                  'date limite.',
+            ),
             key: const Key('premium-legal-packs'),
             style: AuryelText.body(
               fontSize: 10.5,
@@ -872,8 +884,8 @@ class _OfferBlock extends StatelessWidget {
               pourIphone(
                 'Chaque tirage écrit par ton guide, une fois par jour : tarot, '
                     'main, marc de café, rêves, compatibilité, boule de cristal',
-                'Chaque tirage écrit par ton guide, une fois par jour : tarot '
-                    'de réflexion, rêves, compatibilité',
+                'Chaque expérience écrite par ton coach, une fois par jour : '
+                    'cartes de réflexion, rêves, relation',
               ),
             ),
           ),
@@ -1086,12 +1098,12 @@ class _ConsultationBlock extends StatelessWidget {
   const _ConsultationBlock({
     required this.controller,
     this.titre = 'Une seule consultation ?',
-    this.sousTitre = '20 réponses et 1 tirage offert, sans abonnement',
+    this.sousTitre,
   });
 
   final PurchaseController controller;
   final String titre;
-  final String sousTitre;
+  final String? sousTitre;
 
   ({String message, bool busy})? get _status => switch (controller
       .extraHourState) {
@@ -1187,7 +1199,13 @@ class _ConsultationBlock extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          sousTitre,
+                          sousTitre ??
+                              pourIphone(
+                                '20 réponses et 1 tirage offert, sans '
+                                    'abonnement',
+                                '20 réponses et 1 expérience offerte, sans '
+                                    'abonnement',
+                              ),
                           style: AuryelText.body(
                             fontSize: 12.5,
                             color: AuryelColors.textMuted,
@@ -1472,7 +1490,10 @@ class _PacksBlock extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  '60 réponses et 3 tirages offerts, sans abonnement',
+                  pourIphone(
+                    '60 réponses et 3 tirages offerts, sans abonnement',
+                    '60 réponses et 3 expériences offertes, sans abonnement',
+                  ),
                   style: AuryelText.body(
                     fontSize: 12.5,
                     color: AuryelColors.textMuted,

@@ -1,3 +1,5 @@
+import '../config/app_mode.dart';
+
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -75,8 +77,11 @@ class ExplorerContext {
     userId: userId,
     advisorId: advisorId,
     createdAt: result.createdAt,
-    title: 'Tirage de Tarot',
-    summary: 'Un tirage de Tarot est disponible pour cette conversation.',
+    title: pourIphone('Tirage de Tarot', 'Cartes de réflexion'),
+    summary: pourIphone(
+      'Un tirage de Tarot est disponible pour cette conversation.',
+      'Tes cartes de réflexion sont disponibles pour cette conversation.',
+    ),
     payload: {'tirage_id': result.tirageId},
   );
 

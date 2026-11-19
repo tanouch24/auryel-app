@@ -26,6 +26,8 @@ import 'package:auryel/widgets/avis_de_recherche.dart';
 import 'package:auryel/widgets/explorer_share.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
 import 'package:auryel/data/cartes_reflexion.dart';
+import 'package:auryel/data/explorer_experience.dart';
+import 'package:auryel/data/guide_profiles.dart';
 import 'package:auryel/data/discovery_quiz.dart';
 import 'package:auryel/data/tarot_deck.dart';
 import 'package:auryel/screens/onboarding/entree_screens.dart';
@@ -374,6 +376,60 @@ void main() {
     test('format français', () {
       expect(formaterPrixApple('2.99', '€'), '2,99 €');
       expect(formaterPrixApple('3', 'CHF'), '3,00 CHF');
+    });
+  });
+
+  group('mots des expériences sur iPhone (captures 1.1.18)', () {
+    const interdits = [
+      'tarot',
+      'tirage',
+      'cartes disent',
+      'revenir',
+      'réservent',
+      'je sens',
+    ];
+
+    test('tuiles : Réflexion et Relation sur iPhone, inchangées sur '
+        'Android', () {
+      final tarot = kExplorerExperiences.firstWhere(
+        (e) => e.sourceType == 'tarot',
+      );
+      final compat = kExplorerExperiences.firstWhere(
+        (e) => e.sourceType == 'compatibility',
+      );
+      debugSetIosApp(true);
+      expect(tarot.title, 'Réflexion');
+      expect(compat.title, 'Relation');
+      expect(consultThemeLabel('tarot'), 'Réflexion');
+      debugSetIosApp(false);
+      expect(tarot.title, 'Tarot');
+      expect(compat.title, 'Compatibilité');
+      expect(consultThemeLabel('tarot'), 'Tarot');
+    });
+
+    test('fiches des coachs : aucune question ni exemple de voyance', () {
+      debugSetIosApp(true);
+      for (final cle in kGuideProfiles.keys) {
+        final p = guideProfileOf(cle)!;
+        final textes = [p.style, p.sample, ...p.questions];
+        for (final t in textes) {
+          for (final mot in interdits) {
+            expect(
+              t.toLowerCase().contains(mot),
+              isFalse,
+              reason: '$cle : « $t » contient « $mot »',
+            );
+          }
+        }
+      }
+      for (final t in kConsultThemes) {
+        expect(t.phrase.contains('où en est mon ex'), isFalse);
+      }
+      debugSetIosApp(false);
+      expect(
+        guideProfileOf('luna')!.questions,
+        contains('Mon ex va-t-il revenir ?'),
+      );
     });
   });
 }

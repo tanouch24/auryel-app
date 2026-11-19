@@ -309,14 +309,23 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                       _Titre(
                         _premium
                             ? 'INCLUS AVEC PREMIUM, UNE FOIS PAR JOUR'
-                            : 'TIRAGES À L’UNITÉ',
+                            : pourIphone(
+                                'TIRAGES À L’UNITÉ',
+                                'EXPÉRIENCES À L’UNITÉ',
+                              ),
                       ),
                       if (!_premium && credits > 0 && !detresse) ...[
                         const SizedBox(height: 4),
                         Text(
                           credits == 1
-                              ? 'Tu as 1 tirage disponible.'
-                              : 'Tu as $credits tirages disponibles.',
+                              ? pourIphone(
+                                  'Tu as 1 tirage disponible.',
+                                  'Tu as 1 expérience disponible.',
+                                )
+                              : pourIphone(
+                                  'Tu as $credits tirages disponibles.',
+                                  'Tu as $credits expériences disponibles.',
+                                ),
                           key: const Key('tirages-credits'),
                           style: AuryelText.body(
                             fontSize: 13,
@@ -330,8 +339,12 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
                     if (offerts.isEmpty && payants.isEmpty) ...[
                       const SizedBox(height: 40),
                       Text(
-                        'Tous tes tirages du jour sont faits. Reviens '
-                        'demain : ils t’attendront.',
+                        pourIphone(
+                          'Tous tes tirages du jour sont faits. Reviens '
+                              'demain : ils t’attendront.',
+                          'Toutes tes expériences du jour sont faites. '
+                              'Reviens demain : elles t’attendront.',
+                        ),
                         key: const Key('tirages-tous-faits'),
                         textAlign: TextAlign.center,
                         style: AuryelText.body(

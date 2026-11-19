@@ -1,140 +1,223 @@
-# iPhone complet (tirages) — notes de revue et produits App Store Connect
+# Auryel iPhone 1.1.18 (39) — dossier App Store Connect
 
-Brouillon du 18/11/2026. **Rien n'a été envoyé à Apple.** Branche app
-`lot/ios-tirages`, serveur `lot/ios-tirages-serveur` (non déployé).
+Préparé le 19/11/2026. **Rien n'a été envoyé à Apple.** Appli : branche
+`lot/ios-tirages`. Serveur : branche `lot/ios-tirages-serveur` (mode
+« réflexion »), **à mettre en ligne avant l'envoi**.
 
-## Contexte à ne pas oublier
+## 0. Contexte à ne pas oublier
 
-- 19/10/2026 : refus 4.3(b) de la version voyance. 17/11 : version « coach »
-  (1.1.1) acceptée.
-- Cette mise à jour remet les tirages : elle doit être **annoncée** à Apple
-  (règle 2.3.1(a) : nouveautés décrites précisément). Ne jamais rallumer la
-  voyance côté serveur sur la version coach (règle 2.5.19, fonctions cachées :
-  retrait de l'appli et fermeture du compte).
-- Une seule soumission bien préparée. En cas de nouveau refus 4.3(b) :
-  répondre dans App Store Connect pour demander ce qui pose problème, ne pas
-  renvoyer la même chose (les envois répétés peuvent exclure du programme).
+- 19/10/2026 : refus 4.3(b) (astrologie, horoscope, lecture de la main,
+  voyance : catégorie saturée).
+- 17/11/2026 : version « coach » 1.1.17 (38) acceptée.
+- 19/11/2026 : plan validé par Nathanyel après avis de ChatGPT : le coach
+  reste au centre ; 6 expériences transformées en supports de réflexion ;
+  main, marc de café, boule de cristal, Oui/Non, signes du couple, âme sœur
+  et horoscope restent sur Android et le site.
+- Règles : 2.3.1 (tout décrire), 2.5.19 (aucune fonction cachée ni activée
+  après validation), 4.3(b). Une seule soumission bien préparée. En cas de
+  refus : répondre dans App Store Connect, ne jamais renvoyer la même chose.
 
-## Produits à créer dans App Store Connect
+## 1. Ordre des étapes (chaque étape avec l'accord de Nathanyel)
 
-Mêmes identifiants qu'Android (le serveur les connaît déjà, vérification par
-l'App Store Server API en place).
+1. Mettre le serveur en ligne (mode réflexion, notifications iPhone).
+2. Envoyer le message à App Review (section 7), attendre la réponse.
+3. Créer les produits et l'offre (section 2).
+4. Préparer le compte de démonstration (section 6) sur le vrai serveur.
+5. Tester sur un vrai iPhone : achat sandbox d'un tirage et de Premium,
+   offre 2,99 €, appui sur une notification.
+6. Archiver et envoyer le build 1.1.18 (39) depuis Xcode (Nathanyel).
+7. Remplir la fiche (sections 3 à 5), joindre les produits, soumettre.
 
-| Identifiant | Type | Prix (France) | Ce que ça donne |
-|---|---|---|---|
-| `auryel_premium_monthly` | Abonnement auto-renouvelable, groupe « Auryel Premium », 1 mois | 6,99 € | 5 consultations de 20 réponses par mois + chaque tirage une fois par jour |
-| (offre de lancement sur `auryel_premium_monthly`) | Offre d'introduction, « Paiement au fur et à mesure », 1 période d'1 mois | 2,99 € | 1er mois réduit, nouveaux abonnés |
-| `auryel_consultation` | Consommable | 1,99 € | 1 consultation (20 réponses) + 1 tirage offert |
-| `auryel_pack_3_consultations` | Consommable | 4,99 € | 3 consultations + 3 tirages |
-| `auryel_tirage` | Consommable | 0,99 € | 1 tirage écrit par le guide, ou 1 avis de recherche |
-| `auryel_premium_yearly` | Abonnement, même groupe | seulement s'il est vendu sur Android | |
+## 2. Produits (mêmes identifiants qu'Android)
 
-À ne pas joindre à la version : `auryel_extra_hour`, `auryel_pack_3h`,
-`auryel_pack_10h`, `auryel_report_year`, `auryel_report_couple`.
+| Identifiant | Type | Prix (France) | Nom affiché | Description |
+|---|---|---|---|---|
+| `auryel_premium_monthly` | Abonnement auto-renouvelable, groupe « Auryel Premium », 1 mois | 6,99 € | Auryel Premium | 5 échanges par mois, chaque expérience chaque jour |
+| offre d'introduction sur `auryel_premium_monthly` | Paiement au fur et à mesure, 1 période d'1 mois | 2,99 € | — | — |
+| `auryel_consultation` | Consommable | 1,99 € | Un échange | 20 réponses de ton coach et 1 expérience |
+| `auryel_pack_3_consultations` | Consommable | 4,99 € | 3 échanges | 60 réponses de ton coach et 3 expériences |
+| `auryel_tirage` | Consommable | 0,99 € | Une expérience | Une expérience écrite par ton coach |
 
-L'appli lit l'offre de lancement chez Apple (StoreKit) : si elle n'est pas
-créée, l'écran Tarifs affiche simplement 6,99 €/mois.
+- Déjà créés (version coach) : premium mensuel, consultation, annuel.
+  Vérifier les prix et ajouter l'offre de lancement.
+- À créer : `auryel_tirage`, et `auryel_pack_3_consultations` s'il manque.
+- Ne pas joindre : `auryel_extra_hour`, `auryel_pack_3h`, `auryel_pack_10h`,
+  `auryel_report_year`, `auryel_report_couple` (les retirer de la vente
+  côté Apple ; le serveur ne les montre plus sur iPhone).
+- Capture de revue de chaque produit : dossier `captures_1.1.18/achats/`.
 
-## Fiche App Store (règle 2.3 : elle doit montrer ce que fait l'appli)
+## 3. Fiche App Store (français)
 
-- Nom : plus « Coach bien-être ». Ex. « Auryel : tirages et guide » (à
-  décider par Nathanyel, 30 caractères max).
-- Catégorie : Style de vie (principale), Divertissement (secondaire). Plus
-  « Santé et forme ».
-- Captures : onglet Tirages, Mon jour, un tirage écrit, avis de recherche,
-  Tarifs, consultation. Pas de prix dans les captures ni dans le nom.
-- Description : reprendre la fiche Play en ajoutant « Service de
-  divertissement : Auryel ne prédit rien avec certitude et ne remplace aucun
-  professionnel. »
-- Confidentialité (App Privacy) : ajouter « Contenu généré » / photos (main,
-  tasse) envoyées pour les tirages, et fal.ai pour les portraits.
-- Classification d'âge : 18+.
+- **Nom** (27/30) : `Auryel : coach et réflexion`
+- **Sous-titre** (25/30) : `Un coach qui garde le fil`
+- **Catégorie** : Style de vie ; secondaire : Divertissement.
+- **Âge** : garder la classification de la 1.1.17.
+- **URL d'assistance** : https://auryel-coach.netlify.app
+- **URL de confidentialité** : https://auryelvoyance.com/confidentialite
+  (déjà utilisée par la version acceptée)
+- **Mots-clés** (99/100) :
+  `coach,bien-être,journal,rêves,réflexion,relation,amour,développement personnel,motivation,confiance`
+- **Texte promotionnel** : `Parle à un coach qui garde le fil de ton
+  histoire, et découvre chaque jour une expérience pour réfléchir
+  autrement.`
 
-## Notes pour l'examinateur (en anglais, champ « App Review Information »)
+### Description
 
-> Thank you for reviewing this update of Auryel (version 1.1.1 was approved on
-> November 17, 2026).
+Auryel, un espace personnel qui avance avec toi.
+
+Écris à ton coach quand la journée pèse, quand une relation t'interroge ou
+quand une décision attend. Il se souvient de ce que tu lui as confié et
+garde le fil d'un échange à l'autre.
+
+MON JOUR
+Ta page du jour : ton mot du jour, ce qui te reste, tes échanges.
+
+DES EXPÉRIENCES POUR RÉFLÉCHIR AUTREMENT
+- Trois cartes de réflexion : ta situation, ce que tu ressens, ce que tu
+  peux faire.
+- Tes rêves : raconte-en un, ton coach t'aide à voir ce qu'il peut dire de
+  toi.
+- La lecture d'une relation : besoins, communication, attentes.
+- La carte du jour : tes trois cartes de réflexion, offertes chaque jour.
+- Le chiffre mystère, un jeu de mentalisme.
+- L'avis de recherche : le portrait imaginé de ton idéal, pour jouer.
+
+TRANSPARENCE
+Auryel utilise l'intelligence artificielle pour les échanges et certaines
+créations. Les expériences sont des supports de réflexion et de jeu : elles
+ne prédisent rien et ne remplacent aucun professionnel (santé, psychologie,
+droit, finances).
+
+ACHATS
+Premium, échanges et expériences à l'unité, uniquement via l'App Store.
+
+### Nouveautés de la version
+
+Nouvel onglet Expériences : trois cartes de réflexion, rêves,
+lecture d'une relation, carte du jour, chiffre mystère et avis de
+recherche. Ton compte en un coup d'œil sur l'accueil, et une suggestion
+chaque jour.
+
+## 4. Captures
+
+Dossier `captures_1.1.18/` (copie sur le Bureau, « Auryel App Store ») :
+- `iphone_6.9/` : 6 images 1320 × 2868, à déposer dans « iPhone 6,9 pouces ».
+- `ipad_13/` : 6 images 2064 × 2752, à déposer dans « iPad 13 pouces ».
+- `achats/` : une capture par produit (champ « Capture d'écran pour la
+  vérification » de chaque achat intégré).
+- Écrans d'origine sans titre : sur le Bureau seulement (« ecrans_bruts »).
+
+Ordre : coach, Mon jour, accueil, cartes de réflexion, expériences, coachs.
+Aucun prix, jamais une carte en premier. L'avis de recherche n'a pas
+d'image : le serveur de test ne fabrique pas de vrai portrait.
+
+## 5. Confidentialité (App Privacy)
+
+Reprendre la 1.1.17 et ajouter :
+- Contenu utilisateur (« Autre contenu ») : récit de rêve, prénom d'un
+  proche et lien pour la lecture d'une relation, choix de l'avis de
+  recherche. Lié à l'utilisateur, non utilisé pour le pistage.
+- Prestataires : OpenAI, Groq, OpenRouter (texte), fal.ai (portraits),
+  nommés dans l'écran d'accord avant tout envoi.
+
+## 6. Compte de démonstration
+
+Compte `demo-review@example.com` (mot de passe : Nathanyel le saisit
+lui-même dans App Store Connect). Avant l'envoi, sur le vrai serveur :
+Premium actif et des réponses disponibles, pour que l'examinateur ouvre
+toutes les expériences sans payer.
+
+## 7. Message à App Review avant l'envoi (anglais)
+
+> Dear App Review Team,
 >
-> **What changes in this version.** This update adds a "Tirages" (readings)
-> tab and brings the iOS app to the same feature set as our Android app. We
-> are describing it in full because it adds symbolic reading features (tarot,
-> palm, coffee grounds, dreams, compatibility, crystal ball, daily card,
-> yes/no). They are presented as entertainment: the sign-up screen states
-> "Auryel est un service de divertissement. Il ne prédit rien avec certitude
-> et ne remplace aucun professionnel." (Auryel is an entertainment service; it
-> predicts nothing with certainty and replaces no professional.)
+> Our iOS app Auryel was rejected under Guideline 4.3(b) on October 19,
+> 2026. We redesigned it around personal AI coaching, conversation
+> continuity and a daily personal space; version 1.1.17 was approved on
+> November 17, 2026.
 >
-> **Why Auryel is meaningfully different from existing apps in this category
-> (guideline 4.3(b)).** Auryel is not a horoscope or card-of-the-day app. Its
-> core is a personal guide that remembers the user:
-> - Every reading is written for one person, from what they shared with their
->   guide in previous conversations (first name, the people who matter to
->   them, what is on their mind), not taken from a fixed database of texts.
-> - A "My day" tab builds a daily page from the user's own history and
->   conversations.
-> - "Avis de recherche": an original, playful poster that imagines the face of
->   the person the user is looking for, built only from closed-list choices
->   (no free text, no user photo), with a safety filter, a "Report" button and
->   a "Delete" button on every portrait.
-> - Conversations with the guide continue over days, with memory, and the
->   guide follows up on what was said before.
+> We are preparing an update that adds complementary interactive
+> experiences built around reflection, not prediction: three symbolic
+> reflection cards (situation, feelings, possible next step), a dream
+> reflection, a relationship reflection, a free daily card draw, a
+> mathematical mentalism game and a fictional AI-generated portrait. Palm
+> reading, coffee-ground reading, horoscopes and yes/no oracles are not
+> part of the iOS app.
 >
-> **Where to find each feature.**
-> - Tirages tab (bottom bar): free daily items (card of the day, yes/no 3 times
->   a day, mystery number, couple signs, one free "Avis de recherche"), and
->   readings written by the guide at 0.99 EUR each (or included in Premium).
-> - "Mon jour" tab (centre): today's page.
-> - "Tarifs" tab: the full price table and the purchases below.
+> Before submitting, we would appreciate your guidance: would these
+> experiences be evaluated in the context of Auryel's coaching
+> functionality under Guideline 4.3(b), provided they are fully disclosed
+> during review? We understand this is not a pre-approval.
 >
-> **In-app purchases (all through Apple, no external payment).**
-> auryel_premium_monthly (auto-renewable, 1 month, introductory offer for the
-> first month), auryel_consultation, auryel_pack_3_consultations,
-> auryel_tirage. "Restore purchases" is in the Tarifs tab and in Profile.
-> Subscription management opens Settings > Subscriptions.
+> Thank you,
+> The Auryel Team
+
+## 8. Note pour l'examinateur (champ « Notes », anglais)
+
+> Thank you for reviewing this update of Auryel (version 1.1.17 was
+> approved on November 17, 2026; an earlier submission was rejected under
+> 4.3(b) on October 19, 2026).
 >
-> **Privacy and third-party AI (5.1.2(i)).** Before anything is sent, a
-> consent screen names the providers that receive the user's messages and
-> choices (OpenAI, Groq, OpenRouter, and fal.ai for the imagined portraits)
-> and asks for explicit agreement. Account deletion is in Profile > delete my
-> account (two confirmations, all data deleted on our server).
+> **Core of the app (unchanged).** A personal AI coach that remembers what
+> the user chose to share and continues the conversation over days, plus
+> "Mon jour", a daily personal page.
 >
-> **Sign-in.** E-mail only on iOS (no third-party login).
+> **New in 1.1.18: an "Expériences" tab** with complementary experiences.
+> None of them predicts the future; each one leads back to a conversation
+> with the coach:
+> - Three-card reflection: three symbolic cards for "your situation / what
+>   you feel / what you can do", each with a reflection question. The app
+>   states "the cards predict nothing: they help you reflect".
+> - Dream reflection: the user writes a dream; the coach suggests possible
+>   meanings about the user's current life, in a conditional tone.
+> - Relationship reflection: communication, needs and expectations between
+>   the user and someone they name (no astrology, no score).
+> - Daily card: the same three reflection cards, free once a day.
+> - Mystery number: a mathematical mentalism game.
+> - "Avis de recherche": a playful poster with a fictional portrait built
+>   only from multiple-choice answers (no photo, no free text), labelled
+>   "Portrait fictif", with Report and Delete on every portrait.
 >
-> **Safety.** 18+ only. A distress safeguard points to emergency numbers
-> (3114 / 112 in France) and never shows any offer in that case. Generated
-> portraits can be reported or deleted.
+> **Not in the iOS app:** palm reading, coffee-ground reading, crystal
+> ball, yes/no oracle, horoscope. Nothing is hidden or activated after
+> review.
 >
-> **How to test.** Demo account: see the sign-in fields of this submission.
-> In-app purchases can be tested with a sandbox account.
+> **Where to find it.** Accueil (home: account summary and suggestion of
+> the day), Expériences tab, Mon jour (centre), Consultation (coaches),
+> Tarifs (prices).
+>
+> **Purchases (Apple only).** auryel_premium_monthly (1 month, introductory
+> offer for the first month), auryel_consultation,
+> auryel_pack_3_consultations, auryel_tirage. Restore purchases is in
+> Tarifs and in the profile.
+>
+> **Privacy and AI (5.1.2(i)).** Before anything is sent, a consent screen
+> names the providers (OpenAI, Groq, OpenRouter, fal.ai for portraits).
+> Account deletion: Profile > Supprimer mon compte.
+>
+> **Safety.** A distress safeguard shows emergency numbers and no offer.
+>
+> **Demo account:** see the sign-in fields (Premium active, so every
+> experience can be opened without purchase).
 >
 > Contact: contact@auryelvoyance.com
 
-(Les jeux « Défi du jour » ne sont pas proposés, comme sur Android :
-décision de Nathanyel du 18/11, ne pas les citer.)
+## 9. Vérifié le 19/11/2026 (simulateur, serveur de test)
 
-## Vérifié dans le simulateur (18/11/2026, serveur local, base jetable)
-
-Captures : `~/Developer/auryel-release/ios-tirages/` (`avant/`, `apres/`,
-`planche_avant.png`, `planche_apres.png`).
-
-- Accord IA en premier écran (prestataires nommés, fal.ai compris).
-- « J'ai un code » sur le 1er écran, saisie du code, arrivée « Ton tirage
-  t'attend » avec l'e-mail prérempli, compte créé, tirage rattaché, appareil
-  enregistré `ios_full` côté serveur.
-- Notification « Ton tirage est prêt · Voir mon résultat » affichée appli
-  ouverte. **Plantage corrigé** : l'ancien réveil prenait la main sur les
-  notifications ; la 1re correction faisait tourner les notifications en
-  boucle (plantage), la version finale suit le montage standard Flutter.
-- Non vérifié dans le simulateur : l'appui sur la notification (le centre de
-  notifications du simulateur ne transmet pas l'appui). À tester sur un vrai
-  iPhone avant l'envoi.
-- Onglets Tirages, Mon jour, Tarifs : identiques à Android ; Tarifs dit
-  « Réglages » et « l'App Store », plus « Google Play ».
-- Achat d'un tirage : « Le magasin ne répond pas » tant que `auryel_tirage`
-  n'existe pas dans App Store Connect (normal).
-- Le simulateur a trouvé `auryel_premium_monthly`, `auryel_consultation` et
-  l'annuel (déjà créés lors de la version coach) : vérifier leurs prix
-  (6,99 € / 1,99 €) et ajouter l'offre de lancement 2,99 €.
-- La carte « Lectures approfondies » apparaît dans Tarifs si les produits
-  `auryel_report_*` sont trouvés : les retirer de la vente côté Apple, ou les
-  garder (décision de Nathanyel).
+- iPhone : aucun des 7 divertissements Android n'est accessible ; textes
+  sans voyance (tests `test/ios_parite_test.dart`) ; cartes en questions de
+  réflexion ; voix de Myriam et Séléna coupées ; mode réflexion envoyé au
+  serveur ; 1 835 tests verts.
+- iPhone, en préparant les captures : « Tarot » devient « Réflexion »,
+  « Compatibilité » devient « Relation », « tirage » devient « expérience »
+  sur les écrans d'achat ; les « Lectures approfondies » (ton année, ton
+  couple) sont masquées.
+- Serveur : mode réflexion (`test_mode_reflexion.py`), notifications iPhone
+  sans lune, expérience du jour ni avis gratuit.
+- Boutique de test en euros (simulateur) : Premium 6,99 € avec l'offre
+  2,99 € le premier mois, échange 1,99 €, pack 4,99 €, expérience 0,99 €.
+  La feuille Apple de l'offre Premium s'ouvre ; celle de l'expérience à
+  0,99 € a répondu « erreur avec le magasin » dans la boutique de test :
+  **à essayer en sandbox sur un vrai iPhone avant l'envoi**.
+- Non vérifié : textes réels de l'IA en mode réflexion (après mise en
+  ligne), achats sandbox, appui sur une notification sur un vrai iPhone.
