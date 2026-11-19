@@ -39,9 +39,16 @@ Préparé le 19/11/2026. **Rien n'a été envoyé à Apple.** Appli : branche
 | `auryel_pack_3_consultations` | Consommable | 4,99 € | 3 échanges | 60 réponses de ton coach et 3 expériences |
 | `auryel_tirage` | Consommable | 0,99 € | Une expérience | Une expérience écrite par ton coach |
 
-- Déjà créés (version coach) : premium mensuel, consultation, annuel.
-  Vérifier les prix et ajouter l'offre de lancement.
-- À créer : `auryel_tirage`, et `auryel_pack_3_consultations` s'il manque.
+- **Fait le 19/11/2026 dans App Store Connect** (accord de Nathanyel) :
+  premium mensuel 6,99 € vérifié, offre d'introduction 2,99 € le premier
+  mois (dès le 19/11, sans fin, 175 pays), description « 100 réponses de ton
+  coach par mois » (à valider avec la version) ; échange 1,99 € et pack
+  4,99 € vérifiés, descriptions mises à jour ; `auryel_tirage` créé
+  (0,99 €, « Une expérience », tous pays). Capture et note pour la revue sur
+  chaque produit. Rien n'a été soumis (« Ajouter pour vérification » non
+  utilisé) : les produits partiront avec la version 1.1.18.
+- Encore en vente côté Apple : `auryel_premium_yearly` (annuel),
+  `auryel_extra_hour`, `auryel_pack_3h`, `auryel_pack_10h`.
 - Ne pas joindre : `auryel_extra_hour`, `auryel_pack_3h`, `auryel_pack_10h`,
   `auryel_report_year`, `auryel_report_couple` (les retirer de la vente
   côté Apple ; le serveur ne les montre plus sur iPhone).
