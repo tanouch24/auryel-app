@@ -255,7 +255,8 @@ toutes les expériences sans payer.
   (aucune mesure, réglage « Mesure publicitaire » masqué) : pas de pistage,
   pas besoin de la fenêtre ATT. Politique de confidentialité et page
   d'assistance du site coach mises à jour en local
-  (`~/Developer/auryel-release/coach-site`), **à mettre en ligne**.
+  (`~/Developer/auryel-release/coach-site`), **en ligne le 19/11/2026**
+  sur auryel-coach.netlify.app (accord de Nathanyel).
 - Build iPhone : réglages Xcode remis sur le vrai serveur
   (`flutter build ios --release --config-only
   --dart-define=AURYEL_API_BASE_URL=https://web-production-93330.up.railway.app`).
