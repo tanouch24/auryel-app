@@ -6,12 +6,17 @@ class Account {
     required this.email,
     this.createdAt,
     this.lastLoginAt,
+    this.isGuest = false,
   });
 
   final String userId;
   final String email;
   final DateTime? createdAt;
   final DateTime? lastLoginAt;
+
+  /// Compte invisible (20/11/2026) : ouvert sans inscription, sans e-mail.
+  /// L'appli propose d'en faire un vrai compte, jamais de force.
+  final bool isGuest;
 
   factory Account.fromJson(Map<String, dynamic> json) {
     DateTime? parse(Object? v) =>
@@ -21,6 +26,7 @@ class Account {
       email: (json['email'] ?? '').toString(),
       createdAt: parse(json['created_at']),
       lastLoginAt: parse(json['last_login_at']),
+      isGuest: json['guest'] == true,
     );
   }
 }

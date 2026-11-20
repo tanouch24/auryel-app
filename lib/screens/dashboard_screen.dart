@@ -30,6 +30,7 @@ import '../state/consultation_controller.dart';
 import '../state/purchase_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/proposer_compte.dart';
 import '../widgets/advisors_carousel.dart';
 import '../state/meta_consent_controller.dart';
 import '../widgets/meta_consent_tile.dart';
@@ -558,6 +559,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       showBackButton: widget.showBackButton,
                     ),
                     const SizedBox(height: 18),
+                    // iPhone sans compte (20/11/2026) : proposé, jamais
+                    // imposé.
+                    if (auth?.isGuest ?? false) ...[
+                      const ProposerCompteCarte(),
+                      const SizedBox(height: 18),
+                    ],
                     // Toujours en PREMIER quand les notifications sont
                     // coupées (demande de Nathanyel, 22/10) ; invisible sinon.
                     _NotificationNudge(guideName: advisor?.name),
@@ -709,17 +716,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ],
                     ),
                     const SizedBox(height: 22),
-                    _Group(
-                      rows: [
-                        _row(
-                          key: const Key('profil-row-logout'),
-                          label: 'Se déconnecter',
-                          icon: PhosphorIconsRegular.signOut,
-                          onTap: _logout,
-                          chevron: false,
-                        ),
-                      ],
-                    ),
+                    // Compte invisible : rien à déconnecter (la carte du
+                    // haut propose « J'ai déjà un compte »).
+                    if (!(auth?.isGuest ?? false))
+                      _Group(
+                        rows: [
+                          _row(
+                            key: const Key('profil-row-logout'),
+                            label: 'Se déconnecter',
+                            icon: PhosphorIconsRegular.signOut,
+                            onTap: _logout,
+                            chevron: false,
+                          ),
+                        ],
+                      ),
                     const SizedBox(height: 14),
                     _DeleteAccountLink(
                       onDelete: _confirmDelete,

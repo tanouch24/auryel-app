@@ -66,6 +66,23 @@ class AuthRepository {
     return token;
   }
 
+  /// Entrée sans inscription : jeton du compte invisible, stocké.
+  Future<String> guestSessionAndStore(String installationId) async {
+    final token = await _api.guestSession(installationId);
+    await _tokens.write(token);
+    return token;
+  }
+
+  /// Ajoute e-mail + mot de passe au compte invisible courant. Le jeton
+  /// reste le même.
+  Future<void> convertGuest(String email, String password) async {
+    final token = await _tokens.read();
+    if (token == null || token.isEmpty) {
+      throw StateError('Aucun jeton de session');
+    }
+    await _api.convertGuest(token, email.trim(), password);
+  }
+
   /// AUTH V2 — connexion (email + mot de passe), stocke le jeton, le renvoie.
   /// Lève [ApiException] (401 `invalid_credentials`, 409 `password_not_set`…)
   /// sans écrire de jeton.

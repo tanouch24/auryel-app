@@ -99,6 +99,29 @@ class AuthApi {
     return _extractToken(json);
   }
 
+  /// Entrée sans inscription (20/11/2026) : session sur le compte invisible
+  /// de cette installation (créé au 1er appel par le serveur).
+  Future<String> guestSession(String installationId) async {
+    final json = await _client.postJson('/api/app/auth/guest', {
+      'installation_id': installationId,
+    });
+    return _extractToken(json);
+  }
+
+  /// Fait du compte invisible un vrai compte (même compte : discussions,
+  /// achats et crédits gardés). Erreurs : 400 `invalid_email` /
+  /// `weak_password`, 409 `email_taken` / `not_guest`, 503.
+  Future<void> convertGuest(
+    String bearer,
+    String email,
+    String password,
+  ) async {
+    await _client.postJson('/api/app/auth/guest/convert', {
+      'email': email,
+      'password': password,
+    }, bearer: bearer);
+  }
+
   /// Mot de passe oublié : demande un lien par e-mail. Le serveur répond
   /// pareil que l'adresse ait un compte ou non. Erreur : 400 `invalid_email`.
   Future<void> requestPasswordReset(String email) async {

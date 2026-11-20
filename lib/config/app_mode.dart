@@ -36,6 +36,11 @@ void debugSetIosApp(bool? value) => _iosAppOverride = value;
 /// dans les CGU, sans écran).
 bool get aiConsentRequired => iosApp;
 
+/// Entrée sans inscription (règle Apple 5.1.1(v), 20/11/2026) : sur iPhone,
+/// le compte invisible du téléphone suffit pour parler au guide et acheter.
+/// Créer un compte reste proposé, jamais imposé. Android et web : inchangés.
+bool get entreeSansCompte => iosApp;
+
 /// Code de la page web des tirages saisi à la main : iPhone seulement
 /// (Android le reçoit par Google Play).
 bool get codeTirageWebManuel => iosApp;

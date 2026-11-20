@@ -29,6 +29,7 @@ import '../web/pending_question_store.dart';
 import '../web/wa_code.dart';
 import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
+import '../widgets/proposer_compte.dart';
 import '../widgets/message_vocal.dart';
 import '../widgets/chat_tirage_row.dart';
 import '../widgets/avis_de_recherche.dart';
@@ -714,6 +715,15 @@ class _ChatScreenState extends State<ChatScreen> {
 
   /// « Ton avis de recherche est prêt à être partagé » : une seule fois,
   /// jamais en détresse, quelques secondes après la réponse du guide.
+  Future<void> _proposerCompte() async {
+    final auth = AuthScope.maybeOf(context);
+    if (auth == null || !auth.isGuest) return;
+    // Le temps de lire la réponse.
+    await Future<void>.delayed(const Duration(seconds: 8));
+    if (!mounted) return;
+    await proposerCompteSiInvite(context, MomentProposerCompte.premiereReponse);
+  }
+
   Future<void> _proposerAvis(bool detresse) async {
     final distress =
         detresse || (ConsultationScope.maybeReadOf(context)?.distress ?? false);
@@ -958,6 +968,11 @@ class _ChatScreenState extends State<ChatScreen> {
       Journey.log('guide_reply_received', {'replies': _repliesThisVisit});
       // Avis de recherche (17/11/2026) : reproposé après la 1re réponse.
       if (_repliesThisVisit == 1) unawaited(_proposerAvis(res.quota.distress));
+      // iPhone sans compte (20/11/2026) : après la 1re réponse, on propose
+      // (une seule fois) de créer un compte. Jamais en cas de détresse.
+      if (_repliesThisVisit == 1 && !res.quota.distress) {
+        unawaited(_proposerCompte());
+      }
       if (showCreditChoices && !res.quota.isPremium) {
         Journey.freeTimeEnded(distress: res.quota.distress);
       }

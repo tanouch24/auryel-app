@@ -333,6 +333,48 @@ class AuthController extends ChangeNotifier {
         ),
       );
 
+  /// `true` si la session ouverte est celle du compte invisible.
+  bool get isGuest => _account?.isGuest ?? false;
+
+  /// Entrée sans inscription (règle Apple 5.1.1(v), 20/11/2026) : ouvre la
+  /// session du compte invisible de ce téléphone. Lève [ApiException] /
+  /// [ApiNetworkException] ; aucun jeton écrit en cas d'échec.
+  Future<void> continueAsGuest() async {
+    final id = await installationId();
+    if (id == null) {
+      throw ApiException(
+        503,
+        code: 'installation_unavailable',
+        message: 'Identifiant indisponible',
+      );
+    }
+    await _authWithToken(() => _repo.guestSessionAndStore(id));
+  }
+
+  /// Crée le compte à partir du compte invisible : mêmes discussions, mêmes
+  /// crédits. Lève [ApiException] (400/409/503) ou [ApiNetworkException].
+  Future<void> convertGuest(String email, String password) async {
+    await _repo.convertGuest(email, password);
+    try {
+      final account = await _repo.fetchAccount();
+      _set(AuthStatus.signedIn, account);
+    } on ApiNetworkException {
+      // Conversion faite côté serveur : on le dit tout de suite à l'écran.
+      final a = _account;
+      if (a != null) {
+        _set(
+          AuthStatus.signedIn,
+          Account(
+            userId: a.userId,
+            email: email.trim(),
+            createdAt: a.createdAt,
+            lastLoginAt: a.lastLoginAt,
+          ),
+        );
+      }
+    }
+  }
+
   /// AUTH V2 — connexion (email + mot de passe). Voir [registerWithPassword].
   Future<void> loginWithPassword(String email, String password) =>
       _authWithToken(

@@ -80,6 +80,7 @@ import 'web/web_platform.dart' as web_platform;
 import 'web/wa_arrival.dart';
 import 'web/wa_code.dart';
 import 'web/pending_question_store.dart';
+import 'widgets/proposer_compte.dart';
 import 'widgets/advisors_carousel.dart';
 import 'widgets/main_nav_shell.dart';
 import 'web/web_push_logic.dart';
@@ -526,6 +527,8 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     widget.auth.addListener(_handleAuthChanged);
+    _achatsVus = widget.purchase?.achatsLivres ?? 0;
+    widget.purchase?.addListener(_handleAchat);
     _wakeAlarmPlatformChannel.setMethodCallHandler(_handleWakeAlarmCall);
     MinorDeclaredNotice.onNotice = _showMinorDeclared;
     final paymentOutcome = widget.webPaymentOutcome;
@@ -562,6 +565,7 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     widget.auth.removeListener(_handleAuthChanged);
+    widget.purchase?.removeListener(_handleAchat);
     _foregroundSub?.cancel();
     widget.notifications?.dispose();
     _wakeAlarmPlatformChannel.setMethodCallHandler(null);
@@ -669,6 +673,25 @@ class _AuryelAppState extends State<AuryelApp> with WidgetsBindingObserver {
           ),
         ),
       ),
+    );
+  }
+
+  int _achatsVus = 0;
+
+  /// iPhone sans compte (20/11/2026) : après un achat livré, on propose de
+  /// créer un compte pour le retrouver sur un autre téléphone.
+  void _handleAchat() {
+    final n = widget.purchase?.achatsLivres ?? 0;
+    if (n <= _achatsVus) return;
+    _achatsVus = n;
+    if (!widget.auth.isGuest) return;
+    final ctx = _navigatorKey.currentState?.overlay?.context;
+    if (ctx == null) return;
+    unawaited(
+      Future<void>.delayed(const Duration(seconds: 2), () async {
+        if (!ctx.mounted) return;
+        await proposerCompteSiInvite(ctx, MomentProposerCompte.achat);
+      }),
     );
   }
 

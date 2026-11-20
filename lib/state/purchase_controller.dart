@@ -1162,8 +1162,19 @@ class PurchaseController extends ChangeNotifier {
 
   // --- helpers ---------------------------------------------------------
 
+  /// Achats NEUFS livrés depuis le lancement (abonnement, réponses, tirage).
+  /// Sur iPhone, un compte invisible se voit alors proposer de créer son
+  /// compte (20/11/2026). Les restaurations ne comptent pas.
+  int get achatsLivres => _achatsLivres;
+  int _achatsLivres = 0;
+
   void _set(PurchaseState state, {String? errorCode}) {
     if (_disposed) return;
+    if (state == PurchaseState.active &&
+        _state != PurchaseState.active &&
+        _achatNeuf) {
+      _achatsLivres++;
+    }
     _state = state;
     _errorCode = errorCode;
     notifyListeners();
@@ -1188,6 +1199,10 @@ class PurchaseController extends ChangeNotifier {
 
   void _setReading(ReadingPurchaseState state, {String? errorCode}) {
     if (_disposed) return;
+    if (state == ReadingPurchaseState.delivered &&
+        _readingState != ReadingPurchaseState.delivered) {
+      _achatsLivres++;
+    }
     _readingState = state;
     _readingError = errorCode;
     notifyListeners();
@@ -1209,6 +1224,10 @@ class PurchaseController extends ChangeNotifier {
 
   void _setExtra(ExtraHourPurchaseState state, {String? errorCode}) {
     if (_disposed) return;
+    if (state == ExtraHourPurchaseState.credited &&
+        _extraHourState != ExtraHourPurchaseState.credited) {
+      _achatsLivres++;
+    }
     _extraHourState = state;
     _extraHourError = errorCode;
     notifyListeners();

@@ -216,6 +216,37 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     );
   }
 
+  Future<void> _continuerSansCompte() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final auth = AuthScope.of(context);
+    try {
+      await auth.continueAsGuest();
+    } on ApiNetworkException {
+      return _fail('Pas de connexion. Vérifie ton réseau et réessaie.');
+    } on Object {
+      return _fail('Un souci de notre côté. Réessaie dans un instant.');
+    }
+    if (!mounted) return;
+    final state = AuryelStateScope.of(context);
+    if (SessionProfileGate.mustForgetLocalIdentity(
+      accountUserId: auth.account?.userId ?? '',
+      localUserId: state.userId,
+    )) {
+      await state.forgetLocalIdentity();
+    }
+    if (!mounted) return;
+    ConsultationScope.maybeOf(context)?.reset();
+    // L'âge est vérifié par AdultGate (autorité serveur), comme au retour
+    // d'une connexion.
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const AdultGate()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return OnboardingScaffold(
@@ -312,6 +343,19 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
             label: 'Créer un compte',
             onTap: _loading ? null : _goCreateAccount,
           ),
+          // iPhone (20/11/2026, règle Apple 5.1.1(v)) : l'appli reste
+          // utilisable sans compte, avec le compte invisible du téléphone.
+          // Seulement après l'entrée (case 18 ans, guide) déjà faite ici.
+          if (entreeSansCompte &&
+              !widget.returnToOnboarding &&
+              AuryelStateScope.of(context).onboardingCompleted) ...[
+            const SizedBox(height: 6),
+            AuthSecondaryLink(
+              key: const Key('email-auth-sans-compte'),
+              label: 'Continuer sans compte',
+              onTap: _loading ? null : _continuerSansCompte,
+            ),
+          ],
         ],
       ),
     );

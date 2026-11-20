@@ -946,22 +946,82 @@ class EntreeInfoScreen extends StatefulWidget {
 
 class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
   bool _majeur = false;
+  bool _occupe = false;
+  String? _erreur;
+
+  void _versCompte() => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => EntreeCompteScreen(saisie: widget.saisie),
+    ),
+  );
+
+  /// iPhone (20/11/2026) : pas d'inscription. Le compte invisible du
+  /// téléphone s'ouvre et la discussion démarre tout de suite.
+  Future<void> _continuerSansCompte() async {
+    if (_occupe) return;
+    setState(() {
+      _occupe = true;
+      _erreur = null;
+    });
+    final auth = AuthScope.of(context);
+    try {
+      if (!auth.isSignedIn) await auth.continueAsGuest();
+    } on ApiNetworkException {
+      return _echec('Pas de connexion. Vérifie ton réseau et réessaie.');
+    } on Object {
+      return _echec('Un souci de notre côté. Réessaie dans un instant.');
+    }
+    if (!mounted) return;
+    final erreur = await ouvrirPremiereReponseEntree(
+      context,
+      widget.saisie,
+      nouveauCompte: true,
+    );
+    if (erreur != null) _echec(erreur);
+  }
+
+  void _echec(String message) {
+    if (!mounted) return;
+    setState(() {
+      _occupe = false;
+      _erreur = message;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => _EntreePage(
     etape: 3,
     surTitre: 'AVANT TA PREMIÈRE RÉPONSE',
     titre: 'Ce qu’il faut savoir',
-    bas: AuryelGoldButton(
-      key: const Key('entree-recevoir'),
-      label: 'Continuer',
-      enabled: _majeur,
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => EntreeCompteScreen(saisie: widget.saisie),
-        ),
-      ),
-    ),
+    bas: entreeSansCompte
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              AuryelGoldButton(
+                key: const Key('entree-recevoir'),
+                label: _occupe ? 'Un instant…' : 'Continuer',
+                enabled: _majeur && !_occupe,
+                onTap: _continuerSansCompte,
+              ),
+              TextButton(
+                key: const Key('entree-info-compte-existant'),
+                onPressed: _majeur && !_occupe ? _versCompte : null,
+                child: Text(
+                  'J’ai déjà un compte',
+                  style: AuryelText.body(
+                    fontSize: 14,
+                    color: AuryelColors.goldLight,
+                  ),
+                ),
+              ),
+            ],
+          )
+        : AuryelGoldButton(
+            key: const Key('entree-recevoir'),
+            label: 'Continuer',
+            enabled: _majeur,
+            onTap: _versCompte,
+          ),
     child: SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1025,6 +1085,17 @@ class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
               ),
             ],
           ),
+          if (_erreur != null) ...[
+            const SizedBox(height: 14),
+            Text(
+              _erreur!,
+              key: const Key('entree-info-erreur'),
+              style: AuryelText.body(
+                fontSize: 13,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ],
         ],
       ),
     ),
@@ -1184,59 +1255,12 @@ class _EntreeCompteScreenState extends State<EntreeCompteScreen> {
       _occupe = true;
       _erreur = null;
     });
-    final auth = AuthScope.of(context);
-    final state = AuryelStateScope.of(context);
-    final navigator = Navigator.of(context);
-    final saisie = widget.saisie;
-    final guide = advisorByGuideKey(saisie.guideKey) ?? kAdvisors.first;
-    await AiConsentStore.recordConsent();
-    // La case 18 ans doit être enregistrée AVANT la 1re question (contrôle
-    // 18+ du serveur). Sans réseau : on reste ici, rien n'est perdu.
-    final majeur = await auth.syncProfileFields(
-      adultConfirmed: true,
-      prenom: nouveauCompte && saisie.prenom.isNotEmpty ? saisie.prenom : null,
+    final erreur = await ouvrirPremiereReponseEntree(
+      context,
+      widget.saisie,
+      nouveauCompte: nouveauCompte,
     );
-    if (majeur != ProfileSyncOutcome.ok) {
-      return _echec('Pas de connexion. Vérifie ton réseau et réessaie.');
-    }
-    if (nouveauCompte) {
-      // Installée par le lien d'une amie : 3 réponses offertes (étape 8).
-      await InvitationAuto.appliquer(auth);
-      await auth.syncGuide(guide: guide.guideKey);
-      if (saisie.prenom.isNotEmpty) await state.setFirstName(saisie.prenom);
-      state.selectAdvisor(guide.name);
-      await state.completeOnboarding(userId: auth.account?.userId);
-    }
-    if (!mounted) return;
-    final userId = auth.account?.userId ?? state.userId ?? '';
-    await EntreeBrouillon.effacer();
-    // Accueil (sans fenêtre au démarrage), puis la discussion par-dessus :
-    // la 1re bulle sera la réponse du guide à la question déjà écrite.
-    navigator.pushAndRemoveUntil(
-      MaterialPageRoute<void>(
-        builder: (_) => const AiConsentGate(
-          child: MainNavShell(suppressStartupPrompts: true),
-        ),
-      ),
-      (route) => false,
-    );
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => ChatScreen(
-          advisor: guide,
-          playIntroAudio: false,
-          // Présentation vocale en message vocal (écoutée sur appui), puis
-          // la question de l'écran 1 et la réponse : rien n'attend le vocal.
-          messageVocalEnTete: true,
-          resumeQuestion: PendingQuestion(
-            userId: userId,
-            guideKey: guide.guideKey,
-            message: saisie.question,
-            savedAt: DateTime.now(),
-          ),
-        ),
-      ),
-    );
+    if (erreur != null) _echec(erreur);
   }
 
   @override
@@ -1319,6 +1343,69 @@ class _EntreeCompteScreenState extends State<EntreeCompteScreen> {
       ),
     ),
   );
+}
+
+/// Commun aux écrans 3 (iPhone, sans compte) et 4 : enregistre la case
+/// 18 ans, le guide et le prénom, puis ouvre l'accueil et la discussion où
+/// la question part toute seule. Renvoie un message d'erreur, ou null.
+Future<String?> ouvrirPremiereReponseEntree(
+  BuildContext context,
+  EntreeSaisie saisie, {
+  required bool nouveauCompte,
+}) async {
+  final auth = AuthScope.of(context);
+  final state = AuryelStateScope.of(context);
+  final navigator = Navigator.of(context);
+  final guide = advisorByGuideKey(saisie.guideKey) ?? kAdvisors.first;
+  await AiConsentStore.recordConsent();
+  // La case 18 ans doit être enregistrée AVANT la 1re question (contrôle
+  // 18+ du serveur). Sans réseau : on reste ici, rien n'est perdu.
+  final majeur = await auth.syncProfileFields(
+    adultConfirmed: true,
+    prenom: nouveauCompte && saisie.prenom.isNotEmpty ? saisie.prenom : null,
+  );
+  if (majeur != ProfileSyncOutcome.ok) {
+    return 'Pas de connexion. Vérifie ton réseau et réessaie.';
+  }
+  if (nouveauCompte) {
+    // Installée par le lien d'une amie : 3 réponses offertes (étape 8).
+    await InvitationAuto.appliquer(auth);
+    await auth.syncGuide(guide: guide.guideKey);
+    if (saisie.prenom.isNotEmpty) await state.setFirstName(saisie.prenom);
+    state.selectAdvisor(guide.name);
+    await state.completeOnboarding(userId: auth.account?.userId);
+  }
+  if (!context.mounted) return null;
+  final userId = auth.account?.userId ?? state.userId ?? '';
+  await EntreeBrouillon.effacer();
+  // Accueil (sans fenêtre au démarrage), puis la discussion par-dessus :
+  // la 1re bulle sera la réponse du guide à la question déjà écrite.
+  navigator.pushAndRemoveUntil(
+    MaterialPageRoute<void>(
+      builder: (_) => const AiConsentGate(
+        child: MainNavShell(suppressStartupPrompts: true),
+      ),
+    ),
+    (route) => false,
+  );
+  navigator.push(
+    MaterialPageRoute<void>(
+      builder: (_) => ChatScreen(
+        advisor: guide,
+        playIntroAudio: false,
+        // Présentation vocale en message vocal (écoutée sur appui), puis
+        // la question de l'écran 1 et la réponse : rien n'attend le vocal.
+        messageVocalEnTete: true,
+        resumeQuestion: PendingQuestion(
+          userId: userId,
+          guideKey: guide.guideKey,
+          message: saisie.question,
+          savedAt: DateTime.now(),
+        ),
+      ),
+    ),
+  );
+  return null;
 }
 
 /// Petit lien discret vers un texte légal (écran 3).
