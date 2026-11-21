@@ -68,7 +68,10 @@ Future<void> proposerCompteSiInvite(
             Text(kProposerCompteTexte, style: AuryelText.bodySecondary()),
             const SizedBox(height: 6),
             Text(
-              'C’est facultatif : tu peux continuer sans compte.',
+              moment == MomentProposerCompte.achat
+                  ? 'Ton achat reste sur ce téléphone en attendant.'
+                  : 'Ta première réponse t’a été offerte. Pour recevoir la '
+                        'suite, il te faut un compte.',
               style: AuryelText.body(
                 fontSize: 12.5,
                 color: AuryelColors.textMuted,
@@ -173,7 +176,11 @@ Future<void> ouvrirConnexionDepuisInvite(BuildContext context) async {
 
 /// Création du compte depuis le compte invisible : e-mail + mot de passe.
 class CreerCompteScreen extends StatefulWidget {
-  const CreerCompteScreen({super.key});
+  const CreerCompteScreen({super.key, this.pourContinuer = false});
+
+  /// Après la 1re réponse offerte sans compte : le compte est nécessaire pour
+  /// recevoir la suite (décision de Nathanyel du 21/11/2026).
+  final bool pourContinuer;
 
   @override
   State<CreerCompteScreen> createState() => _CreerCompteScreenState();
@@ -260,10 +267,15 @@ class _CreerCompteScreenState extends State<CreerCompteScreen> {
     step: 1,
     totalSteps: 1,
     showProgress: false,
-    title: 'Crée ton compte',
-    subtitle:
-        'Tu retrouves tes discussions et tes achats sur un autre '
-        'téléphone. Rien n’est perdu de ce que tu as déjà fait.',
+    title: widget.pourContinuer
+        ? 'Crée ton compte pour continuer'
+        : 'Crée ton compte',
+    subtitle: widget.pourContinuer
+        ? 'Ta première réponse t’a été offerte. Pour recevoir la suite, '
+              'crée ton compte : ta question est gardée et part dès que '
+              'c’est fait.'
+        : 'Tu retrouves tes discussions et tes achats sur un autre '
+              'téléphone. Rien n’est perdu de ce que tu as déjà fait.',
     ctaLabel: _occupe ? 'Un instant…' : 'Créer mon compte',
     ctaEnabled: _valide && !_occupe,
     onCta: _creer,
@@ -301,14 +313,12 @@ class _CreerCompteScreenState extends State<CreerCompteScreen> {
             style: AuryelText.body(fontSize: 13, color: AuryelColors.goldLight),
           ),
         ],
-        if (_emailPris) ...[
-          const SizedBox(height: 8),
-          AuthSecondaryLink(
-            key: const Key('creer-compte-connexion'),
-            label: 'Me connecter',
-            onTap: () => ouvrirConnexionDepuisInvite(context),
-          ),
-        ],
+        const SizedBox(height: 8),
+        AuthSecondaryLink(
+          key: const Key('creer-compte-connexion'),
+          label: _emailPris ? 'Me connecter' : 'J’ai déjà un compte',
+          onTap: () => ouvrirConnexionDepuisInvite(context),
+        ),
       ],
     ),
   );

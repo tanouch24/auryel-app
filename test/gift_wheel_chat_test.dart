@@ -330,6 +330,30 @@ void main() {
     expect(await res, isNull);
   });
 
+  testWidgets('iPhone sans compte : après la 1re réponse, compte demandé', (
+    t,
+  ) async {
+    var messages = 0;
+    final e = await _env((req) async {
+      if (req.url.path == '/api/consultation/message') {
+        messages++;
+        return _json({
+          'error': 'account_required',
+          'message':
+              'Crée ton compte pour recevoir la suite de ta consultation.',
+        }, 403);
+      }
+      return _noRoute(req);
+    });
+    await _pumpChat(t, e);
+    await _sendFirstMessage(t);
+    await t.pumpAndSettle();
+    expect(find.text('Crée ton compte pour continuer'), findsOneWidget);
+    expect(find.byKey(const Key('creer-compte-connexion')), findsOneWidget);
+    expect(find.textContaining('serveur'), findsNothing);
+    expect(messages, 1);
+  });
+
   test('cases : uniquement +1, +2 et +3 réponses, jamais de minutes', () {
     expect(RoueReponsesDialog.cases.toSet(), {1, 2, 3});
     expect(RoueReponsesDialog.libelle(1), '+1 réponse');

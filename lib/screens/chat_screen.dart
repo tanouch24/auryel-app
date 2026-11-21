@@ -1063,6 +1063,24 @@ class _ChatScreenState extends State<ChatScreen> {
         });
         return;
       }
+      if (code == 'account_required') {
+        // iPhone sans compte (21/11/2026) : la 1re réponse est offerte sans
+        // compte, la suite demande un compte. La question reste gardée et
+        // repart dès que le compte est créé.
+        setState(() {
+          _sending = false;
+          _networkError = null;
+        });
+        final auth = AuthScope.of(context);
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => const CreerCompteScreen(pourContinuer: true),
+          ),
+        );
+        if (!mounted || auth.isGuest) return;
+        unawaited(_onSendPressed());
+        return;
+      }
       if (code == 'age_verification_required' || code == 'adult_required') {
         // Ce N'EST PAS une panne serveur : aucun « le serveur n'a pas
         // répondu », aucun retry. On renvoie vers le parcours 18+ existant
