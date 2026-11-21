@@ -87,6 +87,7 @@ class NotificationRouter {
       // Résultat du tirage web : ouvert par MainNavShell.
       case NotificationType.premiumOffer:
       case NotificationType.giftQuestion:
+      case NotificationType.giftWheel:
       case NotificationType.resultatWeb:
       case NotificationType.unknown:
         return null;

@@ -93,7 +93,7 @@ void main() {
     expect(premium, contains('conditions-partenaires'));
     expect(premium, contains('bonus non contractuels'));
     expect(premium, contains('3 réponses offertes'));
-    expect(premium, contains('une question complète'));
+    expect(premium, contains('+1 (70 %), +2 (25 %) ou +3 (5 %)'));
     expect(premium, isNot(contains('publicité Rewarded')));
     expect(premium, isNot(contains('Étoiles')));
     expect(premium, isNot(contains('30 jours = 15 minutes')));

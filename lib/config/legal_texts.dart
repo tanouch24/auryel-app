@@ -475,10 +475,12 @@ et ne donnent pas de crédit de consultation.
 
 CADEAUX ET OFFRES
 
-Roue cadeau : proposée une seule fois par compte quand le temps gratuit
-s'épuise ; elle offre toujours trois minutes de consultation. Question
-offerte : une roue proposée par notification peut offrir une question
-complète à son guide, une fois par notification. Partage : trente jours
+Roue en réponses : proposée une seule fois par compte et par téléphone
+quand les réponses offertes sont épuisées, et à chaque roue envoyée par
+notification (une fois par envoi, jusqu'à la date indiquée). Chaque case
+fait gagner des réponses du guide : +1 (70 %), +2 (25 %) ou +3 (5 %) ; le
+tirage est fait par le serveur. Jamais pour un compte Premium ni en cas de
+détresse. Partage : trente jours
 différents de partage de la pensée du jour offrent une heure de
 consultation, une seule fois. Aperçu de réponse : lorsque le temps est
 épuisé, la première phrase de la réponse du guide peut être montrée, une

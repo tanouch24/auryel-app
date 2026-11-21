@@ -396,6 +396,67 @@ class GiftWheelResult {
   }
 }
 
+/// Droit de tourner la roue en réponses (21/11/2026), décidé par le serveur
+/// (`POST /api/app/rewards/wheel/check`).
+class RoueDroit {
+  const RoueDroit({
+    required this.eligible,
+    this.grantId,
+    this.source,
+    this.expiresAt,
+    this.reason,
+    this.segments = const [1, 2, 3],
+  });
+
+  final bool eligible;
+  final String? grantId;
+
+  /// `free_exhausted` (réponses offertes épuisées) ou `push` (envoyée).
+  final String? source;
+  final DateTime? expiresAt;
+
+  /// Sans droit : `expired`, `used`, `none`, `premium`, `distress`.
+  final String? reason;
+  final List<int> segments;
+
+  bool get expire => reason == 'expired';
+
+  factory RoueDroit.fromJson(Map<String, dynamic> json) {
+    final seg = json['segments'];
+    final exp = json['expires_at'];
+    return RoueDroit(
+      eligible: json['eligible'] == true,
+      grantId: json['grant_id']?.toString(),
+      source: json['source']?.toString(),
+      expiresAt: exp is String ? DateTime.tryParse(exp) : null,
+      reason: json['reason']?.toString(),
+      segments: seg is List
+          ? [
+              for (final v in seg)
+                if (v is num) v.toInt(),
+            ]
+          : const [1, 2, 3],
+    );
+  }
+}
+
+/// Résultat d'un tour de roue : réponses offertes et nouveau solde.
+class RoueTour {
+  const RoueTour({required this.prize, this.freeRepliesRemaining});
+
+  final int prize;
+  final int? freeRepliesRemaining;
+
+  factory RoueTour.fromJson(Map<String, dynamic> json) {
+    final p = json['prize'];
+    final r = json['free_replies_remaining'];
+    return RoueTour(
+      prize: p is num ? p.toInt() : 0,
+      freeRepliesRemaining: r is num ? r.toInt() : null,
+    );
+  }
+}
+
 /// « Ton ciel du jour » (11/10/2026) : horoscope du signe + lune.
 class SkyToday {
   const SkyToday({
@@ -616,6 +677,28 @@ class RewardsApi {
       'check': true,
     }, bearer: bearer);
     return GiftWheelResult.fromJson(json);
+  }
+
+  /// Roue en réponses : droit disponible ? (aucun crédit). [grantId] :
+  /// droit d'une notification ; [installationId] : une roue par téléphone.
+  Future<RoueDroit> checkRoue(
+    String bearer, {
+    String? installationId,
+    String? grantId,
+  }) async {
+    final json = await _client.postJson('/api/app/rewards/wheel/check', {
+      'installation_id': ?installationId,
+      'grant_id': ?grantId,
+    }, bearer: bearer);
+    return RoueDroit.fromJson(json);
+  }
+
+  /// Tour de roue : le serveur tire +1, +2 ou +3 réponses et les crédite.
+  Future<RoueTour> tournerRoue(String bearer, String grantId) async {
+    final json = await _client.postJson('/api/app/rewards/wheel/spin', {
+      'grant_id': grantId,
+    }, bearer: bearer);
+    return RoueTour.fromJson(json);
   }
 
   /// Interrupteur « Offres » des notifications (10/10/2026).

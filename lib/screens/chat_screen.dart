@@ -29,6 +29,7 @@ import '../web/pending_question_store.dart';
 import '../web/wa_code.dart';
 import '../web/web_platform.dart' as web_platform;
 import '../web/web_push_logic.dart';
+import '../widgets/roue_reponses.dart';
 import '../widgets/proposer_compte.dart';
 import '../widgets/message_vocal.dart';
 import '../widgets/chat_tirage_row.dart';
@@ -48,7 +49,6 @@ import '../state/consultation_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
-import '../widgets/gift_wheel_dialog.dart';
 import '../widgets/locked_reply_bubble.dart';
 import '../widgets/advisors_carousel.dart';
 import '../widgets/ai_report_sheet.dart';
@@ -1120,43 +1120,19 @@ class _ChatScreenState extends State<ChatScreen> {
   /// Roue cadeau (09/10/2026) : proposée une seule fois quand le temps
   /// gratuit s'épuise. Le serveur décide de l'éligibilité (gratuit, jamais
   /// utilisée, pas de détresse) et crédite les minutes. `true` si crédité.
+  /// Roue en réponses (21/11/2026) : une seule fois par compte et par
+  /// téléphone quand les réponses offertes sont épuisées (le serveur décide).
+  /// Gagnée -> le message bloqué repart avec les réponses offertes.
   Future<bool> _maybeOfferGiftWheel({required QuotaDto? quota}) async {
-    if (!roueEtApercuActifs) return false; // roue retirée (11/11/2026)
-    if (_giftWheelTried || quota == null || quota.isPremium) return false;
-    _giftWheelTried = true;
-    final auth = AuthScope.of(context);
-    final consultation = ConsultationScope.maybeReadOf(context);
-    final api = auth.rewardsApi;
-    if (api == null) return false;
-    try {
-      final token = await auth.currentToken();
-      if (token == null || token.isEmpty || !mounted) return false;
-      final check = await api.checkGiftWheel(token);
-      if (!check.eligible || !mounted) return false;
-      // Clavier fermé AVANT la fenêtre : sur le web, le champ encore actif
-      // absorbait le 1er appui dans la roue (« Continuer » sans effet).
-      FocusManager.instance.primaryFocus?.unfocus();
-      final result = await GiftWheelDialog.show(
-        context,
-        guideName: _headerAdvisor.name,
-        onSpin: () async {
-          try {
-            return await api.spinGiftWheel(token);
-          } catch (_) {
-            return null;
-          }
-        },
-      );
-      if (result == null || !result.credited || !mounted) return false;
-      final q = result.quota;
-      consultation?.applyExhausted(
-        time: ConsultationTimeState.maybeFromJson(result.time),
-        quota: q == null ? null : QuotaDto.fromJson(q),
-      );
-      return true;
-    } catch (_) {
+    if (_giftWheelTried || quota == null || quota.isPremium || quota.distress) {
       return false;
     }
+    _giftWheelTried = true;
+    final tour = await RoueReponsesFlow.proposer(
+      context,
+      guideName: _headerAdvisor.name,
+    );
+    return tour != null && tour.prize > 0;
   }
 
   Future<void> _maybeShowTeaser(String text) async {

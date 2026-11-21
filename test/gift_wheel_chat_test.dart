@@ -1,4 +1,4 @@
-// Roue cadeau et envoi dans le chat (bugs web du 20/10/2026).
+// Roue en réponses (21/11/2026) et envoi dans le chat (bugs web du 20/10/2026).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
@@ -17,7 +17,7 @@ import 'package:auryel/api/billing_api.dart';
 import 'package:auryel/api/consultation_api.dart';
 import 'package:auryel/api/profile_api.dart';
 import 'package:auryel/api/rewards_api.dart';
-import 'package:auryel/widgets/gift_wheel_dialog.dart';
+import 'package:auryel/widgets/roue_reponses.dart';
 import 'package:auryel/api/structured_explorer_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
@@ -202,12 +202,13 @@ void main() {
   // vérifient l'ancien comportement, gardé derrière l'interrupteur.
   setUp(() => debugSetRoueEtApercu(true));
   tearDown(() => debugSetRoueEtApercu(null));
-  testWidgets('roue cadeau : Continuer ferme et relance, un seul tirage', (
+  testWidgets('roue en réponses : gain du serveur, relance, un seul tirage', (
     t,
   ) async {
     var spins = 0;
     var messages = 0;
     var credited = false;
+    final checks = <Map<String, dynamic>>[];
     final e = await _env((req) async {
       final path = req.url.path;
       if (path == '/api/consultation/message') {
@@ -218,44 +219,65 @@ void main() {
           'quota': {'is_premium': false},
         });
       }
-      if (path == '/api/app/rewards/gift-wheel') {
-        final body = jsonDecode(req.body) as Map<String, dynamic>;
-        if (body['check'] == true) {
-          return _json({'eligible': true, 'credited': false});
-        }
-        spins++;
-        credited = true;
+      if (path == '/api/app/rewards/wheel/check') {
+        checks.add(jsonDecode(req.body) as Map<String, dynamic>);
         return _json({
           'eligible': true,
-          'credited': true,
-          'credited_seconds': 180,
-          'time': {
-            'first_free_remaining_seconds': 0,
-            'premium_remaining_seconds': 0,
-            'purchased_remaining_seconds': 180,
-            'total_remaining_seconds': 180,
-            'window_active': false,
-            'window_expires_at': null,
-          },
-          'quota': {'is_premium': false},
+          'grant_id': 'g-1',
+          'source': 'free_exhausted',
+          'segments': [1, 2, 3],
         });
+      }
+      if (path == '/api/app/rewards/wheel/spin') {
+        final body = jsonDecode(req.body) as Map<String, dynamic>;
+        expect(body['grant_id'], 'g-1');
+        spins++;
+        credited = true;
+        return _json({'prize': 2, 'free_replies_remaining': 2});
+      }
+      if (path.startsWith('/api/app/rewards/gift-wheel') ||
+          path.startsWith('/api/app/rewards/question-wheel')) {
+        fail('ancienne roue en minutes appelée');
       }
       return _noRoute(req);
     });
     await _pumpChat(t, e);
     await _sendFirstMessage(t);
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('gift-wheel-spin')), findsOneWidget);
-    await t.tap(find.byKey(const Key('gift-wheel-spin')));
+    expect(find.byKey(const Key('roue-lancer')), findsOneWidget);
+    expect(find.textContaining('min'), findsNothing);
+    await t.tap(find.byKey(const Key('roue-lancer')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('gift-wheel-continue')), findsOneWidget);
-    await t.tap(find.byKey(const Key('gift-wheel-continue')));
+    expect(find.text('+2 réponses'), findsWidgets);
+    expect(find.textContaining('t’offre 2 réponses'), findsOneWidget);
+    await t.tap(find.byKey(const Key('roue-continuer')));
     await t.pump(const Duration(seconds: 10));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('gift-wheel-continue')), findsNothing);
+    expect(find.byKey(const Key('roue-continuer')), findsNothing);
+    expect(checks, hasLength(1));
     expect(spins, 1);
     expect(messages, 2, reason: 'le message bloqué repart tout seul');
     expect(find.text('Merci, reprenons.'), findsOneWidget);
+  });
+
+  testWidgets('roue refusée par le serveur (Premium, déjà tournée) : rien', (
+    t,
+  ) async {
+    var spins = 0;
+    final e = await _env((req) async {
+      final path = req.url.path;
+      if (path == '/api/consultation/message') return _json(_exhausted(), 402);
+      if (path == '/api/app/rewards/wheel/check') {
+        return _json({'eligible': false, 'reason': 'used'});
+      }
+      if (path == '/api/app/rewards/wheel/spin') spins++;
+      return _noRoute(req);
+    });
+    await _pumpChat(t, e);
+    await _sendFirstMessage(t);
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('roue-lancer')), findsNothing);
+    expect(spins, 0);
   });
 
   testWidgets('deux roues demandées en même temps : une seule s’ouvre', (
@@ -263,25 +285,55 @@ void main() {
   ) async {
     await t.pumpWidget(const MaterialApp(home: Scaffold(body: Text('chat'))));
     final ctx = t.element(find.text('chat'));
-    final first = GiftWheelDialog.show(
+    var spins = 0;
+    Future<RoueTour> spin() async {
+      spins++;
+      return const RoueTour(prize: 1);
+    }
+
+    final first = RoueReponsesDialog.show(
       ctx,
       guideName: 'Séléna',
-      onSpin: () async => null,
+      onSpin: spin,
     );
-    final second = await GiftWheelDialog.show(
+    final second = await RoueReponsesDialog.show(
       ctx,
       guideName: 'Séléna',
-      onSpin: () async => null,
+      onSpin: spin,
     );
     expect(second, isNull);
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('gift-wheel-spin')), findsOneWidget);
-    await t.tap(find.byKey(const Key('gift-wheel-spin')));
+    expect(find.byKey(const Key('roue-lancer')), findsOneWidget);
+    await t.tap(find.byKey(const Key('roue-lancer')));
     await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('gift-wheel-continue')));
+    expect(find.textContaining('t’offre 1 réponse.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('roue-continuer')));
     await t.pumpAndSettle();
-    expect(await first, isNull);
-    expect(find.byKey(const Key('gift-wheel-continue')), findsNothing);
+    expect((await first)?.prize, 1);
+    expect(spins, 1);
+  });
+
+  testWidgets('roue expirée au tour : message doux, aucun gain', (t) async {
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: Text('chat'))));
+    final ctx = t.element(find.text('chat'));
+    final res = RoueReponsesDialog.show(
+      ctx,
+      guideName: 'Séléna',
+      onSpin: () async => throw ApiException(410, code: 'expired'),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('roue-lancer')));
+    await t.pumpAndSettle();
+    expect(find.text('Cette roue n’est plus disponible.'), findsOneWidget);
+    await t.tap(find.byKey(const Key('roue-continuer')));
+    await t.pumpAndSettle();
+    expect(await res, isNull);
+  });
+
+  test('cases : uniquement +1, +2 et +3 réponses, jamais de minutes', () {
+    expect(RoueReponsesDialog.cases.toSet(), {1, 2, 3});
+    expect(RoueReponsesDialog.libelle(1), '+1 réponse');
+    expect(RoueReponsesDialog.libelle(3), '+3 réponses');
   });
 
   testWidgets('bouton d’envoi dans la zone du champ (pas de 1er appui perdu)', (
@@ -341,7 +393,7 @@ void main() {
       expect(got, ['Réservé aux majeurs.']);
       expect(find.byType(ChatScreen), findsOneWidget);
       expect(find.textContaining('serveur'), findsNothing);
-      expect(find.byKey(const Key('gift-wheel-spin')), findsNothing);
+      expect(find.byKey(const Key('roue-lancer')), findsNothing);
       expect(find.byKey(const Key('no-credit-premium')), findsNothing);
     });
   });

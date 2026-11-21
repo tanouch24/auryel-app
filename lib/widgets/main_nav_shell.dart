@@ -1,3 +1,4 @@
+import 'roue_reponses.dart';
 import '../analytics/journey.dart';
 import '../config/roue_config.dart';
 
@@ -23,7 +24,6 @@ import 'daily_message_sheet.dart' show showTodayThoughtSheet;
 import 'open_offer_sheet.dart';
 import '../data/daily_thought.dart' show DailyThoughtRepository;
 import '../data/streak_sync.dart';
-import 'question_wheel_flow.dart';
 import 'widget_install_prompt.dart';
 import '../state/auryel_state.dart';
 import '../services/app_update_alert.dart';
@@ -423,16 +423,21 @@ class _MainNavShellState extends State<MainNavShell> {
 
   bool _questionWheelRunning = false;
 
-  /// Roue « question offerte » ; gagnée -> direction la consultation.
-  Future<bool> _runQuestionWheel() async {
-    if (!roueEtApercuActifs) return false; // roue retirée (11/11/2026)
+  /// Roue en réponses (21/11/2026). Depuis une notification : le droit
+  /// [grantId]. À l'ouverture de l'appli : seulement une roue envoyée encore
+  /// valable. Gagnée -> direction la consultation.
+  Future<bool> _runQuestionWheel({String? grantId}) async {
     if (_questionWheelRunning || !mounted) return false;
     _questionWheelRunning = true;
     try {
-      final won = await QuestionWheelFlow.maybeShow(
+      final name = _guideName();
+      final tour = await RoueReponsesFlow.proposer(
         context,
-        guideName: _guideName(),
+        guideName: (name == null || name.isEmpty) ? 'Ton guide' : name,
+        grantId: grantId,
+        seulementEnvoyee: grantId == null,
       );
+      final won = tour != null && tour.prize > 0;
       if (won && mounted) _goToTab(kTabConsultation);
       return won;
     } finally {
@@ -493,12 +498,14 @@ class _MainNavShellState extends State<MainNavShell> {
       );
       return;
     }
-    if (payload.type == NotificationType.giftQuestion) {
-      // Question offerte : la roue s'ouvre sur l'accueil.
+    if (payload.type == NotificationType.giftWheel ||
+        payload.type == NotificationType.giftQuestion) {
+      // Roue en réponses (21/11/2026) : elle s'ouvre sur l'accueil ; la
+      // notification porte le droit (`grant_id`) quand elle vient d'un envoi.
       if (!mounted) return;
       Navigator.of(context).popUntil((entry) => entry.isFirst);
       _goToTab(kTabHome);
-      unawaited(_runQuestionWheel());
+      unawaited(_runQuestionWheel(grantId: payload.grantId));
       return;
     }
     if (payload.type == NotificationType.premiumOffer) {

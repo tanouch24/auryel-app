@@ -16,6 +16,10 @@ enum NotificationType {
   /// Notification « question offerte » : ouvre la roue (09/10/2026).
   giftQuestion(wire: 'gift_question'),
 
+  /// Roue en réponses envoyée depuis Auryel Control (21/11/2026) : ouvre la
+  /// roue du droit `grant_id` (+1, +2 ou +3 réponses).
+  giftWheel(wire: 'gift_wheel'),
+
   /// Pleine / nouvelle lune : ouvre Bien-être (« Ton ciel du jour »).
   moonPhase(wire: 'moon_phase'),
 
@@ -75,6 +79,12 @@ class NotificationPayload {
   final Map<String, Object?> raw;
 
   bool get isActionable => type != NotificationType.unknown;
+
+  /// Droit de roue porté par une notification `gift_wheel` (sinon `null`).
+  String? get grantId {
+    final v = raw['grant_id']?.toString().trim();
+    return v == null || v.isEmpty ? null : v;
+  }
 
   /// Construit depuis le bloc `data` d'un message FCM (ou tout `Map` équivalent).
   /// `null` / map vide -> payload [NotificationType.unknown] (aucun crash).

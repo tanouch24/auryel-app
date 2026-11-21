@@ -20,6 +20,19 @@ void main() {
     expect(const NotificationRouter().routeForPayload(p), isNull);
   });
 
+  test('gift_wheel : roue en réponses, porte son droit (21/11/2026)', () {
+    final p = NotificationPayload.fromData({
+      'type': 'gift_wheel',
+      'grant_id': ' 7f3c ',
+    });
+    expect(p.type, NotificationType.giftWheel);
+    expect(p.grantId, '7f3c');
+    expect(
+      NotificationPayload.fromData({'type': 'gift_wheel'}).grantId,
+      isNull,
+    );
+  });
+
   test('la confidentialité annonce les offres par notification', () {
     expect(
       kPrivacyPolicyInAppText.replaceAll('\n', ' '),
@@ -30,7 +43,8 @@ void main() {
   test('conditions Premium : rubrique Cadeaux et offres (audit 10/10)', () {
     final t = kPremiumTermsInAppText.replaceAll('\n', ' ');
     expect(t, contains('CADEAUX ET OFFRES'));
-    expect(t, contains('trois minutes'));
+    expect(t, contains('Roue en réponses'));
+    expect(t, isNot(contains('trois minutes')));
     expect(
       t,
       contains(
