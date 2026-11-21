@@ -52,7 +52,7 @@ class EntreeSujet {
 
   /// Libellé propre à l'iPhone (sans « avenir », règle Apple 4.3(b)).
   final String? _labelIphone;
-  String get label => iosApp ? (_labelIphone ?? _label) : _label;
+  String get label => modeReflexion ? (_labelIphone ?? _label) : _label;
 }
 
 const List<EntreeSujet> kEntreeSujets = [

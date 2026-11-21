@@ -15,13 +15,29 @@ bool? _wellbeingModeOverride;
 
 /// `true` sur iPhone/iPad (sauf forçage de test), `false` ailleurs.
 bool get wellbeingMode =>
-    _wellbeingModeOverride ?? (defaultTargetPlatform == TargetPlatform.iOS);
+    _wellbeingModeOverride ??
+    (modeReflexion && defaultTargetPlatform == TargetPlatform.iOS);
 
 /// Tests uniquement : force le mode (`null` = revenir à la plateforme).
 @visibleForTesting
 void debugSetWellbeingMode(bool? value) => _wellbeingModeOverride = value;
 
 bool? _iosAppOverride;
+
+bool? _modeReflexionOverride;
+
+/// Mode « réflexion » de l'app iPhone (1.1.17 à 1.1.19 : coach, sans
+/// voyance, divertissements laissés à Android). ARRÊTÉ le 21/11/2026 sur
+/// ordre de Nathanyel : l'iPhone est IDENTIQUE à Android (mêmes écrans,
+/// mêmes expériences, mêmes textes). Seul reste propre à l'iPhone ce
+/// qu'Apple impose : StoreKit, « App Store », accord IA, photos, entrée sans
+/// compte, suppression du compte, pas de suivi Meta. `true` rétablit
+/// l'ancien mode (tests).
+bool get modeReflexion => _modeReflexionOverride ?? false;
+
+/// Tests uniquement : force le mode réflexion (`null` = arrêté).
+@visibleForTesting
+void debugSetModeReflexion(bool? value) => _modeReflexionOverride = value;
 
 /// Appli iPhone/iPad installée (pas le site web ouvert sur un iPhone).
 bool get iosApp =>
@@ -61,22 +77,23 @@ const Set<String> kTiragesAndroidSeulement = {
 /// En-têtes envoyés au serveur selon l'appli : l'iPhone demande le mode
 /// « réflexion » (coach, aucune prédiction). Android et le web : rien.
 Map<String, String> get kEnTetesPlateforme =>
-    iosApp ? const {'X-App-Mode': 'reflexion'} : const {};
+    modeReflexion ? const {'X-App-Mode': 'reflexion'} : const {};
 
 /// Texte propre à l'app iPhone (règle Apple 4.3(b), 19/11/2026) : aucun
 /// mot de voyance ni de prédiction. Android garde son texte.
-String pourIphone(String android, String iphone) => iosApp ? iphone : android;
+String pourIphone(String android, String iphone) =>
+    modeReflexion ? iphone : android;
 
 /// `false` pour un divertissement absent de l'app iPhone.
 bool tirageVisible(String id) =>
-    !iosApp || !kTiragesAndroidSeulement.contains(id);
+    !modeReflexion || !kTiragesAndroidSeulement.contains(id);
 
 /// Sur l'app iPhone, les guides s'appellent « coachs » (décision de
 /// Nathanyel du 18/11/2026, comme la version acceptée par Apple) :
 /// « ton guide » -> « ton coach ». Libellés de l'app uniquement ; Android et
 /// la version web gardent « guide ».
 String coachText(String s) {
-  if (!iosApp) return s;
+  if (!modeReflexion) return s;
   return s
       .replaceAllMapped(RegExp(r'\bGUIDE(S?)\b'), (m) => 'COACH${m[1]}')
       .replaceAllMapped(

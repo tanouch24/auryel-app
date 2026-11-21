@@ -35,10 +35,18 @@ import 'package:auryel/screens/onboarding/entree_screens.dart';
 
 const _play = 'https://play.google.com/store/apps/details?id=com.auryel.auryel';
 
+/// Ancienne app iPhone (mode « réflexion », 1.1.17 à 1.1.19) : `true` la
+/// simule, `false` revient à Android. Arrêtée le 21/11/2026.
+void _ancienIphone(bool iphone) {
+  debugSetIosApp(iphone);
+  debugSetModeReflexion(iphone ? true : null);
+}
+
 void main() {
   tearDown(() {
     debugDefaultTargetPlatformOverride = null;
     debugSetIosApp(null);
+    debugSetModeReflexion(null);
   });
 
   group('magasin', () {
@@ -190,7 +198,7 @@ void main() {
 
   group('« coach » sur iPhone, « guide » sur Android', () {
     test('iPhone : guide devient coach, majuscules et pluriel compris', () {
-      debugSetIosApp(true);
+      _ancienIphone(true);
       expect(coachText('En parler à mon guide'), 'En parler à mon coach');
       expect(coachText('Ton guide t’écoute'), 'Ton coach t’écoute');
       expect(coachText('TOUS LES GUIDES'), 'TOUS LES COACHS');
@@ -201,7 +209,7 @@ void main() {
     });
 
     test('Android : texte inchangé', () {
-      debugSetIosApp(false);
+      _ancienIphone(false);
       expect(coachText('En parler à mon guide'), 'En parler à mon guide');
       expect(coachText('TON GUIDE'), 'TON GUIDE');
     });
@@ -209,7 +217,7 @@ void main() {
 
   group('iPhone sans voyance (règle Apple 4.3(b), 19/11/2026)', () {
     test('divertissements laissés à Android', () {
-      debugSetIosApp(true);
+      _ancienIphone(true);
       for (final id in [
         'palm',
         'coffee',
@@ -224,13 +232,13 @@ void main() {
       for (final id in ['tarot', 'dreams', 'compatibility']) {
         expect(tirageVisible(id), isTrue, reason: id);
       }
-      debugSetIosApp(false);
+      _ancienIphone(false);
       expect(tirageVisible('palm'), isTrue);
       expect(tirageVisible('horoscope'), isTrue);
     });
 
     test('textes légaux iPhone : plus de voyance ni de main ou de tasse', () {
-      debugSetIosApp(true);
+      _ancienIphone(true);
       for (final t in [
         kPrivacyPolicyInAppText,
         kTermsInAppText,
@@ -248,19 +256,19 @@ void main() {
           expect(ios, isNot(contains(mot)), reason: mot);
         }
       }
-      debugSetIosApp(false);
+      _ancienIphone(false);
       expect(texteLegal(kTermsInAppText), contains('voyance'));
     });
 
     test('coachs et parcours : sans « perçoit », « TAROT », « avenir »', () {
-      debugSetIosApp(true);
+      _ancienIphone(true);
       for (final a in kAdvisors) {
         expect(a.tagline, isNot(contains('perçoi')), reason: a.name);
         expect(a.bio, isNot(contains('perçoi')), reason: a.name);
         expect(a.specialty, isNot('TAROT'), reason: a.name);
       }
       expect(kEntreeThemes.map((t) => t.label), isNot(contains('Mon avenir')));
-      debugSetIosApp(false);
+      _ancienIphone(false);
       expect(
         kAdvisors.firstWhere((a) => a.guideKey == 'myriam').specialty,
         'TAROT',
@@ -270,9 +278,9 @@ void main() {
   });
 
   test('en-tête du mode réflexion : iPhone seulement', () {
-    debugSetIosApp(true);
+    _ancienIphone(true);
     expect(kEnTetesPlateforme, {'X-App-Mode': 'reflexion'});
-    debugSetIosApp(false);
+    _ancienIphone(false);
     expect(kEnTetesPlateforme, isEmpty);
   });
 
@@ -290,12 +298,12 @@ void main() {
     });
 
     test('voix : ni Myriam ni Séléna sur iPhone, toutes sur Android', () {
-      debugSetIosApp(true);
+      _ancienIphone(true);
       for (final a in kAdvisors) {
         final sansVoix = a.guideKey == 'myriam' || a.guideKey == 'selena';
         expect(a.voicePath.isEmpty, sansVoix, reason: a.guideKey);
       }
-      debugSetIosApp(false);
+      _ancienIphone(false);
       for (final a in kAdvisors) {
         expect(a.voicePath, isNotEmpty, reason: a.guideKey);
       }
@@ -398,18 +406,18 @@ void main() {
       final compat = kExplorerExperiences.firstWhere(
         (e) => e.sourceType == 'compatibility',
       );
-      debugSetIosApp(true);
+      _ancienIphone(true);
       expect(tarot.title, 'Réflexion');
       expect(compat.title, 'Relation');
       expect(consultThemeLabel('tarot'), 'Réflexion');
-      debugSetIosApp(false);
+      _ancienIphone(false);
       expect(tarot.title, 'Tarot');
       expect(compat.title, 'Compatibilité');
       expect(consultThemeLabel('tarot'), 'Tarot');
     });
 
     test('fiches des coachs : aucune question ni exemple de voyance', () {
-      debugSetIosApp(true);
+      _ancienIphone(true);
       for (final cle in kGuideProfiles.keys) {
         final p = guideProfileOf(cle)!;
         final textes = [p.style, p.sample, ...p.questions];
@@ -426,7 +434,7 @@ void main() {
       for (final t in kConsultThemes) {
         expect(t.phrase.contains('où en est mon ex'), isFalse);
       }
-      debugSetIosApp(false);
+      _ancienIphone(false);
       expect(
         guideProfileOf('luna')!.questions,
         contains('Mon ex va-t-il revenir ?'),
@@ -435,12 +443,38 @@ void main() {
   });
 
   test('iPhone : aucune mesure Meta, même configurée et acceptée', () async {
-    debugSetIosApp(true);
+    _ancienIphone(true);
     final e = await MetaEvents.create(
       config: const MetaConfig(appId: '123', clientToken: 'abc'),
       consentGranted: true,
     );
     expect(e, isA<NoopMetaEvents>());
     expect(e.isActive, isFalse);
+  });
+
+  group('iPhone identique à Android (21/11/2026)', () {
+    setUp(() => debugSetIosApp(true));
+
+    test('mêmes mots, mêmes expériences, aucun en-tête réflexion', () {
+      expect(modeReflexion, isFalse);
+      expect(coachText('Ton guide'), 'Ton guide');
+      expect(pourIphone('Tarot', 'Réflexion'), 'Tarot');
+      for (final id in kTiragesAndroidSeulement) {
+        expect(tirageVisible(id), isTrue, reason: id);
+      }
+      expect(kEnTetesPlateforme, isEmpty);
+      expect(wellbeingMode, isFalse);
+      final tarot = kExplorerExperiences.firstWhere(
+        (e) => e.sourceType == 'tarot',
+      );
+      expect(tarot.title, 'Tarot');
+      expect(consultThemeLabel('tarot'), 'Tarot');
+    });
+
+    test('ce qu’Apple impose reste propre à l’iPhone', () {
+      expect(aiConsentRequired, isTrue);
+      expect(entreeSansCompte, isTrue);
+      expect(codeTirageWebManuel, isTrue);
+    });
   });
 }

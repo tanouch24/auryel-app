@@ -30,8 +30,9 @@ class ExplorerExperience {
   final ExplorerExperienceAvailability availability;
 
   /// Sur iPhone (19/11/2026, règle Apple 4.3(b)) : noms de réflexion.
-  String get title => iosApp ? (_titleIphone ?? _title) : _title;
-  String get subtitle => iosApp ? (_subtitleIphone ?? _subtitle) : _subtitle;
+  String get title => modeReflexion ? (_titleIphone ?? _title) : _title;
+  String get subtitle =>
+      modeReflexion ? (_subtitleIphone ?? _subtitle) : _subtitle;
 
   bool get isAvailable =>
       availability == ExplorerExperienceAvailability.available;

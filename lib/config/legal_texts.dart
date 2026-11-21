@@ -566,7 +566,7 @@ contact@auryelvoyance.com
 /// seulement, sans les divertissements laissés à Android (19/11/2026).
 String texteLegal(String texte) {
   var t = coachText(texte);
-  if (!iosApp) return t;
+  if (!modeReflexion) return t;
   for (final (avant, apres) in _kLegalIphone) {
     t = t.replaceAll(avant, apres);
   }

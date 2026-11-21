@@ -25,7 +25,7 @@ class ConsultTheme {
   final String? _phraseIphone;
 
   /// Sur iPhone (19/11/2026, règle Apple 4.3(b)) : formulation de coach.
-  String get phrase => iosApp ? (_phraseIphone ?? _phrase) : _phrase;
+  String get phrase => modeReflexion ? (_phraseIphone ?? _phrase) : _phrase;
 }
 
 const List<ConsultTheme> kConsultThemes = [
@@ -213,7 +213,7 @@ const Map<String, GuideProfile> kGuideProfiles = {
 
 /// Profil d'un guide par sa clé backend ; jamais `null` pour les 10 guides.
 GuideProfile? guideProfileOf(String guideKey) =>
-    (iosApp ? kGuideProfilesIphone[guideKey] : null) ??
+    (modeReflexion ? kGuideProfilesIphone[guideKey] : null) ??
     kGuideProfiles[guideKey];
 
 /// iPhone (19/11/2026, règle Apple 4.3(b)) : questions et exemples de coach,

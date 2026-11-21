@@ -622,7 +622,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           onTap: () => _push(const JournalScreen()),
                         ),
                         // Pas de lectures « ton année » sur iPhone.
-                        if (!iosApp)
+                        if (!modeReflexion)
                           _row(
                             key: const Key('profil-row-readings'),
                             label: _L.readings,

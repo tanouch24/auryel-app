@@ -68,7 +68,7 @@ const Map<String, String> _textesDouxOnboarding = {
   'la_maison_dieu': 'Un déclic se prépare. Ce qui ne te ressemblait plus laisse la place à quelque chose de plus solide pour toi.',
 };
 
-String texteCarteOnboarding(TarotArcana carte) => iosApp
+String texteCarteOnboarding(TarotArcana carte) => modeReflexion
     // iPhone (19/11/2026) : une question de réflexion, jamais d'annonce.
     ? '${nomCarteLisible(carte)} : ${reflexionCarteSeule(carte.key)}'
     : _textesDouxOnboarding[carte.key] ?? carte.interpretation;

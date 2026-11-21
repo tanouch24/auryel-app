@@ -44,7 +44,7 @@ class AdvisorInfo {
   /// (« le tarot occupe une place importante ») ni pour Séléna (« ce que je
   /// perçois ») : vide = aucun lecteur. À réenregistrer si besoin.
   String get voicePath =>
-      iosApp && _kSansVoixIphone.contains(guideKey) ? '' : _voicePath;
+      modeReflexion && _kSansVoixIphone.contains(guideKey) ? '' : _voicePath;
 }
 
 const Set<String> _kSansVoixIphone = {'myriam', 'selena'};
@@ -448,7 +448,7 @@ class _AdvisorCard extends StatelessWidget {
 }
 
 String _surIphone(String texte) {
-  if (!iosApp) return texte;
+  if (!modeReflexion) return texte;
   var t = texte;
   for (final (avant, apres) in _kCoachsIphone) {
     t = t.replaceAll(avant, apres);

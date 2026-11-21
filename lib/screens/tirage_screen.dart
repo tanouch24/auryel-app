@@ -895,7 +895,7 @@ class _TirageScreenState extends State<TirageScreen> {
                         label: 'TIRAGE DE TAROT',
                         phrase: ExplorerShareContent.shorten(
                           '${cards.map((c) => c.name).join(' · ')}. '
-                          '${iosApp ? 'Trois cartes pour réfléchir à ma situation.' : cards.last.interpretation}',
+                          '${modeReflexion ? 'Trois cartes pour réfléchir à ma situation.' : cards.last.interpretation}',
                         ),
                         invitation: 'Et toi, que disent tes cartes ?',
                       ),
@@ -1261,7 +1261,7 @@ class _TirageSynthesis extends StatelessWidget {
   }
 
   String get _body {
-    if (iosApp) return coachText(kEnsembleReflexion);
+    if (modeReflexion) return coachText(kEnsembleReflexion);
     if (cards.length < 3) {
       return 'Prises ensemble, ces cartes dessinent un même mouvement. '
           'Garde-le comme une piste à explorer, pas comme une certitude.';
@@ -1339,7 +1339,7 @@ class _CardDetail extends StatelessWidget {
             Text('Carte ${index + 1}', style: label),
             if (index < _roles.length)
               Text(
-                '  ·  ${iosApp ? kPlacesReflexion[index] : _roles[index]}',
+                '  ·  ${modeReflexion ? kPlacesReflexion[index] : _roles[index]}',
                 style: label,
               ),
           ],
@@ -1349,7 +1349,9 @@ class _CardDetail extends StatelessWidget {
         const SizedBox(height: 8),
         Text(
           // iPhone : une question de réflexion, jamais une annonce.
-          iosApp ? questionReflexion(card.key, index) : card.interpretation,
+          modeReflexion
+              ? questionReflexion(card.key, index)
+              : card.interpretation,
           style: AuryelText.bodyText(color: AuryelColors.textSecondary),
         ),
       ],
