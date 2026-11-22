@@ -53,9 +53,16 @@ void debugSetIosApp(bool? value) => _iosAppOverride = value;
 bool get aiConsentRequired => iosApp;
 
 /// Entrée sans inscription (règle Apple 5.1.1(v), 20/11/2026) : sur iPhone,
-/// le compte invisible du téléphone suffit pour parler au guide et acheter.
-/// Créer un compte reste proposé, jamais imposé. Android et web : inchangés.
-bool get entreeSansCompte => iosApp;
+/// et depuis le 22/11/2026 sur la version web (décision de Nathanyel), la 1re
+/// réponse se lit sans compte ; la suite demande un compte (serveur :
+/// `account_required`). Android : compte avant la 1re réponse.
+bool get entreeSansCompte => iosApp || (_webOverride ?? kIsWeb);
+
+bool? _webOverride;
+
+/// Tests uniquement : force « version web » pour l'entrée sans compte.
+@visibleForTesting
+void debugSetWebSansCompte(bool? value) => _webOverride = value;
 
 /// Code de la page web des tirages saisi à la main : iPhone seulement
 /// (Android le reçoit par Google Play).

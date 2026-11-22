@@ -128,11 +128,15 @@ void main() {
     expect(b.auth.isGuest, isTrue);
   });
 
-  test('l’entrée sans compte ne concerne que l’appli iPhone', () {
+  test('l’entrée sans compte : iPhone et web, pas Android', () {
     debugSetIosApp(true);
     expect(entreeSansCompte, isTrue);
     debugSetIosApp(false);
-    expect(entreeSansCompte, isFalse);
+    debugSetWebSansCompte(false);
+    expect(entreeSansCompte, isFalse, reason: 'Android');
+    debugSetWebSansCompte(true);
+    expect(entreeSansCompte, isTrue, reason: 'web (22/11/2026)');
+    debugSetWebSansCompte(null);
     debugSetIosApp(null);
   });
 
