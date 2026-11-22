@@ -1,6 +1,3 @@
-import 'dart:math' as math;
-
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,16 +16,8 @@ void main() {
     }
   });
 
-  testWidgets('toucher la carte donne une réponse', (t) async {
-    t.view.physicalSize = const Size(1080, 2400);
-    t.view.devicePixelRatio = 2.0;
-    addTearDown(t.view.reset);
-    await t.pumpWidget(MaterialApp(home: YesNoScreen(random: math.Random(1))));
-    expect(find.byKey(const Key('yesno-answer')), findsNothing);
-    await t.tap(find.byKey(const Key('yesno-deck')));
-    await t.pump(const Duration(milliseconds: 600));
-    expect(find.byKey(const Key('yesno-answer')), findsOneWidget);
-  });
+  // Le tirage passe par le serveur depuis le 22/11/2026 : voir
+  // test/oui_non_test.dart.
 
   test(
     'série : +1 le lendemain, 1 après un trou, inchangée le même jour',

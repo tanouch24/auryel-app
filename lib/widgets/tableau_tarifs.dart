@@ -86,7 +86,7 @@ class TableauTarifs extends StatelessWidget {
       if (tirageVisible('oui_non'))
         (
           'Questions Oui / Non',
-          [_Texte('3 par jour'), _Texte('3 par jour'), _Texte('Sans limite')],
+          [_Texte('1 par jour'), _Texte('1 par jour'), _Texte('1 par jour')],
         ),
       (
         coachText('Réponses de ton guide'),

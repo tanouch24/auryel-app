@@ -56,7 +56,6 @@ class TonCompteEtat {
   }
 
   String get valeurOuiNon {
-    if (premium) return 'Sans limite';
     final restants = (kYesNoParJour - ouiNonFaits).clamp(0, kYesNoParJour);
     return '$restants sur $kYesNoParJour';
   }

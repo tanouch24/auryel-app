@@ -188,9 +188,8 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           ..removeWhere(
             (e) => _premium && _faitsPremium.contains(e.sourceType),
           );
-    final ouiNonRestants = _premium
-        ? kYesNoParJour
-        : kYesNoParJour - _ouiNonFaits;
+    // 22/11/2026 : 1 question Oui / Non par jour, gratuit comme Premium.
+    final ouiNonRestants = kYesNoParJour - _ouiNonFaits;
     final offerts = <_Tuile>[
       if (!_carteFaite)
         _Tuile(
@@ -205,9 +204,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
         _Tuile(
           cle: 'tirages-oui-non',
           titre: 'Oui / Non',
-          sousTitre: _premium
-              ? 'Sans limite'
-              : ouiNonRestants == 1
+          sousTitre: ouiNonRestants == 1
               ? '1 question aujourd’hui'
               : '$ouiNonRestants questions aujourd’hui',
           image: 'assets/images/tarot_card_back.webp',

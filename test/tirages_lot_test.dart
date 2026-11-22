@@ -39,56 +39,6 @@ void main() {
     }
   });
 
-  testWidgets('Oui / Non : conseil, partage, plus de « Nouveau tirage »', (
-    t,
-  ) async {
-    await grandEcran(t);
-    await t.pumpWidget(MaterialApp(home: YesNoScreen(random: math.Random(3))));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('yesno-deck')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('yesno-answer')), findsOneWidget);
-    expect(find.byKey(const Key('yesno-sens')), findsOneWidget);
-    expect(find.byKey(const Key('yesno-conseil')), findsOneWidget);
-    expect(find.textContaining('avec ton guide'), findsOneWidget);
-    expect(find.text('En parler à mon guide'), findsOneWidget);
-    expect(find.byKey(const Key('partager-oui_non')), findsOneWidget);
-    expect(find.text('Nouveau tirage'), findsNothing);
-    // Toucher la carte une 2e fois ne retire pas la même question.
-    await t.tap(find.byKey(const Key('yesno-deck')));
-    await t.pumpAndSettle();
-    expect(await YesNoQuota.faitesAujourdhui(), 1);
-    expect(find.text('Poser une autre question (2 restantes)'), findsOneWidget);
-  });
-
-  testWidgets('Oui / Non : 3 questions par jour, puis « reviens demain »', (
-    t,
-  ) async {
-    await grandEcran(t);
-    await t.pumpWidget(MaterialApp(home: YesNoScreen(random: math.Random(5))));
-    await t.pumpAndSettle();
-    for (var i = 0; i < 3; i++) {
-      await t.tap(find.byKey(const Key('yesno-deck')));
-      await t.pumpAndSettle();
-      if (i < 2) {
-        await t.tap(find.byKey(const Key('yesno-autre')));
-        await t.pumpAndSettle();
-      }
-    }
-    expect(find.byKey(const Key('yesno-autre')), findsNothing);
-    expect(find.byKey(const Key('yesno-dernier')), findsOneWidget);
-    expect(await YesNoQuota.faitesAujourdhui(), 3);
-
-    // Réouverture le même jour : plus de question possible.
-    await t.pumpWidget(const SizedBox());
-    await t.pumpWidget(MaterialApp(home: YesNoScreen(random: math.Random(5))));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('yesno-fini')), findsOneWidget);
-    await t.tap(find.byKey(const Key('yesno-deck')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('yesno-answer')), findsNothing);
-  });
-
   test('Oui / Non : le compteur repart à zéro le lendemain', () async {
     final hier = DateTime(2026, 11, 17, 22);
     await YesNoQuota.ajouter(now: hier);

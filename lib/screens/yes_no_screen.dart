@@ -14,6 +14,9 @@ import '../widgets/premium_decor.dart';
 import '../widgets/tarot_card_back.dart';
 import 'consultation_screen.dart';
 import '../config/app_mode.dart';
+import '../api/api_client.dart';
+import '../api/rewards_api.dart';
+import '../state/auth_controller.dart';
 
 /// Tirage Oui / Non (11/10/2026) : gratuit, sans IA. Une carte des 22
 /// arcanes majeurs, une tendance (oui / non / pas encore), une phrase
@@ -275,8 +278,9 @@ String yesNoInvitationGuide(YesNo v) => switch (v) {
   ),
 };
 
-/// Questions Oui / Non par jour (18/11/2026).
-const int kYesNoParJour = 3;
+/// Questions Oui / Non par jour (22/11/2026 : 1, répondue par le guide,
+/// gratuit comme Premium).
+const int kYesNoParJour = 1;
 
 /// Compteur du jour, gardé sur le téléphone (date locale).
 class YesNoQuota {
@@ -330,18 +334,26 @@ class YesNoScreen extends StatefulWidget {
 
 class _YesNoScreenState extends State<YesNoScreen> {
   final _question = TextEditingController();
-  late final math.Random _rng = widget.random ?? math.Random();
   TarotArcana? _card;
+
+  /// Réponse du guide (22/11/2026) ; `null` : carte de la page web.
+  OuiNonReponse? _reponse;
+  bool _envoi = false;
+  String? _erreur;
+
+  /// Questions restantes données par le serveur (`null` : inconnu).
+  int? _restantesServeur;
+  bool _premiumServeur = false;
 
   /// Questions déjà posées aujourd'hui (`null` tant que non lu).
   int? _faites;
 
-  /// Premium : questions Oui / Non sans limite (18/11/2026).
   bool get _premium =>
-      ConsultationScope.maybeOf(context)?.quota?.isPremium ?? false;
+      _premiumServeur ||
+      (ConsultationScope.maybeOf(context)?.quota?.isPremium ?? false);
 
-  int get _restantes =>
-      _premium ? kYesNoParJour : kYesNoParJour - (_faites ?? 0);
+  /// 22/11/2026 : 1 question par jour, gratuit comme Premium.
+  int get _restantes => _restantesServeur ?? (kYesNoParJour - (_faites ?? 0));
 
   @override
   void initState() {
@@ -355,6 +367,25 @@ class _YesNoScreenState extends State<YesNoScreen> {
     YesNoQuota.faitesAujourdhui().then((n) {
       if (mounted) setState(() => _faites = n);
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) unawaited(_chargerStatut());
+    });
+  }
+
+  Future<void> _chargerStatut() async {
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.rewardsApi;
+    if (auth == null || api == null) return;
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) return;
+      final st = await api.ouiNonStatut(token);
+      if (!mounted) return;
+      setState(() {
+        _premiumServeur = st.premium;
+        _restantesServeur = st.restantes;
+      });
+    } catch (_) {}
   }
 
   @override
@@ -363,25 +394,69 @@ class _YesNoScreenState extends State<YesNoScreen> {
     super.dispose();
   }
 
-  void _draw() {
-    // Une carte par question, 3 questions par jour.
-    if (_card != null || _faites == null || _restantes <= 0) return;
-    final deck = kTarotMajorArcana
-        .where((a) => kYesNoReadings.containsKey(a.key))
-        .toList();
+  /// Tirage : le serveur tire la carte et le guide répond à LA question.
+  Future<void> _draw() async {
+    if (_card != null || _envoi || _faites == null || _restantes <= 0) return;
+    final q = _question.text.trim();
+    if (q.length < 3) {
+      setState(() => _erreur = 'Écris d’abord ta question.');
+      return;
+    }
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.rewardsApi;
+    if (auth == null || api == null) return;
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      _card = deck[_rng.nextInt(deck.length)];
-      _faites = _faites! + 1;
+      _envoi = true;
+      _erreur = null;
     });
-    unawaited(YesNoQuota.ajouter());
-    // Série de jours : un tirage Oui / Non valide la journée.
-    unawaited(StreakSync.instance.record(StreakAction.tirage));
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) throw StateError('session');
+      final r = await api.ouiNon(token, q);
+      if (!mounted) return;
+      TarotArcana? carte;
+      for (final a in kTarotMajorArcana) {
+        if (a.key == r.cardKey) carte = a;
+      }
+      setState(() {
+        _envoi = false;
+        _reponse = r;
+        _card = carte;
+        if (!r.sujetProtege) {
+          _faites = (_faites ?? 0) + 1;
+          _restantesServeur = r.restantes;
+        }
+      });
+      if (!r.sujetProtege) {
+        unawaited(YesNoQuota.ajouter());
+        unawaited(StreakSync.instance.record(StreakAction.tirage));
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _envoi = false;
+        if (e.statusCode == 429) {
+          _restantesServeur = 0;
+          _erreur = null;
+        } else {
+          _erreur = 'La carte ne répond pas. Réessaie dans un instant.';
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _envoi = false;
+        _erreur = 'Pas de connexion. Vérifie ton réseau et réessaie.';
+      });
+    }
   }
 
   void _autreQuestion() {
     if (_restantes <= 0) return;
     setState(() {
       _card = null;
+      _reponse = null;
       _question.clear();
     });
   }
@@ -400,10 +475,28 @@ class _YesNoScreenState extends State<YesNoScreen> {
     );
   }
 
+  YesNo? get _verdict {
+    final r = _reponse;
+    if (r != null) {
+      return switch (r.verdict) {
+        'oui' => YesNo.yes,
+        'non' => YesNo.no,
+        'pas_encore' => YesNo.notYet,
+        _ => null,
+      };
+    }
+    final card = _card;
+    return card == null ? null : kYesNoReadings[card.key]?.$1;
+  }
+
+  String get _texteReponse =>
+      _reponse?.texte ?? kYesNoReadings[_card?.key]?.$2 ?? '';
+
   void _talk() {
     final card = _card;
-    if (card == null) return;
-    final reading = kYesNoReadings[card.key]!;
+    final verdict = _verdict;
+    if (card == null || verdict == null) return;
+    final reading = (verdict, _texteReponse);
     final q = _question.text.trim();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -421,7 +514,11 @@ class _YesNoScreenState extends State<YesNoScreen> {
   @override
   Widget build(BuildContext context) {
     final card = _card;
-    final reading = card == null ? null : kYesNoReadings[card.key];
+    final verdict = _verdict;
+    final reading = card == null || verdict == null
+        ? null
+        : (verdict, _texteReponse);
+    final protege = _reponse?.sujetProtege ?? false;
     return Scaffold(
       backgroundColor: AuryelColors.backgroundDeep,
       extendBodyBehindAppBar: true,
@@ -473,7 +570,7 @@ class _YesNoScreenState extends State<YesNoScreen> {
                   child: GestureDetector(
                     key: const Key('yesno-deck'),
                     behavior: HitTestBehavior.opaque,
-                    onTap: _draw,
+                    onTap: () => unawaited(_draw()),
                     child: SizedBox(
                       width: 170,
                       height: 260,
@@ -495,10 +592,33 @@ class _YesNoScreenState extends State<YesNoScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                if (reading == null && _faites != null && _restantes <= 0)
+                if (protege)
                   Text(
-                    'Tu as posé tes $kYesNoParJour questions du jour. Reviens '
-                    'demain pour $kYesNoParJour nouvelles questions.',
+                    _reponse!.texte,
+                    key: const Key('yesno-protege'),
+                    textAlign: TextAlign.center,
+                    style: AuryelText.body(color: AuryelColors.textSecondary),
+                  )
+                else if (_envoi)
+                  Text(
+                    coachText(
+                      'Ta carte se retourne, ton guide lit ta question…',
+                    ),
+                    key: const Key('yesno-envoi'),
+                    textAlign: TextAlign.center,
+                    style: AuryelText.body(color: AuryelColors.textMuted),
+                  )
+                else if (reading == null && _erreur != null)
+                  Text(
+                    _erreur!,
+                    key: const Key('yesno-erreur'),
+                    textAlign: TextAlign.center,
+                    style: AuryelText.body(color: AuryelColors.goldLight),
+                  )
+                else if (reading == null && _faites != null && _restantes <= 0)
+                  Text(
+                    'Tu as posé ta question du jour. Reviens demain pour une '
+                    'nouvelle question.',
                     key: const Key('yesno-fini'),
                     textAlign: TextAlign.center,
                     style: AuryelText.body(color: AuryelColors.textSecondary),
@@ -538,10 +658,13 @@ class _YesNoScreenState extends State<YesNoScreen> {
                   const SizedBox(height: 10),
                   _BlocTexte(
                     cle: 'yesno-conseil',
-                    titre: 'CONSEIL',
-                    texte:
-                        '${kYesNoConseils[card.key]?.$2 ?? ''}\n\n'
-                        '${yesNoInvitationGuide(reading.$1)}',
+                    titre: _reponse != null
+                        ? 'POUR ALLER PLUS LOIN'
+                        : 'CONSEIL',
+                    texte: _reponse != null
+                        ? yesNoInvitationGuide(reading.$1)
+                        : '${kYesNoConseils[card.key]?.$2 ?? ''}\n\n'
+                              '${yesNoInvitationGuide(reading.$1)}',
                   ),
                   const SizedBox(height: 18),
                   BoutonPartagerResultat(content: _partage(card, reading)),
@@ -570,9 +693,8 @@ class _YesNoScreenState extends State<YesNoScreen> {
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
                       child: Text(
-                        'C’était ta dernière question du jour. Reviens '
-                        'demain : $kYesNoParJour nouvelles questions '
-                        't’attendent.',
+                        'C’était ta question du jour. Reviens demain pour une '
+                        'nouvelle question.',
                         key: const Key('yesno-dernier'),
                         textAlign: TextAlign.center,
                         style: AuryelText.body(

@@ -61,7 +61,7 @@ void main() {
     expect(find.byKey(const Key('mon-jour-compte')), findsOneWidget);
   });
 
-  testWidgets('carte du jour tirée et 2 Oui / Non posés', (t) async {
+  testWidgets('carte du jour tirée et la question Oui / Non posée', (t) async {
     final n = DateTime.now();
     final jour =
         '${n.year}-${n.month.toString().padLeft(2, '0')}-'
@@ -69,14 +69,14 @@ void main() {
     SharedPreferences.setMockInitialValues({
       'tirage_fait_carte_du_jour': jour,
       'yesno_jour': jour,
-      'yesno_nombre': 2,
+      'yesno_nombre': 1,
     });
     await monter(t);
     expect(find.text('Tirée'), findsOneWidget);
     expect(
       find.descendant(
         of: find.byKey(const Key('mon-jour-oui-non')),
-        matching: find.text('1 sur 3'),
+        matching: find.text('0 sur 1'),
       ),
       findsOneWidget,
     );
@@ -136,13 +136,13 @@ void main() {
       of: find.byKey(const Key('mon-jour-oui-non')),
       matching: find.text(n),
     );
-    expect(ouiNon('3 sur 3'), findsOneWidget);
+    expect(ouiNon('1 sur 1'), findsOneWidget);
     // Une question posée ailleurs, puis retour sur Mon jour.
     await t.runAsync(() => YesNoQuota.ajouter());
     changer(() => onglet = kTabMonJour);
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
-    expect(ouiNon('2 sur 3'), findsOneWidget);
+    expect(ouiNon('0 sur 1'), findsOneWidget);
   });
 }

@@ -457,6 +457,38 @@ class RoueTour {
   }
 }
 
+/// Jeu Oui / Non répondu par le guide (22/11/2026).
+class OuiNonReponse {
+  const OuiNonReponse({
+    this.cardKey,
+    this.verdict,
+    required this.texte,
+    this.guide,
+    this.restantes,
+    this.sujetProtege = false,
+  });
+
+  final String? cardKey;
+
+  /// `oui`, `non` ou `pas_encore` ; `null` pour un sujet protégé.
+  final String? verdict;
+  final String texte;
+  final String? guide;
+
+  /// Questions restantes aujourd'hui ; `null` = sans limite (Premium).
+  final int? restantes;
+  final bool sujetProtege;
+
+  factory OuiNonReponse.fromJson(Map<String, dynamic> j) => OuiNonReponse(
+    cardKey: j['card_key']?.toString(),
+    verdict: j['verdict']?.toString(),
+    texte: (j['texte'] ?? '').toString(),
+    guide: j['guide']?.toString(),
+    restantes: (j['restantes'] as num?)?.toInt(),
+    sujetProtege: j['sujet_protege'] == true,
+  );
+}
+
 /// « Ton ciel du jour » (11/10/2026) : horoscope du signe + lune.
 class SkyToday {
   const SkyToday({
@@ -699,6 +731,24 @@ class RewardsApi {
       'grant_id': grantId,
     }, bearer: bearer);
     return RoueTour.fromJson(json);
+  }
+
+  /// Oui / Non : questions restantes aujourd'hui (`null` = sans limite).
+  Future<({int? restantes, bool premium})> ouiNonStatut(String bearer) async {
+    final j = await _client.getJson('/api/app/oui-non', bearer: bearer);
+    return (
+      restantes: (j['restantes'] as num?)?.toInt(),
+      premium: j['premium'] == true,
+    );
+  }
+
+  /// Oui / Non : le serveur tire la carte et le guide répond. 429 `quota`
+  /// quand la question du jour est déjà posée.
+  Future<OuiNonReponse> ouiNon(String bearer, String question) async {
+    final j = await _client.postJson('/api/app/oui-non', {
+      'question': question,
+    }, bearer: bearer);
+    return OuiNonReponse.fromJson(j);
   }
 
   /// Interrupteur « Offres » des notifications (10/10/2026).

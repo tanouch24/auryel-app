@@ -31,7 +31,7 @@ void main() {
     test('compte gratuit', () {
       final e = _etat(reponses: 3, offertes: true, ouiNon: 1);
       expect(e.valeurReponses, '3 offertes');
-      expect(e.valeurOuiNon, '2 sur 3');
+      expect(e.valeurOuiNon, '0 sur 1');
       expect(e.valeurCarte, 'À tirer');
       expect(e.valeurTirages, '0');
     });
@@ -39,13 +39,13 @@ void main() {
     test('Premium', () {
       final e = _etat(premium: true, reponses: 87, carte: true);
       expect(e.valeurReponses, '87 ce mois-ci');
-      expect(e.valeurOuiNon, 'Sans limite');
+      expect(e.valeurOuiNon, '1 sur 1');
       expect(e.valeurCarte, 'Tirée');
       expect(e.valeurTirages, '1 par jour chacun');
     });
 
     test('jamais moins de 0 Oui / Non', () {
-      expect(_etat(ouiNon: 5).valeurOuiNon, '0 sur 3');
+      expect(_etat(ouiNon: 5).valeurOuiNon, '0 sur 1');
     });
   });
 
@@ -80,7 +80,7 @@ void main() {
     expect(find.text('TON COMPTE AUJOURD’HUI'), findsOneWidget);
     expect(find.byKey(const Key('home-compte-reponses')), findsOneWidget);
     expect(find.byKey(const Key('home-compte-oui-non')), findsOneWidget);
-    expect(find.text('3 sur 3'), findsOneWidget);
+    expect(find.text('1 sur 1'), findsOneWidget);
     expect(find.text('À tirer'), findsOneWidget);
     expect(find.text('1 gratuit'), findsOneWidget);
     expect(find.byKey(const Key('home-compte-tirages')), findsNothing);
