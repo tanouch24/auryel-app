@@ -98,7 +98,7 @@ class TableauTarifs extends StatelessWidget {
           'Expériences écrites par ton coach',
         ),
         [
-          _Texte('0,99 € l’un'),
+          _Texte('${_prix(kTirageProductId, '0,99 €')} l’un'),
           _Texte(pourIphone('1 tirage offert', '1 expérience offerte')),
           _Texte('1 par jour chacun'),
         ],
