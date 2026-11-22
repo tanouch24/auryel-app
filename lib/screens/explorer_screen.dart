@@ -19,6 +19,7 @@ import 'readings_screen.dart';
 import 'tirage_screen.dart';
 import 'yes_no_screen.dart';
 import '../config/app_mode.dart';
+import 'carte_du_jour_screen.dart';
 
 /// Onglet « Tirages » (ancien Explorer), refait le 18/11/2026 avec
 /// Nathanyel :
@@ -198,7 +199,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           sousTitre: 'Une par jour',
           image: 'assets/images/tarot/l_etoile.png',
           badge: 'Gratuit ce jour',
-          onTap: () => _ouvrir(const TirageScreen(), 'carte_du_jour'),
+          onTap: () => _ouvrir(const CarteDuJourScreen(), 'carte_du_jour'),
         ),
       if (ouiNonRestants > 0 && tirageVisible('oui_non'))
         _Tuile(

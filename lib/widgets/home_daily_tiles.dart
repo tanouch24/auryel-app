@@ -17,6 +17,7 @@ import 'gold_button.dart';
 import 'premium_decor.dart';
 import 'icones_gravees.dart';
 import 'tuiles_animees.dart';
+import '../screens/carte_du_jour_screen.dart';
 
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
 /// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le
@@ -1108,7 +1109,8 @@ class HomeCardOfDayTile extends StatelessWidget {
     title: 'Ta carte du jour',
     snippet: 'Tire ta carte du jour.',
     semanticsLabel: 'Ta carte du jour',
-    onTap: () => Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => const TirageScreen())),
+    onTap: () => Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const CarteDuJourScreen())),
   );
 }

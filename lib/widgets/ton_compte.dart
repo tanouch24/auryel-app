@@ -20,6 +20,7 @@ import 'main_nav_scope.dart';
 import '../screens/tirage_screen.dart';
 import '../screens/avis_de_recherche_screen.dart';
 import 'tuiles_animees.dart';
+import '../screens/carte_du_jour_screen.dart';
 
 /// Ce que montre le bloc, calculé sans widget (testé seul).
 class TonCompteEtat {
@@ -166,7 +167,7 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
 
   void _carte() => _carteFaite
       ? _aller(kTabExplorer)
-      : unawaited(_ouvrirEcran(const TirageScreen()));
+      : unawaited(_ouvrirEcran(const CarteDuJourScreen()));
 
   void _avisDeRecherche() =>
       unawaited(_ouvrirEcran(const AvisDeRechercheScreen()));

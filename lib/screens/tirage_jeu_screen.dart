@@ -4,6 +4,7 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 import '../theme/auryel_theme.dart';
 import 'daily_challenge_screen.dart';
 import 'tirage_screen.dart';
+import 'carte_du_jour_screen.dart';
 
 /// Hub du 2ᵉ onglet « Tirage & Jeu » — CONSACRÉ au tirage / aux expériences de
 /// jeu. Le parcours bien-être n'est PLUS présenté ici : il a son CTA dédié sur
@@ -49,16 +50,14 @@ class TirageJeuScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               _HubCard(
-                overline: 'TIRAGE',
+                overline: 'CARTE DU JOUR',
                 icon: PhosphorIconsRegular.cardsThree,
-                title: 'Tire tes trois cartes',
-                body:
-                    'Choisis toi-même tes cartes et reçois une lecture claire '
-                    'de ta situation.',
-                ctaLabel: 'Faire mon tirage',
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const TirageScreen())),
+                title: 'Ta carte du jour',
+                body: 'Une carte pour ta journée, offerte chaque jour.',
+                ctaLabel: 'Voir ma carte',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CarteDuJourScreen()),
+                ),
               ),
               const SizedBox(height: 14),
               _HubCard(
@@ -70,7 +69,9 @@ class TirageJeuScreen extends StatelessWidget {
                     'Termine-en un aujourd’hui pour le plaisir.',
                 ctaLabel: 'Relever le défi',
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const DailyChallengeScreen()),
+                  MaterialPageRoute(
+                    builder: (_) => const DailyChallengeScreen(),
+                  ),
                 ),
               ),
             ],
