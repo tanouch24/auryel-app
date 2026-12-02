@@ -1,30 +1,40 @@
-// Expérience du jour de l'Explorer (11/11/2026, décision de Nathanyel).
+// Expérience du jour (11/11/2026, revue le 02/12/2026).
 //
 // - Une seule source : le serveur (`/api/app/explorer/daily-feature`), lue
-//   par l'accueil ET l'Explorer (jamais de calcul local).
-// - Gratuite pour tous, 1 lecture par jour. Hors abonnement, les 5 autres
-//   expériences sont verrouillées : « Disponible avec Premium ».
-// - Premium : inchangé (toutes ouvertes, 1 lecture par jour pour chacune).
+//   par l'accueil ET l'onglet Expériences (jamais de calcul local).
+// - Depuis le 02/12/2026, le serveur peut décrire la suggestion du jour
+//   (`suggestion_v2` : type, offerte, titre, texte). La correspondance type
+//   -> écran tient dans UNE table : [kSuggestionsDuJour]. Sans ce champ (ou
+//   type inconnu), l'ancien comportement reste.
+// - Une expérience payante qui n'est pas offerte : le serveur est interrogé
+//   AVANT tout effort ; Premium ou tirage disponible -> ouverte, sinon la
+//   fenêtre d'achat ([verifierAccesExperience]).
 // - Jamais d'offre en détresse (`_detresse_bloque_marketing`) : ni prix ni
 //   bouton vers les Tarifs.
+
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../analytics/first_party_analytics.dart';
+import '../api/structured_explorer_api.dart' show SuggestionDuJour;
 import '../data/explorer_du_jour_memo.dart';
 import '../data/explorer_experience.dart';
+import '../screens/carte_du_jour_screen.dart';
+import '../screens/chiffre_mystere_screen.dart';
+import '../screens/compat_signes_screen.dart';
 import '../screens/compatibility_screen.dart';
 import '../screens/crystal_ball_screen.dart';
 import '../screens/dreams_screen.dart';
 import '../screens/photo_explorer_screen.dart';
 import '../screens/premium_screen.dart';
 import '../screens/tirage_screen.dart';
+import '../screens/yes_no_screen.dart';
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
-import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
-import 'gold_button.dart';
+import 'achat_tirage.dart' show verifierAccesExperience, libelleTirageAUnite;
 import 'main_nav_scope.dart';
 import '../config/app_mode.dart';
 import 'tuiles_animees.dart';
@@ -36,13 +46,23 @@ class ExplorerDuJourEtat {
     required this.experienceType,
     this.isPremium = false,
     this.lectureFaite = false,
+    this.suggestion,
   });
 
   final String experienceType;
   final bool isPremium;
 
-  /// Lecture du jour déjà faite (le compte gratuit attend demain).
+  /// Le serveur refuse une nouvelle lecture pour l'instant : Premium dont la
+  /// lecture du jour est faite, ou compte gratuit sans tirage disponible.
   final bool lectureFaite;
+
+  /// `suggestion_v2` du serveur, gardée seulement si son type est connu de
+  /// [kSuggestionsDuJour].
+  final SuggestionDuJour? suggestion;
+
+  /// L'expérience décrite par `suggestion_v2`, ou `null` (ancien serveur).
+  ExperienceSuggeree? get experienceSuggeree =>
+      suggestion == null ? null : kSuggestionsDuJour[suggestion!.type];
 
   /// Hors abonnement, une autre expérience que celle du jour est fermée.
   bool estVerrouillee(String type) => !isPremium && type != experienceType;
@@ -60,7 +80,11 @@ class ExplorerDuJour {
       final token = await auth.currentToken();
       if (token == null || token.isEmpty) return null;
       final feature = await api.dailyFeature(bearer: token);
-      ExplorerDuJourMemo.typeDuJour = feature.experienceType;
+      final brute = feature.suggestion;
+      final suggeree = brute == null ? null : kSuggestionsDuJour[brute.type];
+      final suggestion = suggeree == null ? null : brute;
+      final typeStatut = suggeree?.experienceType ?? feature.experienceType;
+      ExplorerDuJourMemo.typeDuJour = typeStatut;
       var premium = false;
       var faite = false;
       final rewards = auth.rewardsApi;
@@ -68,7 +92,7 @@ class ExplorerDuJour {
         try {
           final s = await rewards.getExplorerGenerationStatus(
             bearer: token,
-            experienceType: feature.experienceType,
+            experienceType: typeStatut,
           );
           premium = s.isPremium;
           faite = !s.canGenerate;
@@ -78,6 +102,7 @@ class ExplorerDuJour {
         experienceType: feature.experienceType,
         isPremium: premium,
         lectureFaite: faite,
+        suggestion: suggestion,
       );
     } catch (_) {
       return null;
@@ -121,19 +146,73 @@ Widget ecranExperience(String type) => switch (type) {
   _ => const TirageScreen(explorerGeneration: true),
 };
 
-/// « Disponible avec Premium · 2,99 € le premier mois » : le prix vient de
-/// Google Play (jamais écrit en dur) ; sans prix connu, la phrase s'arrête.
-String disponibleAvecPremium(BuildContext context) {
-  final offre = PurchaseScope.maybeOf(context)?.offreMensuelle;
-  if (offre?.prixPremierMois != null) {
-    return 'Disponible avec Premium · ${offre!.prixPremierMois} le premier '
-        'mois';
-  }
-  if (offre != null) {
-    return 'Disponible avec Premium · ${offre.prixMensuel} par mois';
-  }
-  return 'Disponible avec Premium';
+/// Une expérience que la suggestion du jour (`suggestion_v2`) peut ouvrir.
+class ExperienceSuggeree {
+  const ExperienceSuggeree.gratuite({
+    required String this.titreFixe,
+    required String this.explicationFixe,
+    required String this.image,
+    required Widget Function() this.ecranFixe,
+  }) : experienceType = null;
+
+  const ExperienceSuggeree.guide(String type)
+    : experienceType = type,
+      image = null,
+      titreFixe = null,
+      explicationFixe = null,
+      ecranFixe = null;
+
+  /// Type Explorer côté serveur d'une expérience écrite par le guide
+  /// (payante hors Premium) ; `null` pour une expérience toujours gratuite.
+  final String? experienceType;
+
+  /// Vignette d'une expérience gratuite (les payantes ont leur vidéo).
+  final String? image;
+  final String? titreFixe;
+  final String? explicationFixe;
+  final Widget Function()? ecranFixe;
+
+  bool get payante => experienceType != null;
+  String get titre => titreFixe ?? titreExperience(experienceType!);
+  String get explication =>
+      explicationFixe ?? explicationExperience(experienceType!);
+  Widget ecran() => ecranFixe?.call() ?? ecranExperience(experienceType!);
 }
+
+/// LA table de correspondance `suggestion_v2.type` -> expérience de l'appli.
+/// Un type absent de cette table garde l'ancien comportement.
+final Map<String, ExperienceSuggeree> kSuggestionsDuJour = {
+  'carte_du_jour': ExperienceSuggeree.gratuite(
+    titreFixe: 'Carte du jour',
+    explicationFixe: 'Tire ta carte et découvre son message pour aujourd’hui.',
+    image: 'assets/images/tarot/l_etoile.png',
+    ecranFixe: () => const CarteDuJourScreen(),
+  ),
+  'oui_non': ExperienceSuggeree.gratuite(
+    titreFixe: 'Oui / Non',
+    explicationFixe: 'Pose une question fermée : ton guide te répond.',
+    image: 'assets/images/tarot_card_back.webp',
+    ecranFixe: () => const YesNoScreen(),
+  ),
+  'chiffre_mystere': ExperienceSuggeree.gratuite(
+    titreFixe: 'Chiffre mystère',
+    explicationFixe: 'Pense à un chiffre : je tente de le deviner.',
+    image: 'assets/images/tarot/la_roue_de_fortune.png',
+    ecranFixe: () => const ChiffreMystereScreen(),
+  ),
+  'signes_couple': ExperienceSuggeree.gratuite(
+    titreFixe: 'Signes du couple',
+    explicationFixe: 'Ton signe et le sien : ce qui vous rapproche.',
+    image: 'assets/images/explorer/compatibility.jpg',
+    ecranFixe: () => const CompatSignesScreen(),
+  ),
+  'tarot': const ExperienceSuggeree.guide('tarot'),
+  'boule': const ExperienceSuggeree.guide('crystal_ball'),
+  'reves': const ExperienceSuggeree.guide('dreams'),
+  'compatibilite': const ExperienceSuggeree.guide('compatibility'),
+  'main': const ExperienceSuggeree.guide('palm'),
+  'cafe': const ExperienceSuggeree.guide('coffee'),
+};
 
 /// iPhone : expérience suggérée quand celle du serveur n'y existe pas.
 String suggestionIphone(DateTime jour) {
@@ -148,21 +227,14 @@ String suggestionIphone(DateTime jour) {
 
 /// Expérience fermée hors abonnement (le serveur a répondu
 /// `explorer_premium_required`). Sans prix : peut s'afficher en détresse.
-String get kExplorerPremiumRequis => pourIphone(
-  'Ce tirage est écrit par ton guide : il se débloque à l’unité ou avec '
-      'Premium, depuis l’onglet Tirages.',
-  'Cette expérience est écrite par ton coach : elle se débloque à l’unité '
-      'ou avec Premium, depuis l’onglet Expériences.',
-);
+String get kExplorerPremiumRequis =>
+    'Cette expérience est écrite par ton guide : elle se débloque à l’unité '
+    'ou avec Premium, depuis l’onglet Expériences.';
 
-/// Lecture du jour déjà faite (`explorer_daily_quota_exhausted`).
-String messageQuotaExplorer(BuildContext context) {
-  final premium =
-      ConsultationScope.maybeReadOf(context)?.quota?.isPremium ?? false;
-  return premium
-      ? 'Tu as déjà fait ta lecture du jour ici. Reviens demain.'
-      : 'Reviens demain pour l’expérience du jour.';
-}
+/// Lecture du jour déjà faite (`explorer_daily_quota_exhausted`, renvoyé
+/// aux comptes Premium : chaque expérience une fois par jour).
+String messageQuotaExplorer(BuildContext context) =>
+    'Tu as déjà fait cette lecture aujourd’hui. Elle revient demain.';
 
 bool _enDetresse(BuildContext context) =>
     ConsultationScope.maybeReadOf(context)?.distress ?? false;
@@ -178,96 +250,6 @@ void ouvrirTarifsDepuisExplorer(BuildContext context, {required String from}) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => const PremiumScreen()));
   }
-}
-
-/// Fenêtre d'une expérience verrouillée (compte gratuit).
-Future<void> ouvrirExperienceVerrouillee(
-  BuildContext context, {
-  required String experienceType,
-  required String typeDuJour,
-}) {
-  FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-    'explorer_locked_tapped',
-    properties: {'experience_type': experienceType},
-  );
-  final detresse = _enDetresse(context);
-  return showModalBottomSheet<void>(
-    context: context,
-    backgroundColor: Colors.transparent,
-    builder: (sheetContext) => Container(
-      key: const Key('explorer-verrou-sheet'),
-      padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
-      decoration: const BoxDecoration(
-        color: AuryelColors.backgroundMid,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
-        border: Border(top: BorderSide(color: AuryelColors.hairlineGold)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: AuryelColors.hairlineGold,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            const Center(
-              child: PhosphorIcon(
-                PhosphorIconsLight.lockSimple,
-                size: 26,
-                color: AuryelColors.goldLight,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              titreExperience(experienceType),
-              textAlign: TextAlign.center,
-              style: AuryelText.displaySerif(fontSize: 28),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              detresse
-                  ? 'Cette expérience fait partie de Premium.'
-                  : disponibleAvecPremium(sheetContext),
-              key: const Key('explorer-verrou-texte'),
-              textAlign: TextAlign.center,
-              style: AuryelText.body(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AuryelColors.goldLight,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Aujourd’hui, l’expérience offerte est : '
-              '${titreExperience(typeDuJour).toLowerCase()}.',
-              textAlign: TextAlign.center,
-              style: AuryelText.bodySecondary(),
-            ),
-            if (!detresse) ...[
-              const SizedBox(height: 20),
-              AuryelGoldButton(
-                key: const Key('explorer-verrou-tarifs'),
-                label: 'Voir les tarifs',
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  ouvrirTarifsDepuisExplorer(context, from: 'locked');
-                },
-              ),
-            ],
-          ],
-        ),
-      ),
-    ),
-  );
 }
 
 /// Pastille sobre « Aujourd'hui » (sans émoticône).
@@ -348,16 +330,57 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
   }
 
   Future<void> _ouvrir(ExplorerDuJourEtat etat) async {
+    final suggeree = etat.experienceSuggeree;
+    final type = suggeree?.experienceType ?? etat.experienceType;
     FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
       'explorer_daily_opened',
-      properties: {'experience_type': etat.experienceType, 'from': 'home'},
+      properties: {
+        'experience_type': etat.suggestion?.type ?? etat.experienceType,
+        'from': 'home',
+      },
     );
+    // Gratuite, ou payante offerte aujourd'hui : ouverture directe. Sinon le
+    // serveur est interrogé avant tout effort (achat proposé si besoin).
+    final directe =
+        (suggeree != null && !suggeree.payante) ||
+        (etat.suggestion?.offerte ?? false);
+    if (!directe) {
+      final ok = await verifierAccesExperience(context, experienceType: type);
+      if (!ok || !mounted) {
+        if (mounted) unawaited(_charger());
+        return;
+      }
+    }
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ecranExperience(etat.experienceType),
+        builder: (_) => suggeree?.ecran() ?? ecranExperience(type),
       ),
     );
-    _charger();
+    if (!mounted) return;
+    unawaited(ConsultationScope.maybeOf(context)?.refresh());
+    unawaited(_charger());
+  }
+
+  /// Ligne d'état sous la suggestion. Jamais « Reviens demain » pour un
+  /// compte gratuit : il peut toujours la faire à l'unité.
+  String _texteEtat(ExplorerDuJourEtat etat, {required bool premium}) {
+    final suggeree = etat.experienceSuggeree;
+    if (suggeree != null && !suggeree.payante) return 'Gratuite, chaque jour.';
+    if (etat.suggestion?.offerte ?? false) return 'Offerte aujourd’hui.';
+    if (premium) {
+      return etat.lectureFaite
+          ? 'Déjà faite aujourd’hui. Elle revient demain.'
+          : 'Ta lecture t’attend.';
+    }
+    // Ancien serveur : l'expérience du jour, encore ouverte à ce compte.
+    if (suggeree == null && !etat.lectureFaite) {
+      return 'Ta lecture du jour est offerte.';
+    }
+    final credits =
+        ConsultationScope.maybeOf(context)?.time?.tirageCredits ?? 0;
+    if (credits > 0) return 'Avec un de tes tirages.';
+    if (_enDetresse(context)) return 'À découvrir.';
+    return '${libelleTirageAUnite(context)} ou avec Premium';
   }
 
   @override
@@ -378,15 +401,23 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
     final premium =
         etat.isPremium ||
         (ConsultationScope.maybeOf(context)?.quota?.isPremium ?? false);
-    final texte = premium
-        ? 'Ta lecture t’attend.'
-        : remplacee
+    final suggeree = etat.experienceSuggeree;
+    final texte = remplacee
         ? 'À découvrir aujourd’hui'
-        : etat.lectureFaite
-        ? 'Reviens demain pour l’expérience du jour.'
-        : 'Ta lecture du jour est offerte.';
+        : _texteEtat(etat, premium: premium);
     final radius = BorderRadius.circular(20);
-    final titre = titreExperience(etat.experienceType);
+    final typeVisuel = suggeree?.experienceType ?? etat.experienceType;
+    final video = suggeree != null && !suggeree.payante
+        ? null
+        : explorerVideoAssetFor(typeVisuel);
+    final image =
+        suggeree?.image ?? 'assets/images/explorer/$typeVisuel.jpg';
+    final titre =
+        etat.suggestion?.titre ?? suggeree?.titre ?? titreExperience(typeVisuel);
+    final explication =
+        etat.suggestion?.texte ??
+        suggeree?.explication ??
+        explicationExperience(typeVisuel);
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Column(
@@ -427,15 +458,10 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
                         child: SizedBox(
                           width: 96,
                           height: 96,
-                          child:
-                              explorerVideoAssetFor(etat.experienceType) != null
-                              ? VideoBoucle(
-                                  asset: explorerVideoAssetFor(
-                                    etat.experienceType,
-                                  )!,
-                                )
+                          child: video != null
+                              ? VideoBoucle(asset: video)
                               : Image.asset(
-                                  'assets/images/explorer/${etat.experienceType}.jpg',
+                                  image,
                                   fit: BoxFit.cover,
                                   errorBuilder: (_, _, _) => const ColoredBox(
                                     color: AuryelColors.surface,
@@ -456,7 +482,7 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              explicationExperience(etat.experienceType),
+                              explication,
                               key: const Key('home-suggestion-explication'),
                               maxLines: 3,
                               overflow: TextOverflow.ellipsis,

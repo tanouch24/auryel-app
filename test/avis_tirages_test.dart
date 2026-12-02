@@ -119,7 +119,8 @@ void main() {
     );
     await _pomper(t);
     expect(find.byKey(const Key('tirages-avis')), findsOneWidget);
-    expect(find.text('Gratuit ce jour'), findsNWidgets(5));
+    // 02/12/2026 : seule la pastille de l'avis (gratuit une fois) reste.
+    expect(find.text('Gratuit ce jour'), findsOneWidget);
   });
 
   testWidgets('Tirages : avis déjà fait -> 0,99 € et achat avant les '
@@ -133,7 +134,7 @@ void main() {
       ),
     );
     await _pomper(t);
-    expect(find.text('Gratuit ce jour'), findsNWidgets(4));
+    expect(find.text('Gratuit ce jour'), findsNothing);
     await t.tap(find.byKey(const Key('tirages-avis')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('achat-tirage-sheet')), findsOneWidget);

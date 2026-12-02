@@ -2,27 +2,86 @@
 //
 // Hors abonnement, chaque tirage écrit par le guide (tarot 3 cartes, boule
 // de cristal, rêves, marc de café, main, compatibilité détaillée) utilise
-// 1 tirage : acheté 0,99 € (prix du Store, jamais écrit en dur ailleurs
-// qu'en repli) ou offert avec les consultations. Le serveur décide du crédit.
+// 1 tirage : acheté au prix du magasin (jamais écrit en dur) ou offert avec
+// les consultations. Le serveur décide du crédit.
 // Jamais de prix ni de bouton d'achat en détresse.
 
 import 'package:flutter/material.dart';
 
 import '../analytics/first_party_analytics.dart';
+import '../api/rewards_api.dart' show ExplorerGenerationStatus;
 import '../data/purchase.dart';
+import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
-import 'explorer_du_jour.dart' show titreExperience, ouvrirTarifsDepuisExplorer;
+import 'explorer_du_jour.dart'
+    show titreExperience, ouvrirTarifsDepuisExplorer, messageQuotaExplorer;
 import 'gold_button.dart';
 import 'icones_gravees.dart';
 import '../config/app_mode.dart';
 
-/// Prix affiché d'un tirage : celui du Store, sinon le prix de référence.
-String prixTirage(BuildContext context) {
+/// Prix d'un tirage tel que le magasin l'affiche, ou `null` tant qu'il ne
+/// l'a pas donné (02/12/2026). Jamais de prix de repli écrit en dur : un
+/// montant faux (autre devise, autre pays, prix changé dans la console)
+/// serait pire qu'un libellé sans montant, et l'achat reste de toute façon
+/// impossible tant que le magasin ne répond pas.
+String? prixTirage(BuildContext context) {
   final p = PurchaseScope.maybeOf(context)?.packProduct(kTirageProductId);
   final prix = p?.price.trim();
-  return (prix == null || prix.isEmpty) ? '0,99 €' : prix;
+  return (prix == null || prix.isEmpty) ? null : prix;
+}
+
+/// Libellé court d'une expérience payante pour un compte gratuit sans
+/// tirage : le prix du magasin, sinon « À l’unité ».
+String libelleTirageAUnite(BuildContext context) =>
+    prixTirage(context) ?? 'À l’unité';
+
+/// Avant tout effort (écrire, photographier, choisir des cartes) : demande
+/// au serveur si l'expérience peut être faite (02/12/2026).
+///
+/// - Premium ou tirage disponible : `true`, l'écran s'ouvre directement
+///   (jamais de fenêtre d'achat pour un compte Premium ou qui a un tirage).
+/// - Premium dont la lecture du jour est faite : un message, `false`.
+/// - Compte gratuit sans tirage : la fenêtre d'achat ; `true` si l'achat est
+///   validé.
+/// - Serveur injoignable : repli sur l'état local ; le serveur tranchera à
+///   l'envoi (et l'écran proposera alors l'achat).
+Future<bool> verifierAccesExperience(
+  BuildContext context, {
+  required String experienceType,
+}) async {
+  final auth = AuthScope.maybeOf(context);
+  final rewards = auth?.rewardsApi;
+  ExplorerGenerationStatus? statut;
+  if (auth != null && rewards != null) {
+    try {
+      final token = await auth.currentToken();
+      if (token != null && token.isNotEmpty) {
+        statut = await rewards.getExplorerGenerationStatus(
+          bearer: token,
+          experienceType: experienceType,
+        );
+      }
+    } catch (_) {
+      statut = null;
+    }
+  }
+  if (!context.mounted) return false;
+  if (statut != null) {
+    if (statut.canGenerate) return true;
+    if (statut.isPremium || statut.dailyQuotaExhausted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(messageQuotaExplorer(context))),
+      );
+      return false;
+    }
+    return ouvrirAchatTirage(context, experienceType: experienceType);
+  }
+  final premium =
+      ConsultationScope.maybeReadOf(context)?.quota?.isPremium ?? false;
+  if (premium || tiragesDisponibles(context) > 0) return true;
+  return ouvrirAchatTirage(context, experienceType: experienceType);
 }
 
 /// Tirages disponibles sur le compte (achetés ou offerts).
@@ -33,7 +92,7 @@ int tiragesDisponibles(BuildContext context) =>
 /// contexte de l'écran appelant (celui de la fenêtre n'existe plus).
 bool _versPremium = false;
 
-/// Fenêtre « Ce tirage : 0,99 € ». Renvoie `true` si un tirage est
+/// Fenêtre d'achat d'un tirage (prix du magasin). Renvoie `true` si un tirage est
 /// disponible à la fermeture (achat validé par le serveur) : l'appelant peut
 /// alors ouvrir ou relancer l'expérience.
 Future<bool> ouvrirAchatTirage(
@@ -165,16 +224,20 @@ class _AchatTirageSheetState extends State<_AchatTirageSheet> {
                 textAlign: TextAlign.center,
                 style: AuryelText.bodySecondary(),
               ),
-              const SizedBox(height: 14),
-              Text(
-                prixTirage(context),
-                key: const Key('achat-tirage-prix'),
-                textAlign: TextAlign.center,
-                style: AuryelText.displaySerif(
-                  fontSize: 34,
-                  color: AuryelColors.goldLight,
+              // Le prix n'apparaît que lorsque le magasin l'a donné.
+              if (prixTirage(context) case final prix?) ...[
+                const SizedBox(height: 14),
+                Text(
+                  prix,
+                  key: const Key('achat-tirage-prix'),
+                  textAlign: TextAlign.center,
+                  style: AuryelText.displaySerif(
+                    fontSize: 34,
+                    color: AuryelColors.goldLight,
+                  ),
                 ),
-              ),
+              ] else
+                const SizedBox(height: 10),
               const SizedBox(height: 4),
               Text(
                 'Achat unique, sans abonnement.',

@@ -9,9 +9,15 @@ class DailyExplorerFeature {
   const DailyExplorerFeature({
     required this.experienceType,
     required this.serverDay,
+    this.suggestion,
   });
   final String experienceType;
   final DateTime serverDay;
+
+  /// Suggestion du jour décrite par le serveur (`suggestion_v2`, 02/12/2026).
+  /// `null` sur un serveur qui ne l'envoie pas encore : l'appli garde alors
+  /// le comportement fondé sur [experienceType].
+  final SuggestionDuJour? suggestion;
 
   factory DailyExplorerFeature.fromJson(Map<String, dynamic> json) =>
       DailyExplorerFeature(
@@ -19,7 +25,47 @@ class DailyExplorerFeature {
         serverDay:
             DateTime.tryParse((json['server_day'] ?? '').toString()) ??
             DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+        suggestion: SuggestionDuJour.tryParse(json['suggestion_v2']),
       );
+}
+
+/// `suggestion_v2` : {"type", "offerte", "titre", "texte", "jour"}.
+/// `type` vaut carte_du_jour, oui_non, chiffre_mystere, signes_couple, tarot,
+/// boule, reves, compatibilite, main ou cafe.
+class SuggestionDuJour {
+  const SuggestionDuJour({
+    required this.type,
+    this.offerte = false,
+    this.titre,
+    this.texte,
+    this.jour,
+  });
+
+  final String type;
+
+  /// Vrai : l'expérience est offerte aujourd'hui, elle s'ouvre sans achat.
+  final bool offerte;
+  final String? titre;
+  final String? texte;
+  final String? jour;
+
+  static SuggestionDuJour? tryParse(Object? raw) {
+    if (raw is! Map) return null;
+    final type = raw['type'];
+    if (type is! String || type.trim().isEmpty) return null;
+    String? texteOuNull(Object? v) {
+      final t = v is String ? v.trim() : '';
+      return t.isEmpty ? null : t;
+    }
+
+    return SuggestionDuJour(
+      type: type.trim(),
+      offerte: raw['offerte'] == true,
+      titre: texteOuNull(raw['titre']),
+      texte: texteOuNull(raw['texte']),
+      jour: texteOuNull(raw['jour']),
+    );
+  }
 }
 
 class StructuredExplorerApi {

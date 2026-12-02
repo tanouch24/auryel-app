@@ -103,7 +103,9 @@ void main() {
     expect(find.text('Expériences'), findsOneWidget);
     expect(find.byKey(const Key('tirages-carte-du-jour')), findsOneWidget);
     expect(find.byKey(const Key('tirages-oui-non')), findsOneWidget);
-    expect(find.text('Gratuit ce jour'), findsNWidgets(4));
+    // 02/12/2026 : plus de pastille « Gratuit ce jour » sur ce qui est
+    // toujours gratuit.
+    expect(find.text('Gratuit ce jour'), findsNothing);
     for (final type in const [
       'tarot',
       'palm',
@@ -118,14 +120,27 @@ void main() {
         reason: type,
       );
     }
-    expect(find.text('0,99 €'), findsNWidgets(6));
+    // Sans prix du magasin : jamais de montant écrit en dur.
+    expect(find.text('0,99 €'), findsNothing);
+    expect(find.text('À l’unité'), findsNWidgets(6));
     expect(find.byType(CadenasDiscret), findsNothing);
 
     await t.tap(find.byKey(const Key('explorer-tarot')));
     await t.pumpAndSettle();
     expect(find.byKey(const Key('achat-tirage-sheet')), findsOneWidget);
-    expect(find.byKey(const Key('achat-tirage-prix')), findsOneWidget);
+    expect(find.byKey(const Key('achat-tirage-prix')), findsNothing);
+    expect(find.byKey(const Key('achat-tirage-indisponible')), findsOneWidget);
     expect(find.byKey(const Key('achat-tirage-premium')), findsOneWidget);
+  });
+
+  testWidgets('Premium : le serveur ouvre, jamais de fenêtre d’achat', (
+    t,
+  ) async {
+    await _explorer(t, _auth(premium: true));
+    await t.tap(find.byKey(const Key('explorer-tarot')));
+    await t.pump();
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('achat-tirage-sheet')), findsNothing);
   });
 
   testWidgets('Premium : tout inclus, un tirage fait disparaît jusqu’à '
@@ -199,6 +214,104 @@ void main() {
       find.byKey(const Key('home-suggestion-explication')),
       findsOneWidget,
     );
+  });
+
+  testWidgets('accueil : suggestion_v2 payante offerte, texte du serveur', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: HomeExperienceDuJour(
+            chargeur: () async => ExplorerDuJourEtat(
+              experienceType: 'tarot',
+              lectureFaite: true,
+              suggestion: SuggestionDuJour.tryParse(const {
+                'type': 'cafe',
+                'offerte': true,
+                'titre': 'Ta tasse du jour',
+                'texte': 'Photographie ta tasse.',
+              }),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    await t.pump();
+    expect(find.text('Ta tasse du jour'), findsOneWidget);
+    expect(find.text('Photographie ta tasse.'), findsOneWidget);
+    expect(find.text('Offerte aujourd’hui.'), findsOneWidget);
+    expect(find.textContaining('Reviens demain'), findsNothing);
+  });
+
+  testWidgets('accueil : suggestion_v2 gratuite, payante non offerte', (
+    t,
+  ) async {
+    Future<void> montrer(ExplorerDuJourEtat etat) async {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: HomeExperienceDuJour(
+              key: UniqueKey(),
+              chargeur: () async => etat,
+            ),
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+    }
+
+    await montrer(
+      ExplorerDuJourEtat(
+        experienceType: 'tarot',
+        suggestion: SuggestionDuJour.tryParse(const {'type': 'oui_non'}),
+      ),
+    );
+    expect(find.text('Oui / Non'), findsOneWidget);
+    expect(find.text('Gratuite, chaque jour.'), findsOneWidget);
+
+    await montrer(
+      ExplorerDuJourEtat(
+        experienceType: 'tarot',
+        lectureFaite: true,
+        suggestion: SuggestionDuJour.tryParse(const {
+          'type': 'boule',
+          'offerte': false,
+        }),
+      ),
+    );
+    expect(find.text('Boule de cristal'), findsOneWidget);
+    expect(find.text('À l’unité ou avec Premium'), findsOneWidget);
+    expect(find.textContaining('Reviens demain'), findsNothing);
+  });
+
+  test('suggestion_v2 : absente ou type inconnu -> ancien comportement', () {
+    final ancien = DailyExplorerFeature.fromJson(const {
+      'experience_type': 'palm',
+      'server_day': '2026-12-02',
+    });
+    expect(ancien.suggestion, isNull);
+    final inconnu = ExplorerDuJourEtat(
+      experienceType: 'palm',
+      suggestion: SuggestionDuJour.tryParse(const {'type': 'pendule'}),
+    );
+    expect(inconnu.experienceSuggeree, isNull);
+    for (final type in const [
+      'carte_du_jour',
+      'oui_non',
+      'chiffre_mystere',
+      'signes_couple',
+      'tarot',
+      'boule',
+      'reves',
+      'compatibilite',
+      'main',
+      'cafe',
+    ]) {
+      expect(kSuggestionsDuJour[type], isNotNull, reason: type);
+    }
   });
 
   test('notification du jour : ouvre l’Explorer', () {

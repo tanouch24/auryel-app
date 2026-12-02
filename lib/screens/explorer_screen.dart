@@ -16,7 +16,6 @@ import 'avis_de_recherche_screen.dart';
 import 'chiffre_mystere_screen.dart';
 import 'compat_signes_screen.dart';
 import 'readings_screen.dart';
-import 'tirage_screen.dart';
 import 'yes_no_screen.dart';
 import '../config/app_mode.dart';
 import 'carte_du_jour_screen.dart';
@@ -157,13 +156,15 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
     unawaited(_charger());
   }
 
-  /// Tirage écrit par le guide : Premium ou crédit -> ouvert ; sinon,
-  /// fenêtre d'achat (0,99 €), puis ouverture si l'achat est validé.
+  /// Tirage écrit par le guide (02/12/2026) : le serveur est interrogé
+  /// d'abord. Premium ou tirage disponible -> ouvert, sans fenêtre d'achat ;
+  /// sinon fenêtre d'achat, puis ouverture si l'achat est validé.
   Future<void> _ouvrirTirageGuide(ExplorerExperience e) async {
     final type = e.sourceType;
-    if (!_premium && tiragesDisponibles(context) <= 0) {
-      final achete = await ouvrirAchatTirage(context, experienceType: type);
-      if (!achete || !mounted) return;
+    final ok = await verifierAccesExperience(context, experienceType: type);
+    if (!ok || !mounted) {
+      if (mounted) unawaited(_charger());
+      return;
     }
     await _ouvrir(ecranExperience(type), type);
   }
@@ -171,7 +172,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
   String _badge() {
     if (_premium) return 'Inclus';
     if (tiragesDisponibles(context) > 0) return '1 tirage';
-    return prixTirage(context);
+    return libelleTirageAUnite(context);
   }
 
   @override
@@ -197,7 +198,6 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           titre: 'Carte du jour',
           sousTitre: 'Une par jour',
           image: 'assets/images/tarot/l_etoile.png',
-          badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const CarteDuJourScreen(), 'carte_du_jour'),
         ),
       if (ouiNonRestants > 0 && tirageVisible('oui_non'))
@@ -208,7 +208,6 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               ? '1 question aujourd’hui'
               : '$ouiNonRestants questions aujourd’hui',
           image: 'assets/images/tarot_card_back.webp',
-          badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const YesNoScreen(), 'oui_non'),
         ),
       if (!_chiffreFait)
@@ -217,7 +216,6 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           titre: 'Chiffre mystère',
           sousTitre: 'Je devine ton chiffre',
           image: 'assets/images/tarot/la_roue_de_fortune.png',
-          badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const ChiffreMystereScreen(), 'chiffre_mystere'),
         ),
       if (!_compatFaite && tirageVisible('compat_signes'))
@@ -226,7 +224,6 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           titre: 'Signes du couple',
           sousTitre: 'Ton signe et le sien',
           image: 'assets/images/explorer/compatibility.jpg',
-          badge: 'Gratuit ce jour',
           onTap: () => _ouvrir(const CompatSignesScreen(), 'compat_signes'),
         ),
     ];
