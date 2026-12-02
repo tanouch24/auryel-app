@@ -231,6 +231,18 @@ String get kExplorerPremiumRequis =>
     'Cette expérience est écrite par ton guide : elle se débloque à l’unité '
     'ou avec Premium, depuis l’onglet Expériences.';
 
+/// Le serveur n'a pas pu écrire la lecture (erreur 5xx ou
+/// `explorer_generation_failed`) : rien n'a été décompté, ce qui a été saisi
+/// est conservé.
+const String kLectureNonEcrite =
+    'Ton guide n’a pas pu écrire cette lecture. Rien n’a été utilisé : '
+    'réessaie dans un instant.';
+
+/// Pas de réseau : la demande n'est pas partie.
+const String kConnexionImpossible =
+    'Connexion impossible. Vérifie ton réseau : ce que tu as écrit est '
+    'conservé.';
+
 /// Lecture du jour déjà faite (`explorer_daily_quota_exhausted`, renvoyé
 /// aux comptes Premium : chaque expérience une fois par jour).
 String messageQuotaExplorer(BuildContext context) =>

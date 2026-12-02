@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/achat_tirage.dart'
+    show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
     show kExplorerPremiumRequis, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
@@ -42,6 +44,10 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
   final _question = TextEditingController();
   _CrystalPhase _phase = _CrystalPhase.entry;
   CrystalBallReading? _reading;
+
+  /// Dernière vision enregistrée : proposée par un lien, jamais imposée
+  /// (02/12/2026 : l'écran s'ouvre toujours sur une nouvelle question).
+  CrystalBallReading? _lastReading;
   String? _error;
   String? _requestKey;
   String? _submittedQuestion;
@@ -88,11 +94,8 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
     if (!mounted || token == null || token.isEmpty) return;
     try {
       final reading = await api.get(bearer: token, readingId: readingId);
-      if (!mounted || _phase != _CrystalPhase.entry) return;
-      setState(() {
-        _reading = reading;
-        _phase = _CrystalPhase.result;
-      });
+      if (!mounted) return;
+      setState(() => _lastReading ??= reading);
     } on ApiUnauthorizedException {
       // The normal auth flow owns session expiry; reopening a result must not
       // turn a transient restore failure into a destructive navigation.
@@ -158,10 +161,31 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
     _generationStarting = false;
   }
 
+  void _showLastReading() {
+    final reading = _lastReading;
+    if (reading == null) return;
+    setState(() {
+      _reading = reading;
+      _phase = _CrystalPhase.result;
+    });
+  }
+
+  /// « Nouvelle question » : retour à l'entrée, champ vide, nouvelle clé.
+  void _newQuestion() {
+    _question.clear();
+    setState(() {
+      _phase = _CrystalPhase.entry;
+      _error = null;
+      _requestKey = null;
+      _submittedQuestion = null;
+    });
+  }
+
   void _generationSucceeded(CrystalBallReading reading) {
     if (!mounted) return;
     setState(() {
       _reading = reading;
+      _lastReading = reading;
       _generation = null;
       _generationStarting = false;
       _phase = _CrystalPhase.result;
@@ -202,6 +226,27 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
       return;
     }
     if (!mounted) return;
+    // Compte gratuit sans tirage : la question reste écrite, l'achat est
+    // proposé, puis la vision est relancée telle quelle.
+    if (estRefusSansTirage(error)) {
+      setState(() {
+        _generation = null;
+        _generationStarting = false;
+        _phase = _CrystalPhase.entry;
+        _error = null;
+      });
+      final achete = await ouvrirAchatTirage(
+        context,
+        experienceType: 'crystal_ball',
+      );
+      if (!mounted) return;
+      if (achete) {
+        await _createReading();
+      } else {
+        setState(() => _error = kExplorerPremiumRequis);
+      }
+      return;
+    }
     setState(() {
       _generation = null;
       _generationStarting = false;
@@ -211,12 +256,15 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
               'question_required' => 'Écris une question ou une intention.',
               'question_too_long' => 'Ta question doit rester courte.',
               'explorer_daily_quota_exhausted' => messageQuotaExplorer(context),
-              'explorer_premium_required' => kExplorerPremiumRequis,
-              _ => 'La boule ne peut pas répondre pour le moment. Réessaie.',
+              _ =>
+                'La boule n’a pas pu répondre cette fois. Ta question est '
+                    'conservée : réessaie dans un instant.',
             }
           : error is ApiNetworkException
-          ? 'Connexion impossible. Ta question est conservée.'
-          : 'La boule ne peut pas répondre pour le moment. Réessaie.';
+          ? 'Connexion impossible. Vérifie ton réseau : ta question est '
+                'conservée.'
+          : 'La boule n’a pas pu répondre cette fois. Ta question est '
+                'conservée : réessaie dans un instant.';
     });
   }
 
@@ -404,6 +452,13 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
               icon: const IconeGravee(IconeAuryel.etoile, taille: 20),
               label: const Text('Entrer dans la vision'),
             ),
+            if (_lastReading != null) ...[
+              const SizedBox(height: 10),
+              ExplorerLastReadingLink(
+                key: const Key('crystal-last-reading'),
+                onTap: _showLastReading,
+              ),
+            ],
           ],
         ),
       ),
@@ -428,7 +483,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _ReadingSection(
-                title: 'Ce que cela ouvre',
+                title: 'Ce que ta vision veut dire',
                 text: reading.interpretation,
               ),
               _ReadingSection(
@@ -436,9 +491,9 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
                 text: reading.guidance,
               ),
               const SizedBox(height: 28),
-              // 18/11/2026 : chaque résultat se partage (#auryel). Une
-              // vision = un tirage : plus de « Poser une autre question »
-              // ici, on revient dans l'onglet Tirages.
+              // 18/11/2026 : chaque résultat se partage (#auryel).
+              // 02/12/2026 : « Nouvelle question » (le serveur décide si une
+              // nouvelle vision est possible, achat proposé sinon).
               BoutonPartagerResultat(
                 content: ExplorerShareContent(
                   experienceType: 'crystal_ball',
@@ -453,6 +508,12 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
                 key: const Key('crystal-talk-to-guide'),
                 onPressed: _talkToGuide,
                 child: Text(coachText('En parler à mon guide')),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                key: const Key('crystal-new-question'),
+                onPressed: _newQuestion,
+                child: const Text('Nouvelle question'),
               ),
               ExplorerReportButton(
                 experienceType: 'crystal_ball',

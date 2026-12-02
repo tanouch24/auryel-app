@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 
 import '../analytics/first_party_analytics.dart';
+import '../api/api_client.dart';
 import '../api/rewards_api.dart' show ExplorerGenerationStatus;
 import '../data/purchase.dart';
 import '../state/auth_controller.dart';
@@ -36,6 +37,12 @@ String? prixTirage(BuildContext context) {
 /// tirage : le prix du magasin, sinon « À l’unité ».
 String libelleTirageAUnite(BuildContext context) =>
     prixTirage(context) ?? 'À l’unité';
+
+/// Le serveur a refusé la lecture faute de tirage (compte gratuit) : l'écran
+/// propose alors l'achat, puis relance avec ce qui a été saisi.
+bool estRefusSansTirage(Object error) =>
+    error is ApiNoCreditException ||
+    (error is ApiException && error.code == 'explorer_premium_required');
 
 /// Avant tout effort (écrire, photographier, choisir des cartes) : demande
 /// au serveur si l'expérience peut être faite (02/12/2026).
