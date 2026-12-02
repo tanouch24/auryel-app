@@ -1318,14 +1318,12 @@ class _TirageSynthesis extends StatelessWidget {
   String get _body {
     if (modeReflexion) return coachText(kEnsembleReflexion);
     if (cards.length < 3) {
-      return 'Prises ensemble, ces cartes dessinent un même mouvement. '
-          'Garde-le comme une piste à explorer, pas comme une certitude.';
+      return 'Prises ensemble, ces cartes dessinent un même mouvement.';
     }
     return coachText(
       '« ${_name(0)} » pose le décor, « ${_name(1)} » montre ce qui se '
       'joue vraiment, « ${_name(2)} » indique la direction qui se dessine. '
-      'Prends ce fil comme une piste à suivre, pas comme une certitude — '
-      'la lecture reliée à ta situation se fait avec ton guide.',
+      'La lecture reliée à ta situation se fait avec ton guide.',
     );
   }
 

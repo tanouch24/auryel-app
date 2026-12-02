@@ -9,7 +9,7 @@ import 'package:auryel/widgets/carte_a_partager.dart';
 void main() {
   test('carte connue -> nom, image et phrase générique de la carte', () {
     final c = CarteDuJour.depuis('l_etoile', guide: 'Luna')!;
-    expect(c.nom, "L'ÉTOILE");
+    expect(c.nom, "L'Étoile");
     expect(c.image, 'assets/images/tarot/l_etoile.png');
     expect(c.message, contains('Étoile'));
     expect(c.guide, 'Luna');
@@ -31,7 +31,7 @@ void main() {
       ),
     );
     expect(find.text('TA CARTE DU JOUR'), findsOneWidget);
-    expect(find.text("L'ÉTOILE"), findsOneWidget);
+    expect(find.text("L'Étoile"), findsOneWidget);
     expect(find.text('Le message de Luna pour toi'), findsOneWidget);
     expect(find.textContaining('virtuel'), findsNothing);
     expect(find.textContaining('intelligence'), findsNothing);
