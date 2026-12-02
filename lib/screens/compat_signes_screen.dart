@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../api/api_client.dart';
+
 import '../data/signes_zodiaque.dart';
 import '../data/tirages_du_jour.dart';
 import '../state/auth_controller.dart';
@@ -91,9 +93,18 @@ class _CompatSignesScreenState extends State<CompatSignesScreen> {
       if (!mounted) return;
       setState(() => _lecture = l);
       unawaited(TiragesDuJour.marquer(TiragesDuJour.compatSignes));
-    } catch (_) {
+    } catch (e) {
+      // Réseau, session absente et réponse serveur ne se règlent pas de la
+      // même façon : chacun a son message.
       if (mounted) {
-        setState(() => _erreur = 'Vérifie ta connexion pour continuer.');
+        setState(
+          () => _erreur = e is ApiNetworkException
+              ? 'Connexion impossible. Vérifie ton réseau puis réessaie.'
+              : e is StateError || e is ApiUnauthorizedException
+              ? 'Reconnecte-toi pour lire la compatibilité de vos signes.'
+              : 'La lecture n’a pas pu être préparée. Réessaie dans un '
+                    'instant.',
+        );
       }
     } finally {
       if (mounted) setState(() => _chargement = false);

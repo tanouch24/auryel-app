@@ -3,8 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/achat_tirage.dart'
+    show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
-    show kExplorerPremiumRequis, messageQuotaExplorer;
+    show
+        kConnexionImpossible,
+        kExplorerPremiumRequis,
+        kLectureNonEcrite,
+        messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../analytics/first_party_analytics.dart';
@@ -39,6 +45,10 @@ class _DreamsScreenState extends State<DreamsScreen> {
   StructuredExplorerReading? _lastReading;
   String? _error;
   String? _requestKey;
+
+  /// Texte envoyé avec [_requestKey] : un récit modifié repart avec une
+  /// nouvelle clé, un renvoi à l'identique garde la même.
+  String? _submittedText;
   Future<StructuredExplorerReading>? _generation;
   bool _generationStarting = false;
   bool _restored = false;
@@ -97,6 +107,10 @@ class _DreamsScreenState extends State<DreamsScreen> {
           .push(MaterialPageRoute(builder: (_) => const EmailAuthScreen()));
       return;
     }
+    if (_submittedText != text) {
+      _requestKey = null;
+      _submittedText = text;
+    }
     _requestKey ??= generateIdempotencyKey('dreams');
     final generation = trackExplorerGeneration(
       api!.createDream(
@@ -150,6 +164,27 @@ class _DreamsScreenState extends State<DreamsScreen> {
       return;
     }
     if (!mounted) return;
+    // Compte gratuit sans tirage : le récit reste écrit, l'achat est
+    // proposé, puis la lecture relancée telle quelle.
+    if (estRefusSansTirage(error)) {
+      setState(() {
+        _generation = null;
+        _generationStarting = false;
+        _phase = _DreamPhase.entry;
+        _error = null;
+      });
+      final achete = await ouvrirAchatTirage(
+        context,
+        experienceType: 'dreams',
+      );
+      if (!mounted) return;
+      if (achete) {
+        await _create();
+      } else {
+        setState(() => _error = kExplorerPremiumRequis);
+      }
+      return;
+    }
     setState(() {
       _generation = null;
       _generationStarting = false;
@@ -158,11 +193,11 @@ class _DreamsScreenState extends State<DreamsScreen> {
           error is ApiException &&
               error.code == 'explorer_daily_quota_exhausted'
           ? messageQuotaExplorer(context)
-          : error is ApiException && error.code == 'explorer_premium_required'
-          ? kExplorerPremiumRequis
           : error is ApiNetworkException
-          ? 'Connexion impossible. Réessaie dans un instant.'
-          : 'Cette lecture ne peut pas être préparée pour le moment.';
+          ? kConnexionImpossible
+          : error is ApiException && error.statusCode == 400
+          ? 'Ce récit ne peut pas être lu tel quel. Reformule-le simplement.'
+          : kLectureNonEcrite;
     });
   }
 
@@ -228,7 +263,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
         experienceType: 'dreams',
         showVideo: _restoreResolved,
         title: 'Ce qui a traversé ta nuit',
-        subtitle: 'Raconte ton rêve, je te dis ce qu’il annonce.',
+        subtitle: 'Raconte ton rêve, je t’aide à en lire les symboles.',
       ),
       Padding(
         padding: const EdgeInsets.fromLTRB(24, 10, 24, 36),

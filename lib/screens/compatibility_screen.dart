@@ -3,8 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/achat_tirage.dart'
+    show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
-    show kExplorerPremiumRequis, messageQuotaExplorer;
+    show
+        kConnexionImpossible,
+        kExplorerPremiumRequis,
+        kLectureNonEcrite,
+        messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../analytics/first_party_analytics.dart';
@@ -52,6 +58,10 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
   StructuredExplorerReading? _lastReading;
   String? _error;
   String? _requestKey;
+
+  /// Prénom et lien envoyés avec [_requestKey] : modifiés, ils repartent
+  /// avec une nouvelle clé ; renvoyés à l'identique, ils gardent la même.
+  String? _submittedInput;
   Future<StructuredExplorerReading>? _generation;
   bool _generationStarting = false;
   bool _restored = false;
@@ -111,6 +121,11 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
           .push(MaterialPageRoute(builder: (_) => const EmailAuthScreen()));
       return;
     }
+    final input = '$name\u0000$relation';
+    if (_submittedInput != input) {
+      _requestKey = null;
+      _submittedInput = input;
+    }
     _requestKey ??= generateIdempotencyKey('compatibility');
     final generation = trackExplorerGeneration(
       api!.createCompatibility(
@@ -165,6 +180,27 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
       return;
     }
     if (!mounted) return;
+    // Compte gratuit sans tirage : prénom et lien restent écrits, l'achat
+    // est proposé, puis la lecture relancée telle quelle.
+    if (estRefusSansTirage(error)) {
+      setState(() {
+        _generation = null;
+        _generationStarting = false;
+        _phase = _CompatibilityPhase.entry;
+        _error = null;
+      });
+      final achete = await ouvrirAchatTirage(
+        context,
+        experienceType: 'compatibility',
+      );
+      if (!mounted) return;
+      if (achete) {
+        await _create();
+      } else {
+        setState(() => _error = kExplorerPremiumRequis);
+      }
+      return;
+    }
     setState(() {
       _generation = null;
       _generationStarting = false;
@@ -173,11 +209,11 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
           error is ApiException &&
               error.code == 'explorer_daily_quota_exhausted'
           ? messageQuotaExplorer(context)
-          : error is ApiException && error.code == 'explorer_premium_required'
-          ? kExplorerPremiumRequis
           : error is ApiNetworkException
-          ? 'Connexion impossible. Réessaie dans un instant.'
-          : 'Cette lecture ne peut pas être préparée pour le moment.';
+          ? kConnexionImpossible
+          : error is ApiException && error.statusCode == 400
+          ? 'Vérifie le prénom et le lien indiqués, puis réessaie.'
+          : kLectureNonEcrite;
     });
   }
 
