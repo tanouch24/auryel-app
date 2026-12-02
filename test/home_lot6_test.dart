@@ -46,7 +46,7 @@ void main() {
       expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
       // 11/11/2026 : accueil refait (maquette écran 6) : « BONJOUR <PRÉNOM> »
       // remplace l'en-tête AURYEL ; plus de pastille ni de temps affiché.
-      expect(find.text('BONJOUR N'), findsOneWidget);
+      expect(find.text('Bonjour N'), findsOneWidget);
       expect(find.text('AURYEL'), findsNothing);
       expect(find.byKey(const Key('home-time-pill')), findsNothing);
       expect(find.text('Parle à Séléna'), findsOneWidget);

@@ -19,6 +19,7 @@ import 'tuiles_animees.dart';
 import '../screens/carte_du_jour_screen.dart';
 
 import '../data/heure_paris.dart';
+import '../data/tirages_du_jour.dart';
 
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
 /// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le
@@ -342,9 +343,45 @@ class HomeDailyTile extends StatelessWidget {
   }
 }
 
-/// Vignette « Tirage oui / non » : ouvre l'écran existant.
-class HomeYesNoTile extends StatelessWidget {
+/// Vignette « Tirage oui / non » : ouvre l'écran existant. Une fois la
+/// question du jour posée, elle affiche la réponse (02/12/2026).
+class HomeYesNoTile extends StatefulWidget {
   const HomeYesNoTile({super.key});
+
+  @override
+  State<HomeYesNoTile> createState() => _HomeYesNoTileState();
+}
+
+class _HomeYesNoTileState extends State<HomeYesNoTile> {
+  String? _verdict;
+
+  @override
+  void initState() {
+    super.initState();
+    TiragesDuJour.changements.addListener(_lire);
+    _lire();
+  }
+
+  @override
+  void dispose() {
+    TiragesDuJour.changements.removeListener(_lire);
+    super.dispose();
+  }
+
+  Future<void> _lire() async {
+    String? v;
+    try {
+      v = await YesNoQuota.verdictDuJour();
+    } catch (_) {}
+    if (mounted && v != _verdict) setState(() => _verdict = v);
+  }
+
+  static String? _libelle(String? v) => switch (v) {
+    'oui' => 'Réponse du jour : oui',
+    'non' => 'Réponse du jour : non',
+    'pas_encore' => 'Réponse du jour : pas encore',
+    _ => null,
+  };
 
   @override
   Widget build(BuildContext context) => HomeDailyTile(
@@ -352,7 +389,7 @@ class HomeYesNoTile extends StatelessWidget {
     icone: IconeAuryel.ouiNon,
     fond: const OuiNonAnime(),
     title: 'Oui ou non',
-    snippet: 'Une question, une carte',
+    snippet: _libelle(_verdict) ?? 'Une question, une carte',
     semanticsLabel: 'Tirage oui ou non',
     onTap: () =>
         Navigator.of(context)

@@ -301,10 +301,26 @@ class YesNoQuota {
     return p.getInt(_cleNombre) ?? 0;
   }
 
+  static const _cleVerdict = 'yesno_verdict';
+
+  /// Réponse du jour (`oui`, `non`, `pas_encore`), ou `null` si aucune
+  /// question n'a été posée aujourd'hui : la tuile de l'Accueil l'affiche.
+  static Future<String?> verdictDuJour({DateTime? now}) async {
+    final p = await SharedPreferences.getInstance();
+    final v = p.getString(_cleVerdict);
+    final jour = _jour(now ?? DateTime.now());
+    if (v == null || !v.startsWith('$jour|')) return null;
+    final verdict = v.substring(jour.length + 1);
+    return verdict.isEmpty ? null : verdict;
+  }
+
   /// Ajoute une question et renvoie le total du jour.
-  static Future<int> ajouter({DateTime? now}) async {
+  static Future<int> ajouter({DateTime? now, String? verdict}) async {
     final p = await SharedPreferences.getInstance();
     final jour = _jour(now ?? DateTime.now());
+    if (verdict != null && verdict.isNotEmpty) {
+      await p.setString(_cleVerdict, '$jour|$verdict');
+    }
     final n =
         (p.getString(_cleJour) == jour ? p.getInt(_cleNombre) ?? 0 : 0) + 1;
     await p.setString(_cleJour, jour);
@@ -431,7 +447,7 @@ class _YesNoScreenState extends State<YesNoScreen> {
         }
       });
       if (!r.sujetProtege) {
-        unawaited(YesNoQuota.ajouter());
+        unawaited(YesNoQuota.ajouter(verdict: r.verdict));
         unawaited(StreakSync.instance.record(StreakAction.tirage));
       }
     } on ApiException catch (e) {

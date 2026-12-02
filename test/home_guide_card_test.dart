@@ -368,7 +368,7 @@ void main() {
     expect(find.text('2 min'), findsNothing);
     expect(find.byKey(const Key('home-streak')), findsNothing);
     expect(find.byKey(const Key('home-time-recharge')), findsNothing);
-    expect(find.text('BONJOUR CAMILLE'), findsOneWidget);
+    expect(find.text('Bonjour Camille'), findsOneWidget);
 
     await _pump(
       t,

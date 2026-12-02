@@ -146,9 +146,11 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     const SizedBox(height: 10),
                     Text(
+                      // 02/12/2026 : « Bonjour Camille », plus en capitales.
                       prenom.isEmpty
-                          ? 'BONJOUR'
-                          : 'BONJOUR ${prenom.toUpperCase()}',
+                          ? 'Bonjour'
+                          : 'Bonjour ${prenom[0].toUpperCase()}'
+                                '${prenom.substring(1)}',
                       key: const Key('home-bonjour'),
                       style: AuryelText.overline(color: AuryelColors.gold),
                     ),

@@ -303,7 +303,7 @@ void main() {
     expect(find.textContaining('AOÛT'), findsNothing);
     expect(find.textContaining('2026'), findsNothing);
     expect(find.byKey(const Key('home-bonjour')), findsOneWidget);
-    expect(find.text('BONJOUR N'), findsOneWidget);
+    expect(find.text('Bonjour N'), findsOneWidget);
     expect(find.text('AURYEL'), findsNothing);
     expect(find.byKey(const Key('home-time-pill')), findsNothing);
   });

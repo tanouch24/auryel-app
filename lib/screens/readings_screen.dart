@@ -739,6 +739,17 @@ class _MyReadingsScreenState extends State<MyReadingsScreen> {
               color: AuryelColors.textSecondary,
             ),
           ),
+          const SizedBox(height: 10),
+          Text(
+            'Par exemple : « Ton année à venir » ou « Lecture de couple ». '
+            'Ton guide l’écrit pour toi à partir de ton profil, puis elle '
+            'reste ici, à relire quand tu veux.',
+            style: AuryelText.body(
+              fontSize: 13.5,
+              height: 1.4,
+              color: AuryelColors.textMuted,
+            ),
+          ),
           if (!distress) ...[
             const SizedBox(height: 16),
             AuryelGoldButton(
