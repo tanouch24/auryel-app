@@ -20,6 +20,8 @@ import '../widgets/icones_gravees.dart';
 import '../config/app_mode.dart';
 import '../widgets/ton_compte.dart';
 
+import 'package:auryel/data/heure_paris.dart';
+
 /// Onglet central « Mon jour » (18/11/2026, Nathanyel) : tout ce que la
 /// personne a pour aujourd'hui, au même endroit.
 /// - son horoscope et son mot du jour (la notification du matin ouvre ici) ;
@@ -147,7 +149,7 @@ class _MonJourScreenState extends State<MonJourScreen> {
       'novembre',
       'décembre',
     ];
-    final d = DateTime.now();
+    final d = heureParis();
     return '${jours[d.weekday - 1]} ${d.day} ${mois[d.month - 1]}';
   }
 

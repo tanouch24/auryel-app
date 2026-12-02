@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'heure_paris.dart';
+
 /// Tirages gratuits déjà faits aujourd'hui sur ce téléphone (18/11/2026) :
 /// une fois fait, un tirage quitte l'onglet Tirages et revient le lendemain.
 /// Le serveur reste maître de ce qui se paie ; ceci ne règle que l'affichage.
@@ -10,9 +12,7 @@ class TiragesDuJour {
   static const compatSignes = 'compat_signes';
   static const chiffreMystere = 'chiffre_mystere';
 
-  static String _jour(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  static String _jour(DateTime d) => jourParis(d);
 
   static String _cle(String tirage) => 'tirage_fait_$tirage';
 

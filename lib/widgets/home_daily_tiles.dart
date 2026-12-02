@@ -19,6 +19,8 @@ import 'icones_gravees.dart';
 import 'tuiles_animees.dart';
 import '../screens/carte_du_jour_screen.dart';
 
+import 'package:auryel/data/heure_paris.dart';
+
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
 /// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le
 /// détail existant.
@@ -423,7 +425,7 @@ class _HomeThoughtCardState extends State<HomeThoughtCard>
   int _sharedDays = 0;
 
   DateTime get _today {
-    final n = DateTime.now();
+    final n = heureParis();
     return DateTime(n.year, n.month, n.day);
   }
 

@@ -12,6 +12,8 @@ import '../widgets/premium_decor.dart';
 import '../widgets/tarot_card_back.dart';
 import 'onboarding/jeux/jeux_widgets.dart';
 
+import 'package:auryel/data/heure_paris.dart';
+
 /// Carte du jour (22/11/2026) : UNE carte, une fois par jour, gratuite et
 /// sans IA. Avant, la tuile ouvrait un tirage de 3 cartes gratuit et sans
 /// limite (le même que le tarot payant). La carte du jour est gardée sur le
@@ -36,11 +38,7 @@ class _CarteDuJourScreenState extends State<CarteDuJourScreen> {
 
   DateTime get _maintenant => widget.now?.call() ?? DateTime.now();
 
-  String get _jour {
-    final d = _maintenant;
-    return '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-        '${d.day.toString().padLeft(2, '0')}';
-  }
+  String get _jour => jourParis(_maintenant);
 
   @override
   void initState() {

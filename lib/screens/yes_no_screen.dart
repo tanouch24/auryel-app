@@ -18,6 +18,8 @@ import '../api/api_client.dart';
 import '../api/rewards_api.dart';
 import '../state/auth_controller.dart';
 
+import 'package:auryel/data/heure_paris.dart';
+
 /// Tirage Oui / Non (11/10/2026) : gratuit, sans IA. Une carte des 22
 /// arcanes majeurs, une tendance (oui / non / pas encore), une phrase
 /// d'éclairage et un conseil. Jamais une certitude.
@@ -289,9 +291,7 @@ class YesNoQuota {
   static const _cleJour = 'yesno_jour';
   static const _cleNombre = 'yesno_nombre';
 
-  static String _jour(DateTime d) =>
-      '${d.year}-${d.month.toString().padLeft(2, '0')}-'
-      '${d.day.toString().padLeft(2, '0')}';
+  static String _jour(DateTime d) => jourParis(d);
 
   /// Questions déjà posées aujourd'hui.
   static Future<int> faitesAujourdhui({DateTime? now}) async {
