@@ -25,6 +25,7 @@ class RoueReponsesDialog extends StatefulWidget {
     required this.onSpin,
     this.spinDuration = const Duration(milliseconds: 4200),
     this.random,
+    this.retryDelays = const [Duration(seconds: 1), Duration(seconds: 3)],
   });
 
   final String guideName;
@@ -35,6 +36,10 @@ class RoueReponsesDialog extends StatefulWidget {
 
   /// Choix de la case parmi celles du gain tiré (tests).
   final math.Random? random;
+
+  /// Pauses avant de rejouer le tour après une coupure réseau (J7). Le
+  /// serveur ne tire qu'une fois par droit : rejouer relit le gain.
+  final List<Duration> retryDelays;
 
   /// Cases de la roue : uniquement des gains possibles, +1 plus fréquent à
   /// l'œil comme dans le tirage réel.
@@ -103,27 +108,35 @@ class _RoueReponsesDialogState extends State<RoueReponsesDialog>
     // exactement sur une case de ce gain.
     RoueTour? tour;
     try {
-      tour = await widget.onSpin();
+      tour = await _spinAvecReprise();
     } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _spinning = false;
-        _erreur = e.statusCode == 410
-            ? 'Cette roue n’est plus disponible.'
-            : e.statusCode == 409
-            ? 'Cette roue a déjà été tournée.'
-            : 'La roue ne répond pas. Réessaie dans un instant.';
-        _done = e.statusCode == 410 || e.statusCode == 409;
-      });
-      return;
+      // 409 : la roue a déjà été tournée (souvent : réseau coupé pendant le
+      // tour). Le serveur renvoie alors le gain crédité : on l'affiche.
+      tour = RoueTour.depuisDejaTourne(e);
+      if (tour == null) {
+        if (!mounted) return;
+        setState(() {
+          _spinning = false;
+          _erreur = e.statusCode == 410
+              ? 'Cette roue n’est plus disponible.'
+              : e.statusCode == 409
+              ? 'Cette roue a déjà été tournée : ton gain est sur ton compte.'
+              : 'La roue ne répond pas. Réessaie dans un instant.';
+          _done = e.statusCode == 410 || e.statusCode == 409;
+        });
+        return;
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
         _spinning = false;
-        _erreur = 'Pas de connexion. Vérifie ton réseau et réessaie.';
+        _erreur =
+            'Pas de connexion. Vérifie ton réseau et réessaie : '
+            'si la roue a déjà tourné, ton gain s’affichera.';
       });
       return;
     }
+    if (!mounted) return;
     final indices = [
       for (var i = 0; i < RoueReponsesDialog.cases.length; i++)
         if (RoueReponsesDialog.cases[i] == tour.prize) i,
@@ -139,6 +152,22 @@ class _RoueReponsesDialogState extends State<RoueReponsesDialog>
       _done = true;
       _tour = tour;
     });
+  }
+
+  /// Tour serveur, rejoué après une coupure réseau (pas après une réponse
+  /// d'erreur du serveur). Rejouer est sans risque : un droit ne se tire
+  /// qu'une fois, la 2e réponse est 409 avec le gain déjà crédité.
+  Future<RoueTour> _spinAvecReprise() async {
+    for (var essai = 0; ; essai++) {
+      try {
+        return await widget.onSpin();
+      } on ApiException {
+        rethrow;
+      } catch (_) {
+        if (essai >= widget.retryDelays.length || !mounted) rethrow;
+        await Future<void>.delayed(widget.retryDelays[essai]);
+      }
+    }
   }
 
   @override
@@ -451,10 +480,10 @@ class RoueReponsesFlow {
         guideName: guideName,
         onSpin: () => api.tournerRoue(token, droit.grantId!),
       );
-      if (tour != null) {
-        consultation?.refreshAll();
-        await rewards?.refresh();
-      }
+      // Toujours relire le solde : après une coupure, le gain a pu être
+      // crédité même si la roue n'a pas pu l'afficher.
+      consultation?.refreshAll();
+      await rewards?.refresh();
       return tour;
     } catch (_) {
       return null;

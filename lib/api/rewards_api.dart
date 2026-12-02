@@ -455,6 +455,26 @@ class RoueTour {
       freeRepliesRemaining: r is num ? r.toInt() : null,
     );
   }
+
+  /// J7 (02/12/2026) : le serveur répond 409 `already_used` avec le gain
+  /// déjà crédité (`prize`, `free_replies_remaining`) quand on rejoue un
+  /// tour. Utile après une coupure réseau : le premier appel a pu aboutir
+  /// côté serveur sans que la réponse arrive. Renvoie `null` si le gain
+  /// n'est pas lisible (corps d'erreur non exposé par le client HTTP).
+  static RoueTour? depuisDejaTourne(ApiException e) {
+    if (e.statusCode != 409) return null;
+    Object? corps;
+    try {
+      // `details` (corps décodé de l'erreur) n'existe que dans les versions
+      // récentes d'ApiClient : lecture tolérante.
+      corps = (e as dynamic).details;
+    } catch (_) {
+      return null;
+    }
+    if (corps is! Map) return null;
+    final tour = RoueTour.fromJson(Map<String, dynamic>.from(corps));
+    return tour.prize > 0 ? tour : null;
+  }
 }
 
 /// Jeu Oui / Non répondu par le guide (22/11/2026).
