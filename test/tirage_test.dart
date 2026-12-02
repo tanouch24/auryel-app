@@ -252,17 +252,22 @@ void main() {
       );
       expect(find.text('Un nouveau tirage'), findsOneWidget);
       expect(find.text(kExplorerPremiumRequis), findsOneWidget);
+      expect(find.byKey(const Key('tirage-gate-debloquer')), findsOneWidget);
       expect(find.textContaining('vidéo'), findsNothing);
     });
 
-    testWidgets('lecture du jour faite -> « Reviens demain »', (tester) async {
+    testWidgets('lecture du jour faite -> « Elle revient demain »', (
+      tester,
+    ) async {
       await _pump(
         tester,
         statutAuth({'can_generate': false, 'daily_quota_exhausted': true}),
         explorerGeneration: true,
       );
       expect(
-        find.text('Reviens demain pour l’expérience du jour.'),
+        find.text(
+          'Tu as déjà fait cette lecture aujourd’hui. Elle revient demain.',
+        ),
         findsOneWidget,
       );
       expect(find.textContaining('vidéo'), findsNothing);

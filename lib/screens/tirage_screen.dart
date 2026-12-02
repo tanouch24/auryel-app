@@ -6,6 +6,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/achat_tirage.dart'
+    show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
     show kExplorerPremiumRequis, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
@@ -86,6 +88,12 @@ class _TirageScreenState extends State<TirageScreen> {
   bool _generationReady = true;
   bool _generationLoading = false;
   String? _generationError;
+
+  /// Le serveur demande un tirage ou Premium : le voile propose l'achat.
+  bool _generationPremiumRequired = false;
+
+  /// Vérification impossible (réseau) : le voile propose « Réessayer ».
+  bool _generationRetryable = false;
   String? _generationRequestKey;
   bool _generationAccessRequested = false;
   bool _dailyQuotaExhausted = false;
@@ -134,12 +142,22 @@ class _TirageScreenState extends State<TirageScreen> {
       if (mounted) setState(() => _generationReady = true);
       return;
     }
-    final token = await auth.currentToken();
-    if (!mounted || token == null || token.isEmpty) return;
     setState(() {
       _generationLoading = true;
       _generationError = null;
+      _generationPremiumRequired = false;
+      _generationRetryable = false;
     });
+    final token = await auth.currentToken();
+    if (!mounted) return;
+    if (token == null || token.isEmpty) {
+      setState(() {
+        _generationLoading = false;
+        _generationRetryable = true;
+        _generationError = 'Vérifie ta connexion pour continuer.';
+      });
+      return;
+    }
     try {
       final status = await rewards.getExplorerGenerationStatus(
         bearer: token,
@@ -150,23 +168,29 @@ class _TirageScreenState extends State<TirageScreen> {
         _generationReady = status.canGenerate;
         _dailyQuotaExhausted = status.dailyQuotaExhausted;
         if (status.premiumRequired) {
+          _generationPremiumRequired = true;
           _generationError = kExplorerPremiumRequis;
         } else if (_dailyQuotaExhausted) {
           _generationError = messageQuotaExplorer(context);
+        } else if (!status.canGenerate) {
+          _generationPremiumRequired = true;
+          _generationError = _rewardRequiredMessage;
         }
       });
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _generationReady = false;
+        _generationRetryable = e.code != 'invalid_experience_type';
         _generationError = e.code == 'invalid_experience_type'
             ? 'Cette expérience est indisponible.'
-            : 'Vérifie ta connexion pour continuer.';
+            : 'La vérification n’a pas abouti. Réessaie dans un instant.';
       });
     } on ApiNetworkException {
       if (!mounted) return;
       setState(() {
         _generationReady = false;
+        _generationRetryable = true;
         _generationError = 'Vérifie ta connexion pour continuer.';
       });
     } finally {
@@ -266,12 +290,8 @@ class _TirageScreenState extends State<TirageScreen> {
       setState(() => _save = _SaveState.saveRetryable);
     } on ApiException catch (e) {
       if (!mounted) return;
-      if (e.code == 'explorer_premium_required') {
-        setState(() {
-          _save = _SaveState.idle;
-          _generationReady = false;
-          _generationError = _rewardRequiredMessage;
-        });
+      if (estRefusSansTirage(e)) {
+        await _proposerAchatPuisRelancer();
         return;
       }
       if (e.code == 'explorer_daily_quota_exhausted') {
@@ -306,6 +326,30 @@ class _TirageScreenState extends State<TirageScreen> {
     await _storeExplorerContext(result);
   }
 
+  /// Refus sans tirage : les trois cartes restent posées, l'achat est
+  /// proposé, puis le tirage est relancé avec la même clé (sûr côté serveur).
+  Future<void> _proposerAchatPuisRelancer() async {
+    setState(() => _save = _SaveState.idle);
+    final achete = await ouvrirAchatTirage(context, experienceType: 'tarot');
+    if (!mounted) return;
+    if (achete) {
+      await _saveAndReveal();
+      return;
+    }
+    setState(() {
+      _generationReady = false;
+      _generationPremiumRequired = true;
+      _generationError = _rewardRequiredMessage;
+    });
+  }
+
+  /// Bouton du voile : achat, puis nouvelle vérification serveur.
+  Future<void> _debloquerDepuisVoile() async {
+    final achete = await ouvrirAchatTirage(context, experienceType: 'tarot');
+    if (!mounted || !achete) return;
+    await _loadGenerationAccess();
+  }
+
   Future<void> _failExplorerGeneration(Object error) async {
     if (error is ApiUnauthorizedException) {
       final auth = AuthScope.of(context);
@@ -325,13 +369,9 @@ class _TirageScreenState extends State<TirageScreen> {
       });
       return;
     }
-    if (error is ApiException && error.code == 'explorer_premium_required') {
-      setState(() {
-        _explorerGeneration = null;
-        _save = _SaveState.idle;
-        _generationReady = false;
-        _generationError = _rewardRequiredMessage;
-      });
+    if (estRefusSansTirage(error)) {
+      setState(() => _explorerGeneration = null);
+      await _proposerAchatPuisRelancer();
       return;
     }
     if (error is ApiException &&
@@ -468,7 +508,9 @@ class _TirageScreenState extends State<TirageScreen> {
   }
 
   Widget _buildGenerationGate() {
-    final loading = _generationLoading;
+    // Tant que le serveur n'a pas répondu, aucun texte de paiement : un
+    // compte Premium ou avec des tirages ne doit pas le voir passer.
+    final loading = _generationLoading || _generationError == null;
     return ColoredBox(
       color: const Color(0xE6120E17),
       child: Center(
@@ -484,12 +526,25 @@ class _TirageScreenState extends State<TirageScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                _generationError ?? _rewardRequiredMessage,
+                loading ? 'Un instant.' : _generationError!,
                 textAlign: TextAlign.center,
                 style: AuryelText.body(color: AuryelColors.textMuted),
               ),
               const SizedBox(height: 22),
-              if (loading) const CircularProgressIndicator(),
+              if (loading)
+                const CircularProgressIndicator()
+              else if (_generationPremiumRequired)
+                FilledButton(
+                  key: const Key('tirage-gate-debloquer'),
+                  onPressed: _debloquerDepuisVoile,
+                  child: const Text('Débloquer ce tirage'),
+                )
+              else if (_generationRetryable)
+                OutlinedButton(
+                  key: const Key('tirage-gate-reessayer'),
+                  onPressed: _loadGenerationAccess,
+                  child: const Text('Réessayer'),
+                ),
             ],
           ),
         ),
