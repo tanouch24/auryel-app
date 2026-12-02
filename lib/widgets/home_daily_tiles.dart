@@ -7,7 +7,6 @@ import '../data/content_repository.dart';
 import '../data/daily_share_tracker.dart';
 import '../data/daily_thought.dart';
 import '../data/thought_widget_sync.dart';
-import '../screens/tirage_screen.dart';
 import '../screens/yes_no_screen.dart';
 import '../state/auryel_state.dart';
 import '../state/consultation_controller.dart';
@@ -19,7 +18,7 @@ import 'icones_gravees.dart';
 import 'tuiles_animees.dart';
 import '../screens/carte_du_jour_screen.dart';
 
-import 'package:auryel/data/heure_paris.dart';
+import '../data/heure_paris.dart';
 
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
 /// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le

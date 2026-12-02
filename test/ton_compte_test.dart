@@ -28,6 +28,20 @@ TonCompteEtat _etat({
 
 void main() {
   group('valeurs affichées', () {
+    test('B16 : pendant le chargement, jamais « 0 »', () {
+      const e = TonCompteEtat(
+        premium: false,
+        reponses: 0,
+        reponsesOffertes: false,
+        tirages: 0,
+        ouiNonFaits: 0,
+        carteFaite: false,
+        avisGratuit: false,
+        chargement: true,
+      );
+      expect(e.valeurReponses, '…');
+    });
+
     test('compte gratuit', () {
       final e = _etat(reponses: 3, offertes: true, ouiNon: 1);
       expect(e.valeurReponses, '3 offertes');

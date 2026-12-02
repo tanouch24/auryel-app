@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/streak_sync.dart';
 import '../state/consultation_controller.dart';
 import '../data/tarot_deck.dart';
+import '../data/tirages_du_jour.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/explorer_share.dart';
 import '../widgets/gold_button.dart';
@@ -18,7 +19,7 @@ import '../api/api_client.dart';
 import '../api/rewards_api.dart';
 import '../state/auth_controller.dart';
 
-import 'package:auryel/data/heure_paris.dart';
+import '../data/heure_paris.dart';
 
 /// Tirage Oui / Non (11/10/2026) : gratuit, sans IA. Une carte des 22
 /// arcanes majeurs, une tendance (oui / non / pas encore), une phrase
@@ -308,6 +309,7 @@ class YesNoQuota {
         (p.getString(_cleJour) == jour ? p.getInt(_cleNombre) ?? 0 : 0) + 1;
     await p.setString(_cleJour, jour);
     await p.setInt(_cleNombre, n);
+    TiragesDuJour.signaler();
     return n;
   }
 }

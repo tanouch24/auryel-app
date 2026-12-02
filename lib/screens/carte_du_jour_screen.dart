@@ -12,7 +12,7 @@ import '../widgets/premium_decor.dart';
 import '../widgets/tarot_card_back.dart';
 import 'onboarding/jeux/jeux_widgets.dart';
 
-import 'package:auryel/data/heure_paris.dart';
+import '../data/heure_paris.dart';
 
 /// Carte du jour (22/11/2026) : UNE carte, une fois par jour, gratuite et
 /// sans IA. Avant, la tuile ouvrait un tirage de 3 cartes gratuit et sans

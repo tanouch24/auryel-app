@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'heure_paris.dart';
@@ -16,6 +17,13 @@ class TiragesDuJour {
 
   static String _cle(String tirage) => 'tirage_fait_$tirage';
 
+  /// Change à chaque tirage du jour noté (carte du jour, Oui/Non…), d'où
+  /// qu'il soit lancé : « Ton compte » écoute et se relit (B14, 02/12/2026).
+  static final ValueNotifier<int> changements = ValueNotifier<int>(0);
+
+  /// Prévient les écrans qu'un tirage du jour vient d'être fait.
+  static void signaler() => changements.value++;
+
   /// Vrai si [tirage] a déjà été fait aujourd'hui.
   static Future<bool> fait(String tirage, {DateTime? now}) async {
     final p = await SharedPreferences.getInstance();
@@ -26,5 +34,6 @@ class TiragesDuJour {
   static Future<void> marquer(String tirage, {DateTime? now}) async {
     final p = await SharedPreferences.getInstance();
     await p.setString(_cle(tirage), _jour(now ?? DateTime.now()));
+    signaler();
   }
 }

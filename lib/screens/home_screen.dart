@@ -54,7 +54,7 @@ import '../config/app_mode.dart';
 import '../widgets/ton_compte.dart';
 import '../widgets/motivation_du_jour.dart';
 
-import 'package:auryel/data/heure_paris.dart';
+import '../data/heure_paris.dart';
 
 /// Reset DEBUG uniquement (geste caché — appui long sur l'icône profil,
 /// visible seulement en `kDebugMode`).

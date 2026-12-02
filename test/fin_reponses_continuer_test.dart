@@ -22,7 +22,6 @@ import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/iap_gateway.dart';
 import 'package:auryel/data/onboarding_record.dart';
 import 'package:auryel/data/onboarding_repository.dart';
-import 'package:auryel/data/purchase.dart';
 import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/chat_screen.dart';
 import 'package:auryel/web/pending_question_store.dart';

@@ -1,6 +1,5 @@
 import 'roue_reponses.dart';
 import '../analytics/journey.dart';
-import '../config/roue_config.dart';
 
 import 'dart:async';
 

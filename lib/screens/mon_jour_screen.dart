@@ -20,7 +20,8 @@ import '../widgets/icones_gravees.dart';
 import '../config/app_mode.dart';
 import '../widgets/ton_compte.dart';
 
-import 'package:auryel/data/heure_paris.dart';
+import '../data/heure_paris.dart';
+import '../data/tirages_du_jour.dart';
 
 /// Onglet central « Mon jour » (18/11/2026, Nathanyel) : tout ce que la
 /// personne a pour aujourd'hui, au même endroit.
@@ -39,17 +40,48 @@ class MonJourScreen extends StatefulWidget {
   State<MonJourScreen> createState() => _MonJourScreenState();
 }
 
-class _MonJourScreenState extends State<MonJourScreen> {
+class _MonJourScreenState extends State<MonJourScreen>
+    with WidgetsBindingObserver {
   DailyThought? _pensee;
   SkyToday? _ciel;
   bool _cielCharge = false;
   List<ConsultationRecap>? _recaps;
+  Timer? _minuit;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_charger());
+    });
+    _programmerMinuit();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _minuit?.cancel();
+    super.dispose();
+  }
+
+  /// C39 : au retour dans l'appli, Mon jour se relit (solde compris).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(_charger(actualiser: true));
+      _programmerMinuit();
+    }
+  }
+
+  /// B15 : à minuit (Paris), la date, l'horoscope et la pensée changent
+  /// même si l'appli reste ouverte.
+  void _programmerMinuit() {
+    _minuit?.cancel();
+    _minuit = Timer(avantMinuitParis() + const Duration(seconds: 2), () {
+      if (!mounted) return;
+      unawaited(_charger());
+      _programmerMinuit();
     });
   }
 
@@ -120,7 +152,11 @@ class _MonJourScreenState extends State<MonJourScreen> {
       _cielCharge = true;
       _recaps = resultats[2] as List<ConsultationRecap>?;
     });
-    if (actualiser) unawaited(consultation?.refresh());
+    if (actualiser) {
+      unawaited(consultation?.refresh());
+      // « Ton compte » (carte du jour, Oui/Non) se relit aussi.
+      TiragesDuJour.signaler();
+    }
   }
 
   void _aller(int onglet) => MainNavScope.maybeOf(context)?.goToTab(onglet);
@@ -178,6 +214,8 @@ class _MonJourScreenState extends State<MonJourScreen> {
             child: RefreshIndicator(
               onRefresh: () => _charger(actualiser: true),
               child: ListView(
+                // C39 : le geste marche même quand la page ne défile pas.
+                physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
                 children: [
                   Row(

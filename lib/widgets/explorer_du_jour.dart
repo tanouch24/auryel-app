@@ -422,10 +422,11 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
     final video = suggeree != null && !suggeree.payante
         ? null
         : explorerVideoAssetFor(typeVisuel);
-    final image =
-        suggeree?.image ?? 'assets/images/explorer/$typeVisuel.jpg';
+    final image = suggeree?.image ?? 'assets/images/explorer/$typeVisuel.jpg';
     final titre =
-        etat.suggestion?.titre ?? suggeree?.titre ?? titreExperience(typeVisuel);
+        etat.suggestion?.titre ??
+        suggeree?.titre ??
+        titreExperience(typeVisuel);
     final explication =
         etat.suggestion?.texte ??
         suggeree?.explication ??
@@ -486,11 +487,15 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              titre,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: AuryelText.displaySerif(fontSize: 21),
+                            // C40 : rétrécit sur petit écran, jamais coupé.
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                titre,
+                                maxLines: 1,
+                                style: AuryelText.displaySerif(fontSize: 21),
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
@@ -508,7 +513,7 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
                             Text(
                               texte,
                               key: const Key('home-experience-du-jour-texte'),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: AuryelText.body(
                                 fontSize: 12.5,

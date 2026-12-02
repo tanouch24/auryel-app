@@ -10,14 +10,15 @@ import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../api/avis_compte_api.dart';
 import '../config/app_mode.dart';
+import '../data/heure_paris.dart';
 import '../data/tirages_du_jour.dart';
 import '../screens/yes_no_screen.dart'
     show YesNoQuota, YesNoScreen, kYesNoParJour;
 import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
+import 'achat_tirage.dart' show prixTirage;
 import 'main_nav_scope.dart';
-import '../screens/tirage_screen.dart';
 import '../screens/avis_de_recherche_screen.dart';
 import 'tuiles_animees.dart';
 import '../screens/carte_du_jour_screen.dart';
@@ -32,6 +33,7 @@ class TonCompteEtat {
     required this.ouiNonFaits,
     required this.carteFaite,
     required this.avisGratuit,
+    this.chargement = false,
   });
 
   final bool premium;
@@ -46,7 +48,11 @@ class TonCompteEtat {
   final bool carteFaite;
   final bool avisGratuit;
 
+  /// Solde pas encore reçu du serveur : on n'affiche pas « 0 » (B16).
+  final bool chargement;
+
   String get valeurReponses {
+    if (chargement) return '…';
     if (reponses <= 0) return '0';
     if (premium) return '$reponses ce mois-ci';
     if (reponsesOffertes) {
@@ -92,18 +98,56 @@ class TonCompteCarte extends StatefulWidget {
   State<TonCompteCarte> createState() => _TonCompteCarteState();
 }
 
-class _TonCompteCarteState extends State<TonCompteCarte> {
+class _TonCompteCarteState extends State<TonCompteCarte>
+    with WidgetsBindingObserver {
   bool _carteFaite = false;
   int _ouiNonFaits = 0;
   AvisStatut? _avis;
   int? _ongletPrecedent;
+  Timer? _minuit;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    TiragesDuJour.changements.addListener(_surChangement);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(_charger());
     });
+    _programmerMinuit();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    TiragesDuJour.changements.removeListener(_surChangement);
+    _minuit?.cancel();
+    super.dispose();
+  }
+
+  /// B14 : une carte du jour ou un Oui/Non lancé d'ailleurs (tuiles de
+  /// l'Accueil) relit le bloc.
+  void _surChangement() {
+    if (mounted) unawaited(_charger());
+  }
+
+  /// B15 : à minuit (heure de Paris), le bloc repart à zéro même si
+  /// l'appli reste ouverte.
+  void _programmerMinuit() {
+    _minuit?.cancel();
+    _minuit = Timer(avantMinuitParis() + const Duration(seconds: 2), () {
+      if (!mounted) return;
+      unawaited(_charger());
+      _programmerMinuit();
+    });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      unawaited(_charger());
+      _programmerMinuit();
+    }
   }
 
   @override
@@ -137,16 +181,36 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
     }
   }
 
+  /// C35 : questions Oui/Non restantes selon le serveur (`null` si le
+  /// serveur ne répond pas : on garde le compte du téléphone).
+  Future<int?> _ouiNonRestantsServeur() async {
+    if (widget.avisLoader != null) return null; // tests : pas de réseau
+    final auth = AuthScope.maybeOf(context);
+    final api = auth?.rewardsApi;
+    if (auth == null || api == null || !auth.isSignedIn) return null;
+    try {
+      final token = await auth.currentToken();
+      if (token == null || token.isEmpty) return null;
+      return (await api.ouiNonStatut(token)).restantes;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _charger() async {
     final resultats = await Future.wait<Object?>([
       TiragesDuJour.fait(TiragesDuJour.carteDuJour),
       YesNoQuota.faitesAujourdhui(),
       _statutAvis(),
+      _ouiNonRestantsServeur(),
     ]);
     if (!mounted) return;
+    final serveur = resultats[3] as int?;
     setState(() {
       _carteFaite = resultats[0]! as bool;
-      _ouiNonFaits = resultats[1]! as int;
+      _ouiNonFaits = serveur != null
+          ? (kYesNoParJour - serveur).clamp(0, kYesNoParJour)
+          : resultats[1]! as int;
       _avis = resultats[2] as AvisStatut?;
     });
   }
@@ -164,9 +228,9 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
 
   void _ouiNon() => unawaited(_ouvrirEcran(const YesNoScreen()));
 
-  void _carte() => _carteFaite
-      ? _aller(kTabExplorer)
-      : unawaited(_ouvrirEcran(const CarteDuJourScreen()));
+  /// C37 : une fois tirée, la case rouvre la carte du jour (jamais l'onglet
+  /// payant).
+  void _carte() => unawaited(_ouvrirEcran(const CarteDuJourScreen()));
 
   void _avisDeRecherche() =>
       unawaited(_ouvrirEcran(const AvisDeRechercheScreen()));
@@ -178,6 +242,11 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
     final premium = consultation?.quota?.isPremium ?? false;
     final detresse = consultation?.distress ?? false;
     final enCompte = consultation?.repliesDisplayed ?? 0;
+    // B16 : rien reçu du serveur pour l'instant.
+    final chargement =
+        consultation != null &&
+        consultation.time == null &&
+        consultation.quota == null;
     // Bienvenue pas encore ouverte : les 3 réponses offertes ne sont pas
     // encore créditées sur le compte.
     final bienvenue =
@@ -195,14 +264,22 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
       ouiNonFaits: _ouiNonFaits,
       carteFaite: _carteFaite,
       avisGratuit: _avis?.actif == true && _avis?.gratuit == true,
+      chargement: chargement,
     );
+    // B16 : plus de réponses -> la case mène aux formules (Premium ou
+    // achat), jamais en détresse.
+    final plusDeReponses = !chargement && etat.reponses <= 0 && !detresse;
+    final ouvrirReponses = plusDeReponses
+        ? () => _aller(kTabTarifs)
+        : () => _aller(kTabConsultation);
+    final prix = prixTirage(context);
     final p = widget.prefixe;
     final lignes = <_Ligne>[
       _Ligne(
         cle: '$p-reponses',
         libelle: coachText('Réponses de ton guide'),
-        valeur: etat.valeurReponses,
-        onTap: () => _aller(kTabConsultation),
+        valeur: plusDeReponses ? '0 · Recharger' : etat.valeurReponses,
+        onTap: ouvrirReponses,
       ),
       if (tirageVisible('oui_non'))
         _Ligne(
@@ -232,19 +309,24 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
                 'Expériences écrites par ton coach',
               )
             : pourIphone('Tirages disponibles', 'Expériences disponibles'),
-        valeur: etat.valeurTirages,
+        valeur: !premium && etat.tirages <= 0 && prix != null
+            ? '$prix l’un'
+            : etat.valeurTirages,
         onTap: () => _aller(kTabExplorer),
       ),
     ];
     if (widget.compact) {
-      final ouiNonDispo = premium || etat.ouiNonFaits < kYesNoParJour;
+      // C36 : Premium a aussi 1 question par jour.
+      final ouiNonDispo = etat.ouiNonFaits < kYesNoParJour;
       final cases = <(String, String, String, VoidCallback, bool)>[
         (
           '$p-reponses',
-          premium ? '${etat.reponses}' : etat.valeurReponses,
-          'Réponses',
-          () => _aller(kTabConsultation),
-          etat.reponses > 0,
+          chargement
+              ? '…'
+              : (premium ? '${etat.reponses}' : etat.valeurReponses),
+          plusDeReponses ? 'Recharger' : 'Réponses',
+          ouvrirReponses,
+          !chargement && etat.reponses > 0,
         ),
         if (tirageVisible('oui_non'))
           ('$p-oui-non', etat.valeurOuiNon, 'Oui / Non', _ouiNon, ouiNonDispo),
@@ -256,10 +338,15 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
             '$p-tirages',
             premium
                 ? '1 par jour'
-                : (etat.tirages > 1
-                      ? '${etat.tirages} tirages'
-                      : '${etat.tirages} tirage'),
-            premium ? 'Par tirage' : 'Disponible',
+                : etat.tirages > 0
+                ? (etat.tirages > 1 ? '${etat.tirages} tirages' : '1 tirage')
+                // C38 : sans tirage, le prix du magasin plutôt que « 0 ».
+                : (prix ?? 'Tirages'),
+            premium
+                ? 'Par tirage'
+                : etat.tirages > 0
+                ? 'Disponible'
+                : (prix != null ? 'Le tirage' : 'À l’unité'),
             () => _aller(kTabExplorer),
             premium || etat.tirages > 0,
           ),
@@ -303,26 +390,32 @@ class _TonCompteCarteState extends State<TonCompteCarte> {
                             padding: const EdgeInsets.fromLTRB(4, 14, 4, 9),
                             child: Column(
                               children: [
-                                Text(
-                                  cases[i].$2,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AuryelText.body(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: AuryelColors.goldLight,
+                                // C40 : sur petit écran, le texte rétrécit au lieu d'être coupé.
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    cases[i].$2,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    style: AuryelText.body(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w700,
+                                      color: AuryelColors.goldLight,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
-                                  cases[i].$3,
-                                  textAlign: TextAlign.center,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AuryelText.body(
-                                    fontSize: 11,
-                                    color: AuryelColors.textMuted,
+                                // C40 : sur petit écran, le texte rétrécit au lieu d'être coupé.
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    cases[i].$3,
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    style: AuryelText.body(
+                                      fontSize: 11,
+                                      color: AuryelColors.textMuted,
+                                    ),
                                   ),
                                 ),
                               ],
