@@ -68,8 +68,10 @@ class _MonJourScreenState extends State<MonJourScreen>
   /// C39 : au retour dans l'appli, Mon jour se relit (solde compris).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Le solde est déjà relu par l'appli au retour au premier plan : ici,
+    // seulement le contenu de l'écran (un seul refresh, test C. Lifecycle).
     if (state == AppLifecycleState.resumed && mounted) {
-      unawaited(_charger(actualiser: true));
+      unawaited(_charger());
       _programmerMinuit();
     }
   }
