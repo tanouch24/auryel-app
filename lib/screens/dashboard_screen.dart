@@ -30,6 +30,7 @@ import '../state/consultation_controller.dart';
 import '../state/purchase_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/abonnement_apres_suppression.dart';
 import '../widgets/proposer_compte.dart';
 import '../widgets/advisors_carousel.dart';
 import '../state/meta_consent_controller.dart';
@@ -299,11 +300,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
           'Supprimer mon compte ?',
           style: AuryelText.display(fontSize: 18, fontWeight: FontWeight.w600),
         ),
-        content: Text(
-          'Cette action supprimera ton compte Auryel et les données associées '
-          'selon notre politique de confidentialité. Cette action est '
-          'irréversible.',
-          style: AuryelText.body(fontSize: 13.5, color: AuryelColors.textMuted),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Cette action supprimera ton compte Auryel et les données '
+                'associées selon notre politique de confidentialité. Cette '
+                'action est irréversible.',
+                style: AuryelText.body(
+                  fontSize: 13.5,
+                  color: AuryelColors.textMuted,
+                ),
+              ),
+              // J6 : l'abonnement du magasin continue après la suppression.
+              const AbonnementApresSuppression(),
+            ],
+          ),
         ),
         actions: [
           TextButton(
