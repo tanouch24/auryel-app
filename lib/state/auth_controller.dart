@@ -24,6 +24,7 @@ import '../data/app_profile.dart';
 import '../data/auth_repository.dart';
 import '../data/installation_id_store.dart';
 import '../data/local_user_data.dart';
+import '../services/apple_identity.dart';
 import '../services/google_identity.dart';
 import '../web/wa_code.dart';
 
@@ -135,8 +136,12 @@ class AuthController extends ChangeNotifier {
     InstallationIdStore? installationIdStore,
     Future<void> Function()? pushUnregister,
     GoogleIdentity? googleIdentity,
+    AppleIdentity? appleIdentity,
   }) : _repo = repository,
        _googleIdentity = googleIdentity,
+       _appleIdentity =
+           appleIdentity ??
+           (appleSignInSupported ? PluginAppleIdentity() : null),
        _pushUnregister = pushUnregister,
        _profileApi = profileApi,
        _consultationApi = consultationApi,
@@ -161,6 +166,18 @@ class AuthController extends ChangeNotifier {
   /// aucun appel à `/api/app/auth/google/config`.
   final GoogleIdentity? _googleIdentity;
   GoogleAuthConfig? _googleConfig;
+
+  /// « Se connecter avec Apple » : iPhone seulement (`null` ailleurs).
+  final AppleIdentity? _appleIdentity;
+
+  /// `true` si le bouton Apple doit être proposé (iPhone).
+  bool get appleSignInAvailable => _appleIdentity != null;
+
+  /// Renseigné après une connexion Google / Apple faite depuis le compte
+  /// invisible : `true` si l'historique sans compte n'a PAS été rattaché
+  /// (il reste sur le compte sans compte de ce téléphone). Lu puis remis à
+  /// `false` par l'écran qui l'annonce.
+  bool guestLeftBehind = false;
   final ProfileApi _profileApi;
   final ConsultationApi _consultationApi;
   final TirageApi _tirageApi;
@@ -324,14 +341,24 @@ class AuthController extends ChangeNotifier {
   /// via `GET /api/account`. Mêmes règles post-jeton que [verifyCode] :
   /// - erreurs métier (400/409/503) -> lèvent [ApiException] (aucun jeton écrit) ;
   /// - jeton OK mais réseau KO sur /account -> session ouverte en mode dégradé.
-  Future<void> registerWithPassword(String email, String password) =>
-      _authWithToken(
-        () async => _repo.registerWithPasswordAndStore(
-          email,
-          password,
-          installationId: await installationId(),
-        ),
-      );
+  ///
+  /// J3 (30/11/2026) : si la session en cours est celle du compte invisible
+  /// (personne entrée sans compte), on le CONVERTIT au lieu d'en créer un
+  /// second : sinon le serveur répond « un compte existe déjà sur ce
+  /// téléphone » à quelqu'un qui n'a ni e-mail ni mot de passe.
+  Future<void> registerWithPassword(String email, String password) async {
+    if (await _sessionIsGuest()) {
+      await convertGuest(email, password);
+      return;
+    }
+    await _authWithToken(
+      () async => _repo.registerWithPasswordAndStore(
+        email,
+        password,
+        installationId: await installationId(),
+      ),
+    );
+  }
 
   /// `true` si la session ouverte est celle du compte invisible.
   bool get isGuest => _account?.isGuest ?? false;
@@ -439,14 +466,81 @@ class AuthController extends ChangeNotifier {
     }
     final idToken = await identity.obtainIdToken(serverClientId: clientId);
     if (idToken == null) return GoogleSignInOutcome.cancelled;
-    var isNew = false;
+    return _socialSignIn(
+      (installation, guestBearer) => _repo.loginWithGoogleAndStore(
+        idToken,
+        installationId: installation,
+        guestBearer: guestBearer,
+      ),
+    );
+  }
+
+  /// APPLE — fenêtre Apple -> jeton d'identité -> vérification serveur ->
+  /// MÊME session que l'e-mail. Mêmes erreurs que Google ; 404 si la route
+  /// n'est pas encore déployée.
+  Future<GoogleSignInOutcome> signInWithApple() async {
+    final identity = _appleIdentity;
+    if (identity == null) {
+      throw ApiException(
+        503,
+        code: 'apple_unavailable',
+        message: 'Connexion Apple indisponible',
+      );
+    }
+    final credential = await identity.obtainCredential();
+    if (credential == null) return GoogleSignInOutcome.cancelled;
+    return _socialSignIn(
+      (installation, guestBearer) => _repo.loginWithAppleAndStore(
+        credential.identityToken,
+        prenom: credential.givenName,
+        installationId: installation,
+        guestBearer: guestBearer,
+      ),
+    );
+  }
+
+  /// Socle commun Google / Apple. Si la session en cours est celle du compte
+  /// invisible, son jeton est transmis au serveur pour un rattachement ; si
+  /// le serveur ne confirme pas ce rattachement et qu'un NOUVEAU compte est
+  /// créé, [guestLeftBehind] passe à `true` (l'historique sans compte reste
+  /// sur le compte sans compte de ce téléphone).
+  Future<GoogleSignInOutcome> _socialSignIn(
+    Future<SocialLoginResult> Function(
+      String? installation,
+      String? guestBearer,
+    )
+    login,
+  ) async {
+    final installation = await installationId();
+    final wasGuest = await _sessionIsGuest();
+    final guestBearer = wasGuest ? await _repo.currentToken() : null;
+    SocialLoginResult? result;
     await _authWithToken(() async {
-      isNew = await _repo.loginWithGoogleAndStore(idToken);
-      return (await _repo.currentToken()) ?? '';
+      result = await login(installation, guestBearer);
+      return result!.token;
     });
-    return isNew
+    final r = result!;
+    guestLeftBehind = wasGuest && r.isNewAccount && r.guestMerged != true;
+    return r.isNewAccount
         ? GoogleSignInOutcome.newAccount
         : GoogleSignInOutcome.existingAccount;
+  }
+
+  /// `true` si la session en cours est celle du compte invisible. Relit le
+  /// compte si l'état local n'est pas encore connu (démarrage hors ligne).
+  Future<bool> _sessionIsGuest() async {
+    final known = _account;
+    if (known != null) return known.isGuest;
+    final token = await _repo.currentToken();
+    if (token == null || token.isEmpty) return false;
+    try {
+      final account = await _repo.fetchAccount().timeout(
+        const Duration(seconds: 4),
+      );
+      return account.isGuest;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// LEGACY (OTP) — étape 1. Hors parcours actif (conservé pour le futur

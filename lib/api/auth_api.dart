@@ -23,10 +23,37 @@ class GoogleAuthConfig {
   }
 }
 
+/// Réponse commune Google / Apple.
+class SocialLoginResult {
+  const SocialLoginResult({
+    required this.token,
+    required this.isNewAccount,
+    this.guestMerged,
+  });
+
+  final String token;
+  final bool isNewAccount;
+
+  /// `true` si le serveur a rattaché le compte invisible (sans compte) à ce
+  /// compte, `false` s'il dit ne pas l'avoir fait, `null` s'il n'en dit rien
+  /// (serveur actuel).
+  final bool? guestMerged;
+
+  factory SocialLoginResult.fromJson(Map<String, dynamic> json, String token) {
+    final merged = json['guest_merged'];
+    return SocialLoginResult(
+      token: token,
+      isNewAccount: json['is_new_account'] == true,
+      guestMerged: merged is bool ? merged : null,
+    );
+  }
+}
+
 /// Endpoints d'authentification du backend Auryel.
 ///
 /// GOOGLE — `GET /api/app/auth/google/config` -> { available, server_client_id }
-///          `POST /api/app/auth/google` {"id_token"} -> { token, is_new_account }
+///          `POST /api/app/auth/google` {"id_token", "installation_id"?} -> { token, is_new_account }
+/// APPLE  — `POST /api/app/auth/apple` {"identity_token", "prenom"?, "device_id"?} -> idem
 ///
 /// AUTH V2 — voie officielle app (email + mot de passe, AUCUN code OTP) :
 ///   POST /api/app/auth/register   {"email": "...", "password": "..."} -> { token }
@@ -147,16 +174,41 @@ class AuthApi {
   /// contre la MÊME session que la connexion e-mail. Erreurs : 401
   /// `invalid_google_token` / `google_email_unverified`, 409
   /// `account_unavailable` (compte supprimé), 503 `google_unavailable`.
-  Future<({String token, bool isNewAccount})> loginWithGoogle(
-    String idToken,
-  ) async {
+  ///
+  /// [installationId] : même champ `installation_id` que l'inscription
+  /// e-mail (limite d'un compte offert par téléphone). [guestBearer] : jeton
+  /// du compte invisible en cours, pour que le serveur puisse le rattacher
+  /// (ignoré par un serveur qui ne le gère pas).
+  Future<SocialLoginResult> loginWithGoogle(
+    String idToken, {
+    String? installationId,
+    String? guestBearer,
+  }) async {
     final json = await _client.postJson('/api/app/auth/google', {
       'id_token': idToken,
-    });
-    return (
-      token: _extractToken(json),
-      isNewAccount: json['is_new_account'] == true,
-    );
+      'installation_id': ?installationId,
+    }, bearer: guestBearer);
+    return SocialLoginResult.fromJson(json, _extractToken(json));
+  }
+
+  /// APPLE — « Se connecter avec Apple » (iPhone). Même réponse que Google.
+  /// Corps : `identity_token`, `prenom` (fourni par Apple à la 1re connexion
+  /// seulement), `device_id` (= identifiant d'installation, aussi envoyé
+  /// sous `installation_id` comme les autres inscriptions). 404 tant que la
+  /// route n'est pas déployée.
+  Future<SocialLoginResult> loginWithApple(
+    String identityToken, {
+    String? prenom,
+    String? installationId,
+    String? guestBearer,
+  }) async {
+    final json = await _client.postJson('/api/app/auth/apple', {
+      'identity_token': identityToken,
+      'prenom': ?prenom,
+      'device_id': ?installationId,
+      'installation_id': ?installationId,
+    }, bearer: guestBearer);
+    return SocialLoginResult.fromJson(json, _extractToken(json));
   }
 
   Future<void> requestCode(String email) async {

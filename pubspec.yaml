@@ -89,6 +89,8 @@ dependencies:
   pdfrx: ^2.6.1
   home_widget: ^0.10.0
   google_sign_in: ^7.2.0
+  # Se connecter avec Apple (règle App Store 4.8), iPhone seulement.
+  sign_in_with_apple: ^7.0.1
   play_install_referrer: ^0.5.0
   gal: ^3.0.1
 

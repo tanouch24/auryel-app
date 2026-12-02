@@ -103,12 +103,38 @@ class AuthRepository {
   /// GOOGLE — configuration publique du bouton « Continuer avec Google ».
   Future<GoogleAuthConfig> googleConfig() => _api.googleConfig();
 
-  /// GOOGLE — jeton d'identité -> session Auryel stockée. Renvoie `true` si
-  /// le compte vient d'être créé. Lève [ApiException] sans écrire de jeton.
-  Future<bool> loginWithGoogleAndStore(String idToken) async {
-    final result = await _api.loginWithGoogle(idToken);
+  /// GOOGLE — jeton d'identité -> session Auryel stockée. Lève
+  /// [ApiException] sans écrire de jeton. Le jeton du compte invisible en
+  /// cours (s'il y en a un) est transmis pour un éventuel rattachement.
+  Future<SocialLoginResult> loginWithGoogleAndStore(
+    String idToken, {
+    String? installationId,
+    String? guestBearer,
+  }) async {
+    final result = await _api.loginWithGoogle(
+      idToken,
+      installationId: installationId,
+      guestBearer: guestBearer,
+    );
     await _tokens.write(result.token);
-    return result.isNewAccount;
+    return result;
+  }
+
+  /// APPLE — même règle que Google.
+  Future<SocialLoginResult> loginWithAppleAndStore(
+    String identityToken, {
+    String? prenom,
+    String? installationId,
+    String? guestBearer,
+  }) async {
+    final result = await _api.loginWithApple(
+      identityToken,
+      prenom: prenom,
+      installationId: installationId,
+      guestBearer: guestBearer,
+    );
+    await _tokens.write(result.token);
+    return result;
   }
 
   /// LEGACY (OTP) — demande d'un code à usage unique par email. Conservé pour
