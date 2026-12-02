@@ -87,7 +87,7 @@ void main() {
 
     // Premium : nature non contractuelle des récompenses, fonctions V1 exclues.
     final premium = flat(kPremiumTermsInAppText);
-    expect(premium, contains('5 consultations par mois'));
+    expect(premium, contains('100 réponses de votre guide par mois'));
     expect(premium, contains('le prix du magasin fait foi'));
     expect(premium, contains('n\'est pas disponible à ce jour'));
     expect(premium, contains('conditions-partenaires'));

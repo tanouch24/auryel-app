@@ -119,8 +119,8 @@ vous décidez de les indiquer, les prénoms de personnes importantes pour
 vous ; à partir de la
 date de naissance, des éléments d'interprétation sont calculés côté serveur.
 Consultations : messages échangés avec le guide, historique des
-consultations et des lectures de l'onglet Tirages, temps de consultation consommé
-et disponible.
+consultations et des lectures de l'onglet Expériences, réponses utilisées
+et disponibles.
 Si vous nous contactez d'abord sur WhatsApp, les messages que vous y écrivez
 (hors numéro de téléphone) sont conservés chiffrés au plus 72 heures ; si
 vous créez ensuite votre compte Auryel, ils sont transmis à la mémoire de
@@ -218,7 +218,7 @@ CE QUE L'APPLICATION NE FAIT PAS
 
 Aucune donnée de localisation précise, de contacts, de micro ou de caméra en
 continu (les photos ne sont prises que si vous les choisissez pour une
-lecture de l'onglet Tirages). Aucun rapport de plantage tiers. Aucune publicité.
+lecture de l'onglet Expériences). Aucun rapport de plantage tiers. Aucune publicité.
 Aucune mesure publicitaire Meta sans votre consentement explicite.
 
 INTELLIGENCE ARTIFICIELLE
@@ -410,7 +410,7 @@ const String kPremiumTermsInAppText = '''
 AURYEL PREMIUM
 
 Auryel Premium est un abonnement payant donnant accès chaque mois à
-5 consultations avec votre guide et aux contenus du jour.
+100 réponses de votre guide et aux contenus du jour.
 Identifiant du produit : auryel_premium_monthly.
 Prix commercial de référence : 6,99 € par mois. Le prix effectivement
 facturé est celui affiché par le magasin (Google Play ou App Store) au
@@ -419,11 +419,11 @@ différence, le prix du magasin fait foi.
 
 CONTENU
 
-5 consultations par mois. Une consultation comprend 20 réponses de votre
-guide, utilisables en plusieurs fois. L'abonnement donne aussi accès, une
+100 réponses de votre guide par mois, utilisables en plusieurs fois.
+L'abonnement donne aussi accès, une
 fois par jour chacun, aux tirages écrits par votre guide (tarot 3 cartes,
 boule de cristal, rêves, marc de café, lecture de la main, compatibilité
-détaillée). Les consultations non utilisées ne sont
+détaillée). Les réponses non utilisées ne sont
 pas reportées au mois suivant. Une réponse qui n'a pas pu être rédigée (panne
 technique) n'est pas décomptée. Changer de guide ne remet pas le compteur à
 zéro. Le décompte des réponses et des droits est géré par le serveur.
@@ -431,7 +431,7 @@ zéro. Le décompte des réponses et des droits est géré par le serveur.
 OFFRE DE LANCEMENT
 
 Lorsqu'elle est proposée par le magasin, l'offre de lancement fixe le prix du
-premier mois (par exemple 2,99 €) ; l'abonnement se renouvelle ensuite
+premier mois ; l'abonnement se renouvelle ensuite
 automatiquement au prix mensuel normal (6,99 €), sauf résiliation. Les
 conditions exactes (prix, durée, éligibilité) sont celles affichées par le
 magasin avant l'achat.

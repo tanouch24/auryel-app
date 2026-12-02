@@ -222,7 +222,7 @@ class _TirageWebArriveeScreenState extends State<TirageWebArriveeScreen> {
     } on AvisDejaUtilise {
       info =
           'Ton avis de recherche gratuit est déjà utilisé : retrouve les '
-          'suivants dans l’onglet Tirages.';
+          'suivants dans l’onglet Expériences.';
     }
     await TirageWebArrivee.oublier();
     // Notification « Voir mon résultat » (Nathanyel) : l'accord des
