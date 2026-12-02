@@ -14,6 +14,7 @@ import '../api/readings_api.dart';
 import '../analytics/journey.dart';
 import '../analytics/meta_events.dart';
 import '../data/iap_gateway.dart';
+import '../data/ios_abonnements.dart';
 import '../data/ios_intro_price.dart';
 import '../data/purchase.dart';
 import '../data/reading.dart';
@@ -164,8 +165,16 @@ class PurchaseController extends ChangeNotifier {
     MetaEvents metaEvents = const NoopMetaEvents(),
     PurchaseEventLogger? onEvent,
     IntroPriceReader? introPriceReader,
+    IntroEligibilityReader? introEligibilityReader,
+    AppleSubscriptionReader? appleSubscriptionReader,
+    Duration delaiRestauration = const Duration(seconds: 8),
   }) : _billing = billing,
+       _appleSubscriptionReader =
+           appleSubscriptionReader ?? lireAbonnementsApple,
+       _delaiRestauration = delaiRestauration,
        _introPriceReader = introPriceReader ?? lirePrixPremierMoisApple,
+       _introEligibilityReader =
+           introEligibilityReader ?? lireEligibiliteOffreApple,
        _readings = readings,
        _gateway = gateway,
        _auth = auth,
@@ -178,6 +187,25 @@ class PurchaseController extends ChangeNotifier {
 
   /// iPhone : prix du premier mois lu chez Apple (StoreKit 2 ne le donne pas).
   final IntroPriceReader _introPriceReader;
+
+  /// iPhone : droit à l'offre de lancement (audit H2, 02/12/2026).
+  final IntroEligibilityReader _introEligibilityReader;
+
+  /// iPhone : dernières transactions d'abonnement (audit H5, 02/12/2026).
+  final AppleSubscriptionReader _appleSubscriptionReader;
+
+  /// Délai après lequel « Restaurer » sans aucun achat renvoyé par le
+  /// magasin affiche « Aucun achat à restaurer ».
+  final Duration _delaiRestauration;
+  Timer? _minuterieRestauration;
+  bool _restaurationEnCours = false;
+  bool _rienARestaurer = false;
+
+  /// Produits d'abonnement déjà validés par le serveur pendant la
+  /// restauration en cours (audit H6) : les anciennes transactions du même
+  /// abonnement ne sont plus renvoyées, et ne peuvent plus afficher
+  /// « achat non validé » après un succès.
+  final Set<String> _restauresOk = <String>{};
 
   // Produit concerné par l'étape en cours, par circuit (mesure seulement).
   String _produitPremium = kPremiumMonthlyProductId;
@@ -253,6 +281,12 @@ class PurchaseController extends ChangeNotifier {
   /// Pack de minutes chargé, ou `null`.
   ProductDetails? packProduct(String id) => _packs[id];
   String? get errorCode => _errorCode;
+
+  /// `true` quand « Restaurer » n'a rien trouvé chez le magasin.
+  bool get rienARestaurer => _rienARestaurer;
+
+  /// `true` pendant une restauration (bouton à griser).
+  bool get restaurationEnCours => _restaurationEnCours;
 
   // --- Lectures approfondies ----------------------------------------------
 
@@ -338,6 +372,41 @@ class PurchaseController extends ChangeNotifier {
     );
     await loadProducts();
     await recoverUnconsumedPurchases();
+    await actualiserAbonnementsApple();
+  }
+
+  /// iPhone (audit H5) : comme sur Android, le dernier achat de chaque
+  /// abonnement est renvoyé au serveur EN SILENCE à l'ouverture, pour qu'un
+  /// renouvellement soit pris en compte tout de suite. Aucun message, aucun
+  /// changement d'état ; tout échec est ignoré (le serveur reste maître).
+  Future<void> actualiserAbonnementsApple() async {
+    if (_disposed || _platform != TargetPlatform.iOS) return;
+    try {
+      final transactions = await _appleSubscriptionReader(const {
+        kPremiumMonthlyProductId,
+        kPremiumYearlyProductId,
+      });
+      if (_disposed || transactions.isEmpty) return;
+      final token = await _auth.currentToken();
+      if (_disposed || token == null || token.isEmpty) return;
+      var envoye = false;
+      for (final t in transactions) {
+        try {
+          await _billing.verifyAppStore(
+            bearer: token,
+            productId: t.productId,
+            transactionId: t.transactionId,
+          );
+          envoye = true;
+        } on Object {
+          // Silencieux : abonnement expiré, autre compte, réseau…
+        }
+        if (_disposed) return;
+      }
+      if (envoye) await _consultation.refresh();
+    } on Object {
+      // Silencieux.
+    }
   }
 
   /// Achats consommables payés mais jamais consommés (ex. réseau coupé puis
@@ -429,6 +498,7 @@ class PurchaseController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _minuterieRestauration?.cancel();
     _subscription?.cancel();
     _subscription = null;
     super.dispose();
@@ -507,7 +577,10 @@ class PurchaseController extends ChangeNotifier {
           offre.prixPremierMois == null &&
           _platform == TargetPlatform.iOS) {
         final premier = await _introPriceReader(offre.produit.id);
-        if (premier != null) {
+        // Audit H2 : « Premier mois » seulement si Apple confirme que la
+        // personne y a droit (un ancien abonné paierait le prix normal).
+        if (premier != null &&
+            await _introEligibilityReader(offre.produit.id)) {
           offre = OffreMensuelle(
             produit: offre.produit,
             prixMensuel: offre.prixMensuel,
@@ -591,11 +664,27 @@ class PurchaseController extends ChangeNotifier {
   /// `restored` passent par EXACTEMENT le même pipeline que `purchased`.
   Future<void> restorePurchases() async {
     if (_disposed || !canRestore) return;
+    _restauresOk.clear();
+    _rienARestaurer = false;
+    _restaurationEnCours = true;
+    _minuterieRestauration?.cancel();
+    notifyListeners();
     try {
       await _gateway.restorePurchases();
     } on Object catch (e) {
+      _restaurationEnCours = false;
       _set(PurchaseState.storeError, errorCode: 'restore_failed:$e');
+      return;
     }
+    if (_disposed || !_restaurationEnCours) return;
+    // Le magasin ne dit rien quand il n'y a rien à restaurer : sans aucun
+    // achat renvoyé après le délai, on l'écrit clairement.
+    _minuterieRestauration = Timer(_delaiRestauration, () {
+      if (_disposed || !_restaurationEnCours) return;
+      _restaurationEnCours = false;
+      _rienARestaurer = true;
+      notifyListeners();
+    });
   }
 
   /// Reprend EXACTEMENT le dernier achat en attente de vérification, avec un
@@ -681,7 +770,36 @@ class PurchaseController extends ChangeNotifier {
   }
 
   Future<void> _onPurchaseUpdates(List<PurchaseDetails> purchases) async {
-    for (final pd in purchases) {
+    if (purchases.any((pd) => pd.status == PurchaseStatus.restored)) {
+      // Au moins un achat renvoyé : ce n'est plus « rien à restaurer ».
+      _minuterieRestauration?.cancel();
+      _restaurationEnCours = false;
+      _rienARestaurer = false;
+    }
+    // Audit H6 : abonnements restaurés du plus récent au plus ancien, pour
+    // que la transaction en cours soit validée d'abord.
+    final ordonnes = [...purchases];
+    int date(PurchaseDetails pd) => int.tryParse(pd.transactionDate ?? '') ?? 0;
+    bool abonnementRestaure(PurchaseDetails pd) =>
+        pd.status == PurchaseStatus.restored &&
+        (pd.productID == kPremiumMonthlyProductId ||
+            pd.productID == kPremiumYearlyProductId);
+    final restaures = ordonnes.where(abonnementRestaure).toList();
+    if (restaures.length > 1) {
+      // Tri stable : les autres événements gardent leur place.
+      final rangs = {
+        for (var i = 0; i < restaures.length; i++) restaures[i]: i,
+      };
+      restaures.sort((a, b) {
+        final d = date(b).compareTo(date(a));
+        return d != 0 ? d : rangs[a]!.compareTo(rangs[b]!);
+      });
+      var k = 0;
+      for (var i = 0; i < ordonnes.length; i++) {
+        if (abonnementRestaure(ordonnes[i])) ordonnes[i] = restaures[k++];
+      }
+    }
+    for (final pd in ordonnes) {
       if (_disposed) return;
       try {
         await _handleOne(pd);
@@ -740,6 +858,18 @@ class PurchaseController extends ChangeNotifier {
         await _verifyAndComplete(pd, isNewPurchase: true);
         return;
       case PurchaseStatus.restored:
+        if (_restauresOk.contains(pd.productID)) {
+          // Ancienne transaction d'un abonnement déjà validé (audit H6) :
+          // rien à renvoyer, rien à afficher.
+          if (pd.pendingCompletePurchase) {
+            try {
+              await _gateway.completePurchase(pd);
+            } on Object {
+              // Sans effet sur l'abonnement déjà validé.
+            }
+          }
+          return;
+        }
         await _verifyAndComplete(pd, isNewPurchase: false);
         return;
     }
@@ -825,6 +955,7 @@ class PurchaseController extends ChangeNotifier {
         await _gateway.completePurchase(pd);
       }
       _pendingRetry = null;
+      if (pd.status == PurchaseStatus.restored) _restauresOk.add(pd.productID);
       _set(PurchaseState.active);
 
       // Meta : conversion « abonnement démarré » — UNIQUEMENT après un verify
@@ -845,7 +976,19 @@ class PurchaseController extends ChangeNotifier {
       _pendingRetry = pd;
       _set(PurchaseState.verifyRetryable, errorCode: 'network');
     } on ApiException catch (e) {
+      if (pd.status == PurchaseStatus.restored && _restauresOk.isNotEmpty) {
+        // Audit H6 : une restauration a déjà validé un abonnement ; un refus
+        // sur une ancienne transaction n'affiche pas « achat non validé ».
+        return;
+      }
       switch (e.statusCode) {
+        case 429:
+          // Trop de vérifications d'un coup (restauration) : à réessayer.
+          _pendingRetry = pd;
+          _set(
+            PurchaseState.verifyRetryable,
+            errorCode: e.code ?? 'rate_limited',
+          );
         case 409:
           // account_mismatch — fatal, aucun complete.
           _pendingRetry = null;

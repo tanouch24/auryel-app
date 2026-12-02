@@ -708,8 +708,11 @@ class _ConsultationOffers extends StatelessWidget {
         _OfferCard(
           key: const Key('home-premium-offer'),
           title: 'Auryel Premium',
-          detail: '5 consultations par mois',
-          price: premiumPriceLabel(purchase?.premiumProduct),
+          detail: '100 réponses par mois',
+          price: prixMensuelLabel(
+            purchase?.offreMensuelle,
+            purchase?.premiumProduct,
+          ),
           footnote: adsEnabled ? 'Sans publicité' : null,
           primary: true,
           cta: 'Découvrir Premium',

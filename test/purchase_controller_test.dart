@@ -15,6 +15,7 @@ import 'package:auryel/api/profile_api.dart';
 import 'package:auryel/api/tirage_api.dart';
 import 'package:auryel/data/auth_repository.dart';
 import 'package:auryel/data/iap_gateway.dart';
+import 'package:auryel/data/ios_abonnements.dart';
 import 'package:auryel/data/ios_intro_price.dart';
 import 'package:auryel/data/purchase.dart';
 import 'package:auryel/data/token_store.dart';
@@ -176,6 +177,7 @@ PurchaseDetails _pd({
   PurchaseStatus status = PurchaseStatus.purchased,
   bool pendingComplete = true,
   IAPError? error,
+  String transactionDate = '1700000000000',
 }) {
   final pd = PurchaseDetails(
     purchaseID: purchaseID,
@@ -185,7 +187,7 @@ PurchaseDetails _pd({
       serverVerificationData: serverData,
       source: 'test',
     ),
-    transactionDate: '1700000000000',
+    transactionDate: transactionDate,
     status: status,
   );
   pd.pendingCompletePurchase = pendingComplete;
@@ -209,6 +211,9 @@ _Rig _rig({
   List<(String, Map<String, dynamic>)>? events,
   PurchaseEventLogger? onEvent,
   IntroPriceReader? introPriceReader,
+  IntroEligibilityReader? introEligibilityReader,
+  AppleSubscriptionReader? appleSubscriptionReader,
+  Duration delaiRestauration = const Duration(seconds: 8),
 }) {
   final log = <String>[];
   final tokens = InMemoryTokenStore(token);
@@ -237,6 +242,9 @@ _Rig _rig({
     onEvent:
         onEvent ?? (events == null ? (_, _) {} : (e, p) => events.add((e, p))),
     introPriceReader: introPriceReader ?? (_) async => null,
+    introEligibilityReader: introEligibilityReader ?? (_) async => true,
+    appleSubscriptionReader: appleSubscriptionReader ?? (_) async => const [],
+    delaiRestauration: delaiRestauration,
   );
   addTearDown(() async {
     controller.dispose();
@@ -595,6 +603,170 @@ void main() {
     await rig.controller.initialize();
     await rig.controller.restorePurchases();
     expect(rig.gateway.restoreCalls, 1);
+  });
+
+  // -------------------------------------------------------------------------
+  // Audit 02/12/2026 : restauration (H6), « rien à restaurer », iPhone (H5)
+  // -------------------------------------------------------------------------
+  test('H6 iPhone : plusieurs transactions restaurées -> la plus récente '
+      'validée, les anciennes ignorées, pas de « non validé »', () async {
+    final envoyes = <String>[];
+    final rig = _rig(
+      platform: TargetPlatform.iOS,
+      handler: (req) async {
+        if (req.url.path == '/api/billing/verify') {
+          final body = jsonDecode(req.body) as Map<String, dynamic>;
+          final tx = body['transaction_id'] as String;
+          envoyes.add(tx);
+          return tx == 'recent'
+              ? _json(_verifyOk())
+              : _json({'error': 'invalid_store_receipt'}, 422);
+        }
+        return _json(_stateBody());
+      },
+    );
+    await rig.controller.initialize();
+    rig.gateway.emit([
+      _pd(
+        status: PurchaseStatus.restored,
+        purchaseID: 'vieux',
+        transactionDate: '1600000000000',
+      ),
+      _pd(
+        status: PurchaseStatus.restored,
+        purchaseID: 'recent',
+        transactionDate: '1700000000000',
+      ),
+      _pd(
+        status: PurchaseStatus.restored,
+        purchaseID: 'moyen',
+        transactionDate: '1650000000000',
+      ),
+    ]);
+    await pumpEventQueue();
+    expect(envoyes, ['recent']);
+    expect(rig.controller.state, PurchaseState.active);
+  });
+
+  test(
+    'H6 429 (trop de vérifications) -> à réessayer, pas définitif',
+    () async {
+      final rig = _rig(
+        handler: (req) async {
+          if (req.url.path == '/api/billing/verify') {
+            return _json({'error': 'rate_limited'}, 429);
+          }
+          return _json(_stateBody());
+        },
+      );
+      await rig.controller.initialize();
+      rig.gateway.emit([_pd(status: PurchaseStatus.restored)]);
+      await pumpEventQueue();
+      expect(rig.controller.state, PurchaseState.verifyRetryable);
+      expect(rig.controller.hasPendingRetry, isTrue);
+    },
+  );
+
+  test('Restaurer sans aucun achat -> « rien à restaurer »', () async {
+    final rig = _rig(
+      handler: _happy,
+      delaiRestauration: const Duration(milliseconds: 20),
+    );
+    await rig.controller.initialize();
+    await rig.controller.restorePurchases();
+    expect(rig.controller.restaurationEnCours, isTrue);
+    expect(rig.controller.rienARestaurer, isFalse);
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(rig.controller.rienARestaurer, isTrue);
+    expect(rig.controller.restaurationEnCours, isFalse);
+  });
+
+  test(
+    'Restaurer avec un achat renvoyé -> pas de « rien à restaurer »',
+    () async {
+      final rig = _rig(
+        handler: _happy,
+        delaiRestauration: const Duration(milliseconds: 20),
+      );
+      await rig.controller.initialize();
+      await rig.controller.restorePurchases();
+      rig.gateway.emit([_pd(status: PurchaseStatus.restored)]);
+      await Future<void>.delayed(const Duration(milliseconds: 60));
+      expect(rig.controller.rienARestaurer, isFalse);
+      expect(rig.controller.state, PurchaseState.active);
+    },
+  );
+
+  test('H5 iPhone : abonnement renvoyé en silence au démarrage', () async {
+    final corps = <Map<String, dynamic>>[];
+    final rig = _rig(
+      platform: TargetPlatform.iOS,
+      appleSubscriptionReader: (_) async => const [
+        (productId: kPremiumMonthlyProductId, transactionId: 'tx-42'),
+      ],
+      handler: (req) async {
+        if (req.url.path == '/api/billing/verify') {
+          corps.add(jsonDecode(req.body) as Map<String, dynamic>);
+          return _json(_verifyOk());
+        }
+        return _json(_stateBody());
+      },
+    );
+    await rig.controller.initialize();
+    expect(corps, hasLength(1));
+    expect(corps.single['transaction_id'], 'tx-42');
+    expect(rig.log, contains('GET /api/consultation/state'));
+    // Silencieux : aucun état d'achat affiché.
+    expect(rig.controller.state, isNot(PurchaseState.active));
+  });
+
+  test('H5 iPhone : échec du serveur -> rien d’affiché', () async {
+    final rig = _rig(
+      platform: TargetPlatform.iOS,
+      appleSubscriptionReader: (_) async => const [
+        (productId: kPremiumMonthlyProductId, transactionId: 'tx-1'),
+      ],
+      handler: (req) async {
+        if (req.url.path == '/api/billing/verify') {
+          return _json({'error': 'account_mismatch'}, 409);
+        }
+        return _json(_stateBody());
+      },
+    );
+    await rig.controller.initialize();
+    expect(rig.controller.state, isNot(PurchaseState.verifyFatal));
+  });
+
+  test('H5 Android : pas de lecture Apple', () async {
+    var lu = false;
+    final rig = _rig(
+      handler: _happy,
+      appleSubscriptionReader: (_) async {
+        lu = true;
+        return const [];
+      },
+    );
+    await rig.controller.initialize();
+    expect(lu, isFalse);
+  });
+
+  test('dernieresTransactions garde la plus récente par produit', () {
+    final r = dernieresTransactions(
+      [
+        (id: 'a', productId: kPremiumMonthlyProductId, purchaseDate: '100'),
+        (id: 'b', productId: kPremiumMonthlyProductId, purchaseDate: '300'),
+        (id: 'c', productId: 'autre', purchaseDate: '999'),
+        (id: 'd', productId: kPremiumYearlyProductId, purchaseDate: '200'),
+      ],
+      {kPremiumMonthlyProductId, kPremiumYearlyProductId},
+    );
+    expect(r, hasLength(2));
+    expect(
+      r
+          .firstWhere((t) => t.productId == kPremiumMonthlyProductId)
+          .transactionId,
+      'b',
+    );
   });
 
   // -------------------------------------------------------------------------
@@ -1604,6 +1776,23 @@ void main() {
       await pumpEventQueue();
       expect(rig.controller.offreMensuelle?.prixPremierMois, isNull);
     });
+
+    test(
+      'iOS ancien abonné (pas droit à l’offre) : prix normal seulement',
+      () async {
+        final rig = _rig(
+          platform: TargetPlatform.iOS,
+          handler: _happy,
+          introPriceReader: (_) async => '2,99 €',
+          introEligibilityReader: (_) async => false,
+        );
+        rig.gateway.products = [_product()];
+        await rig.controller.initialize();
+        await pumpEventQueue();
+        expect(rig.controller.offreMensuelle?.prixPremierMois, isNull);
+        expect(rig.controller.offreMensuelle?.prixMensuel, '4,99 €');
+      },
+    );
 
     test('Android : la lecture Apple n’est jamais appelée', () async {
       var appels = 0;

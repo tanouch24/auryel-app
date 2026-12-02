@@ -403,7 +403,12 @@ void main() {
       await _pumpPremium(t, e);
       await t.pump();
       expect(find.byKey(const Key('premium-strike-price')), findsNothing);
-      expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
+      // Audit C44 : aucun montant inventé quand le magasin ne répond pas.
+      expect(find.textContaining('6,99 €', findRichText: true), findsNothing);
+      expect(
+        find.textContaining('Prix indiqué au paiement', findRichText: true),
+        findsWidgets,
+      );
     });
 
     testWidgets(
@@ -450,7 +455,7 @@ void main() {
         contains('se renouvelle automatiquement chaque année'),
       );
       expect(yearly.data, contains('Google Play'));
-      expect(yearly.data, contains('5 consultations chaque mois'));
+      expect(yearly.data, contains('100 réponses chaque mois'));
       final packs = t.widget<Text>(
         find.byKey(const Key('premium-legal-packs')),
       );

@@ -340,7 +340,7 @@ void main() {
   });
 
   testWidgets(
-    'G — Premium non abonné : 4 h / mois + 6,99 €/mois + S\'abonner',
+    'G — Premium non abonné : 100 réponses + prix sans montant inventé + S\'abonner',
     (t) async {
       await t.pumpWidget(
         _dash(consultation: _consController(isPremium: false)),
@@ -350,8 +350,10 @@ void main() {
       expect(find.text('Gratuit'), findsOneWidget);
       await _openSub(t, 'Abonnement & achats');
       expect(find.text('Auryel Premium'), findsOneWidget);
-      expect(find.text('5 consultations par mois'), findsOneWidget);
-      expect(find.text('6,99 €/mois'), findsOneWidget);
+      expect(find.text('100 réponses par mois'), findsOneWidget);
+      // Audit C44 : magasin absent -> aucun montant écrit en dur.
+      expect(find.text('Prix indiqué au paiement'), findsOneWidget);
+      expect(find.textContaining('6,99'), findsNothing);
       expect(find.text('S’abonner'), findsOneWidget);
     },
   );

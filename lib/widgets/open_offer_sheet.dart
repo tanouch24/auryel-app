@@ -59,7 +59,7 @@ class OpenOfferSheet extends StatelessWidget {
       return 'Premier mois : ${offre!.prixPremierMois}, puis '
           '${offre.prixMensuel}/mois';
     }
-    return premiumPriceLabel(purchases?.premiumProduct);
+    return prixMensuelLabel(offre, purchases?.premiumProduct);
   }
 
   @override
@@ -109,8 +109,8 @@ class OpenOfferSheet extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             Text(
-              // 11/11/2026 (étape 5) : on vend des consultations.
-              '5 consultations par mois avec $name · Résiliable à tout moment',
+              // 02/12/2026 : modèle en réponses.
+              '100 réponses par mois avec $name · Résiliable à tout moment',
               textAlign: TextAlign.center,
               style: AuryelText.body(
                 fontSize: 14,

@@ -18,6 +18,7 @@ import '../widgets/gold_button.dart';
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
 import '../widgets/premium_page_scaffold.dart';
+import '../widgets/restauration_info.dart';
 import '../widgets/tableau_tarifs.dart';
 import 'legal_document_screen.dart';
 import 'readings_screen.dart' show ReadingsEntryCard;
@@ -136,7 +137,7 @@ Future<void> showRechargeSheet(BuildContext context) async {
                     shape: const StadiumBorder(),
                     padding: const EdgeInsets.symmetric(vertical: 13),
                   ),
-                  child: const Text('Voir Premium : 5 consultations par mois'),
+                  child: const Text('Voir Premium : 100 réponses par mois'),
                 ),
               ],
             ],
@@ -547,6 +548,7 @@ class _Body extends StatelessWidget {
               onRestore: !kIsWeb && controller.canRestore
                   ? controller.restorePurchases
                   : null,
+              restoreInfo: RestaurationInfo(controller: controller),
             )
           else
             _OfferBlock(controller: controller),
@@ -613,19 +615,19 @@ class _LegalFooter extends StatelessWidget {
                     'le site. Paiement sécurisé par Stripe : le prix est '
                     'celui indiqué sur la page de paiement avant validation '
                     '(le premier mois peut être proposé à prix réduit). '
-                    'Chaque mois : 5 consultations (20 réponses chacune) et '
-                    'chaque tirage écrit par ton guide une fois par jour. '
+                    'Chaque mois : 100 réponses de ton guide, utilisables en '
+                    'plusieurs fois, et chaque tirage écrit par ton guide une fois par jour. '
                     'Résiliation à tout moment avec « Gérer mon abonnement » '
                     '; l’abonnement reste actif jusqu’à la fin du mois déjà '
                     'payé. Détails dans les Conditions Premium.',
                   )
                 : coachText(
                     'Abonnement mensuel à renouvellement automatique via '
-                    '${storeName == 'Google Play' ? 'Google Play ou l’App Store' : storeName}, '
+                    '$storeName, '
                     'au prix indiqué par le Store avant '
                     'l’achat (le premier mois peut être proposé à prix '
-                    'réduit). Chaque mois : 5 consultations (20 réponses '
-                    'chacune) et chaque ${pourIphone('tirage écrit', 'expérience écrite')} par ton guide une fois '
+                    'réduit). Chaque mois : 100 réponses de ton guide, '
+                    'utilisables en plusieurs fois, et chaque ${pourIphone('tirage écrit', 'expérience écrite')} par ton guide une fois '
                     'par jour. Résiliation à tout moment depuis le Store ; '
                     'l’abonnement reste actif jusqu’à la fin du mois déjà '
                     'payé. Restauration des achats disponible ci-dessus. '
@@ -643,13 +645,13 @@ class _LegalFooter extends StatelessWidget {
               kIsWeb
                   ? 'Abonnement annuel : il se renouvelle automatiquement chaque '
                         'année, au prix indiqué sur la page de paiement Stripe. '
-                        '5 consultations chaque mois pendant l’année. '
+                        '100 réponses chaque mois pendant l’année. '
                         'Résiliable à tout moment avec « Gérer mon '
                         'abonnement » ; il reste actif jusqu’à la fin de '
                         'l’année déjà payée.'
                   : 'Abonnement annuel : il se renouvelle automatiquement chaque '
                         'année via $storeName, au prix indiqué par le Store. '
-                        '5 consultations chaque mois pendant l’année. '
+                        '100 réponses chaque mois pendant l’année. '
                         'Résiliable à tout moment dans $storeSubscriptionsPath '
                         '; il reste actif jusqu’à la fin de l’année déjà payée.',
               key: const Key('premium-legal-yearly'),
@@ -744,11 +746,13 @@ class _ActiveBlock extends StatelessWidget {
     required this.timeLabel,
     required this.onManage,
     required this.onRestore,
+    this.restoreInfo,
   });
 
   final String? timeLabel;
   final VoidCallback onManage;
   final VoidCallback? onRestore;
+  final Widget? restoreInfo;
 
   @override
   Widget build(BuildContext context) {
@@ -792,6 +796,7 @@ class _ActiveBlock extends StatelessWidget {
               ),
             ),
           ),
+        if (onRestore != null && restoreInfo != null) restoreInfo!,
         const SizedBox(height: 12),
         Text(
           kIsWeb
@@ -821,7 +826,8 @@ class _OfferBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final offre = controller.offreMensuelle;
-    final mensuel = offre?.prixMensuel ?? '6,99 €';
+    // Audit C44 : sans réponse du magasin, aucun montant écrit en dur.
+    final mensuel = offre?.prixMensuel;
     final premier = offre?.prixPremierMois;
     return Container(
       key: const Key('premium-plan'),
@@ -876,14 +882,18 @@ class _OfferBlock extends StatelessWidget {
             TextSpan(
               children: [
                 TextSpan(
-                  text: premier ?? mensuel,
+                  text: premier ?? mensuel ?? kPrixMagasinIndisponible,
                   style: AuryelText.displaySerif(
-                    fontSize: 36,
+                    fontSize: (premier ?? mensuel) == null ? 20 : 36,
                     color: AuryelColors.goldLight,
                   ),
                 ),
                 TextSpan(
-                  text: premier != null ? '  puis $mensuel / mois' : ' / mois',
+                  text: mensuel == null
+                      ? ''
+                      : premier != null
+                      ? '  puis $mensuel / mois'
+                      : ' / mois',
                   style: AuryelText.body(
                     fontSize: 14,
                     color: AuryelColors.textCream,
@@ -898,7 +908,7 @@ class _OfferBlock extends StatelessWidget {
           // ciel, la carte et la pensée du jour sont offerts à tous.
           _OfferLine(
             coachText(
-              '5 consultations chaque mois (100 réponses), avec le guide de '
+              '100 réponses chaque mois, avec le guide de '
               'ton choix',
             ),
           ),
@@ -926,7 +936,9 @@ class _OfferBlock extends StatelessWidget {
           _PrimaryAction(controller: controller),
           const SizedBox(height: 8),
           Text(
-            premier != null
+            mensuel == null
+                ? 'Renouvellement automatique chaque mois.'
+                : premier != null
                 ? 'Renouvellement automatique à $mensuel/mois après le '
                       'premier mois.'
                 : 'Renouvellement automatique à $mensuel/mois.',
@@ -952,6 +964,7 @@ class _OfferBlock extends StatelessWidget {
                 ),
               ),
             ),
+          if (!kIsWeb) RestaurationInfo(controller: controller),
         ],
       ),
     );
@@ -1060,9 +1073,7 @@ class _StatusArea extends StatelessWidget {
       busy: false,
     ),
     PurchaseState.verifyFatal => (
-      message:
-          'Ton achat n’a pas pu être validé. Contacte le support si le '
-          'problème persiste.',
+      message: messageAchatNonValide(errorCode),
       busy: false,
     ),
     PurchaseState.requiresAuthentication => (
@@ -1157,9 +1168,7 @@ class _ConsultationBlock extends StatelessWidget {
       busy: false,
     ),
     ExtraHourPurchaseState.verifyFatal => (
-      message:
-          'Ton achat n’a pas pu être validé. Contacte le support si le '
-          'problème persiste.',
+      message: messageAchatNonValide(controller.extraHourError),
       busy: false,
     ),
     ExtraHourPurchaseState.requiresAuthentication => (
@@ -1454,7 +1463,7 @@ class _YearlyOption extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    '5 consultations par mois',
+                    '100 réponses par mois',
                     if (perMonth != null) 'soit $perMonth',
                   ].join(' · '),
                   style: AuryelText.body(

@@ -5,11 +5,17 @@
 // l'offre de lancement : on la lit avec la requête produit StoreKit 1, qui
 // la fournit (`introductoryPrice`). Le prix vient TOUJOURS d'Apple.
 
+import 'package:in_app_purchase_storekit/store_kit_2_wrappers.dart'
+    show SK2Product;
 import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 
 /// Lit le prix du premier mois d'un abonnement iPhone (« 2,99 € »), ou
 /// `null` (pas d'offre, offre gratuite, panne).
 typedef IntroPriceReader = Future<String?> Function(String productId);
+
+/// Dit si la personne a encore droit à l'offre de lancement (02/12/2026,
+/// audit H2) : un ancien abonné ne l'a plus et paierait le prix normal.
+typedef IntroEligibilityReader = Future<bool> Function(String productId);
 
 /// « 2,99 € » à partir du prix Apple (« 2.99 ») et du symbole de la devise.
 String formaterPrixApple(String prix, String symbole) {
@@ -52,4 +58,17 @@ Future<String?> lirePrixPremierMoisApple(String productId) async {
     }
   } catch (_) {}
   return null;
+}
+
+/// Éligibilité réelle (iPhone) : StoreKit 2 (`isEligibleForIntroOffer`).
+/// Toute panne ou réponse inconnue vaut « non » : on n'affiche jamais un prix
+/// de premier mois que la personne ne paierait pas.
+Future<bool> lireEligibiliteOffreApple(String productId) async {
+  try {
+    return await SK2Product.isIntroductoryOfferEligible(
+      productId,
+    ).timeout(const Duration(seconds: 8));
+  } catch (_) {
+    return false;
+  }
 }

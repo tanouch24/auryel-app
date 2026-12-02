@@ -224,7 +224,7 @@ void main() {
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
     expect(find.textContaining('20 min'), findsNothing);
     expect(
-      find.textContaining('5 consultations chaque mois (100 réponses)'),
+      find.textContaining('100 réponses chaque mois'),
       findsOneWidget,
     );
     expect(find.textContaining('5,49 €', findRichText: true), findsWidgets);
@@ -244,10 +244,15 @@ void main() {
 
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
     expect(
-      find.textContaining('5 consultations chaque mois (100 réponses)'),
+      find.textContaining('100 réponses chaque mois'),
       findsOneWidget,
     );
-    expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
+    // Audit C44 : magasin absent -> aucun montant inventé.
+    expect(find.textContaining('6,99 €', findRichText: true), findsNothing);
+    expect(
+      find.textContaining('Prix indiqué au paiement', findRichText: true),
+      findsWidgets,
+    );
   });
 
   testWidgets(
@@ -259,7 +264,7 @@ void main() {
       await _pump(t, rig.controller);
       await t.pump();
 
-      expect(find.textContaining('6,99 €', findRichText: true), findsWidgets);
+      expect(find.textContaining('6,99 €', findRichText: true), findsNothing);
       expect(
         find.text('L’abonnement n’est pas encore disponible.'),
         findsOneWidget,
@@ -388,6 +393,10 @@ void main() {
     await t.tap(find.text('Restaurer mes achats'));
     await t.pump();
     expect(rig.gateway.restoreCalls, 1);
+    expect(find.text('Recherche de tes achats…'), findsOneWidget);
+    // Le magasin ne renvoie rien : on le dit clairement.
+    await t.pump(const Duration(seconds: 9));
+    expect(find.text('Aucun achat à restaurer.'), findsOneWidget);
   });
 
   testWidgets('E store indisponible -> message contrôlé', (t) async {
@@ -499,7 +508,7 @@ void main() {
 
     // Écran de lecture in-app, AUCUN achat déclenché par la navigation.
     expect(find.byType(LegalDocumentScreen), findsOneWidget);
-    expect(find.textContaining('5 consultations par mois'), findsWidgets);
+    expect(find.textContaining('100 réponses de votre guide'), findsWidgets);
     expect(rig.gateway.buyCalls, buyBefore);
   });
 }

@@ -30,6 +30,7 @@ import '../state/consultation_controller.dart';
 import '../state/purchase_controller.dart';
 import '../state/rewards_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/restauration_info.dart';
 import '../widgets/abonnement_apres_suppression.dart';
 import '../widgets/proposer_compte.dart';
 import '../widgets/advisors_carousel.dart';
@@ -1855,7 +1856,12 @@ class _SubscriptionSection extends StatelessWidget {
     final periodEnd = consultation?.quota?.periodEnd;
     // Web : rien à restaurer (achats Stripe connus du serveur).
     final canRestore = !kIsWeb && (purchase?.canRestore ?? false);
-    final priceLabel = premiumPriceLabel(purchase?.premiumProduct);
+    // Audit C21 : prix MENSUEL réel (jamais le prix du premier mois, que
+    // Google Play peut annoncer comme prix du produit).
+    final priceLabel = prixMensuelLabel(
+      purchase?.offreMensuelle,
+      purchase?.premiumProduct,
+    );
 
     return _Section(
       title: 'Mon abonnement',
@@ -1883,8 +1889,8 @@ class _SubscriptionSection extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               adsEnabled
-                  ? '5 consultations par mois · $priceLabel · Sans publicité'
-                  : '5 consultations par mois · $priceLabel',
+                  ? '100 réponses par mois · $priceLabel · Sans publicité'
+                  : '100 réponses par mois · $priceLabel',
               style: AuryelText.body(
                 fontSize: 12.5,
                 color: AuryelColors.textSecondary,
@@ -1920,7 +1926,7 @@ class _SubscriptionSection extends StatelessWidget {
             ),
           ] else ...[
             Text(
-              '5 consultations par mois',
+              '100 réponses par mois',
               style: AuryelText.body(
                 fontSize: 12.5,
                 color: AuryelColors.textSecondary,
@@ -1951,6 +1957,7 @@ class _SubscriptionSection extends StatelessWidget {
               icon: PhosphorIconsRegular.arrowClockwise,
               onTap: () => purchase?.restorePurchases(),
             ),
+            RestaurationInfo(controller: purchase),
           ],
         ],
       ),

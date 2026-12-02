@@ -17,7 +17,14 @@ const String kPremiumMonthlyProductId = 'auryel_premium_monthly';
 /// Abonnement annuel (11/10/2026) : 4 h rechargées chaque mois pendant un an.
 const String kPremiumYearlyProductId = 'auryel_premium_yearly';
 
-const String kPremiumFallbackPriceLabel = '6,99 €/mois';
+/// Audit C44 (02/12/2026) : quand le magasin ne répond pas, AUCUN montant
+/// écrit en dur (il pourrait être faux : devise, pays, prix changé). L'achat
+/// est de toute façon impossible tant que le magasin ne répond pas.
+const String kPremiumFallbackPriceLabel = 'Prix indiqué au paiement';
+
+/// Libellé « prix sans montant » des formules dont le magasin n'a pas donné
+/// le prix.
+const String kPrixMagasinIndisponible = 'Prix indiqué au paiement';
 
 // 10/11/2026 (plan 90 jours, étape 3, corrections légales) : plus de prix
 // barré « 29,99 € » ni de badge « OFFRE EXCEPTIONNELLE » (règle Omnibus : un
@@ -32,6 +39,16 @@ String premiumPriceLabel(ProductDetails? product) {
     return kPremiumFallbackPriceLabel;
   }
   return '$price/mois';
+}
+
+/// Prix MENSUEL réel de l'abonnement (audit C21) : jamais le prix du premier
+/// mois, que Google Play peut annoncer comme prix du produit.
+String prixMensuelLabel(OffreMensuelle? offre, ProductDetails? product) {
+  final mensuel = offre?.prixMensuel.trim();
+  if (mensuel != null && mensuel.isNotEmpty && mensuel != 'NaN') {
+    return '$mensuel/mois';
+  }
+  return premiumPriceLabel(product);
 }
 
 /// Identifiant du produit CONSOMMABLE « 1 heure supplémentaire » — tel qu'il

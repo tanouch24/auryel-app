@@ -56,17 +56,23 @@ class TableauTarifs extends StatelessWidget {
   /// Index de la colonne Premium (mise en avant).
   static const _premium = 2;
 
-  String _prix(String id, String repli) {
+  /// Prix du magasin, ou `null` s'il n'a pas répondu (audit C44,
+  /// 02/12/2026) : plus aucun montant de repli écrit en dur, qui pourrait
+  /// être faux (devise, pays, prix changé). Sans prix, l'achat est grisé.
+  String? _prix(String id) {
     final p = controller.packProduct(id)?.price.trim();
-    return (p == null || p.isEmpty) ? repli : p;
+    return (p == null || p.isEmpty) ? null : p;
   }
+
+  /// Colonnes étroites : un tiret plutôt qu'un montant inventé.
+  static const _sansPrix = '—';
 
   @override
   Widget build(BuildContext context) {
     final offre = controller.offreMensuelle;
-    final premium = offre?.prixMensuel ?? '6,99 €';
+    final premium = offre?.prixMensuel;
     final premierMois = offre?.prixPremierMois;
-    final unite = _prix(kConsultationProductId, '1,99 €');
+    final unite = _prix(kConsultationProductId) ?? _sansPrix;
     // 19/11/2026 (Nathanyel) : les noms en haut, le prix et un bouton
     // cliquable en bas de chaque colonne.
     final colonnes = <String>['Gratuit', 'À l’unité', 'Premium'];
@@ -77,7 +83,8 @@ class TableauTarifs extends StatelessWidget {
         s == ExtraHourPurchaseState.verifying;
     final uniteAchetable =
         controller.packProduct(kConsultationProductId) != null && !occupe;
-    final pack = _prix(kPack3ConsultationsProductId, '4,99 €');
+    final pack =
+        _prix(kPack3ConsultationsProductId) ?? kPrixMagasinIndisponible;
     final lignes = <(String, List<_Case>)>[
       (
         pourIphone('Carte du jour et horoscope', 'Carte du jour'),
@@ -98,7 +105,11 @@ class TableauTarifs extends StatelessWidget {
           'Expériences écrites par ton coach',
         ),
         [
-          _Texte('${_prix(kTirageProductId, '0,99 €')} l’un'),
+          _Texte(
+            _prix(kTirageProductId) == null
+                ? 'À l’unité'
+                : '${_prix(kTirageProductId)} l’un',
+          ),
           _Texte(pourIphone('1 tirage offert', '1 expérience offerte')),
           _Texte('1 par jour chacun'),
         ],
@@ -257,8 +268,8 @@ class TableauTarifs extends StatelessWidget {
                     child: cellule(
                       _PiedColonne(
                         cle: 'tableau-premium',
-                        prix: premierMois ?? premium,
-                        detail: premierMois != null
+                        prix: premierMois ?? premium ?? _sansPrix,
+                        detail: premierMois != null && premium != null
                             ? 'le 1er mois, puis $premium/mois'
                             : 'par mois',
                         label: isPremium ? 'Ton offre' : 'S’abonner',
@@ -287,7 +298,7 @@ class TableauTarifs extends StatelessWidget {
               'Écrit par ton guide, sans abonnement',
               'Écrite par ton coach, sans abonnement',
             ),
-            prix: _prix(kTirageProductId, '0,99 €'),
+            prix: _prix(kTirageProductId) ?? kPrixMagasinIndisponible,
             label: 'Choisir',
             onTap: onExperiences,
           ),

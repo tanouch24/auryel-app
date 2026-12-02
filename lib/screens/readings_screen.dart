@@ -15,6 +15,7 @@ import '../state/auth_controller.dart';
 import '../state/consultation_controller.dart';
 import '../state/purchase_controller.dart';
 import '../theme/auryel_theme.dart';
+import '../widgets/restauration_info.dart' show kMessageAchatAutreCompte;
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
 import 'relatives_screen.dart';
@@ -507,8 +508,10 @@ class _PurchaseBanner extends StatelessWidget {
         true,
       ),
       ReadingPurchaseState.verifyFatal => (
-        'Cet achat n’a pas pu être validé. Si tu as été débité·e, écris-nous '
-            'depuis l’Aide.',
+        controller.readingError == 'account_mismatch'
+            ? kMessageAchatAutreCompte
+            : 'Cet achat n’a pas pu être validé. Si tu as été débité·e, '
+                  'écris-nous depuis l’Aide.',
         false,
       ),
       ReadingPurchaseState.storeError => (

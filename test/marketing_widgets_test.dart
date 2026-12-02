@@ -23,7 +23,7 @@ void main() {
       );
       expect(
         find.text(
-          '5 consultations par mois avec Orion · Résiliable à tout moment',
+          '100 réponses par mois avec Orion · Résiliable à tout moment',
         ),
         findsOneWidget,
       );
@@ -76,7 +76,9 @@ void main() {
     expect(find.text('Orion t’attend'), findsOneWidget);
     expect(find.text('OFFRE EXCEPTIONNELLE'), findsNothing);
     expect(find.textContaining('29,99 €', findRichText: true), findsNothing);
-    expect(find.textContaining('6,99 €', findRichText: true), findsOneWidget);
+    // Audit C44 : magasin absent -> aucun montant inventé.
+    expect(find.textContaining('6,99 €', findRichText: true), findsNothing);
+    expect(find.text('Prix indiqué au paiement'), findsOneWidget);
     expect(find.byKey(const Key('open-offer-cta')), findsOneWidget);
   });
 }
