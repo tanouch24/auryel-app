@@ -10,11 +10,15 @@ import '../config/app_mode.dart';
 /// Erreur applicative renvoyée par le backend (statut HTTP hors 2xx, réponse
 /// lisible). `code` reprend le champ `error` du JSON quand il existe.
 class ApiException implements Exception {
-  ApiException(this.statusCode, {this.code, this.message});
+  ApiException(this.statusCode, {this.code, this.message, this.details});
 
   final int statusCode;
   final String? code;
   final String? message;
+
+  /// Corps décodé de la réponse d'erreur (champs en plus du code, par
+  /// exemple `quality_reason` d'une photo refusée). Vide si absent.
+  final Map<String, dynamic>? details;
 
   @override
   String toString() =>
@@ -271,7 +275,12 @@ class ApiClient {
       if (code == kMinorDeclaredCode) MinorDeclaredNotice.report(message);
       throw ApiForbiddenException(decoded, code: code, message: message);
     }
-    throw ApiException(response.statusCode, code: code, message: message);
+    throw ApiException(
+      response.statusCode,
+      code: code,
+      message: message,
+      details: decoded,
+    );
   }
 
   Map<String, dynamic> _decode(String body) {

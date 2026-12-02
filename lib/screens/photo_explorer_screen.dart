@@ -7,8 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../services/review_prompter.dart';
+import '../widgets/achat_tirage.dart'
+    show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
-    show kExplorerPremiumRequis, messageQuotaExplorer;
+    show kExplorerPremiumRequis, kLectureNonEcrite, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
@@ -212,20 +214,66 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
       return;
     }
     if (!mounted) return;
+    // Compte gratuit sans tirage : la photo est gardée, l'achat proposé,
+    // puis la lecture relancée avec la même photo et la même clé.
+    if (estRefusSansTirage(error)) {
+      setState(() {
+        _generation = null;
+        _phase = _PhotoPhase.entry;
+        _error = null;
+      });
+      final achete = await ouvrirAchatTirage(
+        context,
+        experienceType: widget.experienceType,
+      );
+      if (!mounted) return;
+      if (achete && _photo != null) {
+        await _analyze();
+      } else {
+        setState(() => _error = kExplorerPremiumRequis);
+      }
+      return;
+    }
+    // Photo refusée (qualité ou image inexploitable) : il faut en prendre
+    // une autre. Toute autre erreur garde la photo pour réessayer.
+    final photoRefusee =
+        error is ApiException &&
+        (error.code == 'photo_quality_insufficient' ||
+            error.code == 'palm_result_unusable');
     setState(() {
       _generation = null;
-      _photo = null;
+      if (photoRefusee) {
+        _photo = null;
+        _requestKey = null;
+      }
       _phase = _PhotoPhase.entry;
       _error = error is ApiException
           ? switch (error.code) {
               'explorer_daily_quota_exhausted' => messageQuotaExplorer(context),
-              'explorer_premium_required' => kExplorerPremiumRequis,
-              'photo_quality_insufficient' => 'La photo ne permet pas une lecture fiable. Reprends-la avec plus de lumière et un cadrage net.',
-              _ => 'Cette lecture ne peut pas être préparée pour le moment.',
+              'photo_quality_insufficient' => messagePhotoRefusee(
+                error.details?['quality_reason'],
+              ),
+              'palm_result_unusable' =>
+                'Les lignes de ta main ne se lisent pas assez sur cette '
+                    'photo. Reprends-la de face, paume bien ouverte, avec '
+                    'plus de lumière.',
+              'explorer_generation_failed' => kLectureNonEcrite,
+              _ =>
+                'Cette lecture n’a pas pu être écrite. Ta photo est gardée : '
+                    'réessaie dans un instant.',
             }
           : error is ApiNetworkException
-          ? 'Connexion impossible. Réessaie dans un instant.'
-          : 'Cette lecture ne peut pas être préparée pour le moment.';
+          ? 'Connexion impossible. Vérifie ton réseau : ta photo est gardée.'
+          : 'Cette lecture n’a pas pu être écrite. Ta photo est gardée : '
+                'réessaie dans un instant.';
+    });
+  }
+
+  void _changerDePhoto() {
+    setState(() {
+      _photo = null;
+      _requestKey = null;
+      _error = null;
     });
   }
 
@@ -358,6 +406,33 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
                       ),
                     ],
             ),
+            if (_photo case final photo?) ...[
+              const SizedBox(height: 22),
+              Center(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.memory(
+                    photo,
+                    key: const Key('photo-explorer-kept-photo'),
+                    height: 140,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              AuryelGoldButton(
+                key: const Key('photo-explorer-retry'),
+                onTap: _analyze,
+                label: 'Réessayer avec cette photo',
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton(
+                key: const Key('photo-explorer-change-photo'),
+                onPressed: _changerDePhoto,
+                child: const Text('Changer de photo'),
+              ),
+            ],
             if (_photo == null) ...[
               const SizedBox(height: 22),
               AuryelGoldButton(
@@ -496,4 +571,17 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
 
   Widget _section(String title, String text) =>
       ExplorerResultSection(title: title, text: text, emptyPlaceholder: text);
+}
+
+/// Message d'une photo refusée par le serveur : la raison donnée (courte,
+/// déjà filtrée côté serveur) quand elle existe, puis le conseil habituel.
+@visibleForTesting
+String messagePhotoRefusee(Object? raison) {
+  const conseil = 'Reprends-la avec plus de lumière et un cadrage net.';
+  var texte = raison is String ? raison.trim() : '';
+  if (texte.isEmpty) {
+    return 'La photo ne permet pas une lecture fiable. $conseil';
+  }
+  if (!RegExp(r'[.!?…]$').hasMatch(texte)) texte = '$texte.';
+  return '${texte[0].toUpperCase()}${texte.substring(1)} $conseil';
 }

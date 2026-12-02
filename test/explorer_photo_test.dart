@@ -292,6 +292,137 @@ void main() {
       },
     );
   }
+
+  test('photo refusée : la raison du serveur passe avant le conseil', () {
+    expect(
+      messagePhotoRefusee('la paume est floue'),
+      'La paume est floue. Reprends-la avec plus de lumière et un cadrage net.',
+    );
+    expect(
+      messagePhotoRefusee(null),
+      'La photo ne permet pas une lecture fiable. Reprends-la avec plus de '
+      'lumière et un cadrage net.',
+    );
+  });
+
+  test('ApiException garde les champs du corps d’erreur', () async {
+    final client = ApiClient(
+      baseUrl: 'https://api.example.test',
+      httpClient: MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'error': 'photo_quality_insufficient',
+            'quality_reason': 'Trop sombre',
+          }),
+          422,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    addTearDown(client.close);
+    try {
+      await StructuredExplorerApi(client).createPhotoReading(
+        bearer: 'test-token',
+        experienceType: 'palm',
+        jpegBytes: Uint8List.fromList([0xff, 0xd8, 0xff]),
+        idempotencyKey: 'request-1',
+      );
+      fail('ApiException attendue');
+    } on ApiException catch (e) {
+      expect(e.code, 'photo_quality_insufficient');
+      expect(e.details?['quality_reason'], 'Trop sombre');
+    }
+  });
+
+  testWidgets('échec serveur : la photo est gardée et « Réessayer » la renvoie '
+      'avec la même clé', (tester) async {
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    final keys = <String>[];
+    final client = ApiClient(
+      baseUrl: 'https://api.example.test',
+      httpClient: MockClient((request) async {
+        if (request.method == 'GET') return http.Response('{}', 404);
+        final body = String.fromCharCodes(request.bodyBytes);
+        final match = RegExp(
+          r'name="idempotency_key"\r\n\r\n([^\r]+)',
+        ).firstMatch(body);
+        keys.add(match?.group(1) ?? '');
+        if (keys.length == 1) {
+          return http.Response(
+            jsonEncode({'error': 'explorer_generation_failed'}),
+            503,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response(
+          jsonEncode(_photoReading('palm', 'new-reading')),
+          201,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    final auth = AuthController(
+      repository: AuthRepository(
+        api: AuthApi(client),
+        tokenStore: InMemoryTokenStore('test-token'),
+      ),
+      profileApi: ProfileApi(client),
+      consultationApi: ConsultationApi(client),
+      tirageApi: TirageApi(client),
+      structuredExplorerApi: StructuredExplorerApi(client),
+    );
+    addTearDown(() {
+      auth.dispose();
+      client.close();
+    });
+    await tester.pumpWidget(
+      AuthScope(
+        controller: auth,
+        child: const MaterialApp(
+          home: PhotoExplorerScreen(experienceType: 'palm'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final scrollable = find
+        .descendant(
+          of: find.byKey(const Key('photo-explorer-entry')),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('photo-explorer-gallery')),
+      100,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.byKey(const Key('photo-explorer-gallery')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+
+    expect(keys, hasLength(1));
+    expect(find.byKey(const Key('photo-explorer-kept-photo')), findsOneWidget);
+    expect(find.textContaining('Rien n’a été utilisé'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('photo-explorer-retry')),
+      100,
+      scrollable: scrollable,
+    );
+    await tester.tap(find.byKey(const Key('photo-explorer-retry')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 8));
+    await tester.pumpAndSettle();
+
+    expect(keys, hasLength(2));
+    expect(keys[0], isNotEmpty);
+    expect(keys[1], keys[0]);
+    expect(photoPicker.calls, 1);
+    expect(find.byKey(const Key('photo-explorer-result')), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+  });
 }
 
 Uint8List _validJpeg() {
