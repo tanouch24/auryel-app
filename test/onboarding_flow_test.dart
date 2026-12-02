@@ -71,7 +71,7 @@ void main() {
     expect(_date, findsOneWidget);
 
     await _fill(tester, 'Alice', '17 mai 2000');
-    expect(find.text('17 mai 2000 ✓'), findsOneWidget); // confirmation lisible
+    expect(find.text('Date retenue : 17 mai 2000'), findsOneWidget); // confirmation lisible
     await _tapContinue(tester);
 
     // 11/11/2026 : plus d'écran d'accord IA, on passe à l'attribution.
@@ -115,7 +115,7 @@ void main() {
 
     expect(_text(tester, _name), 'Bob');
     expect(_text(tester, _date), '17 mai 2000');
-    expect(find.text('17 mai 2000 ✓'), findsOneWidget);
+    expect(find.text('Date retenue : 17 mai 2000'), findsOneWidget);
     await _tapContinue(tester);
 
     expect(find.byType(AiConsentScreen), findsNothing);
@@ -147,7 +147,7 @@ void main() {
       find.text('Auryel est réservé aux personnes âgées de 18 ans ou plus.'),
       findsOneWidget,
     );
-    expect(find.textContaining('✓'), findsNothing);
+    expect(find.textContaining('Date retenue'), findsNothing);
 
     await _tapContinue(tester);
     // Bloqué : rien n'est écrit, l'onboarding ne peut pas continuer.
@@ -161,7 +161,7 @@ void main() {
       find.text('Auryel est réservé aux personnes âgées de 18 ans ou plus.'),
       findsNothing,
     );
-    expect(find.text('17 mai 1995 ✓'), findsOneWidget);
+    expect(find.text('Date retenue : 17 mai 1995'), findsOneWidget);
     await _tapContinue(tester);
     expect(find.byType(AiConsentScreen), findsNothing);
     expect(find.byType(FirstNameScreen), findsNothing);

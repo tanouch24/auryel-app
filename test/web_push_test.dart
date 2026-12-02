@@ -537,7 +537,7 @@ void main() {
       );
       expect(find.byKey(const Key('web-push-benefits')), findsOneWidget);
       expect(find.text('3 réponses offertes de Séléna'), findsOneWidget);
-      expect(find.text('Une lecture offerte chaque jour'), findsOneWidget);
+      expect(find.text('Ta carte du jour'), findsOneWidget);
       expect(find.byKey(const Key('web-push-step0')), findsOneWidget);
       expect(find.byKey(const Key('web-push-open-safari')), findsOneWidget);
       expect(find.byKey(const Key('web-push-ios-steps')), findsOneWidget);

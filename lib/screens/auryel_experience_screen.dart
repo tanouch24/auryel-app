@@ -66,7 +66,7 @@ class AuryelExperienceScreen extends StatelessWidget {
     _ExperienceBlock(
       icon: PhosphorIconsRegular.flowerLotus,
       title: 'Méditations',
-      text: 'Des Moments pour souffler et te recentrer.',
+      text: 'Des moments pour souffler et te recentrer.',
     ),
     _ExperienceBlock(
       icon: PhosphorIconsRegular.storefront,

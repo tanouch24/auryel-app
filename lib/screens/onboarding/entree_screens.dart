@@ -1034,11 +1034,16 @@ class _EntreeInfoScreenState extends State<EntreeInfoScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Padding(
-                    padding: EdgeInsets.only(top: 2, right: 10),
-                    child: Text(
-                      '✦',
-                      style: TextStyle(color: AuryelColors.gold, fontSize: 15),
+                  // 02/12/2026 : plus de symbole « ✦ », un simple point doré.
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 12),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: const BoxDecoration(
+                        color: AuryelColors.gold,
+                        shape: BoxShape.circle,
+                      ),
                     ),
                   ),
                   Expanded(child: Text(ligne, style: AuryelText.bodyText())),

@@ -382,7 +382,7 @@ void main() {
   // 11/11/2026 (parcours testé sur Samsung) : plus aucune réponse -> on ne
   // dit plus « prête à reprendre ». 12/11/2026 : le bouton ouvre la
   // conversation (question gardée + carte), plus l'onglet Tarifs.
-  testWidgets('plus aucune réponse : « Ta consultation est terminée » et '
+  testWidgets('plus aucune réponse : « plus de réponses pour l’instant » et '
       '« Continuer avec Séléna » ouvre la conversation', (t) async {
     final server = _Server();
     final rig = _rig(server, active: true, seconds: 0);
@@ -392,7 +392,8 @@ void main() {
     expect(find.text('Retrouve Séléna'), findsOneWidget);
     expect(
       t.widget<Text>(find.byKey(const Key('home-retrouve-sous-titre'))).data,
-      'Ta consultation est terminée. Séléna garde le fil de ton histoire.',
+      'Tu n’as plus de réponses pour l’instant. Séléna garde le fil de ton '
+      'histoire.',
     );
     expect(find.text('Reprendre ma consultation'), findsNothing);
     final cta = find.byKey(const Key('home-guide-consultation-cta'));
@@ -411,6 +412,6 @@ void main() {
     await _pump(t, rig);
 
     expect(find.text('Reprendre ma consultation'), findsOneWidget);
-    expect(find.textContaining('Ta consultation est terminée'), findsNothing);
+    expect(find.textContaining('plus de réponses'), findsNothing);
   });
 }

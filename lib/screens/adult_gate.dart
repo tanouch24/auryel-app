@@ -508,7 +508,7 @@ class _AgeVerificationViewState extends State<_AgeVerificationView> {
             )
           else if (_parsed != null)
             Text(
-              '${formatBirthDateFr(_parsed!)} ✓',
+              'Date retenue : ${formatBirthDateFr(_parsed!)}',
               style: AuryelText.body(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,

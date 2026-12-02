@@ -300,7 +300,7 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
-    expect(find.textContaining('5 consultations chaque mois'), findsOneWidget);
+    expect(find.textContaining('100 réponses chaque mois'), findsOneWidget);
 
     // Achat confirmé côté serveur, la feuille se ferme : la question part
     // toute seule, sans être réécrite.

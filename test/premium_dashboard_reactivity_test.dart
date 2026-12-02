@@ -276,7 +276,7 @@ void main() {
       await _openSubscription(t);
 
       expect(find.text('Actif'), findsNothing);
-      expect(find.text('5 consultations par mois'), findsOneWidget);
+      expect(find.text('100 réponses par mois'), findsOneWidget);
 
       // Le resync arrive et change le statut, SANS navigation.
       premium = true;
@@ -290,7 +290,7 @@ void main() {
             'la section abonnement doit refléter isPremium=true sans '
             'quitter/revenir sur le Dashboard',
       );
-      expect(find.text('5 consultations par mois'), findsNothing);
+      expect(find.text('100 réponses par mois'), findsNothing);
 
       await t.pumpAndSettle();
     });

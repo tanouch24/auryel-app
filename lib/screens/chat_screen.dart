@@ -2742,18 +2742,18 @@ class _NoCreditPanel extends StatelessWidget {
               // utilisées » ; on dit ce qui arrive à sa question.
               switch ((premium, questionKept && !distress)) {
                 (true, true) =>
-                  'Tes 5 consultations du mois sont terminées. Ton message '
+                  'Tes réponses du mois sont utilisées. Ton message '
                       'est gardé : $advisorName y répondra dès que tu '
                       'continues.',
                 (true, false) =>
-                  'Tes 5 consultations du mois sont terminées. Tu peux '
-                      'relire toute ta consultation.',
+                  'Tes réponses du mois sont utilisées. Tu peux '
+                      'relire toute ta conversation.',
                 (false, true) =>
                   'Ton message est gardé : $advisorName y répondra dès que '
                       'tu continues.',
                 (false, false) =>
-                  'Ta consultation est terminée. $advisorName garde le fil '
-                      'de ton histoire.',
+                  'Tu n’as plus de réponses pour l’instant. $advisorName '
+                      'garde le fil de ton histoire.',
               },
               key: const Key('no-credit-message'),
               style: AuryelText.body(

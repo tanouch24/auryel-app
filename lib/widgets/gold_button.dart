@@ -4,7 +4,7 @@ import '../theme/auryel_theme.dart';
 
 /// Bouton or plein partagé par les écrans d'onboarding — action premium,
 /// bien visible. (Widget nouveau, indépendant des boutons déjà en place
-/// dans `consultation_block.dart` / `advisor_detail_screen.dart` pour ne
+/// dans `advisor_detail_screen.dart` pour ne
 /// rien risquer sur l'existant.)
 class AuryelGoldButton extends StatelessWidget {
   const AuryelGoldButton({

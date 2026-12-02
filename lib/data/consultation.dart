@@ -41,7 +41,7 @@ class ConsultationTimeState {
 
   /// 11/11/2026 (étape 5) : réponses du guide restantes (bloc `time.replies`
   /// du serveur). On vend des réponses : 15 par consultation, 3 offertes à
-  /// l'arrivée, Premium = 5 consultations par mois. Débitées avant le temps.
+  /// l'arrivée, Premium = 100 réponses par mois. Débitées avant le temps.
   final int repliesFree;
   final int repliesPremium;
   final int repliesPurchased;

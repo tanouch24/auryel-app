@@ -431,8 +431,8 @@ class _Benefits extends StatelessWidget {
         ),
         row(
           PhosphorIconsRegular.star,
-          'Une lecture offerte chaque jour',
-          'Tarot, rêves, compatibilité…',
+          'Ta carte du jour',
+          'Tirée pour toi chaque jour, offerte.',
         ),
         row(
           PhosphorIconsRegular.bellRinging,

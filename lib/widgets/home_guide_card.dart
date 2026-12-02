@@ -836,7 +836,13 @@ class HomeRetrouveGuide extends StatelessWidget {
     final sousTitre = unread > 0
         ? '$name t’a répondu.'
         : epuise
-        ? 'Ta consultation est terminée. $name garde le fil de ton histoire.'
+        // Audit B17 (02/12/2026) : plus de « consultation terminée » ; on dit
+        // ce qui est épuisé (jamais une « consultation » pour un abonné).
+        ? ((consultation?.quota?.isPremium ?? false)
+              ? 'Tes réponses du mois sont utilisées. $name garde le fil de '
+                    'ton histoire.'
+              : 'Tu n’as plus de réponses pour l’instant. $name garde le fil '
+                    'de ton histoire.')
         : active
         ? 'Ta consultation est prête à reprendre.'
         : 'Pose ta question, $name garde le fil.';

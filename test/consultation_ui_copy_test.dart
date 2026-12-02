@@ -23,7 +23,6 @@ import 'package:auryel/state/auryel_state.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/state/consultation_controller.dart';
 import 'package:auryel/widgets/advisors_carousel.dart';
-import 'package:auryel/widgets/consultation_block.dart';
 
 // ===========================================================================
 // TIMER-D.2 — cohérence de la copy produit « temps » dans l'UI.
@@ -214,101 +213,6 @@ void main() {
       expect(find.text('Consultation en cours'), findsNothing);
       expect(find.text('Reprendre ma consultation'), findsOneWidget);
       expect(find.text('3 h 20 min'), findsNothing);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  group('ConsultationBlock — sous-texte temps', () {
-    testWidgets('subscriberAvailable + availableTimeText affiché', (t) async {
-      await t.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: ConsultationBlock(
-              state: ConsultationState.subscriberAvailable,
-              advisorName: 'Séléna',
-              advisorAssetPath: 'assets/conseillers/selena.webp',
-              availableTimeText: '2 h 05 min disponibles',
-            ),
-          ),
-        ),
-      );
-      expect(find.text('2 h 05 min disponibles'), findsOneWidget);
-    });
-
-    testWidgets('locked -> "temps épuisé" + "S’abonner"', (t) async {
-      await t.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: ConsultationBlock(
-              state: ConsultationState.locked,
-              advisorName: 'Séléna',
-              advisorAssetPath: 'assets/conseillers/selena.webp',
-            ),
-          ),
-        ),
-      );
-      expect(
-        find.text('Ton temps de consultation est épuisé.'),
-        findsOneWidget,
-      );
-      expect(find.text('S’abonner pour consulter'), findsOneWidget);
-      expect(find.textContaining('consultation de 2 h'), findsNothing);
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // UX-LOT §2 — consultation ACTIVE liée à un autre conseiller que le
-  // conseiller préféré : on n'affiche PAS le mauvais nom en silence, on
-  // explique (sans mentir : la session en cours garde son conseiller).
-  group('ConsultationBlock — guide de session vs guide préféré', () {
-    testWidgets('session Ezra + préféré Maïa -> nomme Ezra pour la session ET '
-        'précise que Maïa reprend ensuite', (t) async {
-      await t.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: ConsultationBlock(
-              state: ConsultationState.active,
-              advisorName: 'Ezra',
-              advisorAssetPath: 'assets/conseillers/ezra.webp',
-              chosenAdvisorName: 'Maïa',
-              activeResumeLabel: 'Reprendre ma consultation',
-            ),
-          ),
-        ),
-      );
-      expect(
-        find.text('Ta consultation avec Ezra est en cours'),
-        findsOneWidget,
-      );
-      expect(
-        find.textContaining(
-          'Ton guide Maïa prend le relais à ta prochaine consultation.',
-        ),
-        findsOneWidget,
-      );
-    });
-
-    testWidgets('session ET préféré = même guide -> aucune ligne en trop', (
-      t,
-    ) async {
-      await t.pumpWidget(
-        const MaterialApp(
-          home: Scaffold(
-            body: ConsultationBlock(
-              state: ConsultationState.active,
-              advisorName: 'Maïa',
-              advisorAssetPath: 'assets/conseillers/maia.webp',
-              chosenAdvisorName: 'Maïa',
-              activeResumeLabel: 'Reprendre ma consultation',
-            ),
-          ),
-        ),
-      );
-      expect(
-        find.text('Ta consultation avec Maïa est en cours'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('prend le relais'), findsNothing);
     });
   });
 

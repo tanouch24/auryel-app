@@ -553,8 +553,8 @@ class _OnboardingActivationScreenState
           ),
           const SizedBox(height: 12),
           Text(
-            'Une question offerte, des minutes en cadeau, des offres '
-            'réservées. Tu pourras changer d’avis dans ton Profil.',
+            'Ta carte du jour, des rappels doux et des offres réservées. '
+            'Tu pourras changer d’avis dans ton Profil.',
             textAlign: TextAlign.center,
             style: AuryelText.quote(fontSize: 19),
           ),
