@@ -7,6 +7,7 @@ import '../notifications/notification_service.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/premium_page_scaffold.dart';
 import '../config/app_mode.dart';
 
 /// « Mon compte » -> Notifications. Écran volontairement minimal : un état, une
@@ -31,8 +32,8 @@ class NotificationSettingsScreen extends StatefulWidget {
       _NotificationSettingsScreenState();
 }
 
-class _NotificationSettingsScreenState
-    extends State<NotificationSettingsScreen> {
+class _NotificationSettingsScreenState extends State<NotificationSettingsScreen>
+    with WidgetsBindingObserver {
   AuryelNotificationService? _service;
   NotificationPermissionStatus? _status;
   bool _busy = false;
@@ -40,6 +41,27 @@ class _NotificationSettingsScreenState
   /// Interrupteur « Offres » : `null` tant qu'inconnu (serveur absent/injoignable).
   bool? _offers;
   bool _offersLoaded = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Retour des réglages du téléphone (02/12/2026) : on relit l'autorisation
+  /// et l'interrupteur, sinon l'écran reste sur l'ancien état.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    _load();
+    _loadOffers();
+  }
 
   @override
   void didChangeDependencies() {
@@ -77,7 +99,13 @@ class _NotificationSettingsScreenState
       final enabled = await api.setOffersPush(token, value);
       if (mounted) setState(() => _offers = enabled);
     } catch (_) {
-      if (mounted) setState(() => _offers = previous);
+      if (!mounted) return;
+      setState(() => _offers = previous);
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        const SnackBar(
+          content: Text('Réglage non enregistré. Vérifie ta connexion.'),
+        ),
+      );
     }
   }
 
@@ -147,147 +175,121 @@ class _NotificationSettingsScreenState
   @override
   Widget build(BuildContext context) {
     final v = _view;
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: AuryelColors.backgroundGradient,
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const PhosphorIcon(
-                      PhosphorIconsRegular.arrowLeft,
-                      size: 20,
-                      color: AuryelColors.textMuted,
+    // Même en-tête que les autres pages du compte (02/12/2026).
+    return PremiumPageScaffold(
+      title: 'Notifications Auryel',
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+              decoration: BoxDecoration(
+                color: AuryelColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AuryelColors.warmBorder),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const PhosphorIcon(
+                        PhosphorIconsRegular.bell,
+                        size: 16,
+                        color: AuryelColors.gold,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'ÉTAT',
+                        style: AuryelText.body(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w600,
+                          color: AuryelColors.textMuted,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    v.text,
+                    style: AuryelText.body(
+                      fontSize: 13,
+                      height: 1.4,
+                      color: AuryelColors.textSecondary,
                     ),
                   ),
+                  if (v.ctaLabel != null) ...[
+                    const SizedBox(height: 16),
+                    AuryelGoldButton(
+                      label: _busy ? 'Un instant…' : v.ctaLabel!,
+                      enabled: v.onCta != null,
+                      onTap: v.onCta ?? () {},
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (_offers != null) ...[
+              const SizedBox(height: 14),
+              Container(
+                key: const Key('notif-offers-switch'),
+                padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+                decoration: BoxDecoration(
+                  color: AuryelColors.glassSurface,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AuryelColors.glassBorder),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Notifications Auryel',
-                  style: AuryelText.display(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w600,
-                    color: AuryelColors.textCream,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Container(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                  decoration: BoxDecoration(
-                    color: AuryelColors.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AuryelColors.warmBorder),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const PhosphorIcon(
-                            PhosphorIconsRegular.bell,
-                            size: 16,
-                            color: AuryelColors.gold,
-                          ),
-                          const SizedBox(width: 8),
                           Text(
-                            'ÉTAT',
+                            'Offres Premium',
                             style: AuryelText.body(
-                              fontSize: 10.5,
+                              fontSize: 14,
                               fontWeight: FontWeight.w600,
+                              color: AuryelColors.textCream,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Une notification de temps en temps quand une offre peut t’intéresser (au plus 2 par semaine).',
+                            style: AuryelText.body(
+                              fontSize: 12,
                               color: AuryelColors.textMuted,
-                              letterSpacing: 1.2,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 10),
-                      Text(
-                        v.text,
-                        style: AuryelText.body(
-                          fontSize: 13,
-                          height: 1.4,
-                          color: AuryelColors.textSecondary,
-                        ),
-                      ),
-                      if (v.ctaLabel != null) ...[
-                        const SizedBox(height: 16),
-                        AuryelGoldButton(
-                          label: _busy ? 'Un instant…' : v.ctaLabel!,
-                          enabled: v.onCta != null,
-                          onTap: v.onCta ?? () {},
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (_offers != null) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    key: const Key('notif-offers-switch'),
-                    padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
-                    decoration: BoxDecoration(
-                      color: AuryelColors.glassSurface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: AuryelColors.glassBorder),
                     ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Offres Premium',
-                                style: AuryelText.body(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: AuryelColors.textCream,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Une notification de temps en temps quand une offre peut t’intéresser (au plus 2 par semaine).',
-                                style: AuryelText.body(
-                                  fontSize: 12,
-                                  color: AuryelColors.textMuted,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        Switch(
-                          value: _offers!,
-                          activeThumbColor: AuryelColors.goldLight,
-                          onChanged: _setOffers,
-                        ),
-                      ],
+                    Switch(
+                      value: _offers!,
+                      activeThumbColor: AuryelColors.goldLight,
+                      onChanged: _setOffers,
                     ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                Text(
-                  coachText(
-                    'Auryel t’envoie des rappels doux (pensée du jour, ton '
-                    'Moment), parfois un message personnel de ton guide et, si '
-                    'tu n’es pas abonné, des offres que tu peux couper ci-dessus.',
-                  ),
-                  style: AuryelText.body(
-                    fontSize: 11.5,
-                    height: 1.4,
-                    color: AuryelColors.textMuted,
-                  ),
+                  ],
                 ),
-              ],
+              ),
+            ],
+            const SizedBox(height: 14),
+            Text(
+              coachText(
+                'Auryel t’envoie des rappels doux (pensée du jour, ton '
+                'Moment), parfois un message personnel de ton guide et, si '
+                'tu n’es pas abonné, des offres que tu peux couper ci-dessus.',
+              ),
+              style: AuryelText.body(
+                fontSize: 11.5,
+                height: 1.4,
+                color: AuryelColors.textMuted,
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

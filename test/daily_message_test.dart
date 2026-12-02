@@ -80,7 +80,7 @@ void main() {
       findsOneWidget,
     ); // LE visuel du jour, un seul
     expect(find.text('Partager'), findsOneWidget);
-    expect(find.textContaining('/ 30 jours'), findsOneWidget);
+    expect(find.textContaining('/ 30 jours'), findsNothing); // compteur retiré le 02/12
 
     // ce qui a DISPARU
     expect(find.text('Générer la publication'), findsNothing);

@@ -181,7 +181,7 @@ class _RewardsWalletScreenState extends State<RewardsWalletScreen>
                           alignment: Alignment.centerLeft,
                           child: IconButton(
                             onPressed: () => Navigator.of(context).maybePop(),
-                            icon: const Icon(Icons.arrow_back),
+                            icon: const BackButtonIcon(),
                           ),
                         ),
                         Text(

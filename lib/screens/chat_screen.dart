@@ -21,6 +21,7 @@ import '../data/advisor_audio.dart';
 import '../data/chat_tirage.dart';
 import '../data/consultation_intro.dart';
 import '../data/discovery_quiz.dart';
+import '../data/guide_profiles.dart';
 import '../data/quiz_answers_sync.dart';
 import '../data/gender_prefs.dart';
 import '../data/install_referrer.dart';
@@ -224,6 +225,13 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _pendingIdempotencyKey;
   String? _networkError;
 
+  /// Reprises automatiques après un délai dépassé (02/12/2026) : le serveur
+  /// peut encore rédiger la réponse. On renvoie la même demande (même clé
+  /// d'idempotence, donc jamais comptée deux fois) au lieu d'afficher un faux
+  /// « Connexion impossible ».
+  int _reprisesDelai = 0;
+  static const int _kReprisesDelaiMax = 3;
+
   bool _noCredit = false;
   QuotaDto? _noCreditQuota;
 
@@ -284,6 +292,16 @@ class _ChatScreenState extends State<ChatScreen> {
         widget.tirageId ?? widget.explorerContext?.payload['tirage_id'];
     _pendingExplorerContextId = widget.explorerContext?.sourceId;
     _input.text = widget.initialMessage?.trim() ?? '';
+    // Les questions de départ disparaissent dès qu'on écrit, reviennent si
+    // on vide le champ.
+    var inputEmpty = _input.text.trim().isEmpty;
+    _input.addListener(() {
+      final empty = _input.text.trim().isEmpty;
+      if (empty != inputEmpty && mounted) {
+        inputEmpty = empty;
+        setState(() {});
+      }
+    });
     // Web sur ordinateur : Entrée envoie, Maj+Entrée va à la ligne. Mobile
     // (applis et navigateurs de téléphone) : inchangé.
     if (isDesktopWeb()) _inputFocus.onKeyEvent = _onInputKey;
@@ -552,19 +570,29 @@ class _ChatScreenState extends State<ChatScreen> {
     } else {
       // Première rencontre : le guide écrit ses messages un par un, avec
       // « écrit… » entre chaque, comme une vraie conversation.
-      for (final line in lines) {
-        setState(() => _introTyping = true);
-        await Future<void>.delayed(
-          Duration(milliseconds: 900 + line.text.length * 14),
-        );
-        if (!mounted) return;
+      // 02/12/2026 : « écrit… » reste affiché d'un message à l'autre (plus
+      // de clignotement) et disparaît après le dernier. Le message vocal
+      // arrive sans attente (un vocal ne « s'écrit » pas) ; l'attente d'un
+      // texte est plafonnée à 2,4 s.
+      for (var i = 0; i < lines.length; i++) {
+        final line = lines[i];
+        if (line.voicePath == null) {
+          setState(() => _introTyping = true);
+          await Future<void>.delayed(
+            Duration(
+              milliseconds: (700 + line.text.length * 12).clamp(700, 2400),
+            ),
+          );
+          if (!mounted) return;
+        }
         setState(() {
-          _introTyping = false;
+          _introTyping = i < lines.length - 1 && lines[i + 1].voicePath == null;
           _messages.insert(_introLineCount.clamp(0, _messages.length), line);
           _introLineCount++;
         });
         _scrollToEnd();
       }
+      if (mounted && _introTyping) setState(() => _introTyping = false);
     }
     if (widget.onboardingIntro) widget.onIntroReady?.call();
     _scrollToEnd();
@@ -694,6 +722,26 @@ class _ChatScreenState extends State<ChatScreen> {
     _inputFocus.dispose();
     _scroll.dispose();
     super.dispose();
+  }
+
+  /// 02/12/2026 : trois questions de départ, sous l'accueil du guide,
+  /// tant que la personne n'a encore rien écrit dans ce fil.
+  bool get _showStarters =>
+      _introLineCount > 0 &&
+      !_introTyping &&
+      !_sending &&
+      _pending == null &&
+      !_noCredit &&
+      !_distress &&
+      !_messages.any((m) => m.fromUser) &&
+      _input.text.trim().isEmpty;
+
+  void _pickStarter(String question) {
+    setState(() {
+      _input.text = question;
+      _input.selection = TextSelection.collapsed(offset: question.length);
+    });
+    _inputFocus.requestFocus();
   }
 
   AdvisorInfo get _headerAdvisor {
@@ -943,6 +991,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _consultation = res.consultation ?? _consultation;
         _repliedThisVisit = true;
         _pending = null;
+        _reprisesDelai = 0;
         _pendingIdempotencyKey = null;
         _pendingRewardedMicro = false;
         _teaserId = null;
@@ -1091,12 +1140,22 @@ class _ChatScreenState extends State<ChatScreen> {
         // Autre 403 (hors périmètre de ce lot) : comportement inchangé.
         _failNetwork('Le serveur n’a pas répondu. Réessaie dans un instant.');
       }
-    } on ApiNetworkException {
+    } on ApiNetworkException catch (e) {
+      if (e.cause is TimeoutException) {
+        if (await _reprendreApresDelai()) return;
+        _failNetwork(
+          'Ta réponse met plus de temps que prévu. Touche Envoyer pour la '
+          'récupérer : elle ne sera pas comptée deux fois.',
+        );
+        return;
+      }
       _failNetwork('Connexion impossible. Ton message n’a pas été envoyé.');
     } on ApiException catch (e) {
       if (e.code == 'consultation_request_processing') {
+        if (await _reprendreApresDelai()) return;
         _failNetwork(
-          'Ta demande est encore en cours. Réessaie dans un instant.',
+          'Ta réponse est encore en préparation. Touche Envoyer dans un '
+          'instant pour la récupérer.',
         );
         return;
       }
@@ -1197,6 +1256,18 @@ class _ChatScreenState extends State<ChatScreen> {
       extra['distress'] = true;
     }
     return QuotaDto.fromJson(extra.isEmpty ? q : {...q, ...extra});
+  }
+
+  /// Relance la même demande après quelques secondes. Renvoie faux quand les
+  /// reprises sont épuisées (l'appelant affiche alors un message).
+  Future<bool> _reprendreApresDelai() async {
+    if (_reprisesDelai >= _kReprisesDelaiMax || _pending == null) return false;
+    _reprisesDelai++;
+    await Future<void>.delayed(const Duration(seconds: 4));
+    if (!mounted || _pending == null) return true;
+    setState(() => _sending = false);
+    unawaited(_onSendPressed());
+    return true;
   }
 
   void _failNetwork(String message) {
@@ -1795,6 +1866,14 @@ class _ChatScreenState extends State<ChatScreen> {
           firstSentence: _teaserSentence!,
           onUnlock: () => _openCreditPath(const PremiumScreen()),
         ),
+      if (_showStarters)
+        _StarterQuestions(
+          key: const Key('chat-starter-questions'),
+          questions:
+              guideProfileOf(_headerAdvisor.guideKey)?.questions ??
+              const <String>[],
+          onPick: _pickStarter,
+        ),
       if (_sending || _introTyping)
         _TypingIndicator(
           slowHint: _sending
@@ -2349,6 +2428,63 @@ class _RecommendationImage extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       alignment: Alignment.center,
       child: child,
+    );
+  }
+}
+
+/// Trois questions de départ : un appui remplit le champ (modifiable),
+/// rien n'est envoyé tout seul.
+class _StarterQuestions extends StatelessWidget {
+  const _StarterQuestions({
+    super.key,
+    required this.questions,
+    required this.onPick,
+  });
+
+  final List<String> questions;
+  final ValueChanged<String> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    if (questions.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < questions.length && i < 3; i++)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  key: Key('chat-starter-$i'),
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => onPick(questions[i]),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: AuryelColors.gold.withValues(alpha: 0.55),
+                      ),
+                    ),
+                    child: Text(
+                      questions[i],
+                      style: AuryelText.body(
+                        fontSize: 14,
+                        color: AuryelColors.textCream,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

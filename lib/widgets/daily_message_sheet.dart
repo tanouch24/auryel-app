@@ -182,39 +182,6 @@ class DailyMessageSheet extends StatefulWidget {
 class _DailyMessageSheetState extends State<DailyMessageSheet> {
   final GlobalKey _cardKey = GlobalKey();
   bool _sharing = false;
-  int _sharedDays = 0;
-
-  /// Progression SERVEUR (prévaut sur le cache local quand disponible).
-  int? _serverCount;
-  int _target = 30;
-  bool _justCredited = false;
-
-  int get _displayDays => _serverCount ?? _sharedDays;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCounter();
-    _loadServerProgress();
-  }
-
-  Future<void> _loadCounter() async {
-    try {
-      final n = await widget.tracker.sharedDaysCount();
-      if (mounted) setState(() => _sharedDays = n);
-    } catch (_) {
-      /* défaut : 0 */
-    }
-  }
-
-  Future<void> _loadServerProgress() async {
-    final progress = await widget.shareReward?.loadProgress();
-    if (progress == null || !mounted) return;
-    setState(() {
-      _serverCount = progress.count;
-      _target = progress.target;
-    });
-  }
 
   Future<void> _share() async {
     if (_sharing) return;
@@ -230,21 +197,13 @@ class _DailyMessageSheetState extends State<DailyMessageSheet> {
       // Cache local NON autoritaire (1 jour max / jour calendaire) — sert
       // seulement si le serveur est indisponible.
       await widget.tracker.recordShareAttempt();
-      await _loadCounter();
 
       // Déclaration serveur du jour de partage. Le SERVEUR décide s'il compte
       // le jour et s'il crédite au palier. AUCUN crédit local.
       final progress = await widget.shareReward?.recordShare();
-      if (progress != null && mounted) {
-        setState(() {
-          _serverCount = progress.count;
-          _target = progress.target;
-        });
-        if (progress.credited) {
-          setState(() => _justCredited = true);
-          // Rafraîchit le portefeuille DEPUIS le serveur (pas de +3600 local).
-          widget.onRewardCredited?.call();
-        }
+      if (progress != null && mounted && progress.credited) {
+        // Rafraîchit le portefeuille DEPUIS le serveur (pas de crédit local).
+        widget.onRewardCredited?.call();
       }
     } catch (_) {
       // Le partage ne doit jamais faire planter l'écran.
@@ -325,28 +284,16 @@ class _DailyMessageSheetState extends State<DailyMessageSheet> {
               const SizedBox(height: 20),
               _GoldCta(label: 'Partager', loading: _sharing, onTap: _share),
               const SizedBox(height: 10),
+              // 02/12/2026 : plus de compteur « 30 jours = 1 heure » (ancien
+              // modèle en minutes, retiré des conditions).
               Text(
-                'Partage avec l’application de ton choix. '
-                '$_displayDays / $_target jours.',
+                'Partage avec l’application de ton choix.',
                 textAlign: TextAlign.center,
                 style: AuryelText.body(
                   fontSize: 11.5,
                   color: AuryelColors.textMuted,
                 ),
               ),
-              if (_justCredited) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Bravo ! 1 heure de consultation vient d’être ajoutée à ton '
-                  'compte.',
-                  textAlign: TextAlign.center,
-                  style: AuryelText.body(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: AuryelColors.goldLight,
-                  ),
-                ),
-              ],
             ],
           ),
         ),

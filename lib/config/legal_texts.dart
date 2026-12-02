@@ -121,11 +121,6 @@ date de naissance, des éléments d'interprétation sont calculés côté serveu
 Consultations : messages échangés avec le guide, historique des
 consultations et des lectures de l'onglet Expériences, réponses utilisées
 et disponibles.
-Si vous nous contactez d'abord sur WhatsApp, les messages que vous y écrivez
-(hors numéro de téléphone) sont conservés chiffrés au plus 72 heures ; si
-vous créez ensuite votre compte Auryel, ils sont transmis à la mémoire de
-votre guide pour qu'il reprenne la conversation, puis effacés de nos
-serveurs WhatsApp, et sont supprimés avec votre compte.
 Photos (Explorer, facultatif) : pour une lecture de la main ou du marc de
 café, la photo choisie est réduite puis transmise à notre prestataire
 d'intelligence artificielle (OpenAI) pour produire la lecture. Auryel ne
@@ -411,8 +406,9 @@ AURYEL PREMIUM
 
 Auryel Premium est un abonnement payant donnant accès chaque mois à
 100 réponses de votre guide et aux contenus du jour.
-Identifiant du produit : auryel_premium_monthly.
-Prix commercial de référence : 6,99 € par mois. Le prix effectivement
+Deux formules : mensuelle (auryel_premium_monthly, prix de référence
+6,99 € par mois) ou annuelle (auryel_premium_yearly, prix de référence
+49,99 € par an). Le prix effectivement
 facturé est celui affiché par le magasin (Google Play ou App Store) au
 moment de l'achat, dans votre devise et selon votre région ; en cas de
 différence, le prix du magasin fait foi.
@@ -438,14 +434,15 @@ magasin avant l'achat.
 
 PAIEMENT
 
-L'abonnement est souscrit et facturé via votre compte Google Play ou Apple
-App Store. Auryel ne collecte ni ne conserve vos coordonnées bancaires.
-Aucun paiement ne se fait en dehors du magasin.
+Dans l'application, l'abonnement est souscrit et facturé via votre compte
+Google Play ou Apple App Store. Un abonnement souscrit sur le site web
+d'Auryel est facturé par notre prestataire de paiement Stripe et se gère
+depuis le site. Auryel ne collecte ni ne conserve vos coordonnées bancaires.
 
 RENOUVELLEMENT
 
-L'abonnement est mensuel et se renouvelle automatiquement à la fin de chaque
-période, au prix alors en vigueur, sauf résiliation avant la date de
+L'abonnement, mensuel ou annuel selon la formule choisie, se renouvelle
+automatiquement à la fin de chaque période, au prix alors en vigueur, sauf résiliation avant la date de
 renouvellement, selon les règles du magasin.
 
 RÉSILIATION ET EFFET
@@ -480,12 +477,12 @@ quand les réponses offertes sont épuisées, et à chaque roue envoyée par
 notification (une fois par envoi, jusqu'à la date indiquée). Chaque case
 fait gagner des réponses du guide : +1 (70 %), +2 (25 %) ou +3 (5 %) ; le
 tirage est fait par le serveur. Jamais pour un compte Premium ni en cas de
-détresse. Partage : trente jours
-différents de partage de la pensée du jour offrent une heure de
-consultation, une seule fois. Aperçu de réponse : lorsque le temps est
-épuisé, la première phrase de la réponse du guide peut être montrée, une
-fois par jour ; la réponse complète est rédigée après souscription et
-commence par cette phrase. Les offres sur Auryel Premium peuvent être
+détresse. Invitation : une amie invitée avec votre lien reçoit 3 réponses
+offertes ; vous en recevez 3 quand elle commence à utiliser Auryel, au plus
+3 récompenses par mois. Aucun bonus n'est jamais donné en échange d'un avis.
+Avis de recherche : le premier est offert à chaque compte ; ensuite il
+utilise un tirage (0,99 €), ou un par jour est compris dans Premium. Ces
+règles sont appliquées par le serveur. Les offres sur Auryel Premium peuvent être
 présentées dans l'application et par notification aux comptes non abonnés ;
 les notifications d'offres se désactivent dans « Notifications ».
 Ces avantages constituent des bonus non contractuels, sans valeur

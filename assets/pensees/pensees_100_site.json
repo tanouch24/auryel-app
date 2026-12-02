@@ -3,7 +3,7 @@
     "id": 1,
     "publish_date": "2026-09-04",
     "phrase": "Ce que tu n’oses pas regarder te dirige.",
-    "interpretation": "Ce que tu évites éclaire souvent ce qui te bloque. Aujourd’hui, regarde avec douceur ce que ton cœur repousse : c’est peut-être là que commence ton apaisement.",
+    "interpretation": "Ce que tu évites éclaire souvent ce qui te bloque. Aujourd’hui, regarde avec douceur ce que ton cœur repousse : c’est là que commence ton apaisement.",
     "image_png": "publications/01_2026-09-04.png",
     "image_webp": "publications/01_2026-09-04.webp",
     "active": true
@@ -47,7 +47,7 @@
   {
     "id": 6,
     "publish_date": "2026-09-09",
-    "phrase": "Ce qui revient dans ta vie revient peut-être pour être compris autrement.",
+    "phrase": "Ce qui revient dans ta vie revient pour être compris autrement.",
     "interpretation": "Les mêmes émotions ou situations peuvent se répéter jusqu’à ce que ton regard change. Demande-toi non pas seulement « pourquoi encore ? », mais « qu’est-ce que je peux voir différemment ? ».",
     "image_png": "publications/06_2026-09-09.png",
     "image_webp": "publications/06_2026-09-09.webp",
@@ -291,7 +291,7 @@
     "id": 33,
     "publish_date": "2026-10-06",
     "phrase": "La clarté ne vient pas toujours d’une réponse, parfois d’une limite.",
-    "interpretation": "Tu attends peut-être de tout comprendre avant d’agir. Pourtant, décider ce que tu n’acceptes plus suffit souvent à dissiper le brouillard et à te montrer la direction.",
+    "interpretation": "Tu n’as pas besoin de tout comprendre avant d’agir. Décider ce que tu n’acceptes plus suffit à dissiper le brouillard et à te montrer la direction.",
     "image_png": "publications/33_2026-10-06.png",
     "image_webp": "publications/33_2026-10-06.webp",
     "active": true
@@ -300,7 +300,7 @@
     "id": 34,
     "publish_date": "2026-10-07",
     "phrase": "Ce que tu ressens aujourd’hui n’a pas à décider de toute ta vie.",
-    "interpretation": "Une émotion forte donne l’impression d’être une vérité définitive. Laisse-lui le temps de passer avant d’en tirer des conclusions : demain, le même sujet aura peut-être un autre visage.",
+    "interpretation": "Une émotion forte donne l’impression d’être une vérité définitive. Laisse-lui le temps de passer avant d’en tirer des conclusions : demain, le même sujet aura un autre visage.",
     "image_png": "publications/34_2026-10-07.png",
     "image_webp": "publications/34_2026-10-07.webp",
     "active": true
@@ -327,7 +327,7 @@
     "id": 37,
     "publish_date": "2026-10-10",
     "phrase": "Ce qui te respecte te laisse encore de la place pour respirer.",
-    "interpretation": "Une relation, un projet ou un rythme sain ne t’oblige pas à disparaître pour exister. Si tu dois constamment te faire tout petit, ce n’est peut-être pas à toi de changer de taille.",
+    "interpretation": "Une relation, un projet ou un rythme sain ne t’oblige pas à disparaître pour exister. Si tu dois constamment te faire tout petit, ce n’est pas à toi de changer de taille.",
     "image_png": "publications/37_2026-10-10.png",
     "image_webp": "publications/37_2026-10-10.webp",
     "active": true
@@ -587,7 +587,7 @@
   {
     "id": 66,
     "publish_date": "2026-11-08",
-    "phrase": "Ce qui s’effondre n’était peut-être pas destiné à porter tout ton avenir.",
+    "phrase": "Ce qui s’effondre n’était pas destiné à porter tout ton avenir.",
     "interpretation": "Quand une chose se défait malgré tes efforts, ce n’est pas toujours un échec de ta part. Parfois, une base fragile cède pour laisser place à quelque chose de plus solide.",
     "image_png": "publications/66_2026-11-08.png",
     "image_webp": "publications/66_2026-11-08.webp",
@@ -677,7 +677,7 @@
   {
     "id": 76,
     "publish_date": "2026-11-18",
-    "phrase": "Ce qui t’a réveillé intérieurement ne te laissera peut-être plus revenir exactement comme avant.",
+    "phrase": "Ce qui t’a réveillé intérieurement ne te laissera plus revenir exactement comme avant.",
     "interpretation": "Après avoir compris quelque chose d’important sur toi, il devient difficile de faire semblant de l’ignorer. Ce n’est pas une perte : c’est le signe que tu as grandi.",
     "image_png": "publications/76_2026-11-18.png",
     "image_webp": "publications/76_2026-11-18.webp",
@@ -713,7 +713,7 @@
   {
     "id": 80,
     "publish_date": "2026-11-22",
-    "phrase": "Ce qui te demande de te trahir pour rester n’est peut-être pas vraiment à toi.",
+    "phrase": "Ce qui te demande de te trahir pour rester n’est pas vraiment à toi.",
     "interpretation": "Quand garder une place exige de renier tes valeurs ou tes besoins, le prix est souvent trop élevé. Ce qui te correspond te laisse rester toi-même.",
     "image_png": "publications/80_2026-11-22.png",
     "image_webp": "publications/80_2026-11-22.webp",
@@ -786,7 +786,7 @@
     "id": 88,
     "publish_date": "2026-11-30",
     "phrase": "Tu n’as pas à revenir là où tu as appris pourquoi tu devais partir.",
-    "interpretation": "La nostalgie peut embellir ce que tu as quitté. Rappelle-toi ce qui t’a poussé à t’éloigner : cette raison n’a probablement pas disparu.",
+    "interpretation": "La nostalgie peut embellir ce que tu as quitté. Rappelle-toi ce qui t’a poussé à t’éloigner : cette raison est toujours là, et ton chemin continue ailleurs.",
     "image_png": "publications/88_2026-11-30.png",
     "image_webp": "publications/88_2026-11-30.webp",
     "active": true
@@ -795,7 +795,7 @@
     "id": 89,
     "publish_date": "2026-12-01",
     "phrase": "Une nouvelle version de toi peut avoir besoin de nouvelles limites.",
-    "interpretation": "Ce qui te convenait avant ne te va peut-être plus. Réajuster tes règles, tes horaires ou tes relations n’est pas un caprice : c’est rester en accord avec qui tu deviens.",
+    "interpretation": "Ce qui te convenait avant laisse place à autre chose. Réajuster tes règles, tes horaires ou tes relations n’est pas un caprice : c’est rester en accord avec qui tu deviens.",
     "image_png": "publications/89_2026-12-01.png",
     "image_webp": "publications/89_2026-12-01.webp",
     "active": true

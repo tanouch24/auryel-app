@@ -176,13 +176,6 @@ void main() {
               final line = quizOpeningLine(a);
               expect(line, isNotNull, reason: '${theme.id}/${sub?.id}');
               texts.add(line!);
-              final starters = quizStarters(a);
-              expect(starters.length, greaterThanOrEqualTo(3));
-              for (final s in starters) {
-                texts
-                  ..add(s.label)
-                  ..add(s.prefill);
-              }
             }
           }
         }

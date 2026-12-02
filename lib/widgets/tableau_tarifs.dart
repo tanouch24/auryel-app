@@ -240,9 +240,9 @@ class TableauTarifs extends StatelessWidget {
                     child: cellule(
                       _PiedColonne(
                         cle: 'tableau-gratuit',
-                        prix: '0 €',
+                        prix: 'Offert',
                         detail: coachText('3 réponses offertes'),
-                        label: onGratuit == null ? null : 'Commencer',
+                        label: onGratuit == null ? null : 'Essayer',
                         onTap: onGratuit,
                       ),
                     ),

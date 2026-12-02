@@ -101,10 +101,7 @@ class _CarteDuJourScreenState extends State<CarteDuJourScreen> {
                     child: IconButton(
                       key: const Key('carte-du-jour-retour'),
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(
-                        Icons.arrow_back,
-                        color: AuryelColors.textMuted,
-                      ),
+                      icon: const BackButtonIcon(),
                     ),
                   ),
                   Expanded(

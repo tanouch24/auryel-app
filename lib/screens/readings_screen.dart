@@ -750,6 +750,57 @@ class _MyReadingsScreenState extends State<MyReadingsScreen> {
               color: AuryelColors.textMuted,
             ),
           ),
+          const SizedBox(height: 16),
+          // Exemple de lecture (02/12/2026) : l'écran vide montre ce qu'on y
+          // trouvera, au lieu d'une seule phrase.
+          Container(
+            key: const Key('readings-example'),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            decoration: BoxDecoration(
+              color: AuryelColors.glassSurface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AuryelColors.glassBorder),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'EXEMPLE',
+                  style: AuryelText.body(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: AuryelColors.gold,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Ton année à venir',
+                  style: AuryelText.displaySerif(fontSize: 20, height: 1.15),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  '« Le printemps t’ouvre une porte que tu attendais depuis '
+                  'longtemps. En amour, une rencontre simple change ta façon '
+                  'de voir les choses. Au travail, l’automne récompense ta '
+                  'patience… »',
+                  style: AuryelText.body(
+                    fontSize: 13,
+                    height: 1.45,
+                    color: AuryelColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Douze mois, thème par thème, écrits pour toi.',
+                  style: AuryelText.body(
+                    fontSize: 12,
+                    color: AuryelColors.textMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
           if (!distress) ...[
             const SizedBox(height: 16),
             AuryelGoldButton(

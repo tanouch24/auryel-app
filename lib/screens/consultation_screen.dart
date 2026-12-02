@@ -784,10 +784,12 @@ class _GuideRow extends StatelessWidget {
                     const SizedBox(height: 1),
                     Text(
                       subtitle,
-                      maxLines: 1,
+                      // 02/12/2026 : description entière (2 lignes).
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AuryelText.body(
                         fontSize: 12,
+                        height: 1.25,
                         color: AuryelColors.textMuted,
                       ),
                     ),

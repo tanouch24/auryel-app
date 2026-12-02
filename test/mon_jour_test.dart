@@ -7,6 +7,7 @@ import 'package:auryel/data/daily_thought.dart';
 import 'package:auryel/screens/mon_jour_screen.dart';
 import 'package:auryel/screens/yes_no_screen.dart';
 import 'package:auryel/widgets/main_nav_scope.dart';
+import 'package:auryel/widgets/ton_compte.dart';
 
 // Onglet central « Mon jour » (18/11/2026, Nathanyel).
 void main() {
@@ -43,7 +44,7 @@ void main() {
     }
   }
 
-  testWidgets('horoscope, mot du jour, ce que tu as, discussions', (t) async {
+  testWidgets('horoscope, mot du jour, discussions, sans solde', (t) async {
     await monter(t);
     expect(find.text('Mon jour'), findsOneWidget);
     expect(find.text('TON HOROSCOPE'), findsOneWidget);
@@ -52,11 +53,9 @@ void main() {
     expect(find.textContaining(pensee.phrase), findsOneWidget);
     expect(find.text(pensee.interpretation), findsOneWidget);
     expect(find.byKey(const Key('mon-jour-partager-mot')), findsOneWidget);
-    expect(find.text('CE QUE TU AS'), findsOneWidget);
-    expect(find.byKey(const Key('mon-jour-reponses')), findsOneWidget);
-    expect(find.byKey(const Key('mon-jour-tirages')), findsOneWidget);
-    expect(find.byKey(const Key('mon-jour-oui-non')), findsOneWidget);
-    expect(find.text('À tirer'), findsOneWidget);
+    // 02/12/2026 : le solde n'apparaît plus que sur l'Accueil.
+    expect(find.text('CE QUE TU AS'), findsNothing);
+    expect(find.byKey(const Key('mon-jour-reponses')), findsNothing);
     expect(find.text('TES DISCUSSIONS'), findsOneWidget);
     expect(find.byKey(const Key('mon-jour-compte')), findsOneWidget);
   });
@@ -71,7 +70,17 @@ void main() {
       'yesno_jour': jour,
       'yesno_nombre': 1,
     });
-    await monter(t);
+    // 02/12/2026 : le solde est sur l'Accueil ; on teste le bloc seul.
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: TonCompteCarte(prefixe: 'mon-jour', onglet: kTabMonJour),
+        ),
+      ),
+    );
+    for (var i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('Tirée'), findsOneWidget);
     expect(
       find.descendant(
@@ -118,11 +127,8 @@ void main() {
             return MainNavScope(
               goToTab: (_) {},
               currentIndex: onglet,
-              child: Scaffold(
-                body: MonJourScreen(
-                  skyLoader: () async => const SkyToday(sign: 'Lion'),
-                  thoughtLoader: () async => pensee,
-                ),
+              child: const Scaffold(
+                body: TonCompteCarte(prefixe: 'mon-jour', onglet: kTabMonJour),
               ),
             );
           },

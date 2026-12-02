@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 et plus (02/12/2026) : l'écran de lancement du système montre
+     le symbole Auryel sur le fond nuit, sans flash clair. Le symbole tient
+     dans la zone de sécurité de l'icône adaptative, donc dans le cercle. -->
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@drawable/launch_background</item>
+        <item name="android:windowSplashScreenBackground">@color/auryel_background_deep</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    </style>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/auryel_background_deep</item>
+    </style>
+</resources>

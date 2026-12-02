@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:phosphor_icons/phosphor_icons.dart';
 
 /// Tokens de design Auryel — couleurs, dégradés, typographies.
 /// Tout écran doit consommer ces tokens plutôt que des valeurs en dur.
@@ -335,6 +336,15 @@ class AuryelTheme {
         onSurface: AuryelColors.textCream,
       ),
       dividerColor: AuryelColors.warmBorder,
+      // 02/12/2026 : une seule flèche de retour dans toute l'appli, la même
+      // sur iPhone et Android (avant : chevron « < » sur iPhone, « ← » ailleurs).
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const PhosphorIcon(
+          PhosphorIconsRegular.arrowLeft,
+          size: 21,
+          color: AuryelColors.textMuted,
+        ),
+      ),
       // Boutons Material de toute l'app alignés sur la direction premium :
       // pilules, or plein pour l'action principale, liseré or fin sinon.
       elevatedButtonTheme: ElevatedButtonThemeData(

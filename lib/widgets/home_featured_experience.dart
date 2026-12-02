@@ -185,7 +185,7 @@ class _HomeFeaturedExperienceState extends State<HomeFeaturedExperience>
                     Text(
                       widget.note ?? widget.subtitle,
                       key: const Key('featured-experience-subtitle'),
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AuryelText.body(
                         fontSize: 13,

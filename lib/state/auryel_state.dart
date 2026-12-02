@@ -38,6 +38,22 @@ enum AdvisorChangeOutcome {
 /// `userId` est `null` tant que le compte (mock) n'a pas été "créé" ; ce
 /// n'est jamais l'email qui sert d'identité technique, seulement ce
 /// `userId` interne (le futur backend utilisera un `user_id` Auryel réel).
+/// 02/12/2026 (capture iPhone « natha ») : le prénom prend toujours une
+/// majuscule, y compris après un tiret ou une espace (« marie-claire » ->
+/// « Marie-Claire »). Le reste est gardé tel que la personne l'a tapé.
+String? prenomAvecMajuscule(String? prenom) {
+  if (prenom == null) return null;
+  final t = prenom.trim();
+  if (t.isEmpty) return t;
+  final b = StringBuffer();
+  var debut = true;
+  for (final c in t.characters) {
+    b.write(debut ? c.toUpperCase() : c);
+    debut = c == '-' || c == ' ' || c == '’' || c == "'";
+  }
+  return b.toString();
+}
+
 class AuryelState extends ChangeNotifier {
   AuryelState({
     required this.repository,
@@ -46,7 +62,7 @@ class AuryelState extends ChangeNotifier {
     this.onOnboardingCompleted,
   }) : userId = initial?.userId,
        selectedAdvisor = initial?.selectedAdvisor,
-       firstName = initial?.firstName,
+       firstName = prenomAvecMajuscule(initial?.firstName),
        birthDate = initial?.birthDate,
        portraitData = initial?.portraitData,
        portraitFeedback = initial?.portraitFeedback,
@@ -150,7 +166,7 @@ class AuryelState extends ChangeNotifier {
   }
 
   Future<void> setFirstName(String name) async {
-    firstName = name;
+    firstName = prenomAvecMajuscule(name);
     notifyListeners();
     await repository.save(_toRecord());
   }
@@ -163,7 +179,7 @@ class AuryelState extends ChangeNotifier {
     String? firstName,
     DateTime? birthDate,
   }) async {
-    if (firstName != null) this.firstName = firstName;
+    if (firstName != null) this.firstName = prenomAvecMajuscule(firstName);
     if (birthDate != null) this.birthDate = birthDate;
     notifyListeners();
     await repository.save(_toRecord());
@@ -231,7 +247,9 @@ class AuryelState extends ChangeNotifier {
     String? portraitVariantId,
   }) async {
     if (userId.isNotEmpty) this.userId = userId;
-    if (firstName != null && firstName.isNotEmpty) this.firstName = firstName;
+    if (firstName != null && firstName.isNotEmpty) {
+      this.firstName = prenomAvecMajuscule(firstName);
+    }
     if (birthDate != null) this.birthDate = birthDate;
     if (advisorName != null && advisorName.isNotEmpty) {
       selectedAdvisor = advisorName;

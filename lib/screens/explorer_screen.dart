@@ -223,7 +223,9 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
           cle: 'tirages-compat-signes',
           titre: 'Signes du couple',
           sousTitre: 'Ton signe et le sien',
-          image: 'assets/images/explorer/compatibility.jpg',
+          // 02/12/2026 : une image propre à chaque expérience (la fumée
+          // reste à « Compatibilité »).
+          image: 'assets/images/tarot/le_monde.png',
           onTap: () => _ouvrir(const CompatSignesScreen(), 'compat_signes'),
         ),
     ];
@@ -243,7 +245,7 @@ class _ExplorerScreenState extends State<ExplorerScreen> {
               'Le visage de ta prochaine rencontre',
               'Le portrait de ton idéal',
             ),
-            image: 'assets/images/explorer/poster_compatibility.jpg',
+            image: 'assets/images/tarot/l_amoureux.png',
             badge: detresse
                 ? null
                 : avis.gratuit
@@ -379,16 +381,45 @@ class _Grille extends StatelessWidget {
 
   final List<_Tuile> tuiles;
 
+  /// 02/12/2026 (capture iPhone) : plus de trou en bas de la grille. Les
+  /// lignes ont 3 vignettes ; s'il en reste 1 ou 2, elles s'élargissent pour
+  /// remplir la ligne (même hauteur que les autres).
   @override
-  Widget build(BuildContext context) => GridView.count(
-    crossAxisCount: 3,
-    shrinkWrap: true,
-    physics: const NeverScrollableScrollPhysics(),
-    padding: EdgeInsets.zero,
-    mainAxisSpacing: 10,
-    crossAxisSpacing: 10,
-    childAspectRatio: 0.72,
-    children: tuiles,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      const espace = 10.0;
+      final largeur3 = (c.maxWidth - 2 * espace) / 3;
+      final hauteur = largeur3 / 0.72;
+      final n = tuiles.length;
+      // 4 vignettes : 2 + 2 plutôt que 3 + 1.
+      final lignes = <List<_Tuile>>[];
+      var i = 0;
+      while (i < n) {
+        final reste = n - i;
+        final taille = reste == 4 ? 2 : (reste >= 3 ? 3 : reste);
+        lignes.add(tuiles.sublist(i, i + taille));
+        i += taille;
+      }
+      return Column(
+        children: [
+          for (var l = 0; l < lignes.length; l++) ...[
+            if (l > 0) const SizedBox(height: espace),
+            SizedBox(
+              height: hauteur,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = 0; j < lignes[l].length; j++) ...[
+                    if (j > 0) const SizedBox(width: espace),
+                    Expanded(child: lignes[l][j]),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ],
+      );
+    },
   );
 }
 
@@ -433,8 +464,14 @@ class _Tuile extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  stops: [0.3, 1],
-                  colors: [Colors.transparent, Color(0xF2120E17)],
+                  // 02/12/2026 : dégradé plus sombre, le titre reste lisible
+                  // sur les images claires (fumée, cristal).
+                  stops: [0.1, 0.5, 1],
+                  colors: [
+                    Colors.transparent,
+                    Color(0xB0120E17),
+                    Color(0xFA120E17),
+                  ],
                 ),
               ),
             ),
@@ -475,7 +512,8 @@ class _Tuile extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     sousTitre,
-                    maxLines: 2,
+                    // 02/12/2026 : sous-titre entier.
+                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                     style: AuryelText.body(
                       fontSize: 10.5,

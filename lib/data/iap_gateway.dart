@@ -77,8 +77,48 @@ class InAppPurchaseGateway implements IapGateway {
   Stream<List<PurchaseDetails>> get purchaseStream => _iap.purchaseStream;
 
   @override
-  Future<bool> buyNonConsumable(ProductDetails product) => _iap
-      .buyNonConsumable(purchaseParam: PurchaseParam(productDetails: product));
+  Future<bool> buyNonConsumable(ProductDetails product) async {
+    // Passage mensuel <-> annuel sur Android (02/12/2026) : sans
+    // ChangeSubscriptionParam, Google ouvre un 2e abonnement et facture les
+    // deux. On remplace l'ancien, au prorata du temps restant.
+    if (product is GooglePlayProductDetails) {
+      final old = await _ancienPremiumAndroid(product.id);
+      if (old != null) {
+        return _iap.buyNonConsumable(
+          purchaseParam: GooglePlayPurchaseParam(
+            productDetails: product,
+            changeSubscriptionParam: ChangeSubscriptionParam(
+              oldPurchaseDetails: old,
+              replacementMode: ReplacementMode.withTimeProration,
+            ),
+          ),
+        );
+      }
+    }
+    return _iap.buyNonConsumable(
+      purchaseParam: PurchaseParam(productDetails: product),
+    );
+  }
+
+  /// L'autre formule Premium déjà active sur ce compte Google, sinon `null`.
+  Future<GooglePlayPurchaseDetails?> _ancienPremiumAndroid(String newId) async {
+    const premium = {'auryel_premium_monthly', 'auryel_premium_yearly'};
+    if (!premium.contains(newId)) return null;
+    try {
+      final resp = await _iap
+          .getPlatformAddition<InAppPurchaseAndroidPlatformAddition>()
+          .queryPastPurchases();
+      for (final p in resp.pastPurchases) {
+        if (p.productID != newId &&
+            premium.contains(p.productID) &&
+            p.status != PurchaseStatus.error &&
+            p.status != PurchaseStatus.canceled) {
+          return p;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
 
   @override
   Future<bool> buyConsumable(ProductDetails product) => _iap.buyConsumable(

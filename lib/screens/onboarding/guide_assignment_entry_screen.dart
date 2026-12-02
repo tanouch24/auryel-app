@@ -568,31 +568,38 @@ class _ActionButton extends StatelessWidget {
       excludeSemantics: true,
       child: SizedBox(
         height: 56,
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: radius,
-          child: InkWell(
+        // Ombre hors du Material (sinon coupée en rectangle sombre).
+        child: DecoratedBox(
+          decoration: BoxDecoration(
             borderRadius: radius,
-            onTap: onPressed,
-            child: Ink(
-              decoration: BoxDecoration(
-                gradient: AuryelColors.goldMetalGradient,
-                borderRadius: radius,
-                border: Border.all(color: const Color(0x66FFF3D6)),
-                boxShadow: [
-                  BoxShadow(
-                    color: AuryelColors.gold.withValues(alpha: 0.25),
-                    blurRadius: 26,
-                    offset: const Offset(0, 10),
-                  ),
-                ],
+            boxShadow: [
+              BoxShadow(
+                color: AuryelColors.gold.withValues(alpha: 0.25),
+                blurRadius: 26,
+                offset: const Offset(0, 10),
               ),
-              child: Center(
-                child: Text(
-                  label,
-                  style: AuryelText.button().copyWith(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
+            ],
+          ),
+          child: Material(
+            type: MaterialType.transparency,
+            borderRadius: radius,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              borderRadius: radius,
+              onTap: onPressed,
+              child: Ink(
+                decoration: BoxDecoration(
+                  gradient: AuryelColors.goldMetalGradient,
+                  borderRadius: radius,
+                  border: Border.all(color: const Color(0x66FFF3D6)),
+                ),
+                child: Center(
+                  child: Text(
+                    label,
+                    style: AuryelText.button().copyWith(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

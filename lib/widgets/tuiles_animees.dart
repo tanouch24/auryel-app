@@ -189,7 +189,7 @@ class _CarteFlottanteState extends State<CarteFlottante>
         );
       },
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(0, 8, 0, 30),
+        padding: const EdgeInsets.fromLTRB(0, 6, 0, 44),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: Image.asset(widget.image, fit: BoxFit.contain),
@@ -258,9 +258,18 @@ class _OuiNonAnimeState extends State<OuiNonAnime>
         ),
       ],
     ),
-    child: Text(
-      mot,
-      style: AuryelText.displaySerif(fontSize: 15, color: Colors.white),
+    padding: const EdgeInsets.symmetric(horizontal: 3),
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        mot,
+        textAlign: TextAlign.center,
+        style: AuryelText.displaySerif(
+          fontSize: mot.length > 4 ? 11 : 15,
+          height: 1.1,
+          color: Colors.white,
+        ),
+      ),
     ),
   );
 
@@ -284,7 +293,8 @@ class _OuiNonAnimeState extends State<OuiNonAnime>
                   ? Transform(
                       alignment: Alignment.center,
                       transform: Matrix4.identity()..rotateY(math.pi),
-                      child: _face('NON', const [
+                      // 02/12/2026 : plus de « NON » affiché avant même la question.
+                      child: _face('Pose ta\nquestion', const [
                         Color(0xFF7B3FB8),
                         Color(0xFF3A1D5E),
                       ]),

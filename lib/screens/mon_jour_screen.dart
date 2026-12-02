@@ -18,7 +18,6 @@ import 'dashboard_screen.dart';
 import 'journal_screen.dart';
 import '../widgets/icones_gravees.dart';
 import '../config/app_mode.dart';
-import '../widgets/ton_compte.dart';
 
 import '../data/heure_paris.dart';
 import '../data/tirages_du_jour.dart';
@@ -355,13 +354,9 @@ class _MonJourScreenState extends State<MonJourScreen>
                       ],
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  // 19/11/2026 : même bloc que l'Accueil (ton_compte.dart).
-                  const TonCompteCarte(
-                    prefixe: 'mon-jour',
-                    onglet: kTabMonJour,
-                    titre: 'CE QUE TU AS',
-                  ),
+                  // 02/12/2026 : le solde n'est plus montré ici, seulement
+                  // sur l'Accueil (« Ton compte aujourd'hui »), pour ne pas
+                  // l'afficher deux fois.
                   const SizedBox(height: 18),
                   const _Titre('TES DISCUSSIONS'),
                   const SizedBox(height: 8),

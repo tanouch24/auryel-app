@@ -191,16 +191,22 @@ class AiConsentDetails extends StatelessWidget {
               'ta date de naissance.',
         ),
       ),
+      // 02/12/2026 : une phrase simple ; le détail technique reste
+      // accessible sous « En savoir plus » (Apple 5.1.2(i) : prestataires
+      // nommés avant l'accord).
       _Point(
         icon: PhosphorIconsLight.cpu,
         title: 'À qui',
         text: coachText(
-          'À nos prestataires d’intelligence artificielle '
-          '(notamment OpenAI, et selon la configuration '
-          'Groq ou OpenRouter, qui peut faire appel à un '
-          'modèle de Google ; fal.ai pour les portraits '
-          'imaginés de l’avis de recherche), uniquement pour '
-          'produire les réponses de ton guide et ces portraits.',
+          'À des services d’intelligence artificielle (OpenAI, Groq, '
+          'OpenRouter, fal.ai), seulement pour écrire les réponses de ton '
+          'guide.',
+        ),
+        more: coachText(
+          'OpenAI répond en temps normal. Groq et OpenRouter prennent le '
+          'relais s’il ne répond pas ; OpenRouter peut passer par un modèle '
+          'de Google. fal.ai crée les portraits imaginés de l’Avis de '
+          'recherche. Ils ne reçoivent que ce qu’il faut pour répondre.',
         ),
       ),
       _Point(
@@ -216,11 +222,19 @@ class AiConsentDetails extends StatelessWidget {
 }
 
 class _Point extends StatelessWidget {
-  const _Point({required this.icon, required this.title, required this.text});
+  const _Point({
+    required this.icon,
+    required this.title,
+    required this.text,
+    this.more,
+  });
 
   final IconData icon;
   final String title;
   final String text;
+
+  /// Détail facultatif, déplié par « En savoir plus ».
+  final String? more;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -245,6 +259,7 @@ class _Point extends StatelessWidget {
               Text(title, style: AuryelText.cardTitle().copyWith(fontSize: 15)),
               const SizedBox(height: 3),
               Text(text, style: AuryelText.bodySecondary()),
+              if (more != null) _EnSavoirPlus(text: more!),
             ],
           ),
         ),
@@ -294,4 +309,44 @@ class _AiConsentGateState extends State<AiConsentGate> {
     }
     return AiConsentScreen(onAccepted: () => setState(() => _accorde = true));
   }
+}
+
+class _EnSavoirPlus extends StatefulWidget {
+  const _EnSavoirPlus({required this.text});
+
+  final String text;
+
+  @override
+  State<_EnSavoirPlus> createState() => _EnSavoirPlusState();
+}
+
+class _EnSavoirPlusState extends State<_EnSavoirPlus> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      GestureDetector(
+        key: const Key('ai-consent-more'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () => setState(() => _open = !_open),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6, bottom: 2),
+          child: Text(
+            _open ? 'Masquer' : 'En savoir plus',
+            style: AuryelText.body(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: AuryelColors.goldLight,
+            ),
+          ),
+        ),
+      ),
+      if (_open) ...[
+        const SizedBox(height: 4),
+        Text(widget.text, style: AuryelText.bodySecondary()),
+      ],
+    ],
+  );
 }

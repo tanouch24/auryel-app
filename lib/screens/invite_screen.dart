@@ -86,10 +86,16 @@ class _InviteScreenState extends State<InviteScreen> {
         'already_invited' => 'Un code d’invitation a déjà été utilisé.',
         'too_late' =>
           'Le code d’une amie s’utilise dans les 7 jours après l’inscription.',
-        _ => 'Ce code n’existe pas.',
+        'invalid_code' => 'Ce code n’existe pas.',
+        _ when e.statusCode == 404 => 'Ce code n’existe pas.',
+        _ when e.statusCode >= 500 =>
+          'Le service ne répond pas pour le moment. Réessaie dans un instant.',
+        _ => 'Le code n’a pas pu être vérifié. Réessaie.',
       };
+    } on StateError {
+      message = 'Connecte-toi pour utiliser un code.';
     } catch (_) {
-      message = 'Pas de connexion. Réessaie.';
+      message = 'Pas de connexion internet. Réessaie.';
     }
     if (!mounted) return;
     setState(() {

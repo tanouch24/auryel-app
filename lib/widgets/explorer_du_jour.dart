@@ -525,7 +525,7 @@ class _HomeExperienceDuJourState extends State<HomeExperienceDuJour> {
                             Text(
                               texte,
                               key: const Key('home-experience-du-jour-texte'),
-                              maxLines: 2,
+                              maxLines: 3,
                               overflow: TextOverflow.ellipsis,
                               style: AuryelText.body(
                                 fontSize: 12.5,

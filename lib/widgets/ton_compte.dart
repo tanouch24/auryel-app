@@ -387,9 +387,18 @@ class _TonCompteCarteState extends State<TonCompteCarte>
                           key: Key(cases[i].$1),
                           onTap: cases[i].$4,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(4, 14, 4, 9),
+                            padding: const EdgeInsets.fromLTRB(4, 7, 4, 9),
                             child: Column(
                               children: [
+                                // 02/12/2026 (capture iPhone) : la pastille
+                                // est dans la case, plus à cheval sur le bord.
+                                SizedBox(
+                                  height: 16,
+                                  child: cases[i].$5
+                                      ? const Center(child: PastilleDispo())
+                                      : null,
+                                ),
+                                const SizedBox(height: 3),
                                 // C40 : sur petit écran, le texte rétrécit au lieu d'être coupé.
                                 FittedBox(
                                   fit: BoxFit.scaleDown,
@@ -423,13 +432,6 @@ class _TonCompteCarteState extends State<TonCompteCarte>
                           ),
                         ),
                       ),
-                      if (cases[i].$5)
-                        const Positioned(
-                          top: -9,
-                          left: 0,
-                          right: 0,
-                          child: Center(child: PastilleDispo()),
-                        ),
                     ],
                   ),
                 ),
