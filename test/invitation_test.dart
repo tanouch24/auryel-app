@@ -113,6 +113,12 @@ void main() {
     await t.pump();
     expect(partage, contains('BJY234'));
     expect(partage, isNot(contains('avis')));
+    // J8 : lien du site, qui ouvre le bon magasin, avec le code.
+    expect(
+      partage,
+      contains('https://auryelvoyance.com/go/parrainage?code=BJY234'),
+    );
+    expect(partage, isNot(contains('play.google.com')));
   });
 
   testWidgets('son propre code -> refusé avec un message clair', (t) async {

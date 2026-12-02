@@ -1013,6 +1013,21 @@ class InviteStatus {
   final int friendReplies;
   final int inviterReplies;
 
+  /// Page de parrainage du site (J8, 02/12/2026) : elle ouvre le bon magasin
+  /// (App Store ou Google Play) selon le téléphone de l'amie. Le serveur
+  /// actuel renvoie un lien Google Play seul (`link`) : on garde son lien
+  /// s'il pointe déjà vers cette page, sinon on la construit avec le même
+  /// code (paramètre `code`).
+  static const lienParrainageBase = 'https://auryelvoyance.com/go/parrainage';
+
+  String get lienPartage {
+    if (link.startsWith('$lienParrainageBase?')) return link;
+    if (code.isEmpty) return link;
+    return Uri.parse(lienParrainageBase)
+        .replace(queryParameters: {'code': code})
+        .toString();
+  }
+
   factory InviteStatus.fromJson(Map<String, dynamic> j) {
     int n(Object? v, int d) => v is int ? v : d;
     return InviteStatus(

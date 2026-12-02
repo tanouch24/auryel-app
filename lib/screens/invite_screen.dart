@@ -164,7 +164,7 @@ class _InviteScreenState extends State<InviteScreen> {
                 coachText(
                   'Je te fais découvrir Auryel, mon guide personnel : '
                   '${s.friendReplies} réponses offertes avec mon code '
-                  '${s.code} → ${s.link}',
+                  '${s.code} → ${s.lienPartage}',
                 ),
               ),
             ),
