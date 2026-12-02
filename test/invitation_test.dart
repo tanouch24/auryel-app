@@ -114,10 +114,7 @@ void main() {
     expect(partage, contains('BJY234'));
     expect(partage, isNot(contains('avis')));
     // J8 : lien du site, qui ouvre le bon magasin, avec le code.
-    expect(
-      partage,
-      contains('https://auryelvoyance.com/go/parrainage?code=BJY234'),
-    );
+    expect(partage, contains('https://auryelvoyance.com/go/invite/BJY234'));
     expect(partage, isNot(contains('play.google.com')));
   });
 
@@ -133,5 +130,23 @@ void main() {
     await t.tap(find.byKey(const Key('invite-valider-code')));
     await t.pumpAndSettle();
     expect(find.text('C’est ton propre code.'), findsOneWidget);
+  });
+
+  test('lien de partage : share_link du serveur en priorité, sinon /go/invite/CODE', () {
+    final avec = InviteStatus.fromJson({
+      'code': 'bjy234',
+      'link': 'https://play.google.com/x',
+      'share_link': 'https://auryelvoyance.com/go/invite/BJY234?src=app',
+    });
+    expect(
+      avec.lienPartage,
+      'https://auryelvoyance.com/go/invite/BJY234?src=app',
+    );
+    final sans = InviteStatus.fromJson({
+      'code': 'bjy234',
+      'link': 'https://play.google.com/x',
+      'share_link': null,
+    });
+    expect(sans.lienPartage, 'https://auryelvoyance.com/go/invite/BJY234');
   });
 }

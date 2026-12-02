@@ -1004,6 +1004,7 @@ class InviteStatus {
     required this.monthlyCap,
     required this.friendReplies,
     required this.inviterReplies,
+    this.shareLink,
   });
 
   final String code;
@@ -1013,19 +1014,21 @@ class InviteStatus {
   final int friendReplies;
   final int inviterReplies;
 
+  /// Lien de partage fourni par le serveur (`share_link`), s'il existe.
+  final String? shareLink;
+
   /// Page de parrainage du site (J8, 02/12/2026) : elle ouvre le bon magasin
-  /// (App Store ou Google Play) selon le téléphone de l'amie. Le serveur
-  /// actuel renvoie un lien Google Play seul (`link`) : on garde son lien
-  /// s'il pointe déjà vers cette page, sinon on la construit avec le même
-  /// code (paramètre `code`).
-  static const lienParrainageBase = 'https://auryelvoyance.com/go/parrainage';
+  /// (App Store ou Google Play) selon le téléphone de l'amie. Priorité au
+  /// `share_link` du serveur ; sinon `/go/invite/<CODE>` (code en
+  /// majuscules dans le chemin) ; sans code, l'ancien `link`.
+  static const lienParrainageBase = 'https://auryelvoyance.com/go/invite';
 
   String get lienPartage {
-    if (link.startsWith('$lienParrainageBase?')) return link;
-    if (code.isEmpty) return link;
-    return Uri.parse(lienParrainageBase)
-        .replace(queryParameters: {'code': code})
-        .toString();
+    final serveur = shareLink?.trim() ?? '';
+    if (serveur.isNotEmpty) return serveur;
+    final c = code.trim().toUpperCase();
+    if (c.isEmpty) return link;
+    return '$lienParrainageBase/${Uri.encodeComponent(c)}';
   }
 
   factory InviteStatus.fromJson(Map<String, dynamic> j) {
@@ -1037,6 +1040,7 @@ class InviteStatus {
       monthlyCap: n(j['monthly_cap'], 3),
       friendReplies: n(j['friend_replies'], 3),
       inviterReplies: n(j['inviter_replies'], 3),
+      shareLink: j['share_link'] is String ? j['share_link'] as String : null,
     );
   }
 }
