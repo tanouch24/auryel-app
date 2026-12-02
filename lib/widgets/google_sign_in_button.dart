@@ -46,7 +46,11 @@ class _GoogleSignInButtonState extends State<GoogleSignInButton> {
     _loaded = true;
     final auth = AuthScope.maybeOf(context);
     if (auth == null) return;
-    _appleAvailable = auth.appleSignInAvailable;
+    if (auth.appleSignInAvailable) {
+      auth.appleConfigAvailable().then((ok) {
+        if (mounted && ok) setState(() => _appleAvailable = true);
+      });
+    }
     auth.googleConfig().then((config) {
       if (mounted && config.available) setState(() => _available = true);
     });
@@ -252,6 +256,20 @@ String appleErrorMessage(ApiException e) {
   }
   if (e.statusCode == 409 && e.code == 'account_unavailable') {
     return 'Ce compte n’est plus disponible.';
+  }
+  if (e.statusCode == 409 && e.code == 'account_exists_password') {
+    return 'Un compte existe déjà avec cette adresse : connecte-toi avec ton '
+        'e-mail et ton mot de passe.';
+  }
+  if (e.statusCode == 401 && e.code == 'apple_email_unverified') {
+    return 'Ton adresse Apple n’est pas vérifiée. Utilise ton e-mail.';
+  }
+  if (e.statusCode == 401 && e.code == 'apple_email_missing') {
+    return 'Apple n’a pas transmis ton adresse e-mail. Utilise ton e-mail '
+        'pour te connecter.';
+  }
+  if (e.statusCode == 401 && e.code == 'invalid_apple_token') {
+    return 'La connexion avec Apple n’a pas pu être vérifiée. Réessaie.';
   }
   if (e.statusCode == 429) {
     return 'Trop de tentatives. Patiente quelques minutes avant de réessayer.';

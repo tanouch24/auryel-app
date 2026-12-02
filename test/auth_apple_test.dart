@@ -101,6 +101,7 @@ void main() {
       'prenom': 'Nina',
       'device_id': 'inst-123',
       'installation_id': 'inst-123',
+      'platform': 'ios',
     });
     expect(b.auth.status, AuthStatus.signedIn);
   });
@@ -197,4 +198,41 @@ void main() {
       expect(b.bodies.first['installation_id'], 'inst-123');
     },
   );
+
+  test('Apple : messages des refus serveur (contrat 02/12/2026)', () {
+    expect(
+      appleErrorMessage(ApiException(409, code: 'account_exists_password')),
+      'Un compte existe déjà avec cette adresse : connecte-toi avec ton '
+      'e-mail et ton mot de passe.',
+    );
+    for (final code in [
+      'invalid_apple_token',
+      'apple_email_unverified',
+      'apple_email_missing',
+    ]) {
+      final m = appleErrorMessage(ApiException(401, code: code));
+      expect(m, isNot(contains('n’a pas abouti')), reason: code);
+    }
+    expect(
+      appleErrorMessage(ApiException(503, code: 'apple_unavailable')),
+      contains('indisponible'),
+    );
+  });
+
+  test('Apple : config available false -> bouton masqué', () async {
+    final b = _build(
+      (_) async => _json({'available': false, 'client_id': null}),
+      apple: _FakeApple(null),
+    );
+    expect(await b.auth.appleConfigAvailable(), isFalse);
+    expect(b.hits.first, 'GET /api/app/auth/apple/config');
+  });
+
+  test('Apple : config available true -> bouton affiché', () async {
+    final b = _build(
+      (_) async => _json({'available': true, 'client_id': 'com.x'}),
+      apple: _FakeApple(null),
+    );
+    expect(await b.auth.appleConfigAvailable(), isTrue);
+  });
 }

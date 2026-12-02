@@ -173,6 +173,31 @@ class AuthController extends ChangeNotifier {
   /// `true` si le bouton Apple doit être proposé (iPhone).
   bool get appleSignInAvailable => _appleIdentity != null;
 
+  bool? _appleConfig;
+
+  /// APPLE — le serveur propose-t-il la connexion Apple ? (`GET
+  /// /api/app/auth/apple/config`, 02/12/2026). `available: false` ou route
+  /// absente (404) -> bouton masqué. Réseau ou autre erreur : le bouton
+  /// reste affiché, comme avant (le serveur tranchera à la connexion).
+  Future<bool> appleConfigAvailable() async {
+    if (_appleIdentity == null) return false;
+    final cached = _appleConfig;
+    if (cached != null) return cached;
+    try {
+      final ok = await _repo.appleAvailable();
+      _appleConfig = ok;
+      return ok;
+    } on ApiException catch (e) {
+      if (e.statusCode == 404) {
+        _appleConfig = false;
+        return false;
+      }
+      return true;
+    } catch (_) {
+      return true;
+    }
+  }
+
   /// Renseigné après une connexion Google / Apple faite depuis le compte
   /// invisible : `true` si l'historique sans compte n'a PAS été rattaché
   /// (il reste sur le compte sans compte de ce téléphone). Lu puis remis à

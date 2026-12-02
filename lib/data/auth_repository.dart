@@ -103,6 +103,8 @@ class AuthRepository {
   /// GOOGLE — configuration publique du bouton « Continuer avec Google ».
   Future<GoogleAuthConfig> googleConfig() => _api.googleConfig();
 
+  Future<bool> appleAvailable() => _api.appleAvailable();
+
   /// GOOGLE — jeton d'identité -> session Auryel stockée. Lève
   /// [ApiException] sans écrire de jeton. Le jeton du compte invisible en
   /// cours (s'il y en a un) est transmis pour un éventuel rattachement.

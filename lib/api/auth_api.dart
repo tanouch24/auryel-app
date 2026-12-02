@@ -170,6 +170,13 @@ class AuthApi {
     return GoogleAuthConfig.fromJson(json);
   }
 
+  /// APPLE — configuration publique `GET /api/app/auth/apple/config`
+  /// -> `{available, client_id}` (02/12/2026). Renvoie `available`.
+  Future<bool> appleAvailable() async {
+    final json = await _client.getJson('/api/app/auth/apple/config');
+    return json['available'] == true;
+  }
+
   /// GOOGLE — échange un jeton d'identité Google (vérifié côté serveur)
   /// contre la MÊME session que la connexion e-mail. Erreurs : 401
   /// `invalid_google_token` / `google_email_unverified`, 409
@@ -207,6 +214,7 @@ class AuthApi {
       'prenom': ?prenom,
       'device_id': ?installationId,
       'installation_id': ?installationId,
+      'platform': 'ios',
     }, bearer: guestBearer);
     return SocialLoginResult.fromJson(json, _extractToken(json));
   }
