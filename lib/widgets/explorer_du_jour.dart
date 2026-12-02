@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:phosphor_icons/phosphor_icons.dart';
 
 import '../analytics/first_party_analytics.dart';
+import '../api/api_client.dart' show ApiException;
 import '../api/structured_explorer_api.dart' show SuggestionDuJour;
 import '../data/explorer_du_jour_memo.dart';
 import '../data/explorer_experience.dart';
@@ -245,6 +246,17 @@ const String kConnexionImpossible =
 
 /// Lecture du jour déjà faite (`explorer_daily_quota_exhausted`, renvoyé
 /// aux comptes Premium : chaque expérience une fois par jour).
+/// Deux envois en même temps le jour où l'expérience est offerte : le
+/// serveur répond `409 explorer_offer_already_used` (02/12/2026).
+const String kOffreDejaUtilisee =
+    'L’expérience offerte aujourd’hui vient d’être utilisée par une autre '
+    'demande. Ce que tu as saisi est gardé : patiente un instant, puis '
+    'réessaie.';
+
+/// Vrai si [error] est le refus « offre du jour déjà utilisée ».
+bool estOffreDejaUtilisee(Object error) =>
+    error is ApiException && error.code == 'explorer_offer_already_used';
+
 String messageQuotaExplorer(BuildContext context) =>
     'Tu as déjà fait cette lecture aujourd’hui. Elle revient demain.';
 

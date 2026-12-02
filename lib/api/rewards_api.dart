@@ -940,6 +940,8 @@ class ExplorerGenerationStatus {
     required this.rewardRequired,
     this.dailyQuotaExhausted = false,
     this.premiumRequired = false,
+    this.offerteAujourdhui = false,
+    this.offreDisponible = false,
   });
 
   final String experienceType;
@@ -954,6 +956,13 @@ class ExplorerGenerationStatus {
   /// 11/11/2026 : hors abonnement, expérience autre que celle du jour.
   final bool premiumRequired;
 
+  /// 02/12/2026 : l'expérience est offerte aujourd'hui (le mercredi pour
+  /// les payantes). Absent d'un ancien serveur : `false`.
+  final bool offerteAujourdhui;
+
+  /// L'offre du jour n'a pas encore été utilisée par ce compte.
+  final bool offreDisponible;
+
   factory ExplorerGenerationStatus.fromJson(Map<String, dynamic> json) =>
       ExplorerGenerationStatus(
         experienceType: (json['experience_type'] ?? '').toString(),
@@ -966,6 +975,8 @@ class ExplorerGenerationStatus {
         rewardRequired: json['reward_required'] == true,
         dailyQuotaExhausted: json['daily_quota_exhausted'] == true,
         premiumRequired: json['premium_required'] == true,
+        offerteAujourdhui: json['offerte_aujourdhui'] == true,
+        offreDisponible: json['offre_disponible'] == true,
       );
 }
 

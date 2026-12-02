@@ -6,7 +6,7 @@ import '../services/review_prompter.dart';
 import '../widgets/achat_tirage.dart'
     show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
-    show kExplorerPremiumRequis, messageQuotaExplorer;
+    show kExplorerPremiumRequis, kOffreDejaUtilisee, messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../widgets/explorer_share.dart';
 import '../analytics/first_party_analytics.dart';
@@ -256,6 +256,7 @@ class _CrystalBallScreenState extends State<CrystalBallScreen> {
               'question_required' => 'Écris une question ou une intention.',
               'question_too_long' => 'Ta question doit rester courte.',
               'explorer_daily_quota_exhausted' => messageQuotaExplorer(context),
+              'explorer_offer_already_used' => kOffreDejaUtilisee,
               _ =>
                 'La boule n’a pas pu répondre cette fois. Ta question est '
                     'conservée : réessaie dans un instant.',

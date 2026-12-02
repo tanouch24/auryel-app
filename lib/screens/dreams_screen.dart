@@ -10,6 +10,8 @@ import '../widgets/explorer_du_jour.dart'
         kConnexionImpossible,
         kExplorerPremiumRequis,
         kLectureNonEcrite,
+        kOffreDejaUtilisee,
+        estOffreDejaUtilisee,
         messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
@@ -173,10 +175,7 @@ class _DreamsScreenState extends State<DreamsScreen> {
         _phase = _DreamPhase.entry;
         _error = null;
       });
-      final achete = await ouvrirAchatTirage(
-        context,
-        experienceType: 'dreams',
-      );
+      final achete = await ouvrirAchatTirage(context, experienceType: 'dreams');
       if (!mounted) return;
       if (achete) {
         await _create();
@@ -193,6 +192,8 @@ class _DreamsScreenState extends State<DreamsScreen> {
           error is ApiException &&
               error.code == 'explorer_daily_quota_exhausted'
           ? messageQuotaExplorer(context)
+          : estOffreDejaUtilisee(error)
+          ? kOffreDejaUtilisee
           : error is ApiNetworkException
           ? kConnexionImpossible
           : error is ApiException && error.statusCode == 400

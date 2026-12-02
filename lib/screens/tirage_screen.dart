@@ -9,7 +9,11 @@ import '../services/review_prompter.dart';
 import '../widgets/achat_tirage.dart'
     show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
-    show kExplorerPremiumRequis, messageQuotaExplorer;
+    show
+        kExplorerPremiumRequis,
+        kOffreDejaUtilisee,
+        estOffreDejaUtilisee,
+        messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
 import '../ads/ad_service.dart';
@@ -303,8 +307,16 @@ class _TirageScreenState extends State<TirageScreen> {
         });
         return;
       }
+      if (estOffreDejaUtilisee(e)) _signalerOffreDejaUtilisee();
       setState(() => _save = _SaveState.saveRetryable);
     }
+  }
+
+  /// `409 explorer_offer_already_used` : les cartes restent choisies, un
+  /// message clair, puis « Réessayer ».
+  void _signalerOffreDejaUtilisee() {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(const SnackBar(content: Text(kOffreDejaUtilisee)));
   }
 
   Future<void> _acceptTirage(TirageResult result) async {
@@ -385,6 +397,7 @@ class _TirageScreenState extends State<TirageScreen> {
       });
       return;
     }
+    if (estOffreDejaUtilisee(error)) _signalerOffreDejaUtilisee();
     setState(() {
       _explorerGeneration = null;
       _save = _SaveState.saveRetryable;

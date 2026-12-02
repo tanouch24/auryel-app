@@ -10,6 +10,8 @@ import '../widgets/explorer_du_jour.dart'
         kConnexionImpossible,
         kExplorerPremiumRequis,
         kLectureNonEcrite,
+        kOffreDejaUtilisee,
+        estOffreDejaUtilisee,
         messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../api/api_client.dart';
@@ -209,6 +211,8 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
           error is ApiException &&
               error.code == 'explorer_daily_quota_exhausted'
           ? messageQuotaExplorer(context)
+          : estOffreDejaUtilisee(error)
+          ? kOffreDejaUtilisee
           : error is ApiNetworkException
           ? kConnexionImpossible
           : error is ApiException && error.statusCode == 400

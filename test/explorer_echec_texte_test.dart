@@ -9,7 +9,7 @@ import 'package:auryel/data/token_store.dart';
 import 'package:auryel/screens/dreams_screen.dart';
 import 'package:auryel/state/auth_controller.dart';
 import 'package:auryel/widgets/explorer_du_jour.dart'
-    show kConnexionImpossible, kLectureNonEcrite;
+    show kConnexionImpossible, kLectureNonEcrite, kOffreDejaUtilisee;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -85,5 +85,20 @@ void main() {
     await lancer(t, () async => throw http.ClientException('hors ligne'));
     expect(find.text('Je marchais dans une maison inconnue.'), findsOneWidget);
     expect(find.text(kConnexionImpossible), findsOneWidget);
+  });
+
+  testWidgets('rêves : 409 explorer_offer_already_used -> message clair', (
+    t,
+  ) async {
+    await lancer(
+      t,
+      () async => http.Response(
+        '{"error":"explorer_offer_already_used"}',
+        409,
+        headers: {'content-type': 'application/json'},
+      ),
+    );
+    expect(find.text('Je marchais dans une maison inconnue.'), findsOneWidget);
+    expect(find.text(kOffreDejaUtilisee), findsOneWidget);
   });
 }

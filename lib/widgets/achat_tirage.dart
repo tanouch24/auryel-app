@@ -76,7 +76,11 @@ Future<bool> verifierAccesExperience(
   }
   if (!context.mounted) return false;
   if (statut != null) {
-    if (statut.canGenerate) return true;
+    // Offerte aujourd'hui et pas encore utilisée : ouverture directe.
+    if (statut.canGenerate ||
+        (statut.offerteAujourdhui && statut.offreDisponible)) {
+      return true;
+    }
     if (statut.isPremium || statut.dailyQuotaExhausted) {
       ScaffoldMessenger.maybeOf(context)?.showSnackBar(
         SnackBar(content: Text(messageQuotaExplorer(context))),

@@ -10,7 +10,11 @@ import '../services/review_prompter.dart';
 import '../widgets/achat_tirage.dart'
     show estRefusSansTirage, ouvrirAchatTirage;
 import '../widgets/explorer_du_jour.dart'
-    show kExplorerPremiumRequis, kLectureNonEcrite, messageQuotaExplorer;
+    show
+        kExplorerPremiumRequis,
+        kLectureNonEcrite,
+        kOffreDejaUtilisee,
+        messageQuotaExplorer;
 import '../widgets/explorer_report_button.dart';
 import '../analytics/first_party_analytics.dart';
 import '../api/api_client.dart';
@@ -258,6 +262,7 @@ class _PhotoExplorerScreenState extends State<PhotoExplorerScreen> {
                     'photo. Reprends-la de face, paume bien ouverte, avec '
                     'plus de lumière.',
               'explorer_generation_failed' => kLectureNonEcrite,
+              'explorer_offer_already_used' => kOffreDejaUtilisee,
               _ =>
                 'Cette lecture n’a pas pu être écrite. Ta photo est gardée : '
                     'réessaie dans un instant.',
