@@ -424,13 +424,10 @@ pas reportées au mois suivant. Une réponse qui n'a pas pu être rédigée (pan
 technique) n'est pas décomptée. Changer de guide ne remet pas le compteur à
 zéro. Le décompte des réponses et des droits est géré par le serveur.
 
-OFFRE DE LANCEMENT
+PRIX DE L'ABONNEMENT
 
-Lorsqu'elle est proposée par le magasin, l'offre de lancement fixe le prix du
-premier mois ; l'abonnement se renouvelle ensuite
-automatiquement au prix mensuel normal (6,99 €), sauf résiliation. Les
-conditions exactes (prix, durée, éligibilité) sont celles affichées par le
-magasin avant l'achat.
+L'abonnement Premium mensuel coûte 6,99 € par mois, dès le premier mois. Il se
+renouvelle automatiquement à ce même prix, sauf résiliation.
 
 PAIEMENT
 

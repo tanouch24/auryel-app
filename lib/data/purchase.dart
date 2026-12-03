@@ -140,7 +140,12 @@ OffreMensuelle? choisirOffreMensuelle(List<ProductDetails> mensuels) {
       base ??= p;
     }
   }
-  if (lancement != null) return lancement;
+  // 03/12/2026 : plus d'offre « premier mois », 6,99 € partout. Le forfait
+  // de base seulement ; l'offre de lancement n'est jamais achetée.
+  if (base == null && lancement != null) {
+    final l = lancement;
+    return OffreMensuelle(produit: l.produit, prixMensuel: l.prixMensuel);
+  }
   final b = base ?? mensuels.first;
   return OffreMensuelle(produit: b, prixMensuel: b.price);
 }

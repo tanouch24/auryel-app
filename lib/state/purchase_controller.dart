@@ -573,7 +573,9 @@ class PurchaseController extends ChangeNotifier {
 
       // --- Premium --- (11/11/2026 : offre « premier mois » si proposée)
       var offre = choisirOffreMensuelle(mensuels);
-      if (offre != null &&
+      // 03/12/2026 : plus d'offre « premier mois » (6,99 € partout).
+      if (kAfficherPremierMois &&
+          offre != null &&
           offre.prixPremierMois == null &&
           _platform == TargetPlatform.iOS) {
         final premier = await _introPriceReader(offre.produit.id);

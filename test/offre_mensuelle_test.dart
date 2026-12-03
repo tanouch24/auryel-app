@@ -66,11 +66,12 @@ List<ProductDetails> mensuelGoogle({
 );
 
 void main() {
-  test('offre de lancement proposée -> 2,99 € puis 6,99 €', () {
+  // 03/12/2026 : offre « premier mois » retirée, 6,99 € partout.
+  test('offre de lancement proposée par Google -> ignorée, 6,99 €', () {
     final o = choisirOffreMensuelle(mensuelGoogle())!;
-    expect(o.prixPremierMois, '2,99 €');
+    expect(o.prixPremierMois, isNull);
     expect(o.prixMensuel, '6,99 €');
-    expect((o.produit as GooglePlayProductDetails).offerToken, 'tok-lancement');
+    expect((o.produit as GooglePlayProductDetails).offerToken, 'tok-base');
   });
 
   test('pas d’offre (non éligible ou inactive) -> prix normal', () {

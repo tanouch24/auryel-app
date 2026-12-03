@@ -366,7 +366,7 @@ class _CompatibilityScreenState extends State<CompatibilityScreen> {
             children: [
               _section('Dynamique', value('dynamic')),
               _section('Points d’accord', value('accords')),
-              _section('Tensions possibles', value('tensions')),
+              _section('Ce qui va grandir', value('tensions')),
               _section('Piste', value('guidance')),
               const SizedBox(height: 18),
               ElevatedButton(

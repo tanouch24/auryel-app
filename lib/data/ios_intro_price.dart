@@ -11,6 +11,9 @@ import 'package:in_app_purchase_storekit/store_kit_wrappers.dart';
 
 /// Lit le prix du premier mois d'un abonnement iPhone (« 2,99 € »), ou
 /// `null` (pas d'offre, offre gratuite, panne).
+/// 03/12/2026 : l'offre « premier mois » est retirée, 6,99 € partout.
+const bool kAfficherPremierMois = false;
+
 typedef IntroPriceReader = Future<String?> Function(String productId);
 
 /// Dit si la personne a encore droit à l'offre de lancement (02/12/2026,

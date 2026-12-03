@@ -1745,7 +1745,7 @@ void main() {
 
   group('iPhone : prix du premier mois (18/11/2026)', () {
     test(
-      'iOS : le prix lu chez Apple s’affiche comme « premier mois »',
+      'iOS : le prix du premier mois n’est plus lu (6,99 € partout, 03/12/2026)',
       () async {
         final lus = <String>[];
         final rig = _rig(
@@ -1759,8 +1759,8 @@ void main() {
         rig.gateway.products = [_product()];
         await rig.controller.initialize();
         await pumpEventQueue();
-        expect(lus, [kPremiumMonthlyProductId]);
-        expect(rig.controller.offreMensuelle?.prixPremierMois, '2,99 €');
+        expect(lus, isEmpty);
+        expect(rig.controller.offreMensuelle?.prixPremierMois, isNull);
         expect(rig.controller.offreMensuelle?.prixMensuel, '4,99 €');
       },
     );
