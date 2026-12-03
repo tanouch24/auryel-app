@@ -30,13 +30,14 @@ class WebPrice {
 const Map<String, WebPrice> kWebStripePrices = {
   kPremiumMonthlyProductId: WebPrice('Auryel Premium', 6.99),
   kPremiumYearlyProductId: WebPrice('Auryel Premium annuel', 49.99),
-  // 11/11/2026 (étape 5) : consultations de 15 réponses.
+  // Consultation = 20 réponses + 1 tirage. Les produits en heures ne sont
+  // plus vendus (03/12/2026 : plus aucun libellé en heures).
   kConsultationProductId: WebPrice('1 consultation (20 réponses)', 1.99),
   kPack3ConsultationsProductId: WebPrice('3 consultations (60 réponses)', 4.99),
   kTirageProductId: WebPrice('1 tirage', 0.99),
-  kExtraHourProductId: WebPrice('1 heure supplémentaire', 1.99),
-  kPack3hProductId: WebPrice('3 heures de consultation', 4.99),
-  kPack10hProductId: WebPrice('10 heures de consultation', 14.99),
+  kExtraHourProductId: WebPrice('Ancien produit (plus vendu)', 1.99),
+  kPack3hProductId: WebPrice('Ancien pack (plus vendu)', 4.99),
+  kPack10hProductId: WebPrice('Ancien pack (plus vendu)', 14.99),
   kReportYearProductId: WebPrice('Ton année à venir', 5.99),
   kReportCoupleProductId: WebPrice('Ta lecture de couple', 4.99),
 };

@@ -81,7 +81,12 @@ class ExplorerDuJour {
       final token = await auth.currentToken();
       if (token == null || token.isEmpty) return null;
       final feature = await api.dailyFeature(bearer: token);
-      final brute = feature.suggestion;
+      // 03/12/2026 : la carte du jour et le Oui/Non ont déjà leur tuile sur
+      // l'Accueil ; on ne les repropose pas en suggestion (doublon).
+      final brute = feature.suggestion != null &&
+              kDejaSurAccueil.contains(feature.suggestion!.type)
+          ? null
+          : feature.suggestion;
       final suggeree = brute == null ? null : kSuggestionsDuJour[brute.type];
       final suggestion = suggeree == null ? null : brute;
       final typeStatut = suggeree?.experienceType ?? feature.experienceType;
@@ -180,6 +185,9 @@ class ExperienceSuggeree {
   Widget ecran() => ecranFixe?.call() ?? ecranExperience(experienceType!);
 }
 
+/// Expériences déjà en tuile sur l'Accueil : jamais en suggestion du jour.
+const Set<String> kDejaSurAccueil = {'carte_du_jour', 'oui_non'};
+
 /// LA table de correspondance `suggestion_v2.type` -> expérience de l'appli.
 /// Un type absent de cette table garde l'ancien comportement.
 final Map<String, ExperienceSuggeree> kSuggestionsDuJour = {
@@ -204,7 +212,9 @@ final Map<String, ExperienceSuggeree> kSuggestionsDuJour = {
   'signes_couple': ExperienceSuggeree.gratuite(
     titreFixe: 'Signes du couple',
     explicationFixe: 'Ton signe et le sien : ce qui vous rapproche.',
-    image: 'assets/images/explorer/compatibility.jpg',
+    // Même image que la tuile de l'onglet Expériences (03/12/2026) : la
+    // fumée reste à « Compatibilité ».
+    image: 'assets/images/tarot/le_monde.png',
     ecranFixe: () => const CompatSignesScreen(),
   ),
   'tarot': const ExperienceSuggeree.guide('tarot'),

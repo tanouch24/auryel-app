@@ -892,8 +892,8 @@ class _OfferBlock extends StatelessWidget {
                   text: mensuel == null
                       ? ''
                       : premier != null
-                      ? '  puis $mensuel / mois'
-                      : ' / mois',
+                      ? '  puis $mensuel/mois'
+                      : '/mois',
                   style: AuryelText.body(
                     fontSize: 14,
                     color: AuryelColors.textCream,

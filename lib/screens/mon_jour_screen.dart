@@ -14,6 +14,7 @@ import '../widgets/daily_message_sheet.dart' show showTodayThoughtSheet;
 import '../widgets/home_sky_card.dart' show SkyLoader;
 import '../widgets/main_nav_scope.dart';
 import '../widgets/premium_decor.dart';
+import '../widgets/signe_badge.dart';
 import 'dashboard_screen.dart';
 import 'journal_screen.dart';
 import '../widgets/icones_gravees.dart';
@@ -264,9 +265,19 @@ class _MonJourScreenState extends State<MonJourScreen>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           if ((_ciel?.sign ?? '').isNotEmpty)
-                            Text(
-                              _ciel!.sign!,
-                              style: AuryelText.displaySerif(fontSize: 22),
+                            Row(
+                              children: [
+                                SigneBadge(sign: _ciel!.sign, size: 40),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    _ciel!.sign!,
+                                    style: AuryelText.displaySerif(
+                                      fontSize: 22,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           const SizedBox(height: 4),
                           Text(

@@ -14,6 +14,7 @@ import '../state/auryel_state.dart';
 import '../theme/auryel_theme.dart';
 import 'home_daily_tiles.dart' show HomeDailyTile;
 import 'premium_decor.dart';
+import 'signe_badge.dart';
 import 'icones_gravees.dart';
 import '../config/app_mode.dart';
 import 'tuiles_animees.dart';
@@ -485,9 +486,22 @@ class _SkyDetailSheet extends StatelessWidget {
                     .copyWith(fontSize: 10, letterSpacing: 2.4),
               ),
               const SizedBox(height: 8),
-              Text(
-                (sign == null || sign!.isEmpty) ? 'Aujourd’hui' : sign!,
-                style: AuryelText.displaySerif(fontSize: 34, height: 1.05),
+              Row(
+                children: [
+                  if (sign != null && sign!.isNotEmpty) ...[
+                    SigneBadge(sign: sign, size: 52),
+                    const SizedBox(width: 14),
+                  ],
+                  Expanded(
+                    child: Text(
+                      (sign == null || sign!.isEmpty) ? 'Aujourd’hui' : sign!,
+                      style: AuryelText.displaySerif(
+                        fontSize: 34,
+                        height: 1.05,
+                      ),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               Text(
