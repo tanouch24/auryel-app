@@ -155,6 +155,12 @@ flutter:
         - asset: fonts/CormorantGaramond/CormorantGaramond-Variable.ttf
         - asset: fonts/CormorantGaramond/CormorantGaramond-Italic-Variable.ttf
           style: italic
+    # Les 12 symboles du zodiaque (extrait de DejaVu Sans, licence libre,
+    # cf. fonts/Zodiaque/LICENSE.txt). Sans elle, Android les dessine en
+    # émoji violet.
+    - family: AuryelZodiaque
+      fonts:
+        - asset: fonts/Zodiaque/ZodiaqueDejaVu.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

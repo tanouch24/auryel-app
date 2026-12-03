@@ -472,12 +472,19 @@ class _LigneAchat extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Text(
-            prix,
-            key: Key('$cle-prix'),
-            style: AuryelText.displaySerif(
-              fontSize: 18,
-              color: AuryelColors.goldLight,
+          // 03/12/2026 : largeur bornée. Sans prix du magasin, le texte de
+          // repli (long) écrasait le titre, coupé lettre par lettre.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 92),
+            child: Text(
+              prix,
+              key: Key('$cle-prix'),
+              textAlign: TextAlign.right,
+              style: AuryelText.displaySerif(
+                fontSize: prix == kPrixMagasinIndisponible ? 13.5 : 18,
+                height: 1.15,
+                color: AuryelColors.goldLight,
+              ),
             ),
           ),
           const SizedBox(width: 10),

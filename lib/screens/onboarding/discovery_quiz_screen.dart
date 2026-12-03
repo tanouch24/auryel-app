@@ -998,6 +998,7 @@ class _SignReveal extends StatelessWidget {
 
 /// Polices de symboles (♈…♓) quand la police d'affichage ne les a pas.
 const List<String> kSymbolFontFallback = [
+  'AuryelZodiaque', // embarquée : la seule sûre sur Android (sinon émoji)
   'Noto Sans Symbols',
   'Noto Sans Symbols 2',
   'Apple Symbols',

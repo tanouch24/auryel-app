@@ -42,6 +42,8 @@ class SigneBadge extends StatelessWidget {
         ],
       ),
       alignment: Alignment.center,
+      // Police AuryelZodiaque embarquée (via kSymbolFontFallback) : symbole
+      // doré partout. Sans elle, Android l'affiche en émoji violet.
       child: Text(
         g,
         style: AuryelText.displaySerif(

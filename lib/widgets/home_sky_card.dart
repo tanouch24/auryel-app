@@ -505,11 +505,14 @@ class _SkyDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Text(
-                (text == null || text.isEmpty)
-                    ? 'Ton horoscope dépend de ton signe. Donne ta date de '
+                (text != null && text.isNotEmpty)
+                    ? text
+                    : (sign != null && sign!.isNotEmpty)
+                    ? 'Ton horoscope n’est pas encore prêt. Reviens dans un '
+                          'instant.'
+                    : 'Ton horoscope dépend de ton signe. Donne ta date de '
                           'naissance : il s’affiche tout de suite, et chaque '
-                          'matin ensuite.'
-                    : text,
+                          'matin ensuite.',
                 style: AuryelText.body(
                   fontSize: 15.5,
                   height: 1.6,
