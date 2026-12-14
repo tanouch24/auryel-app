@@ -3,12 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/rewards_api.dart';
+import '../screens/salle_pendule_screen.dart';
+import '../screens/salle_roue_screen.dart';
 import '../screens/salle_tarot_screen.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'home_daily_tiles.dart';
 import 'icones_gravees.dart';
 import 'main_nav_scope.dart';
+import 'salle_commun.dart';
 import 'tuiles_animees.dart';
 
 /// Vignette « La Salle du Tarot » (les cinq jeux gratuits du jour ; le nom
@@ -146,8 +149,20 @@ class _HomeMachineTileState extends State<HomeMachineTile>
           onTirerMachine: () async => api!.machineTirer(await _bearer()),
           onEchanger: (choix, ref) async =>
               api!.machineEchanger(await _bearer(), choix: choix, ref: ref),
-          // Les écrans des quatre autres jeux arrivent plus tard : « Bientôt ».
-          ecransJeux: const {},
+          // Grattage et Coffre arrivent plus tard : « Bientôt ».
+          ecransJeux: {
+            'roue': (ctx) {
+              final c = SalleContexte.maybeOf(ctx)!;
+              return SalleRoueScreen(onJouer: c.onJouer, partieDuJour: c.jeu);
+            },
+            'pendule': (ctx) {
+              final c = SalleContexte.maybeOf(ctx)!;
+              return SallePenduleScreen(
+                onJouer: c.onJouer,
+                partieDuJour: c.jeu,
+              );
+            },
+          },
         ),
       ),
     );
