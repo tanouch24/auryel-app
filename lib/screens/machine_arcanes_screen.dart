@@ -16,6 +16,7 @@ import '../api/rewards_api.dart';
 import '../data/tarot_deck.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
+import '../widgets/machine_echange_sheet.dart';
 
 /// La Machine des Arcanes : le rituel gratuit du jour.
 ///
@@ -538,10 +539,24 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
 
   /// Ouvre la feuille d'échange. Elle reçoit `widget.onEchanger` et
   /// `_etat!.echanges`, puis rend la main à [_apresEchange].
-  Future<void> _ouvrirEchange() async {}
+  Future<void> _ouvrirEchange() async {
+    final etat = _etat;
+    if (etat == null || etat.echanges.isEmpty) return;
+    await montrerMachineEchange(
+      context,
+      jetons: _jetons,
+      offres: etat.echanges,
+      retryDelays: widget.retryDelays,
+      // Le solde de l'écran suit chaque échange réussi, feuille ouverte.
+      onEchanger: (choix, ref) async {
+        final r = await widget.onEchanger(choix, ref);
+        _apresEchange(r);
+        return r;
+      },
+    );
+  }
 
   /// Nouveau solde après un échange réussi.
-  // ignore: unused_element
   void _apresEchange(MachineEchangeResultat r) {
     if (!mounted) return;
     setState(() => _jetons = r.jetons);
@@ -1064,9 +1079,11 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
               ],
             ),
           ),
+          // Sans offre du serveur, le bouton n'est pas affiché.
+          if (peutEchanger)
           TextButton(
             key: const Key('machine-echanger'),
-            onPressed: peutEchanger ? _ouvrirEchange : null,
+            onPressed: _ouvrirEchange,
             style: TextButton.styleFrom(
               foregroundColor: AuryelColors.goldLight,
               disabledForegroundColor: AuryelColors.textMuted,

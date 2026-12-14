@@ -343,4 +343,13 @@ void main() {
     ).readAsStringSync();
     expect(_interdits.hasMatch(source), isFalse);
   });
+
+  testWidgets('liste d’offres vide : le bouton Échanger est absent', (t) async {
+    await _ouvrir(
+      t,
+      etat: const MachineEtat(disponible: true, jetons: 10),
+      onTirer: () async => _resultat,
+    );
+    expect(find.byKey(const Key('machine-echanger')), findsNothing);
+  });
 }
