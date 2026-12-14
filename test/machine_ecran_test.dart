@@ -32,6 +32,9 @@ const _resultat = MachineResultat(tirage: _tirage, jetons: 13, dejaJoue: false);
 Widget _app({
   MachineEtat etat = _etatLibre,
   required Future<MachineResultat> Function() onTirer,
+  Future<MachineEtat> Function()? chargerEtat,
+  Future<MachineEchangeResultat> Function(String, String)? onEchanger,
+  void Function(String)? onSuite,
 }) => MaterialApp(
   home: Builder(
     builder: (context) => Scaffold(
@@ -41,10 +44,12 @@ Widget _app({
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(
               builder: (_) => MachineArcanesScreen(
-                chargerEtat: () async => etat,
+                chargerEtat: chargerEtat ?? () async => etat,
                 onTirer: onTirer,
-                onEchanger: (choix, ref) async =>
-                    MachineEchangeResultat(
+                onSuite: onSuite,
+                onEchanger:
+                    onEchanger ??
+                    (choix, ref) async => MachineEchangeResultat(
                       choix: choix,
                       jetons: 0,
                       dejaFait: false,
@@ -70,11 +75,22 @@ Future<void> _ouvrir(
   WidgetTester t, {
   MachineEtat etat = _etatLibre,
   required Future<MachineResultat> Function() onTirer,
+  Future<MachineEtat> Function()? chargerEtat,
+  Future<MachineEchangeResultat> Function(String, String)? onEchanger,
+  void Function(String)? onSuite,
 }) async {
   t.view.physicalSize = const Size(1080, 2340);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
-  await t.pumpWidget(_app(etat: etat, onTirer: onTirer));
+  await t.pumpWidget(
+    _app(
+      etat: etat,
+      onTirer: onTirer,
+      chargerEtat: chargerEtat,
+      onEchanger: onEchanger,
+      onSuite: onSuite,
+    ),
+  );
   await t.tap(find.byKey(const Key('ouvrir')));
   await t.pumpAndSettle();
 }
@@ -197,7 +213,11 @@ void main() {
       onTirer: () async {
         appels++;
         if (appels == 1) throw const SocketException('coupé');
-        return const MachineResultat(tirage: _tirage, jetons: 13, dejaJoue: true);
+        return const MachineResultat(
+          tirage: _tirage,
+          jetons: 13,
+          dejaJoue: true,
+        );
       },
     );
     await t.tap(find.byKey(const Key('machine-tirer')));
@@ -294,7 +314,8 @@ void main() {
   testWidgets('403 détresse : l’écran se ferme sans message', (t) async {
     await _ouvrir(
       t,
-      onTirer: () async => throw ApiException(403, code: 'distress'),
+      onTirer: () async =>
+          throw ApiForbiddenException(const {}, code: 'distress'),
     );
     await t.tap(find.byKey(const Key('machine-tirer')));
     await t.pumpAndSettle();
@@ -338,10 +359,115 @@ void main() {
     _aucunMotInterdit(t);
     expect(find.byKey(const Key('machine-echanger')), findsOneWidget);
 
-    final source = File(
-      'lib/screens/machine_arcanes_screen.dart',
-    ).readAsStringSync();
+    final source = File('lib/screens/machine_arcanes_screen.dart')
+        .readAsStringSync();
     expect(_interdits.hasMatch(source), isFalse);
+  });
+
+  testWidgets(
+    'manche : un geste annulé avant le glissé ne laisse rien d’armé',
+    (t) async {
+      var appels = 0;
+      await _ouvrir(
+        t,
+        onTirer: () async {
+          appels++;
+          return _resultat;
+        },
+      );
+      final manche = find.byKey(const Key('machine-manche'));
+      final g = await t.startGesture(t.getCenter(manche));
+      await g.cancel();
+      await t.pumpAndSettle();
+      expect(appels, 0);
+      await t.drag(manche, const Offset(0, 25));
+      await t.pumpAndSettle();
+      expect(appels, 0);
+    },
+  );
+
+  testWidgets('message du jour : les phrases sont lues séparées', (t) async {
+    final handle = t.ensureSemantics();
+    const collee = MachineTirage(
+      cartes: ['le_fou', 'la_lune', 'le_fou'],
+      figure: 'paire',
+      gain: 3,
+      message: 'Les ombres se lèvent.Une porte s’ouvre.\nAvance sans peur.',
+    );
+    await _ouvrir(
+      t,
+      onTirer: () async =>
+          const MachineResultat(tirage: collee, jetons: 13, dejaJoue: false),
+    );
+    await t.tap(find.byKey(const Key('machine-tirer')));
+    await t.pumpAndSettle();
+    expect(
+      find.bySemanticsLabel(
+        'Les ombres se lèvent. Une porte s’ouvre. Avance sans peur.',
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('403 premium_reply_only : l’état est relu à la fermeture', (
+    t,
+  ) async {
+    var lectures = 0;
+    await _ouvrir(
+      t,
+      chargerEtat: () async {
+        lectures++;
+        return _etatLibre;
+      },
+      onTirer: () async => _resultat,
+      onEchanger: (c, r) async => throw ApiForbiddenException(const {
+        'error': 'premium_reply_only',
+      }, code: 'premium_reply_only'),
+    );
+    expect(lectures, 1);
+    await t.tap(find.byKey(const Key('machine-echanger')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('echange-reponse')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('echange-confirmer')));
+    await t.pumpAndSettle();
+    expect(
+      find.text('Avec Premium, tes jetons se changent en réponses.'),
+      findsOneWidget,
+    );
+    expect(lectures, 1); // pas avant la fermeture
+    await t.tap(find.byKey(const Key('echange-fermer')));
+    await t.pumpAndSettle();
+    expect(lectures, 2);
+    expect(find.byType(MachineArcanesScreen), findsOneWidget);
+  });
+
+  testWidgets('échange réussi : « Parler à ton guide » ferme et route', (
+    t,
+  ) async {
+    final suites = <String>[];
+    await _ouvrir(
+      t,
+      onTirer: () async => _resultat,
+      onSuite: suites.add,
+      onEchanger: (c, r) async =>
+          MachineEchangeResultat(choix: c, jetons: 0, dejaFait: false),
+    );
+    await t.tap(find.byKey(const Key('machine-echanger')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('echange-reponse')));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('echange-confirmer')));
+    await t.pumpAndSettle();
+    expect(
+      t.widget<Text>(find.byKey(const Key('machine-solde'))).data,
+      '0 jeton',
+    );
+    await t.tap(find.byKey(const Key('echange-suite-reponse')));
+    await t.pumpAndSettle();
+    expect(suites, ['reponse']);
+    expect(find.byType(MachineArcanesScreen), findsNothing);
   });
 
   testWidgets('liste d’offres vide : le bouton Échanger est absent', (t) async {

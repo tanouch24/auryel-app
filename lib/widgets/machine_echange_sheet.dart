@@ -5,21 +5,30 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../api/rewards_api.dart';
+import '../config/app_mode.dart';
+import '../state/consultation_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'gold_button.dart';
 
 /// Feuille d'échange des jetons de La Machine des Arcanes.
 ///
 /// Une ligne par offre reçue du serveur. Un appui ouvre une confirmation ;
-/// la clé `ref` (UUID v4) naît à l'ouverture de cette confirmation et sert à
-/// tous les nouveaux essais de cette même confirmation. Rend le dernier
-/// échange réussi (ou null).
+/// une clé `ref` (UUID v4) est attachée à chaque offre dès sa première
+/// confirmation et GARDÉE tant que le serveur n'a pas répondu de façon
+/// définitive (succès, 409, 403, 400) : après une coupure, rejouer la même
+/// ref ne débite jamais deux fois. Une ref neuve ne naît qu'après cela.
+/// [onSuite] reçoit « reponse » ou « tirage » quand on touche le bouton de
+/// suite (la feuille est alors déjà fermée) ; sans lui, pas de bouton.
+/// [onEtatObsolete] prévient l'écran que l'état serveur a changé (403
+/// `premium_reply_only`). Rend le dernier échange réussi (ou null).
 Future<MachineEchangeResultat?> montrerMachineEchange(
   BuildContext context, {
   required int jetons,
   required List<MachineEchangeOffre> offres,
   required Future<MachineEchangeResultat> Function(String choix, String ref)
   onEchanger,
+  void Function(String choix)? onSuite,
+  VoidCallback? onEtatObsolete,
   List<Duration> retryDelays = const [
     Duration(seconds: 1),
     Duration(seconds: 3),
@@ -37,6 +46,8 @@ Future<MachineEchangeResultat?> montrerMachineEchange(
       jetons: jetons,
       offres: offres,
       onEchanger: onEchanger,
+      onSuite: onSuite,
+      onEtatObsolete: onEtatObsolete,
       retryDelays: retryDelays,
     ),
   );
@@ -61,6 +72,8 @@ class _FeuilleEchange extends StatefulWidget {
     required this.offres,
     required this.onEchanger,
     required this.retryDelays,
+    this.onSuite,
+    this.onEtatObsolete,
   });
 
   final int jetons;
@@ -68,6 +81,8 @@ class _FeuilleEchange extends StatefulWidget {
   final Future<MachineEchangeResultat> Function(String choix, String ref)
   onEchanger;
   final List<Duration> retryDelays;
+  final void Function(String choix)? onSuite;
+  final VoidCallback? onEtatObsolete;
 
   @override
   State<_FeuilleEchange> createState() => _FeuilleEchangeState();
@@ -78,8 +93,10 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
   late List<MachineEchangeOffre> _offres = List.of(widget.offres);
 
   MachineEchangeOffre? _choisie; // non nul : confirmation ouverte
-  String? _ref; // créée à l'ouverture de la confirmation
+  // Une ref par offre, gardée jusqu'à une réponse définitive du serveur.
+  final Map<String, String> _refs = {};
   bool _enCours = false;
+  bool _manque = false; // 409 : solde insuffisant, plus d'essai possible
   String? _message;
   MachineEchangeResultat? _fait; // dernier échange réussi
 
@@ -88,14 +105,15 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
 
   static String _libelle(MachineEchangeOffre o) => o.choix == 'tirage'
       ? '1 tirage au choix — ${o.cout} jetons'
-      : '1 réponse de ton guide — ${o.cout} jetons';
+      : coachText('1 réponse de ton guide — ${o.cout} jetons');
 
   static String _jetonsTxt(int n) => '$n jeton${n > 1 ? 's' : ''}';
 
   void _ouvrirConfirmation(MachineEchangeOffre o) {
     setState(() {
       _choisie = o;
-      _ref = _uuidV4();
+      _refs.putIfAbsent(o.choix, _uuidV4);
+      _manque = false;
       _message = null;
     });
   }
@@ -104,7 +122,7 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
     if (_enCours) return;
     setState(() {
       _choisie = null;
-      _ref = null;
+      _manque = false;
       _message = null;
     });
   }
@@ -127,39 +145,53 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
 
   Future<void> _confirmer() async {
     final offre = _choisie;
-    final ref = _ref;
+    final ref = _refs[offre?.choix];
     if (_enCours || offre == null || ref == null) return;
+    if (_manque || _jetons < offre.cout) return;
     setState(() {
       _enCours = true;
       _message = null;
     });
     try {
       final r = await _appelerAvecReprise(offre.choix, ref);
+      // Réponse définitive : la ref est consommée, même si la feuille est
+      // fermée dans l'intervalle.
+      _refs.remove(offre.choix);
       if (!mounted) return;
+      // Le solde d'accueil (« 3 offertes » -> « 4 ») suit sans redémarrage.
+      unawaited(ConsultationScope.maybeReadOf(context)?.refresh());
       setState(() {
         _enCours = false;
         _fait = r;
         _jetons = r.jetons;
         _message = "C'est ajouté à ton compte.";
         _choisie = null;
-        _ref = null;
       });
     } on ApiException catch (e) {
+      // 400, 403 et 409 sont définitifs : ref neuve au prochain essai.
+      // Les autres (503...) peuvent avoir abouti : même ref.
+      if (const {400, 403, 409}.contains(e.statusCode)) {
+        _refs.remove(offre.choix);
+      }
       if (!mounted) return;
+      var obsolete = false;
       setState(() {
         _enCours = false;
         if (e.statusCode == 409 && e.code == 'insufficient_tokens') {
           final j = e.details?['jetons'];
           if (j is num) _jetons = j.toInt();
+          _manque = true;
           _message = 'Il te manque des jetons.';
         } else if (e.code == 'premium_reply_only') {
           _offres = _offres.where((o) => o.choix == 'reponse').toList();
           _choisie = null;
-          _ref = null;
+          _message = 'Avec Premium, tes jetons se changent en réponses.';
+          obsolete = true;
         } else {
           _message = "Ce n'est pas disponible pour le moment.";
         }
       });
+      if (obsolete) widget.onEtatObsolete?.call();
     } catch (_) {
       if (!mounted) return;
       // Coupure persistante : la confirmation reste ouverte, même `ref`.
@@ -171,6 +203,12 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
   }
 
   void _fermer() => Navigator.of(context).pop(_fait);
+
+  void _suite(String choix) {
+    final cb = widget.onSuite;
+    Navigator.of(context).pop(_fait);
+    cb?.call(choix);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -247,7 +285,17 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
       for (final o in _offres) ...[_ligne(o), const SizedBox(height: 10)],
       if (_message != null) _messageWidget(),
       const SizedBox(height: 14),
-      if (_fait != null)
+      if (_fait != null && widget.onSuite != null) ...[
+        AuryelGoldButton(
+          key: Key('echange-suite-${_fait!.choix}'),
+          label: _fait!.choix == 'tirage'
+              ? 'Choisir mon tirage'
+              : coachText('Parler à ton guide'),
+          onTap: () => _suite(_fait!.choix),
+        ),
+        const SizedBox(height: 6),
+      ],
+      if (_fait != null && widget.onSuite == null)
         AuryelGoldButton(
           key: const Key('echange-fermer'),
           label: 'Fermer',
@@ -282,20 +330,21 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
         onTap: actif ? () => _ouvrirConfirmation(o) : null,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Row(
+          // Le manque passe sous le libellé : jamais de débordement.
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Text(
-                  _libelle(o),
-                  style: AuryelText.body(
-                    fontWeight: FontWeight.w600,
-                    color: actif
-                        ? AuryelColors.textCream
-                        : AuryelColors.textMuted,
-                  ),
+              Text(
+                _libelle(o),
+                style: AuryelText.body(
+                  fontWeight: FontWeight.w600,
+                  color: actif
+                      ? AuryelColors.textCream
+                      : AuryelColors.textMuted,
                 ),
               ),
-              if (!actif)
+              if (!actif) ...[
+                const SizedBox(height: 4),
                 Text(
                   'Encore ${_jetonsTxt(manque)}',
                   style: AuryelText.body(
@@ -303,6 +352,7 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
                     color: AuryelColors.textMuted,
                   ),
                 ),
+              ],
             ],
           ),
         ),
@@ -322,7 +372,7 @@ class _FeuilleEchangeState extends State<_FeuilleEchange> {
       AuryelGoldButton(
         key: const Key('echange-confirmer'),
         label: 'Échanger',
-        enabled: !_enCours,
+        enabled: !_enCours && !_manque && _jetons >= o.cout,
         onTap: _confirmer,
       ),
       const SizedBox(height: 6),

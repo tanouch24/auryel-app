@@ -32,6 +32,7 @@ class MachineArcanesScreen extends StatefulWidget {
     required this.chargerEtat,
     required this.onTirer,
     required this.onEchanger,
+    this.onSuite,
     this.dureeRouleau = const Duration(milliseconds: 1400),
     this.decalageArret = const Duration(milliseconds: 600),
     this.retryDelays = const [Duration(seconds: 1), Duration(seconds: 3)],
@@ -48,6 +49,10 @@ class MachineArcanesScreen extends StatefulWidget {
   /// feuille d'échange.
   final Future<MachineEchangeResultat> Function(String choix, String ref)
   onEchanger;
+
+  /// Après un échange réussi, le bouton de suite (« reponse » : la
+  /// consultation, « tirage » : les tirages). L'écran se ferme d'abord.
+  final void Function(String choix)? onSuite;
 
   /// Durée minimale du défilement, même si la réponse arrive avant.
   final Duration dureeRouleau;
@@ -155,11 +160,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     for (final a in kTarotMajorArcana) {
       precacheImage(AssetImage(a.assetPath), context, onError: (_, _) {});
     }
-    precacheImage(
-      const AssetImage(_Carte.dos),
-      context,
-      onError: (_, _) {},
-    );
+    precacheImage(const AssetImage(_Carte.dos), context, onError: (_, _) {});
   }
 
   @override
@@ -342,6 +343,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
       } catch (_) {
         if (essai >= widget.retryDelays.length || !mounted) rethrow;
         await Future<void>.delayed(widget.retryDelays[essai]);
+        if (!mounted) rethrow;
       }
     }
   }
@@ -421,9 +423,10 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
       ..defile = false
       ..cible = cible
       ..carte = carte;
-    final ms = (distance * _RetourDoux.pente / _vitesse * 1000)
-        .round()
-        .clamp(350, 1600);
+    final ms = (distance * _RetourDoux.pente / _vitesse * 1000).round().clamp(
+      350,
+      1600,
+    );
     final ctl = AnimationController(
       vsync: this,
       duration: Duration(milliseconds: ms),
@@ -444,17 +447,14 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
         }
       }
     });
-    return ctl.forward().orCancel.then(
-      (_) {
-        if (!mounted) return;
-        setState(() {
-          r
-            ..pos = cible.toDouble()
-            ..pose = carte != null;
-        });
-      },
-      onError: (Object _) {},
-    );
+    return ctl.forward().orCancel.then((_) {
+      if (!mounted) return;
+      setState(() {
+        r
+          ..pos = cible.toDouble()
+          ..pose = carte != null;
+      });
+    }, onError: (Object _) {});
   }
 
   /// Pose directe, sans animation (tirage déjà fait, animations réduites).
@@ -512,6 +512,13 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     _mancheArme = false;
   }
 
+  /// Geste interrompu (appel entrant, geste système...) : on relâche sans
+  /// rien tirer.
+  void _mancheAnnule() {
+    _mancheArme = false;
+    _relacherManche();
+  }
+
   void _relacherManche() {
     _manche.animateTo(
       0,
@@ -542,11 +549,19 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   Future<void> _ouvrirEchange() async {
     final etat = _etat;
     if (etat == null || etat.echanges.isEmpty) return;
+    var etatObsolete = false;
     await montrerMachineEchange(
       context,
       jetons: _jetons,
       offres: etat.echanges,
       retryDelays: widget.retryDelays,
+      onSuite: widget.onSuite == null
+          ? null
+          : (choix) {
+              _fermer();
+              widget.onSuite?.call(choix);
+            },
+      onEtatObsolete: () => etatObsolete = true,
       // Le solde de l'écran suit chaque échange réussi, feuille ouverte.
       onEchanger: (choix, ref) async {
         final r = await widget.onEchanger(choix, ref);
@@ -554,6 +569,21 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
         return r;
       },
     );
+    // Premium : les offres ont changé côté serveur, on relit l'état.
+    if (etatObsolete) await _relireEtat();
+  }
+
+  /// Relecture discrète de l'état (solde, offres) : aucun écran de chargement,
+  /// une erreur garde l'état connu.
+  Future<void> _relireEtat() async {
+    try {
+      final etat = await widget.chargerEtat();
+      if (!mounted) return;
+      setState(() {
+        _etat = etat;
+        _jetons = etat.jetons;
+      });
+    } catch (_) {}
   }
 
   /// Nouveau solde après un échange réussi.
@@ -573,6 +603,13 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     }
     return '';
   }
+
+  /// Texte pour le lecteur d'écran : une espace après chaque fin de phrase
+  /// collée à la suivante, et les sauts de ligne en espaces.
+  static String _lisible(String m) => m
+      .replaceAllMapped(RegExp(r'([.!?…»])(?=[A-ZÀ-ÖØ-Þ«])'), (x) => '${x[1]} ')
+      .replaceAll(RegExp(r'\s*\n+\s*'), ' ')
+      .trim();
 
   static String _libelleGain(int n) => '+$n jeton${n > 1 ? 's' : ''}';
 
@@ -912,6 +949,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
         onVerticalDragStart: actif ? _mancheDebut : null,
         onVerticalDragUpdate: actif ? _mancheGlisse : null,
         onVerticalDragEnd: actif ? _mancheFin : null,
+        onVerticalDragCancel: actif ? _mancheAnnule : null,
         child: SizedBox(
           height: hauteur,
           child: AnimatedBuilder(
@@ -1004,10 +1042,15 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(color: AuryelColors.hairlineGold),
               ),
-              child: Text(
-                t.message,
-                textAlign: TextAlign.center,
-                style: AuryelText.quote(fontSize: 20),
+              child: Semantics(
+                // Les phrases sont lues séparées, pas collées.
+                label: _lisible(t.message),
+                excludeSemantics: true,
+                child: Text(
+                  t.message,
+                  textAlign: TextAlign.center,
+                  style: AuryelText.quote(fontSize: 20),
+                ),
               ),
             ),
           ),
@@ -1049,7 +1092,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   }
 
   Widget _solde() {
-    final peutEchanger = (_etat?.echanges.isNotEmpty ?? false);
+    final peutEchanger = _etat?.echanges.isNotEmpty ?? false;
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
       decoration: BoxDecoration(
@@ -1081,33 +1124,26 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
           ),
           // Sans offre du serveur, le bouton n'est pas affiché.
           if (peutEchanger)
-          TextButton(
-            key: const Key('machine-echanger'),
-            onPressed: _ouvrirEchange,
-            style: TextButton.styleFrom(
-              foregroundColor: AuryelColors.goldLight,
-              disabledForegroundColor: AuryelColors.textMuted,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(
-                  color: peutEchanger
-                      ? AuryelColors.hairlineGold
-                      : AuryelColors.glassBorder,
+            TextButton(
+              key: const Key('machine-echanger'),
+              onPressed: _ouvrirEchange,
+              style: TextButton.styleFrom(
+                foregroundColor: AuryelColors.goldLight,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: const BorderSide(color: AuryelColors.hairlineGold),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+              child: Text(
+                'Échanger',
+                style: AuryelText.body(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AuryelColors.goldLight,
                 ),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 14),
             ),
-            child: Text(
-              'Échanger',
-              style: AuryelText.body(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: peutEchanger
-                    ? AuryelColors.goldLight
-                    : AuryelColors.textMuted,
-              ),
-            ),
-          ),
         ],
       ),
     );
@@ -1351,8 +1387,7 @@ class _MancheDessin extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MancheDessin old) =>
-      old.t != t || old.actif != actif;
+  bool shouldRepaint(_MancheDessin old) => old.t != t || old.actif != actif;
 }
 
 /// Les trois sons de la machine (fabriqués avec ffmpeg, voir
@@ -1377,8 +1412,8 @@ class _Sons {
       await p.setReleaseMode(ReleaseMode.stop);
       if (!kIsWeb) await p.setPlayerMode(PlayerMode.lowLatency);
       // Android : flux « média » (volume média), sans couper la musique en
-      // cours. L'iPhone garde la session audio de l'appli (catégorie
-      // lecture, volume média) : la changer toucherait les autres lecteurs.
+      // cours. iPhone : catégorie « ambient » (se mêle à la musique de
+      // l'utilisateur et respecte le bouton silencieux).
       if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
         await p.setAudioContext(
           AudioContext(
@@ -1387,6 +1422,12 @@ class _Sons {
               usageType: AndroidUsageType.media,
               audioFocus: AndroidAudioFocus.none,
             ),
+          ),
+        );
+      } else if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        await p.setAudioContext(
+          AudioContext(
+            iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
           ),
         );
       }
