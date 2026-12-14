@@ -1,0 +1,1393 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../api/api_client.dart';
+import '../api/rewards_api.dart';
+import '../data/tarot_deck.dart';
+import '../theme/auryel_theme.dart';
+import '../widgets/gold_button.dart';
+
+/// La Machine des Arcanes : le rituel gratuit du jour.
+///
+/// On tire le manche (ou on touche « Tirer »), trois rouleaux de cartes
+/// défilent puis s'arrêtent l'un après l'autre sur les arcanes choisis par
+/// le serveur, un message du jour s'affiche et des jetons sont gagnés. Un
+/// seul tirage par jour : le serveur décide et rejouer l'appel après une
+/// coupure renvoie le MÊME tirage (`dejaJoue`), d'où les nouveaux essais
+/// sans risque de double gain.
+class MachineArcanesScreen extends StatefulWidget {
+  const MachineArcanesScreen({
+    super.key,
+    required this.chargerEtat,
+    required this.onTirer,
+    required this.onEchanger,
+    this.dureeRouleau = const Duration(milliseconds: 1400),
+    this.decalageArret = const Duration(milliseconds: 600),
+    this.retryDelays = const [Duration(seconds: 1), Duration(seconds: 3)],
+    this.sons = true,
+  });
+
+  /// Solde, tirage du jour éventuel et échanges proposés.
+  final Future<MachineEtat> Function() chargerEtat;
+
+  /// Tirage côté serveur : renvoie le résultat, ou lève en cas d'échec.
+  final Future<MachineResultat> Function() onTirer;
+
+  /// Échange de jetons (`choix`, référence d'idempotence) : utilisé par la
+  /// feuille d'échange.
+  final Future<MachineEchangeResultat> Function(String choix, String ref)
+  onEchanger;
+
+  /// Durée minimale du défilement, même si la réponse arrive avant.
+  final Duration dureeRouleau;
+
+  /// Écart entre l'arrêt de deux rouleaux.
+  final Duration decalageArret;
+
+  /// Pauses avant chaque nouvel essai après une coupure réseau.
+  final List<Duration> retryDelays;
+
+  /// `false` : aucun lecteur audio créé (tests).
+  final bool sons;
+
+  @override
+  State<MachineArcanesScreen> createState() => _MachineArcanesScreenState();
+}
+
+enum _Phase { chargement, erreurChargement, pret, tirage, erreur, fait }
+
+/// Un rouleau : sa position dans la bande de cartes (en cartes), et la carte
+/// sur laquelle il doit s'arrêter.
+class _Rouleau {
+  double pos = 0;
+  bool defile = false;
+  double debutDefile = 0;
+
+  /// Index de la bande où se trouve la carte d'arrêt ([carte], ou un dos si
+  /// `null`).
+  int? cible;
+  String? carte;
+  bool pose = false;
+  AnimationController? arret;
+}
+
+/// Retour avec un léger rebond (environ 3 % de la distance parcourue).
+class _RetourDoux extends Curve {
+  const _RetourDoux();
+
+  static const double _c1 = 0.9;
+  static const double _c3 = _c1 + 1;
+
+  /// Pente à l'origine : sert à raccorder la vitesse du défilement.
+  static const double pente = 3 * _c3 - 2 * _c1;
+
+  @override
+  double transformInternal(double t) {
+    final u = t - 1;
+    return 1 + _c3 * u * u * u + _c1 * u * u;
+  }
+}
+
+class _MachineArcanesScreenState extends State<MachineArcanesScreen>
+    with TickerProviderStateMixin {
+  static const String _prefSon = 'machine_arcanes_son';
+  static const double _course = 150;
+  static const double _rayonBoule = 23;
+  static const double _ratioCarte = 215 / 379;
+
+  /// Vitesse du défilement, en cartes par seconde.
+  static const double _vitesse = 11;
+
+  final List<_Rouleau> _rouleaux = List.generate(3, (_) => _Rouleau());
+  late final Ticker _ticker = createTicker(_tick);
+  Duration _dernierTick = Duration.zero;
+
+  late final AnimationController _manche = AnimationController.unbounded(
+    vsync: this,
+  );
+  bool _mancheArme = false;
+
+  _Phase _phase = _Phase.chargement;
+  MachineEtat? _etat;
+  int _jetons = 0;
+  MachineTirage? _tirage;
+  bool _tirageNeuf = false;
+  String? _erreur;
+
+  /// Posé dès le déclenchement : un seul appel, quoi qu'on touche ensuite.
+  bool _verrou = false;
+
+  bool _sonActif = true;
+  _Sons? _sons;
+  bool _imagesPrechargees = false;
+
+  bool get _peutTirer =>
+      !_verrou && (_phase == _Phase.pret || _phase == _Phase.erreur);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.sons) {
+      _sons = _Sons();
+      _lirePreferenceSon();
+    }
+    _charger();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_imagesPrechargees) return;
+    _imagesPrechargees = true;
+    // Faces et dos en mémoire avant le premier défilement : aucun
+    // clignotement pendant que les cartes passent.
+    for (final a in kTarotMajorArcana) {
+      precacheImage(AssetImage(a.assetPath), context, onError: (_, _) {});
+    }
+    precacheImage(
+      const AssetImage(_Carte.dos),
+      context,
+      onError: (_, _) {},
+    );
+  }
+
+  @override
+  void dispose() {
+    _ticker.dispose();
+    _manche.dispose();
+    for (final r in _rouleaux) {
+      r.arret?.dispose();
+    }
+    _sons?.dispose();
+    super.dispose();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Préférence « son »
+  // ---------------------------------------------------------------------------
+
+  Future<void> _lirePreferenceSon() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final actif = prefs.getBool(_prefSon);
+      if (actif != null && mounted) setState(() => _sonActif = actif);
+    } catch (_) {
+      // Stockage indisponible : le son reste actif.
+    }
+  }
+
+  Future<void> _basculerSon() async {
+    setState(() => _sonActif = !_sonActif);
+    if (!widget.sons) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_prefSon, _sonActif);
+    } catch (_) {}
+  }
+
+  void _jouer(String nom) {
+    if (_sonActif) _sons?.jouer(nom);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Chargement
+  // ---------------------------------------------------------------------------
+
+  Future<void> _charger() async {
+    setState(() {
+      _phase = _Phase.chargement;
+      _erreur = null;
+    });
+    try {
+      final etat = await widget.chargerEtat();
+      if (!mounted) return;
+      if (!etat.disponible) {
+        _fermer();
+        return;
+      }
+      final t = etat.tirageDuJour;
+      setState(() {
+        _etat = etat;
+        _jetons = etat.jetons;
+        if (t != null) {
+          _tirage = t;
+          _tirageNeuf = false;
+          _poser(t.cartes);
+          _phase = _Phase.fait;
+        } else {
+          _phase = _Phase.pret;
+        }
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 403) {
+        _fermer();
+        return;
+      }
+      setState(() {
+        _phase = _Phase.erreurChargement;
+        _erreur = _texteErreur(e);
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.erreurChargement;
+        _erreur = _connexionPerdue;
+      });
+    }
+  }
+
+  static const String _connexionPerdue =
+      "Connexion perdue. Ton tirage t'attend.";
+
+  String _texteErreur(ApiException e) => e.statusCode == 503
+      ? "La Machine des Arcanes se repose un instant. Ton tirage t'attend."
+      : _connexionPerdue;
+
+  void _fermer() {
+    if (!mounted) return;
+    Navigator.of(context).maybePop();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Tirage
+  // ---------------------------------------------------------------------------
+
+  Future<void> _tirer() async {
+    if (!_peutTirer) return;
+    _verrou = true;
+    HapticFeedback.mediumImpact();
+    _jouer('manche');
+    final reduit = MediaQuery.disableAnimationsOf(context);
+    setState(() {
+      _phase = _Phase.tirage;
+      _erreur = null;
+    });
+    if (!reduit) {
+      _lancerRouleaux();
+      if (!_mancheArme) _mancheSeul();
+    }
+    final minuteur = reduit
+        ? Future<void>.value()
+        : Future<void>.delayed(widget.dureeRouleau);
+
+    MachineResultat? resultat;
+    Object? echec;
+    try {
+      resultat = await _tirerAvecReprise();
+    } catch (e) {
+      echec = e;
+    }
+    await minuteur;
+    if (!mounted) return;
+
+    if (echec is ApiException && echec.statusCode == 403) {
+      _ticker.stop();
+      _fermer();
+      return;
+    }
+    if (resultat == null) {
+      if (reduit) {
+        setState(() => _poser(const [null, null, null]));
+      } else {
+        await _arreterTous(const [null, null, null], clic: false);
+      }
+      if (!mounted) return;
+      setState(() {
+        _phase = _Phase.erreur;
+        _erreur = echec is ApiException
+            ? _texteErreur(echec)
+            : _connexionPerdue;
+        _verrou = false;
+      });
+      return;
+    }
+
+    final tirage = resultat.tirage;
+    if (reduit) {
+      setState(() => _poser(tirage.cartes));
+    } else {
+      await _arreterTous(tirage.cartes);
+    }
+    if (!mounted) return;
+    setState(() {
+      _tirage = tirage;
+      _tirageNeuf = true;
+      _jetons = resultat!.jetons;
+      _phase = _Phase.fait;
+    });
+    _jouer('gain');
+    _annoncer(tirage);
+  }
+
+  /// Tirage serveur, rejoué après une coupure (jamais après une réponse
+  /// d'erreur du serveur). Sans risque : le serveur renvoie le même tirage.
+  Future<MachineResultat> _tirerAvecReprise() async {
+    for (var essai = 0; ; essai++) {
+      try {
+        return await widget.onTirer();
+      } on ApiException {
+        rethrow;
+      } catch (_) {
+        if (essai >= widget.retryDelays.length || !mounted) rethrow;
+        await Future<void>.delayed(widget.retryDelays[essai]);
+      }
+    }
+  }
+
+  void _annoncer(MachineTirage t) {
+    final noms = t.cartes.map(_nomCarte).where((n) => n.isNotEmpty);
+    final texte = '${noms.join(', ')}. ${_libelleGain(t.gain)}. ${t.message}';
+    SemanticsService.sendAnnouncement(
+      View.of(context),
+      texte,
+      TextDirection.ltr,
+    ).catchError((Object _) {});
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rouleaux
+  // ---------------------------------------------------------------------------
+
+  void _lancerRouleaux() {
+    final maintenant = _ticker.isActive
+        ? _dernierTick.inMicroseconds / 1e6
+        : 0.0;
+    for (final r in _rouleaux) {
+      r.arret?.stop();
+      r
+        ..defile = true
+        ..pose = false
+        ..cible = null
+        ..carte = null
+        ..debutDefile = maintenant;
+    }
+    if (!_ticker.isActive) {
+      _dernierTick = Duration.zero;
+      _ticker.start();
+    }
+  }
+
+  void _tick(Duration ecoule) {
+    final dt = (ecoule - _dernierTick).inMicroseconds / 1e6;
+    _dernierTick = ecoule;
+    final t = ecoule.inMicroseconds / 1e6;
+    var actif = false;
+    for (final r in _rouleaux) {
+      if (!r.defile) continue;
+      actif = true;
+      // Démarrage progressif sur 0,3 s : le rouleau « prend » son élan.
+      final elan = ((t - r.debutDefile) / 0.3).clamp(0.15, 1.0);
+      r.pos += dt * _vitesse * elan;
+    }
+    if (!actif) {
+      _ticker.stop();
+      return;
+    }
+    setState(() {});
+  }
+
+  /// Arrête les trois rouleaux l'un après l'autre ; se termine quand le
+  /// dernier est posé.
+  Future<void> _arreterTous(List<String?> cartes, {bool clic = true}) async {
+    final arrets = <Future<void>>[];
+    for (var i = 0; i < 3; i++) {
+      if (i > 0) await Future<void>.delayed(widget.decalageArret);
+      if (!mounted) return;
+      arrets.add(_arreterRouleau(i, cartes[i], clic: clic));
+    }
+    await Future.wait(arrets);
+  }
+
+  Future<void> _arreterRouleau(int i, String? carte, {required bool clic}) {
+    final r = _rouleaux[i];
+    final depart = r.pos;
+    var cible = depart.floor() + 3;
+    // Les dos occupent les index pairs de la bande.
+    if (carte == null && cible.isOdd) cible++;
+    final distance = cible - depart;
+    r
+      ..defile = false
+      ..cible = cible
+      ..carte = carte;
+    final ms = (distance * _RetourDoux.pente / _vitesse * 1000)
+        .round()
+        .clamp(350, 1600);
+    final ctl = AnimationController(
+      vsync: this,
+      duration: Duration(milliseconds: ms),
+    );
+    r.arret?.dispose();
+    r.arret = ctl;
+    const courbe = _RetourDoux();
+    var touche = false;
+    ctl.addListener(() {
+      final v = courbe.transform(ctl.value);
+      setState(() => r.pos = depart + distance * v);
+      if (!touche && v >= 1) {
+        // La carte touche la ligne : déclic.
+        touche = true;
+        if (clic) {
+          HapticFeedback.selectionClick();
+          _jouer('arret');
+        }
+      }
+    });
+    return ctl.forward().orCancel.then(
+      (_) {
+        if (!mounted) return;
+        setState(() {
+          r
+            ..pos = cible.toDouble()
+            ..pose = carte != null;
+        });
+      },
+      onError: (Object _) {},
+    );
+  }
+
+  /// Pose directe, sans animation (tirage déjà fait, animations réduites).
+  void _poser(List<String?> cartes) {
+    for (var i = 0; i < 3; i++) {
+      final r = _rouleaux[i];
+      r.arret?.stop();
+      var cible = r.pos.round();
+      if (cartes[i] == null && cible.isOdd) cible++;
+      r
+        ..defile = false
+        ..pos = cible.toDouble()
+        ..cible = cible
+        ..carte = cartes[i]
+        ..pose = cartes[i] != null;
+    }
+  }
+
+  /// Carte à l'index [index] de la bande du rouleau [r] : un dos sur les
+  /// index pairs, une face sur les impairs, la carte tirée sur la cible.
+  String? _carteA(int r, int index) {
+    final ro = _rouleaux[r];
+    if (ro.cible == index) return ro.carte;
+    if (index.isEven) return null;
+    final n = kTarotMajorArcana.length;
+    return kTarotMajorArcana[((index * 7 + r * 5 + 3) % n + n) % n].key;
+  }
+
+  // ---------------------------------------------------------------------------
+  // Manche
+  // ---------------------------------------------------------------------------
+
+  bool get _mancheActif => _peutTirer;
+
+  void _mancheDebut(DragStartDetails _) {
+    _manche.stop();
+    _mancheArme = false;
+  }
+
+  void _mancheGlisse(DragUpdateDetails d) {
+    final t = (_manche.value + d.delta.dy / _course).clamp(0.0, 1.0);
+    _manche.value = t;
+    final arme = t >= 0.5;
+    if (arme != _mancheArme) {
+      _mancheArme = arme;
+      // Petit cran sous le doigt : au-delà, le tirage partira.
+      if (arme) HapticFeedback.selectionClick();
+    }
+  }
+
+  void _mancheFin(DragEndDetails _) {
+    final tire = _mancheArme;
+    _relacherManche();
+    if (tire) _tirer();
+    _mancheArme = false;
+  }
+
+  void _relacherManche() {
+    _manche.animateTo(
+      0,
+      duration: const Duration(milliseconds: 620),
+      curve: Curves.easeOutBack,
+    );
+  }
+
+  /// Touche « Tirer » : le manche descend tout seul puis remonte.
+  void _mancheSeul() {
+    _manche
+        .animateTo(
+          1,
+          duration: const Duration(milliseconds: 170),
+          curve: Curves.easeIn,
+        )
+        .then((_) {
+          if (mounted) _relacherManche();
+        });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Échange (feuille branchée par la suite, avec `widget.onEchanger`)
+  // ---------------------------------------------------------------------------
+
+  /// Ouvre la feuille d'échange. Elle reçoit `widget.onEchanger` et
+  /// `_etat!.echanges`, puis rend la main à [_apresEchange].
+  Future<void> _ouvrirEchange() async {}
+
+  /// Nouveau solde après un échange réussi.
+  // ignore: unused_element
+  void _apresEchange(MachineEchangeResultat r) {
+    if (!mounted) return;
+    setState(() => _jetons = r.jetons);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Textes
+  // ---------------------------------------------------------------------------
+
+  static String _nomCarte(String? cle) {
+    if (cle == null) return '';
+    for (final a in kTarotMajorArcana) {
+      if (a.key == cle) return a.name;
+    }
+    return '';
+  }
+
+  static String _libelleGain(int n) => '+$n jeton${n > 1 ? 's' : ''}';
+
+  static String _libelleSolde(int n) => '$n jeton${n > 1 ? 's' : ''}';
+
+  static String _titreFigure(String figure) => switch (figure) {
+    'triple' => "Les trois arcanes s'alignent",
+    'paire' => 'Deux arcanes se répondent',
+    _ => 'Trois arcanes pour ta journée',
+  };
+
+  String get _libelleBouton => switch (_phase) {
+    _Phase.tirage => 'Les arcanes tournent…',
+    _Phase.erreur || _Phase.erreurChargement => 'Réessayer',
+    _Phase.fait => 'À demain',
+    _ => 'Tirer',
+  };
+
+  // ---------------------------------------------------------------------------
+  // Construction
+  // ---------------------------------------------------------------------------
+
+  @override
+  Widget build(BuildContext context) {
+    final reduit = MediaQuery.disableAnimationsOf(context);
+    return Scaffold(
+      backgroundColor: AuryelColors.backgroundDeep,
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: AuryelColors.backgroundGradient,
+        ),
+        child: Stack(
+          children: [
+            // Halo violet derrière la machine.
+            Positioned(
+              left: -80,
+              right: -80,
+              top: 40,
+              height: 520,
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [
+                        AuryelColors.haloViolet.withValues(alpha: 0.55),
+                        AuryelColors.haloViolet.withValues(alpha: 0),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  _entete(),
+                  Expanded(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+                      child: Column(
+                        children: [
+                          Text(
+                            "Chaque jour, trois arcanes t'apportent un "
+                            'message et des jetons.',
+                            textAlign: TextAlign.center,
+                            style: AuryelText.bodySecondary(),
+                          ),
+                          const SizedBox(height: 22),
+                          _machine(),
+                          const SizedBox(height: 22),
+                          _zoneResultat(reduit),
+                          const SizedBox(height: 18),
+                          _bouton(),
+                          const SizedBox(height: 22),
+                          _solde(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _entete() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'Retour',
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              size: 20,
+              color: AuryelColors.textMuted,
+            ),
+          ),
+          Expanded(
+            child: Text(
+              'La Machine des Arcanes',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AuryelText.displaySerif(
+                fontSize: 27,
+                weight: 600,
+                color: AuryelColors.goldLight,
+              ),
+            ),
+          ),
+          IconButton(
+            key: const Key('machine-son'),
+            tooltip: _sonActif ? 'Couper le son' : 'Remettre le son',
+            onPressed: _basculerSon,
+            icon: Icon(
+              _sonActif ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+              size: 22,
+              color: _sonActif ? AuryelColors.gold : AuryelColors.textMuted,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _machine() {
+    return LayoutBuilder(
+      builder: (context, c) {
+        const largeurManche = 58.0;
+        const ecart = 8.0;
+        const marge = 14.0;
+        const entreRouleaux = 8.0;
+        final largeurCadre = c.maxWidth - largeurManche - ecart;
+        final largeurRouleau =
+            (largeurCadre - 2 * marge - 2 * entreRouleaux) / 3;
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: largeurCadre,
+              child: _cadre(largeurRouleau, marge, entreRouleaux),
+            ),
+            const SizedBox(width: ecart),
+            SizedBox(width: largeurManche, child: _mancheWidget()),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _cadre(double largeurRouleau, double marge, double entre) {
+    final hauteurCarte = largeurRouleau / _ratioCarte;
+    final hauteurFenetre = hauteurCarte * 1.3;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AuryelColors.surfaceLight,
+            AuryelColors.surface,
+            AuryelColors.backgroundMid,
+          ],
+        ),
+        border: Border.all(color: AuryelColors.gold.withValues(alpha: 0.7)),
+        boxShadow: [
+          BoxShadow(
+            color: AuryelColors.haloViolet.withValues(alpha: 0.45),
+            blurRadius: 38,
+            spreadRadius: 2,
+          ),
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.45),
+            blurRadius: 18,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(marge, 12, marge, 10),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < 3; i++) ...[
+                  if (i > 0) SizedBox(width: entre),
+                  SizedBox(
+                    width: largeurRouleau,
+                    child: Center(child: _Lumiere(allumee: _rouleaux[i].pose)),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (var i = 0; i < 3; i++) ...[
+                      if (i > 0) SizedBox(width: entre),
+                      SizedBox(
+                        width: largeurRouleau,
+                        child: _rouleau(i, hauteurCarte, hauteurFenetre),
+                      ),
+                    ],
+                  ],
+                ),
+                // Repères d'or de part et d'autre de la ligne d'arrêt.
+                Positioned(
+                  left: -marge + 1,
+                  top: hauteurFenetre / 2 - 7,
+                  child: const _Repere(versLaDroite: true),
+                ),
+                Positioned(
+                  right: -marge + 1,
+                  top: hauteurFenetre / 2 - 7,
+                  child: const _Repere(versLaDroite: false),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _rouleau(int i, double hauteurCarte, double hauteurFenetre) {
+    final r = _rouleaux[i];
+    final pas = hauteurCarte + 12;
+    final base = r.pos.floor();
+    final cartes = <Widget>[];
+    for (var k = base - 1; k <= base + 2; k++) {
+      final y = hauteurFenetre / 2 - hauteurCarte / 2 + (r.pos - k) * pas;
+      if (y > hauteurFenetre || y + hauteurCarte < 0) continue;
+      cartes.add(
+        Positioned(
+          left: 4,
+          right: 4,
+          top: y,
+          height: hauteurCarte,
+          child: _Carte(cle: _carteA(i, k)),
+        ),
+      );
+    }
+    Widget bande = Stack(children: cartes);
+    if (r.defile) {
+      // Flou de vitesse vertical pendant le défilement.
+      bande = ImageFiltered(
+        imageFilter: ui.ImageFilter.blur(sigmaX: 0.01, sigmaY: 2.4),
+        child: bande,
+      );
+    }
+    final nom = r.pose ? _nomCarte(r.carte) : '';
+    return KeyedSubtree(
+      key: Key('machine-rouleau-$i'),
+      child: Column(
+        children: [
+          Container(
+            height: hauteurFenetre,
+            decoration: BoxDecoration(
+              color: AuryelColors.backgroundLow,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AuryelColors.hairlineGold),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ExcludeSemantics(child: bande),
+                  // Ombres haute et basse : les cartes entrent et sortent
+                  // de la fenêtre comme d'un tambour.
+                  const IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0xE6100C16),
+                            Color(0x00100C16),
+                            Color(0x00100C16),
+                            Color(0xE6100C16),
+                          ],
+                          stops: [0, 0.2, 0.8, 1],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 38,
+            child: AnimatedOpacity(
+              opacity: nom.isEmpty ? 0 : 1,
+              duration: const Duration(milliseconds: 300),
+              child: nom.isEmpty
+                  ? const SizedBox.shrink()
+                  : Text(
+                      nom,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AuryelText.displaySerif(
+                        fontSize: 15,
+                        weight: 600,
+                        color: AuryelColors.goldLight,
+                        height: 1.1,
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _mancheWidget() {
+    final actif = _mancheActif;
+    const hauteur = _course + 2 * _rayonBoule + 8;
+    return ExcludeSemantics(
+      child: GestureDetector(
+        key: const Key('machine-manche'),
+        behavior: HitTestBehavior.opaque,
+        dragStartBehavior: DragStartBehavior.down,
+        onVerticalDragStart: actif ? _mancheDebut : null,
+        onVerticalDragUpdate: actif ? _mancheGlisse : null,
+        onVerticalDragEnd: actif ? _mancheFin : null,
+        child: SizedBox(
+          height: hauteur,
+          child: AnimatedBuilder(
+            animation: _manche,
+            builder: (_, _) => CustomPaint(
+              painter: _MancheDessin(
+                t: _manche.value,
+                actif: actif,
+                course: _course,
+                rayon: _rayonBoule,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _zoneResultat(bool reduit) {
+    final t = _tirage;
+    if (_phase == _Phase.chargement) {
+      return const SizedBox(
+        height: 40,
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: AuryelColors.gold,
+            ),
+          ),
+        ),
+      );
+    }
+    if (_erreur != null) {
+      return Text(
+        _erreur!,
+        key: const Key('machine-erreur'),
+        textAlign: TextAlign.center,
+        style: AuryelText.bodyText(color: AuryelColors.textSecondary),
+      );
+    }
+    if (_phase == _Phase.fait && t != null) {
+      final duree = reduit || !_tirageNeuf
+          ? Duration.zero
+          : const Duration(milliseconds: 520);
+      return Column(
+        children: [
+          Text(
+            _titreFigure(t.figure).toUpperCase(),
+            textAlign: TextAlign.center,
+            style: AuryelText.overline(color: AuryelColors.gold),
+          ),
+          const SizedBox(height: 6),
+          if (t.gain > 0)
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: duree == Duration.zero ? 1 : 0.6, end: 1),
+              duration: duree,
+              curve: Curves.easeOutBack,
+              builder: (_, s, child) => Transform.scale(scale: s, child: child),
+              child: Text(
+                _libelleGain(t.gain),
+                key: const Key('machine-gain'),
+                style: AuryelText.displaySerif(
+                  fontSize: 38,
+                  weight: 600,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ),
+          const SizedBox(height: 14),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: duree == Duration.zero ? 1 : 0, end: 1),
+            duration: duree * 1.4,
+            curve: Curves.easeOut,
+            builder: (_, o, child) => Opacity(
+              opacity: o,
+              child: Transform.translate(
+                offset: Offset(0, 10 * (1 - o)),
+                child: child,
+              ),
+            ),
+            child: Container(
+              key: const Key('machine-message'),
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+              decoration: BoxDecoration(
+                color: AuryelColors.glassSurface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AuryelColors.hairlineGold),
+              ),
+              child: Text(
+                t.message,
+                textAlign: TextAlign.center,
+                style: AuryelText.quote(fontSize: 20),
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Reviens demain pour ton prochain tirage',
+            key: const Key('machine-statut'),
+            textAlign: TextAlign.center,
+            style: AuryelText.bodySecondary(),
+          ),
+        ],
+      );
+    }
+    if (_phase == _Phase.pret) {
+      return Text(
+        'Tire le manche vers le bas, ou touche « Tirer ».',
+        textAlign: TextAlign.center,
+        style: AuryelText.bodySecondary(),
+      );
+    }
+    return const SizedBox(height: 20);
+  }
+
+  Widget _bouton() {
+    final enErreurChargement = _phase == _Phase.erreurChargement;
+    final actif = _peutTirer || enErreurChargement;
+    return Semantics(
+      hint: _phase == _Phase.pret
+          ? 'Lance les trois rouleaux. Les cartes et ton gain seront lus '
+                'à leur arrêt.'
+          : null,
+      child: AuryelGoldButton(
+        key: const Key('machine-tirer'),
+        label: _libelleBouton,
+        enabled: actif,
+        onTap: enErreurChargement ? _charger : _tirer,
+      ),
+    );
+  }
+
+  Widget _solde() {
+    final peutEchanger = (_etat?.echanges.isNotEmpty ?? false);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+      decoration: BoxDecoration(
+        color: AuryelColors.glassSurface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AuryelColors.glassBorder),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.auto_awesome_rounded,
+            size: 20,
+            color: AuryelColors.gold,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Tes jetons', style: AuryelText.overline()),
+                const SizedBox(height: 2),
+                Text(
+                  _libelleSolde(_jetons),
+                  key: const Key('machine-solde'),
+                  style: AuryelText.cardTitle(color: AuryelColors.textCream),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            key: const Key('machine-echanger'),
+            onPressed: peutEchanger ? _ouvrirEchange : null,
+            style: TextButton.styleFrom(
+              foregroundColor: AuryelColors.goldLight,
+              disabledForegroundColor: AuryelColors.textMuted,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: peutEchanger
+                      ? AuryelColors.hairlineGold
+                      : AuryelColors.glassBorder,
+                ),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+            ),
+            child: Text(
+              'Échanger',
+              style: AuryelText.body(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: peutEchanger
+                    ? AuryelColors.goldLight
+                    : AuryelColors.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Une carte de la bande : face (`assets/images/tarot/<clé>.png`) ou dos.
+class _Carte extends StatelessWidget {
+  const _Carte({required this.cle});
+
+  static const String dos = 'assets/images/tarot_card_back.webp';
+
+  final String? cle;
+
+  @override
+  Widget build(BuildContext context) {
+    final chemin = cle == null ? dos : 'assets/images/tarot/$cle.png';
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: AuryelColors.gold.withValues(alpha: 0.55)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.5),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(7),
+        child: Image.asset(
+          chemin,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => Image.asset(dos, fit: BoxFit.cover),
+        ),
+      ),
+    );
+  }
+}
+
+/// Petite étoile qui s'allume quand le rouleau se pose sur sa carte.
+class _Lumiere extends StatelessWidget {
+  const _Lumiere({required this.allumee});
+
+  final bool allumee;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 260),
+      width: 9,
+      height: 9,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: allumee ? AuryelColors.goldLight : AuryelColors.warmBorder,
+        boxShadow: allumee
+            ? [
+                BoxShadow(
+                  color: AuryelColors.goldLight.withValues(alpha: 0.7),
+                  blurRadius: 10,
+                  spreadRadius: 1,
+                ),
+              ]
+            : null,
+      ),
+    );
+  }
+}
+
+/// Repère triangulaire de la ligne d'arrêt.
+class _Repere extends StatelessWidget {
+  const _Repere({required this.versLaDroite});
+
+  final bool versLaDroite;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size(9, 14),
+    painter: _RepereDessin(versLaDroite),
+  );
+}
+
+class _RepereDessin extends CustomPainter {
+  const _RepereDessin(this.versLaDroite);
+
+  final bool versLaDroite;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Path();
+    if (versLaDroite) {
+      p
+        ..moveTo(0, 0)
+        ..lineTo(size.width, size.height / 2)
+        ..lineTo(0, size.height);
+    } else {
+      p
+        ..moveTo(size.width, 0)
+        ..lineTo(0, size.height / 2)
+        ..lineTo(size.width, size.height);
+    }
+    p.close();
+    canvas.drawPath(p, Paint()..color = AuryelColors.goldLight);
+  }
+
+  @override
+  bool shouldRepaint(_RepereDessin old) => old.versLaDroite != versLaDroite;
+}
+
+/// Le manche : une glissière sombre, une tige d'or et une boule dorée qui
+/// descend sous le doigt.
+class _MancheDessin extends CustomPainter {
+  const _MancheDessin({
+    required this.t,
+    required this.actif,
+    required this.course,
+    required this.rayon,
+  });
+
+  final double t;
+  final bool actif;
+  final double course;
+  final double rayon;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final haut = rayon + 4;
+    final bas = haut + course;
+    final y = haut + course * t.clamp(-0.15, 1.1);
+
+    // Glissière.
+    final glissiere = RRect.fromRectAndRadius(
+      Rect.fromLTRB(cx - 8, haut - 10, cx + 8, bas + 10),
+      const Radius.circular(8),
+    );
+    canvas.drawRRect(glissiere, Paint()..color = AuryelColors.backgroundLow);
+    canvas.drawRRect(
+      glissiere,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = AuryelColors.hairlineGold,
+    );
+    // Crans de la glissière.
+    final cran = Paint()
+      ..color = AuryelColors.hairlineGold
+      ..strokeWidth = 1;
+    for (var k = 1; k < 6; k++) {
+      final yy = haut + course * k / 6;
+      canvas.drawLine(Offset(cx - 4, yy), Offset(cx + 4, yy), cran);
+    }
+
+    // Pivot.
+    final pivot = Offset(cx, haut - 10);
+    canvas.drawCircle(
+      pivot,
+      7,
+      Paint()..color = actif ? AuryelColors.goldDark : AuryelColors.warmBorder,
+    );
+
+    // Tige.
+    final tige = Paint()
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round
+      ..shader = ui.Gradient.linear(
+        Offset(cx - 3, 0),
+        Offset(cx + 3, 0),
+        actif
+            ? const [AuryelColors.goldDark, AuryelColors.goldLight]
+            : const [AuryelColors.warmBorder, AuryelColors.surfaceLight],
+      );
+    canvas.drawLine(pivot, Offset(cx, y), tige);
+
+    // Boule.
+    final centre = Offset(cx, y);
+    if (actif) {
+      canvas.drawCircle(
+        centre,
+        rayon + 6,
+        Paint()
+          ..color = AuryelColors.gold.withValues(alpha: 0.18 + 0.25 * t)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+      );
+    }
+    canvas.drawCircle(
+      centre.translate(0, 4),
+      rayon,
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.45)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+    );
+    canvas.drawCircle(
+      centre,
+      rayon,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          centre.translate(-rayon * 0.35, -rayon * 0.4),
+          rayon * 1.5,
+          actif
+              ? const [
+                  Color(0xFFFFF1C8),
+                  AuryelColors.goldLight,
+                  AuryelColors.gold,
+                  AuryelColors.goldDark,
+                ]
+              : const [
+                  AuryelColors.textMuted,
+                  AuryelColors.surfaceLight,
+                  AuryelColors.surface,
+                  AuryelColors.backgroundMid,
+                ],
+          const [0, 0.25, 0.6, 1],
+        ),
+    );
+    canvas.drawCircle(
+      centre,
+      rayon,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = actif ? AuryelColors.goldDark : AuryelColors.warmBorder,
+    );
+    // Petite étoile gravée au cœur de la boule.
+    final etoile = Path();
+    for (var k = 0; k < 8; k++) {
+      final r = k.isEven ? rayon * 0.42 : rayon * 0.13;
+      final a = -math.pi / 2 + k * math.pi / 4;
+      final p = centre + Offset(math.cos(a), math.sin(a)) * r;
+      k == 0 ? etoile.moveTo(p.dx, p.dy) : etoile.lineTo(p.dx, p.dy);
+    }
+    etoile.close();
+    canvas.drawPath(
+      etoile,
+      Paint()
+        ..color = (actif ? AuryelColors.goldDark : AuryelColors.warmBorder)
+            .withValues(alpha: 0.85),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_MancheDessin old) =>
+      old.t != t || old.actif != actif;
+}
+
+/// Les trois sons de la machine (fabriqués avec ffmpeg, voir
+/// `assets/sons_machine/`), joués au volume média.
+class _Sons {
+  _Sons() {
+    for (final nom in const ['manche', 'arret', 'gain']) {
+      try {
+        final p = AudioPlayer();
+        _lecteurs[nom] = p;
+        _preparer(p);
+      } catch (_) {
+        // Plateforme sans audio : silence.
+      }
+    }
+  }
+
+  final Map<String, AudioPlayer> _lecteurs = {};
+
+  Future<void> _preparer(AudioPlayer p) async {
+    try {
+      await p.setReleaseMode(ReleaseMode.stop);
+      if (!kIsWeb) await p.setPlayerMode(PlayerMode.lowLatency);
+      // Android : flux « média » (volume média), sans couper la musique en
+      // cours. L'iPhone garde la session audio de l'appli (catégorie
+      // lecture, volume média) : la changer toucherait les autres lecteurs.
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+        await p.setAudioContext(
+          AudioContext(
+            android: const AudioContextAndroid(
+              contentType: AndroidContentType.sonification,
+              usageType: AndroidUsageType.media,
+              audioFocus: AndroidAudioFocus.none,
+            ),
+          ),
+        );
+      }
+    } catch (_) {}
+  }
+
+  Future<void> jouer(String nom) async {
+    final p = _lecteurs[nom];
+    if (p == null) return;
+    try {
+      await p.stop();
+      await p.play(AssetSource('sons_machine/$nom.mp3'), volume: 0.85);
+    } catch (_) {}
+  }
+
+  void dispose() {
+    for (final p in _lecteurs.values) {
+      p.dispose().catchError((Object _) {});
+    }
+  }
+}

@@ -127,6 +127,9 @@ flutter:
     - assets/images/tarot_card_back.webp
     - assets/images/tarot_table_blank.webp
     - assets/wake_sounds/
+    # La Machine des Arcanes : trois sons fabriqués avec ffmpeg (aucun
+    # fichier venu d'internet).
+    - assets/sons_machine/
     - assets/images/wake/
     - assets/wake_motivations/
     - assets/pensees/pensees_100_site.json
