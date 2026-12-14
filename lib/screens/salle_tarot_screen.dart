@@ -64,13 +64,13 @@ const Map<String, _Fiche> _fiches = {
   ),
   'gratter': _Fiche(
     'Les Cartes à gratter',
-    'Gratte la carte, l’arcane caché se dévoile.',
+    'Gratte les cartes, les arcanes cachés se dévoilent.',
   ),
   'coffre': _Fiche(
     'Le Coffre aux Arcanes',
     'Trois coffres, un seul choix, une carte pour toi.',
   ),
-  'pendule': _Fiche('Le Pendule', 'Pose ta question, le pendule répond.'),
+  'pendule': _Fiche('Le Pendule', 'Choisis un domaine, le pendule te guide.'),
 };
 
 class _SalleTarotScreenState extends State<SalleTarotScreen> {

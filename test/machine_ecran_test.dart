@@ -134,6 +134,25 @@ void main() {
     );
     expect(_tirerActif(t), isTrue);
     expect(find.text('10 jetons'), findsOneWidget);
+    // Les jetons du jour ont pu être pris par un autre jeu : rien de promis.
+    expect(
+      find.text("Chaque jour, trois arcanes t'apportent un message."),
+      findsOneWidget,
+    );
+    expect(find.textContaining('des jetons'), findsNothing);
+    final indice = t
+        .widget<Semantics>(
+          find
+              .ancestor(
+                of: find.byKey(const Key('machine-tirer')),
+                matching: find.byType(Semantics),
+              )
+              .first,
+        )
+        .properties
+        .hint;
+    expect(indice, contains('le message'));
+    expect(indice, isNot(contains('gain')));
 
     await t.tap(find.byKey(const Key('machine-tirer')));
     await t.pumpAndSettle();

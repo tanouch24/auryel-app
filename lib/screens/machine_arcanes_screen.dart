@@ -22,7 +22,7 @@ import '../widgets/machine_echange_sheet.dart';
 ///
 /// On tire le manche (ou on touche « Tirer »), trois rouleaux de cartes
 /// défilent puis s'arrêtent l'un après l'autre sur les arcanes choisis par
-/// le serveur, un message du jour s'affiche et des jetons sont gagnés. Un
+/// le serveur, un message du jour s'affiche (et des jetons, s'il en reste). Un
 /// seul tirage par jour : le serveur décide et rejouer l'appel après une
 /// coupure renvoie le MÊME tirage (`dejaJoue`), d'où les nouveaux essais
 /// sans risque de double gain.
@@ -695,7 +695,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
                         children: [
                           Text(
                             "Chaque jour, trois arcanes t'apportent un "
-                            'message et des jetons.',
+                            'message.',
                             textAlign: TextAlign.center,
                             style: AuryelText.bodySecondary(),
                           ),
@@ -1330,8 +1330,8 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     final actif = _peutTirer || enErreurChargement;
     return Semantics(
       hint: _phase == _Phase.pret
-          ? 'Lance les trois rouleaux. Les cartes et ton gain seront lus '
-                'à leur arrêt.'
+          ? 'Lance les trois rouleaux. Les cartes et le message seront '
+                'lus à leur arrêt.'
           : null,
       child: AuryelGoldButton(
         key: const Key('machine-tirer'),

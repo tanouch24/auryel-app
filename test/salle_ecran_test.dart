@@ -190,6 +190,21 @@ void main() {
         findsOneWidget,
       );
     }
+    // Trois cartes à gratter : texte au pluriel ; pendule : un domaine.
+    expect(
+      _dans(
+        'salle-jeu-gratter',
+        find.text('Gratte les cartes, les arcanes cachés se dévoilent.'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      _dans(
+        'salle-jeu-pendule',
+        find.text('Choisis un domaine, le pendule te guide.'),
+      ),
+      findsOneWidget,
+    );
     expect(t.takeException(), isNull);
   });
 
