@@ -108,6 +108,7 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
   double? _cible;
   double _vitesse = 0;
   double _debutArrivee = 0;
+  bool _rapide = false;
   Completer<void>? _finArrivee;
   double? _finEclat;
 
@@ -120,7 +121,6 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
     final p = widget.partieDuJour;
     if (p != null && p.joue) {
       final r = p.resultat ?? const {};
-      _choix = r['domaine'] is String ? r['domaine'] as String : null;
       _poserResultat(r, gain: p.gain, bonusSerie: 0);
     }
   }
@@ -137,6 +137,11 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
     required int gain,
     required int bonusSerie,
   }) {
+    // Le domaine affiché est celui que le serveur a retenu.
+    final domaine = r['domaine'];
+    if (domaine is String && kPenduleDomaines.any((d) => d.$1 == domaine)) {
+      _choix = domaine;
+    }
     final i = _indexEnergie(r['energie']);
     _scene
       ..angle = i == null ? 0 : _angleEnergie(i)
@@ -172,7 +177,10 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
       final cible = _cible!;
       const k = _pulsation * _pulsation;
       final duree = t - _debutArrivee;
-      final amorti = 2 * 0.42 * _pulsation + duree * 1.6;
+      // Arrivée rapide (partie déjà jouée) : amortissement critique.
+      final amorti = _rapide
+          ? 2.2 * _pulsation + duree * 4
+          : 2 * 0.42 * _pulsation + duree * 1.6;
       while (dt > 0) {
         final h = math.min(dt, 1 / 240);
         final acc = -k * (s.angle - cible) - amorti * _vitesse;
@@ -181,7 +189,7 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
         dt -= h;
       }
       final pose = (s.angle - cible).abs() < 0.004 && _vitesse.abs() < 0.03;
-      if (pose || duree > 3.2) {
+      if (pose || duree > (_rapide ? 1.2 : 3.2)) {
         s.angle = cible;
         _vitesse = 0;
         _cible = null;
@@ -220,8 +228,9 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
   }
 
   /// Amortit le balancement jusqu'à [cible] (0 : verticale, sans énergie).
-  Future<void> _arreter(double cible) {
+  Future<void> _arreter(double cible, {bool rapide = false}) {
     if (!_ticker.isActive) return Future.value();
+    _rapide = rapide;
     _libre = false;
     _cible = cible;
     _debutArrivee = _precedent.inMicroseconds / 1e6;
@@ -237,9 +246,18 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
   static const String _connexionPerdue =
       "Connexion perdue. Ton pendule t'attend, réessaie dans un instant.";
 
-  String _texteErreur(Object? e) => e is ApiException && e.statusCode == 503
-      ? "Le pendule se repose un instant. Il t'attend."
-      : _connexionPerdue;
+  /// 503 : le pendule se repose ; autre réponse du serveur (400, 429…) :
+  /// message neutre ; sinon (pas de réponse) : connexion perdue.
+  String _texteErreur(Object? e) {
+    if (e is ApiException && e.statusCode == 503) {
+      return "Le pendule se repose un instant. Il t'attend.";
+    }
+    if (e is ApiException && e.statusCode >= 400) {
+      return 'Le pendule ne peut pas se balancer pour le moment. '
+          'Réessaie un peu plus tard.';
+    }
+    return _connexionPerdue;
+  }
 
   void _choisir(String cle) {
     if (_verrou || _etape == _Etape.balancement || _etape == _Etape.fait) {
@@ -277,7 +295,9 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
 
     if (echec is ApiException && echec.statusCode == 403) {
       _ticker.stop();
-      Navigator.of(context).maybePop();
+      if (ModalRoute.of(context)?.isCurrent ?? true) {
+        Navigator.of(context).maybePop();
+      }
       return;
     }
 
@@ -294,10 +314,10 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
 
     final i = _indexEnergie(partie.resultat['energie']);
     if (!reduit) {
-      await _arreter(i == null ? 0 : _angleEnergie(i));
+      await _arreter(i == null ? 0 : _angleEnergie(i), rapide: partie.dejaJoue);
       if (!mounted) return;
     }
-    final eclat = !reduit && i != null;
+    final eclat = !reduit && !partie.dejaJoue && i != null;
     setState(() {
       _poserResultat(
         partie!.resultat,
@@ -308,7 +328,7 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
     });
     _ticker.stop();
     if (eclat) {
-      if (!partie.dejaJoue) HapticFeedback.heavyImpact();
+      HapticFeedback.heavyImpact();
       _scene.eclat = 0;
       _precedent = Duration.zero;
       _finEclat = 0.9;

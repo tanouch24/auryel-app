@@ -19,7 +19,11 @@ List<String> _textes(WidgetTester t) => [
     w.text.toPlainText(),
 ];
 
-SallePartie _partie({String domaine = 'amour', int gain = 2}) => SallePartie(
+SallePartie _partie({
+  String domaine = 'amour',
+  int gain = 2,
+  bool deja = false,
+}) => SallePartie(
   jeu: 'pendule',
   resultat: {
     'domaine': domaine,
@@ -29,7 +33,7 @@ SallePartie _partie({String domaine = 'amour', int gain = 2}) => SallePartie(
   },
   gain: gain,
   jetons: 7,
-  dejaJoue: false,
+  dejaJoue: deja,
   serie: const SalleSerie(jours: 2),
 );
 
@@ -179,6 +183,59 @@ void main() {
     await t.pumpAndSettle();
     expect(appels, ['amour', 'amour']);
     expect(find.text('La clarté'), findsOneWidget);
+  });
+
+  testWidgets(
+    'déjà joué (autre domaine) : domaine du serveur, arrivée courte',
+    (t) async {
+      final appels = <Object?>[];
+      await _ouvrir(
+        t,
+        SallePenduleScreen(
+          onJouer: (_, c) async {
+            appels.add(c);
+            if (appels.length == 1) throw Exception('réseau');
+            return _partie(domaine: 'travail', gain: 1, deja: true);
+          },
+        ),
+      );
+      await t.tap(find.byKey(const Key('pendule-amour')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('pendule-lancer')));
+      await t.pumpAndSettle();
+      // Après la coupure, on change d'avis avant de réessayer.
+      await t.tap(find.byKey(const Key('pendule-toi')));
+      await t.pump();
+      await t.tap(find.byKey(const Key('pendule-erreur')));
+      await t.pump(const Duration(milliseconds: 1600));
+      await t.pump(const Duration(milliseconds: 16));
+      await t.pump(const Duration(milliseconds: 1300));
+      await t.pump();
+      expect(appels, ['amour', 'toi']);
+      expect(find.text('La clarté'), findsOneWidget);
+      expect(find.text('Ton énergie du jour · Travail'), findsOneWidget);
+      expect(find.textContaining('Toi'), findsNothing);
+      await t.pumpAndSettle();
+    },
+  );
+
+  testWidgets('429 : message neutre, pas « Connexion perdue »', (t) async {
+    await _ouvrir(
+      t,
+      SallePenduleScreen(
+        onJouer: (_, _) async => throw ApiException(429, code: 'trop_vite'),
+      ),
+    );
+    await t.tap(find.byKey(const Key('pendule-amour')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('pendule-lancer')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('pendule-erreur')), findsOneWidget);
+    expect(find.textContaining('Connexion perdue'), findsNothing);
+    expect(
+      find.textContaining('ne peut pas se balancer pour le moment'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('403 : l’écran se ferme', (t) async {

@@ -169,6 +169,46 @@ void main() {
     expect(find.byKey(const Key('roue-erreur')), findsNothing);
   });
 
+  testWidgets('déjà joué : arrivée courte, résultat affiché', (t) async {
+    var appels = 0;
+    await _ouvrir(
+      t,
+      SalleRoueScreen(
+        onJouer: (_, _) async {
+          appels++;
+          return _partie(signe: 'poissons', gain: 1, deja: true);
+        },
+      ),
+    );
+    await t.tap(find.byKey(const Key('roue-lancer')));
+    await t.pump(const Duration(milliseconds: 1300));
+    await t.pump(const Duration(milliseconds: 16));
+    await t.pump(const Duration(milliseconds: 1300));
+    await t.pump();
+    expect(appels, 1);
+    expect(find.text('Poissons'), findsOneWidget);
+    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.byKey(const Key('roue-lancer')), findsNothing);
+    await t.pumpAndSettle();
+  });
+
+  testWidgets('429 : message neutre, pas « Connexion perdue »', (t) async {
+    await _ouvrir(
+      t,
+      SalleRoueScreen(
+        onJouer: (_, _) async => throw ApiException(429, code: 'trop_vite'),
+      ),
+    );
+    await t.tap(find.byKey(const Key('roue-lancer')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('roue-erreur')), findsOneWidget);
+    expect(find.textContaining('Connexion perdue'), findsNothing);
+    expect(
+      find.textContaining('ne peut pas tourner pour le moment'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('403 : l’écran se ferme', (t) async {
     await _ouvrir(
       t,

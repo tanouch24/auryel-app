@@ -264,9 +264,18 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
   static const String _connexionPerdue =
       "Connexion perdue. Ta roue t'attend, réessaie dans un instant.";
 
-  String _texteErreur(Object e) => e is ApiException && e.statusCode == 503
-      ? "La roue se repose un instant. Elle t'attend."
-      : _connexionPerdue;
+  /// 503 : la roue se repose ; autre réponse du serveur (400, 429…) :
+  /// message neutre ; sinon (pas de réponse) : connexion perdue.
+  String _texteErreur(Object e) {
+    if (e is ApiException && e.statusCode == 503) {
+      return "La roue se repose un instant. Elle t'attend.";
+    }
+    if (e is ApiException && e.statusCode >= 400) {
+      return 'La roue ne peut pas tourner pour le moment. '
+          'Réessaie un peu plus tard.';
+    }
+    return _connexionPerdue;
+  }
 
   Future<void> _lancer() async {
     if (_verrou || _etape == _Etape.fait) return;
@@ -295,7 +304,9 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
 
     if (echec is ApiException && echec.statusCode == 403) {
       _ticker.stop();
-      Navigator.of(context).maybePop();
+      if (ModalRoute.of(context)?.isCurrent ?? true) {
+        Navigator.of(context).maybePop();
+      }
       return;
     }
 
