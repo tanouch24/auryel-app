@@ -15,6 +15,7 @@ import 'daily_message_sheet.dart';
 import 'gold_button.dart';
 import 'premium_decor.dart';
 import 'icones_gravees.dart';
+import 'home_machine_tile.dart';
 import 'tuiles_animees.dart';
 import '../screens/carte_du_jour_screen.dart';
 
@@ -35,10 +36,15 @@ class HomeDailyTilesRow extends StatelessWidget {
       key: const Key('home-daily-tiles'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: tiles[i]),
-        ],
+        for (var i = 0; i < tiles.length; i++)
+          // Une tuile qui gère elle-même sa place (Machine des Arcanes :
+          // absente, elle ne laisse ni emplacement ni gouttière).
+          if (tiles[i] is HomeMachineTile)
+            tiles[i]
+          else ...[
+            if (i > 0) const SizedBox(width: 10),
+            Expanded(child: tiles[i]),
+          ],
       ],
     );
   }

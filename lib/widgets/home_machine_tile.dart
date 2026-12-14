@@ -113,39 +113,47 @@ class _HomeMachineTileState extends State<HomeMachineTile>
   @override
   Widget build(BuildContext context) {
     final etat = _etat;
+    // Absente : aucun emplacement dans la rangée (voir HomeDailyTilesRow).
     if (etat == null || !etat.disponible) return const SizedBox.shrink();
     final fait = etat.tirageDuJour != null;
     final sousTitre = fait
         ? 'Reviens demain — ${HomeMachineTile.jetonsLibelle(etat.jetons)}'
         : 'Ton tirage du jour t’attend';
     const titre = 'La Machine des Arcanes';
-    return Stack(
-      key: const Key('accueil-machine'),
-      children: [
-        HomeDailyTile(
-          icone: IconeAuryel.etoile,
-          title: titre,
-          snippet: sousTitre,
-          semanticsLabel: '$titre. $sousTitre',
-          onTap: _ouvrir,
-        ),
-        if (!fait)
-          Positioned(
-            top: 6,
-            right: 6,
-            child: IgnorePointer(
-              child: Container(
-                key: const Key('accueil-machine-point'),
-                width: 9,
-                height: 9,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AuryelColors.gold,
+    // Posée directement dans la rangée : elle apporte sa gouttière et son
+    // emplacement seulement quand elle est visible.
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.only(left: 10),
+        child: Stack(
+          key: const Key('accueil-machine'),
+          children: [
+            HomeDailyTile(
+              icone: IconeAuryel.etoile,
+              title: titre,
+              snippet: sousTitre,
+              semanticsLabel: '$titre. $sousTitre',
+              onTap: _ouvrir,
+            ),
+            if (!fait)
+              Positioned(
+                top: 6,
+                right: 6,
+                child: IgnorePointer(
+                  child: Container(
+                    key: const Key('accueil-machine-point'),
+                    width: 9,
+                    height: 9,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AuryelColors.gold,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-      ],
+          ],
+        ),
+      ),
     );
   }
 }
