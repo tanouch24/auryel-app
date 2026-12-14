@@ -123,6 +123,13 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   );
   bool _mancheArme = false;
 
+  /// Battement des ampoules du caisson (un pas toutes les 160 ms).
+  final ValueNotifier<int> _feu = ValueNotifier<int>(0);
+  Timer? _chenillard;
+  bool _reduit = false;
+  bool _feteLancee = false;
+  int _finFete = 0;
+
   _Phase _phase = _Phase.chargement;
   MachineEtat? _etat;
   int _jetons = 0;
@@ -143,6 +150,9 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   @override
   void initState() {
     super.initState();
+    _chenillard = Timer.periodic(const Duration(milliseconds: 160), (_) {
+      if (!_reduit) _feu.value++;
+    });
     if (widget.sons) {
       _sons = _Sons();
       _lirePreferenceSon();
@@ -165,6 +175,8 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
 
   @override
   void dispose() {
+    _chenillard?.cancel();
+    _feu.dispose();
     _ticker.dispose();
     _manche.dispose();
     for (final r in _rouleaux) {
@@ -635,6 +647,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   @override
   Widget build(BuildContext context) {
     final reduit = MediaQuery.disableAnimationsOf(context);
+    _reduit = reduit;
     return Scaffold(
       backgroundColor: AuryelColors.backgroundDeep,
       body: DecoratedBox(
@@ -677,14 +690,12 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
                             textAlign: TextAlign.center,
                             style: AuryelText.bodySecondary(),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 12),
                           _machine(),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 14),
                           _zoneResultat(reduit),
-                          const SizedBox(height: 18),
+                          const SizedBox(height: 12),
                           _bouton(),
-                          const SizedBox(height: 22),
-                          _solde(),
                         ],
                       ),
                     ),
@@ -743,104 +754,315 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   Widget _machine() {
     return LayoutBuilder(
       builder: (context, c) {
-        const largeurManche = 58.0;
-        const ecart = 8.0;
-        const marge = 14.0;
-        const entreRouleaux = 8.0;
-        final largeurCadre = c.maxWidth - largeurManche - ecart;
+        const largeurManche = 60.0;
+        // Bande dorée du caisson, où courent les ampoules.
+        const piste = 15.0;
+        const marge = 10.0;
+        const entreRouleaux = 6.0;
+        final largeurCaisson = c.maxWidth - largeurManche;
         final largeurRouleau =
-            (largeurCadre - 2 * marge - 2 * entreRouleaux) / 3;
+            (largeurCaisson - 2 * piste - 2 * marge - 2 * entreRouleaux) / 3;
         return Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              width: largeurCadre,
-              child: _cadre(largeurRouleau, marge, entreRouleaux),
+              width: largeurCaisson,
+              child: _caisson(largeurRouleau, piste, marge, entreRouleaux),
             ),
-            const SizedBox(width: ecart),
-            SizedBox(width: largeurManche, child: _mancheWidget()),
+            // Le manche est fixé au flanc du caisson, à hauteur des rouleaux.
+            SizedBox(
+              width: largeurManche,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 56),
+                child: _mancheWidget(),
+              ),
+            ),
           ],
         );
       },
     );
   }
 
-  Widget _cadre(double largeurRouleau, double marge, double entre) {
+  /// Le caisson de la machine : corps doré bordé d'ampoules, fronton
+  /// lumineux, vitre des rouleaux et bac à jetons.
+  Widget _caisson(
+    double largeurRouleau,
+    double piste,
+    double marge,
+    double entre,
+  ) {
     final hauteurCarte = largeurRouleau / _ratioCarte;
-    final hauteurFenetre = hauteurCarte * 1.3;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            AuryelColors.surfaceLight,
-            AuryelColors.surface,
-            AuryelColors.backgroundMid,
-          ],
-        ),
-        border: Border.all(color: AuryelColors.gold.withValues(alpha: 0.7)),
-        boxShadow: [
-          BoxShadow(
-            color: AuryelColors.haloViolet.withValues(alpha: 0.45),
-            blurRadius: 38,
-            spreadRadius: 2,
-          ),
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 18,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(marge, 12, marge, 10),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                for (var i = 0; i < 3; i++) ...[
-                  if (i > 0) SizedBox(width: entre),
-                  SizedBox(
-                    width: largeurRouleau,
-                    child: Center(child: _Lumiere(allumee: _rouleaux[i].pose)),
-                  ),
+    final hauteurFenetre = hauteurCarte * 1.16;
+    const rayons = BorderRadius.vertical(
+      top: Radius.circular(46),
+      bottom: Radius.circular(24),
+    );
+    const rayonsInterieurs = BorderRadius.vertical(
+      top: Radius.circular(32),
+      bottom: Radius.circular(12),
+    );
+    // Les ampoules font la fête quand un tirage neuf vient de se poser.
+    if (!_feteLancee &&
+        _phase == _Phase.fait &&
+        _tirageNeuf &&
+        _rouleaux.every((r) => r.pose)) {
+      _feteLancee = true;
+      _finFete = _feu.value + 20;
+    }
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        RepaintBoundary(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: rayons,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFF6E3A6),
+                  AuryelColors.gold,
+                  Color(0xFF8A6A2A),
+                  AuryelColors.gold,
+                  Color(0xFF6E531E),
                 ],
+                stops: [0, 0.28, 0.55, 0.8, 1],
+              ),
+              border: Border.all(color: const Color(0xFF5A4318), width: 1.2),
+              boxShadow: [
+                BoxShadow(
+                  color: AuryelColors.haloViolet.withValues(alpha: 0.55),
+                  blurRadius: 40,
+                  spreadRadius: 2,
+                ),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.55),
+                  blurRadius: 20,
+                  offset: const Offset(0, 12),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (var i = 0; i < 3; i++) ...[
-                      if (i > 0) SizedBox(width: entre),
-                      SizedBox(
-                        width: largeurRouleau,
-                        child: _rouleau(i, hauteurCarte, hauteurFenetre),
+            child: Padding(
+              padding: EdgeInsets.all(piste),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  borderRadius: rayonsInterieurs,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF241637), Color(0xFF150E1F)],
+                  ),
+                  border: Border.all(
+                    color: const Color(0xFF5A4318),
+                    width: 1.5,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: rayonsInterieurs,
+                  child: Column(
+                    children: [
+                      _fronton(),
+                      const SizedBox(height: 10),
+                      _vitrine(
+                        largeurRouleau,
+                        marge,
+                        entre,
+                        hauteurCarte,
+                        hauteurFenetre,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                        child: _solde(),
                       ),
                     ],
-                  ],
+                  ),
                 ),
-                // Repères d'or de part et d'autre de la ligne d'arrêt.
-                Positioned(
-                  left: -marge + 1,
-                  top: hauteurFenetre / 2 - 7,
-                  child: const _Repere(versLaDroite: true),
-                ),
-                Positioned(
-                  right: -marge + 1,
-                  top: hauteurFenetre / 2 - 7,
-                  child: const _Repere(versLaDroite: false),
-                ),
-              ],
+              ),
             ),
-          ],
+          ),
+        ),
+        Positioned.fill(
+          child: IgnorePointer(
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _AmpoulesDessin(
+                  feu: _feu,
+                  enJeu: _phase == _Phase.tirage,
+                  finFete: _finFete,
+                  fige: _reduit,
+                  feteFigee: _feteLancee,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Le fronton lumineux, en haut du caisson.
+  Widget _fronton() {
+    const lueur = Color(0xFFFFF1C8);
+    return ExcludeSemantics(
+      child: Container(
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [Color(0xFF6A44D0), Color(0xFF341F78), Color(0xFF1C1146)],
+          ),
+          border: Border(
+            bottom: BorderSide(color: AuryelColors.gold, width: 2),
+          ),
+        ),
+        alignment: Alignment.center,
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.auto_awesome_rounded, size: 18, color: lueur),
+              const SizedBox(width: 10),
+              Text(
+                'ARCANES',
+                style:
+                    AuryelText.displaySerif(
+                      fontSize: 27,
+                      weight: 700,
+                      color: lueur,
+                      letterSpacing: 6,
+                    ).copyWith(
+                      shadows: const [
+                        Shadow(color: Color(0xFFFFB84D), blurRadius: 16),
+                        Shadow(color: AuryelColors.gold, blurRadius: 5),
+                      ],
+                    ),
+              ),
+              const SizedBox(width: 10),
+              const Icon(Icons.auto_awesome_rounded, size: 18, color: lueur),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// La vitre chromée derrière laquelle tournent les trois rouleaux.
+  Widget _vitrine(
+    double largeurRouleau,
+    double marge,
+    double entre,
+    double hauteurCarte,
+    double hauteurFenetre,
+  ) {
+    const bord = 8.0;
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Cadre chromé et fond noir de la vitre.
+        Positioned(
+          left: 3,
+          right: 3,
+          top: 0,
+          height: hauteurFenetre + 2 * bord,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(13),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFF5F7FA),
+                  Color(0xFF8E96A3),
+                  Color(0xFFE9EDF2),
+                  Color(0xFF59606B),
+                ],
+                stops: [0, 0.35, 0.6, 1],
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(3),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: const Color(0xFF07050B),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(marge, bord, marge, 0),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < 3; i++) ...[
+                if (i > 0) SizedBox(width: entre),
+                SizedBox(
+                  width: largeurRouleau,
+                  child: _rouleau(i, hauteurCarte, hauteurFenetre),
+                ),
+              ],
+            ],
+          ),
+        ),
+        // Reflet de la vitre.
+        Positioned(
+          left: marge,
+          right: marge,
+          top: bord,
+          height: hauteurFenetre,
+          child: const IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Color(0x24FFFFFF),
+                    Color(0x00FFFFFF),
+                    Color(0x00FFFFFF),
+                    Color(0x12FFFFFF),
+                  ],
+                  stops: [0, 0.32, 0.8, 1],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Ligne d'arrêt, et ses repères d'or de part et d'autre.
+        Positioned(
+          left: marge,
+          right: marge,
+          top: bord + hauteurFenetre / 2 - 1,
+          child: IgnorePointer(
+            child: Container(
+              height: 2,
+              decoration: BoxDecoration(
+                color: AuryelColors.goldLight.withValues(alpha: 0.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: AuryelColors.gold.withValues(alpha: 0.6),
+                    blurRadius: 6,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 1,
+          top: bord + hauteurFenetre / 2 - 7,
+          child: const _Repere(versLaDroite: true),
+        ),
+        Positioned(
+          right: 1,
+          top: bord + hauteurFenetre / 2 - 7,
+          child: const _Repere(versLaDroite: false),
+        ),
+      ],
     );
   }
 
@@ -879,11 +1101,11 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
             height: hauteurFenetre,
             decoration: BoxDecoration(
               color: AuryelColors.backgroundLow,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AuryelColors.hairlineGold),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0x33FFFFFF)),
             ),
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(7),
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -913,7 +1135,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
           ),
           const SizedBox(height: 8),
           SizedBox(
-            height: 38,
+            height: 34,
             child: AnimatedOpacity(
               opacity: nom.isEmpty ? 0 : 1,
               duration: const Duration(milliseconds: 300),
@@ -940,7 +1162,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
 
   Widget _mancheWidget() {
     final actif = _mancheActif;
-    const hauteur = _course + 2 * _rayonBoule + 8;
+    const hauteur = _course + 2 * _rayonBoule + 8 + 56;
     return ExcludeSemantics(
       child: GestureDetector(
         key: const Key('machine-manche'),
@@ -1091,33 +1313,38 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     );
   }
 
+  /// Le bac à jetons, au pied de la machine.
   Widget _solde() {
     final peutEchanger = _etat?.echanges.isNotEmpty ?? false;
     return Container(
-      padding: const EdgeInsets.fromLTRB(18, 14, 10, 14),
+      padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
       decoration: BoxDecoration(
-        color: AuryelColors.glassSurface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AuryelColors.glassBorder),
+        borderRadius: BorderRadius.circular(14),
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF040207), Color(0xFF1D1426)],
+        ),
+        border: Border.all(color: const Color(0xFF8E96A3), width: 1.5),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.auto_awesome_rounded,
-            size: 20,
-            color: AuryelColors.gold,
-          ),
-          const SizedBox(width: 10),
+          const CustomPaint(size: Size(44, 38), painter: _JetonsDessin()),
+          const SizedBox(width: 8),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Tes jetons', style: AuryelText.overline()),
                 const SizedBox(height: 2),
-                Text(
-                  _libelleSolde(_jetons),
-                  key: const Key('machine-solde'),
-                  style: AuryelText.cardTitle(color: AuryelColors.textCream),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _libelleSolde(_jetons),
+                    key: const Key('machine-solde'),
+                    style: AuryelText.cardTitle(color: AuryelColors.goldLight),
+                  ),
                 ),
               ],
             ),
@@ -1128,19 +1355,20 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
               key: const Key('machine-echanger'),
               onPressed: _ouvrirEchange,
               style: TextButton.styleFrom(
-                foregroundColor: AuryelColors.goldLight,
+                backgroundColor: AuryelColors.gold,
+                foregroundColor: const Color(0xFF2A1D05),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
-                  side: const BorderSide(color: AuryelColors.hairlineGold),
+                  side: const BorderSide(color: AuryelColors.goldLight),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
               ),
               child: Text(
                 'Échanger',
                 style: AuryelText.body(
                   fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: AuryelColors.goldLight,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF2A1D05),
                 ),
               ),
             ),
@@ -1186,33 +1414,132 @@ class _Carte extends StatelessWidget {
   }
 }
 
-/// Petite étoile qui s'allume quand le rouleau se pose sur sa carte.
-class _Lumiere extends StatelessWidget {
-  const _Lumiere({required this.allumee});
+/// Les ampoules qui courent tout autour du caisson. Au repos elles
+/// alternent doucement, pendant le tirage elles filent, et elles
+/// clignotent toutes quand le tirage vient de se poser.
+class _AmpoulesDessin extends CustomPainter {
+  _AmpoulesDessin({
+    required this.feu,
+    required this.enJeu,
+    required this.finFete,
+    required this.fige,
+    required this.feteFigee,
+  }) : super(repaint: feu);
 
-  final bool allumee;
+  final ValueNotifier<int> feu;
+  final bool enJeu;
+  final int finFete;
+
+  /// Animations réduites : rien ne clignote.
+  final bool fige;
+  final bool feteFigee;
 
   @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 260),
-      width: 9,
-      height: 9,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: allumee ? AuryelColors.goldLight : AuryelColors.warmBorder,
-        boxShadow: allumee
-            ? [
-                BoxShadow(
-                  color: AuryelColors.goldLight.withValues(alpha: 0.7),
-                  blurRadius: 10,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
-      ),
+  void paint(Canvas canvas, Size size) {
+    final tour = RRect.fromRectAndCorners(
+      (Offset.zero & size).deflate(7.5),
+      topLeft: const Radius.circular(38.5),
+      topRight: const Radius.circular(38.5),
+      bottomLeft: const Radius.circular(16.5),
+      bottomRight: const Radius.circular(16.5),
     );
+    final m = (Path()..addRRect(tour)).computeMetrics().first;
+    var n = (m.length / 23).round();
+    if (n.isOdd) n++;
+    final tic = feu.value;
+    final fete = fige ? feteFigee : tic < finFete;
+    final douille = Paint()..color = const Color(0xFF3B2A10);
+    final eteinte = Paint()..color = const Color(0xFF8A6A2A);
+    final coeur = Paint()..color = const Color(0xFFFFF8DC);
+    final halo = Paint()
+      ..color = const Color(0xFFFFD27A).withValues(alpha: fete ? 0.95 : 0.75)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, fete ? 8 : 6);
+    for (var i = 0; i < n; i++) {
+      final p = m.getTangentForOffset(m.length * i / n)!.position;
+      final bool allumee;
+      if (fige) {
+        allumee = fete || i.isEven;
+      } else if (fete) {
+        allumee = (i + tic).isEven;
+      } else if (enJeu) {
+        allumee = (i - tic) % 4 < 2;
+      } else {
+        allumee = (i + tic ~/ 3).isEven;
+      }
+      canvas.drawCircle(p, 4.8, douille);
+      if (allumee) {
+        canvas.drawCircle(p, fete ? 10 : 8.5, halo);
+        canvas.drawCircle(p, 3.7, coeur);
+      } else {
+        canvas.drawCircle(p, 3.7, eteinte);
+      }
+    }
   }
+
+  @override
+  bool shouldRepaint(_AmpoulesDessin old) =>
+      old.enJeu != enJeu ||
+      old.finFete != finFete ||
+      old.fige != fige ||
+      old.feteFigee != feteFigee;
+}
+
+/// Trois jetons d'or, dans le bac.
+class _JetonsDessin extends CustomPainter {
+  const _JetonsDessin();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    void jeton(Offset c, double r) {
+      canvas.drawCircle(
+        c.translate(0, 2.5),
+        r,
+        Paint()
+          ..color = Colors.black.withValues(alpha: 0.6)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+      canvas.drawCircle(
+        c,
+        r,
+        Paint()
+          ..shader = ui.Gradient.radial(
+            c.translate(-r * 0.35, -r * 0.4),
+            r * 1.5,
+            const [
+              Color(0xFFFFF1C8),
+              AuryelColors.goldLight,
+              AuryelColors.gold,
+              AuryelColors.goldDark,
+            ],
+            const [0, 0.25, 0.6, 1],
+          ),
+      );
+      final trait = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = const Color(0xFF7A5C22);
+      canvas.drawCircle(c, r, trait);
+      canvas.drawCircle(c, r * 0.7, trait);
+      final etoile = Path();
+      for (var k = 0; k < 8; k++) {
+        final rr = k.isEven ? r * 0.46 : r * 0.15;
+        final a = -math.pi / 2 + k * math.pi / 4;
+        final p = c + Offset(math.cos(a), math.sin(a)) * rr;
+        k == 0 ? etoile.moveTo(p.dx, p.dy) : etoile.lineTo(p.dx, p.dy);
+      }
+      etoile.close();
+      canvas.drawPath(etoile, Paint()..color = const Color(0xFF7A5C22));
+    }
+
+    final w = size.width;
+    final h = size.height;
+    jeton(Offset(w * 0.28, h * 0.64), 11.5);
+    jeton(Offset(w * 0.72, h * 0.66), 11.5);
+    jeton(Offset(w * 0.5, h * 0.36), 12.5);
+  }
+
+  @override
+  bool shouldRepaint(_JetonsDessin old) => false;
 }
 
 /// Repère triangulaire de la ligne d'arrêt.
@@ -1255,8 +1582,8 @@ class _RepereDessin extends CustomPainter {
   bool shouldRepaint(_RepereDessin old) => old.versLaDroite != versLaDroite;
 }
 
-/// Le manche : une glissière sombre, une tige d'or et une boule dorée qui
-/// descend sous le doigt.
+/// Le manche : un socle chromé fixé au flanc du caisson, une tige chromée
+/// et une grosse boule rouge qui descend sous le doigt.
 class _MancheDessin extends CustomPainter {
   const _MancheDessin({
     required this.t,
@@ -1270,119 +1597,156 @@ class _MancheDessin extends CustomPainter {
   final double course;
   final double rayon;
 
+  static const List<Color> _chrome = [
+    Color(0xFF6C7480),
+    Color(0xFFF5F7FA),
+    Color(0xFFAEB6C2),
+    Color(0xFF59606B),
+  ];
+  static const List<double> _arrets = [0, 0.3, 0.62, 1];
+
   @override
   void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
+    final cx = size.width / 2 + 3;
     final haut = rayon + 4;
-    final bas = haut + course;
     final y = haut + course * t.clamp(-0.15, 1.1);
+    final pivot = Offset(cx, haut + course + 40);
 
-    // Glissière.
-    final glissiere = RRect.fromRectAndRadius(
-      Rect.fromLTRB(cx - 8, haut - 10, cx + 8, bas + 10),
-      const Radius.circular(8),
+    // Bras qui fixe le socle au caisson.
+    final bras = Rect.fromLTRB(-2, pivot.dy - 13, cx, pivot.dy + 13);
+    canvas.drawRect(
+      bras,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          bras.topCenter,
+          bras.bottomCenter,
+          _chrome,
+          _arrets,
+        ),
     );
-    canvas.drawRRect(glissiere, Paint()..color = AuryelColors.backgroundLow);
+
+    // Socle.
+    final cadre = Rect.fromCenter(center: pivot, width: 42, height: 56);
+    final socle = RRect.fromRectAndRadius(cadre, const Radius.circular(12));
     canvas.drawRRect(
-      glissiere,
+      socle.shift(const Offset(0, 4)),
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.5)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+    );
+    canvas.drawRRect(
+      socle,
+      Paint()
+        ..shader = ui.Gradient.linear(
+          cadre.centerLeft,
+          cadre.centerRight,
+          _chrome,
+          _arrets,
+        ),
+    );
+    canvas.drawRRect(
+      socle,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = AuryelColors.hairlineGold,
+        ..strokeWidth = 1.2
+        ..color = const Color(0xFF3E444D),
     );
-    // Crans de la glissière.
-    final cran = Paint()
-      ..color = AuryelColors.hairlineGold
-      ..strokeWidth = 1;
-    for (var k = 1; k < 6; k++) {
-      final yy = haut + course * k / 6;
-      canvas.drawLine(Offset(cx - 4, yy), Offset(cx + 4, yy), cran);
+    final boulon = Paint()..color = const Color(0xFF3E444D);
+    for (final dx in const [-14.0, 14.0]) {
+      for (final dy in const [-21.0, 21.0]) {
+        canvas.drawCircle(pivot.translate(dx, dy), 2.2, boulon);
+      }
     }
-
-    // Pivot.
-    final pivot = Offset(cx, haut - 10);
-    canvas.drawCircle(
-      pivot,
-      7,
-      Paint()..color = actif ? AuryelColors.goldDark : AuryelColors.warmBorder,
+    // Fente d'où sort la tige.
+    final pied = pivot.translate(0, -4);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: pied, width: 14, height: 34),
+        const Radius.circular(7),
+      ),
+      Paint()..color = const Color(0xFF0B0810),
     );
 
-    // Tige.
-    final tige = Paint()
-      ..strokeWidth = 5
-      ..strokeCap = StrokeCap.round
-      ..shader = ui.Gradient.linear(
-        Offset(cx - 3, 0),
-        Offset(cx + 3, 0),
-        actif
-            ? const [AuryelColors.goldDark, AuryelColors.goldLight]
-            : const [AuryelColors.warmBorder, AuryelColors.surfaceLight],
-      );
-    canvas.drawLine(pivot, Offset(cx, y), tige);
+    // Tige chromée.
+    final bout = Offset(cx, y);
+    canvas.drawLine(
+      pied,
+      bout,
+      Paint()
+        ..strokeWidth = 11
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFF2E333A),
+    );
+    canvas.drawLine(
+      pied,
+      bout,
+      Paint()
+        ..strokeWidth = 8
+        ..strokeCap = StrokeCap.round
+        ..shader = ui.Gradient.linear(
+          Offset(cx - 4, 0),
+          Offset(cx + 4, 0),
+          _chrome,
+          _arrets,
+        ),
+    );
 
     // Boule.
-    final centre = Offset(cx, y);
     if (actif) {
       canvas.drawCircle(
-        centre,
-        rayon + 6,
+        bout,
+        rayon + 7,
         Paint()
-          ..color = AuryelColors.gold.withValues(alpha: 0.18 + 0.25 * t)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+          ..color = const Color(0xFFFF3B45).withValues(alpha: 0.22 + 0.28 * t)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
       );
     }
     canvas.drawCircle(
-      centre.translate(0, 4),
+      bout.translate(0, 5),
       rayon,
       Paint()
-        ..color = Colors.black.withValues(alpha: 0.45)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5),
+        ..color = Colors.black.withValues(alpha: 0.5)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
     );
     canvas.drawCircle(
-      centre,
+      bout,
       rayon,
       Paint()
         ..shader = ui.Gradient.radial(
-          centre.translate(-rayon * 0.35, -rayon * 0.4),
-          rayon * 1.5,
+          bout.translate(-rayon * 0.35, -rayon * 0.4),
+          rayon * 1.55,
           actif
               ? const [
-                  Color(0xFFFFF1C8),
-                  AuryelColors.goldLight,
-                  AuryelColors.gold,
-                  AuryelColors.goldDark,
+                  Color(0xFFFFB9B9),
+                  Color(0xFFF2333D),
+                  Color(0xFFB3121F),
+                  Color(0xFF52080F),
                 ]
               : const [
-                  AuryelColors.textMuted,
-                  AuryelColors.surfaceLight,
-                  AuryelColors.surface,
-                  AuryelColors.backgroundMid,
+                  Color(0xFFB7ADC2),
+                  Color(0xFF5E5669),
+                  Color(0xFF3A3345),
+                  Color(0xFF221B2C),
                 ],
-          const [0, 0.25, 0.6, 1],
+          const [0, 0.24, 0.62, 1],
         ),
     );
     canvas.drawCircle(
-      centre,
+      bout,
       rayon,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = actif ? AuryelColors.goldDark : AuryelColors.warmBorder,
+        ..color = actif ? const Color(0xFF52080F) : const Color(0xFF221B2C),
     );
-    // Petite étoile gravée au cœur de la boule.
-    final etoile = Path();
-    for (var k = 0; k < 8; k++) {
-      final r = k.isEven ? rayon * 0.42 : rayon * 0.13;
-      final a = -math.pi / 2 + k * math.pi / 4;
-      final p = centre + Offset(math.cos(a), math.sin(a)) * r;
-      k == 0 ? etoile.moveTo(p.dx, p.dy) : etoile.lineTo(p.dx, p.dy);
-    }
-    etoile.close();
-    canvas.drawPath(
-      etoile,
-      Paint()
-        ..color = (actif ? AuryelColors.goldDark : AuryelColors.warmBorder)
-            .withValues(alpha: 0.85),
+    // Éclat de lumière sur la boule.
+    canvas.drawOval(
+      Rect.fromCenter(
+        center: bout.translate(-rayon * 0.36, -rayon * 0.44),
+        width: rayon * 0.62,
+        height: rayon * 0.36,
+      ),
+      Paint()..color = Colors.white.withValues(alpha: actif ? 0.75 : 0.3),
     );
   }
 
