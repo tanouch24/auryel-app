@@ -509,6 +509,128 @@ class OuiNonReponse {
   );
 }
 
+/// Tirage de La Machine des Arcanes : trois cartes, une figure, un gain.
+class MachineTirage {
+  const MachineTirage({
+    required this.cartes,
+    required this.figure,
+    required this.gain,
+    required this.message,
+  });
+
+  /// Toujours trois clés de carte.
+  final List<String> cartes;
+
+  /// `trois_differentes`, `paire`, `triple`… : chaîne libre, jamais filtrée.
+  final String figure;
+  final int gain;
+  final String message;
+
+  factory MachineTirage.fromJson(Map<String, dynamic> j) {
+    final c = j['cartes'];
+    if (c is! List || c.length != 3) {
+      throw const FormatException('cartes: trois clés attendues');
+    }
+    return MachineTirage(
+      cartes: c.map((e) => e.toString()).toList(growable: false),
+      figure: (j['figure'] ?? '').toString(),
+      gain: (j['gain'] as num?)?.toInt() ?? 0,
+      message: (j['message'] ?? '').toString(),
+    );
+  }
+}
+
+/// Un échange proposé : `reponse` ou `tirage`, et son coût en jetons.
+class MachineEchangeOffre {
+  const MachineEchangeOffre({required this.choix, required this.cout});
+
+  final String choix;
+  final int cout;
+
+  factory MachineEchangeOffre.fromJson(Map<String, dynamic> j) =>
+      MachineEchangeOffre(
+        choix: (j['choix'] ?? '').toString(),
+        cout: (j['cout'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// État de la machine : « tirage du jour fait » = `tirageDuJour != null` ;
+/// `disponible` = la machine est proposée à ce compte.
+class MachineEtat {
+  const MachineEtat({
+    required this.disponible,
+    required this.jetons,
+    this.tirageDuJour,
+    this.echanges = const [],
+  });
+
+  final bool disponible;
+  final int jetons;
+  final MachineTirage? tirageDuJour;
+  final List<MachineEchangeOffre> echanges;
+
+  factory MachineEtat.fromJson(Map<String, dynamic> j) {
+    final t = j['tirage_du_jour'];
+    final e = j['echanges'];
+    return MachineEtat(
+      disponible: j['disponible'] == true,
+      jetons: (j['jetons'] as num?)?.toInt() ?? 0,
+      tirageDuJour: t is Map
+          ? MachineTirage.fromJson(Map<String, dynamic>.from(t))
+          : null,
+      echanges: e is List
+          ? e
+                .whereType<Map>()
+                .map(
+                  (o) => MachineEchangeOffre.fromJson(
+                    Map<String, dynamic>.from(o),
+                  ),
+                )
+                .toList(growable: false)
+          : const [],
+    );
+  }
+}
+
+/// Réponse du tirage : le tirage est à plat dans le JSON du serveur.
+class MachineResultat {
+  const MachineResultat({
+    required this.tirage,
+    required this.jetons,
+    required this.dejaJoue,
+  });
+
+  final MachineTirage tirage;
+  final int jetons;
+  final bool dejaJoue;
+
+  factory MachineResultat.fromJson(Map<String, dynamic> j) => MachineResultat(
+    tirage: MachineTirage.fromJson(j),
+    jetons: (j['jetons'] as num?)?.toInt() ?? 0,
+    dejaJoue: j['deja_joue'] == true,
+  );
+}
+
+/// Réponse d'un échange de jetons.
+class MachineEchangeResultat {
+  const MachineEchangeResultat({
+    required this.choix,
+    required this.jetons,
+    required this.dejaFait,
+  });
+
+  final String choix;
+  final int jetons;
+  final bool dejaFait;
+
+  factory MachineEchangeResultat.fromJson(Map<String, dynamic> j) =>
+      MachineEchangeResultat(
+        choix: (j['choix'] ?? '').toString(),
+        jetons: (j['jetons'] as num?)?.toInt() ?? 0,
+        dejaFait: j['deja_fait'] == true,
+      );
+}
+
 /// « Ton ciel du jour » (11/10/2026) : horoscope du signe + lune.
 class SkyToday {
   const SkyToday({
@@ -769,6 +891,36 @@ class RewardsApi {
       'question': question,
     }, bearer: bearer);
     return OuiNonReponse.fromJson(j);
+  }
+
+  /// La Machine des Arcanes : solde, tirage du jour et échanges proposés.
+  Future<MachineEtat> machineEtat(String bearer) async {
+    final j = await _client.getJson('/api/app/machine', bearer: bearer);
+    return MachineEtat.fromJson(j);
+  }
+
+  /// Tire les trois cartes du jour. 403 `distress` / `minor_declared`, 503.
+  Future<MachineResultat> machineTirer(String bearer) async {
+    final j = await _client.postJson(
+      '/api/app/machine/spin',
+      <String, dynamic>{},
+      bearer: bearer,
+    );
+    return MachineResultat.fromJson(j);
+  }
+
+  /// Échange des jetons (`reponse` ou `tirage`) ; `ref` est un uuid propre à
+  /// l'échange, rejouable sans double débit. 409 `insufficient_tokens`.
+  Future<MachineEchangeResultat> machineEchanger(
+    String bearer, {
+    required String choix,
+    required String ref,
+  }) async {
+    final j = await _client.postJson('/api/app/machine/exchange', {
+      'choix': choix,
+      'ref': ref,
+    }, bearer: bearer);
+    return MachineEchangeResultat.fromJson(j);
   }
 
   /// Interrupteur « Offres » des notifications (10/10/2026).
