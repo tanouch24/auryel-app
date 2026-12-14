@@ -8,6 +8,8 @@ import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'home_daily_tiles.dart';
 import 'icones_gravees.dart';
+import 'main_nav_scope.dart';
+import 'tuiles_animees.dart';
 
 /// Vignette « La Machine des Arcanes » (rituel gratuit du jour).
 ///
@@ -17,6 +19,23 @@ import 'icones_gravees.dart';
 /// ne sont recalculés ici). Un appui ouvre l'écran ; au retour et à chaque
 /// retour de l'appli au premier plan, l'état est relu. Une relecture qui
 /// échoue garde le dernier état connu.
+/// Fourni par la rangée d'accueil : la tuile y publie si elle est visible.
+class HomeMachineVisibilite extends InheritedWidget {
+  const HomeMachineVisibilite({
+    super.key,
+    required this.visible,
+    required super.child,
+  });
+
+  final ValueNotifier<bool> visible;
+
+  static HomeMachineVisibilite? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<HomeMachineVisibilite>();
+
+  @override
+  bool updateShouldNotify(HomeMachineVisibilite old) => old.visible != visible;
+}
+
 class HomeMachineTile extends StatefulWidget {
   const HomeMachineTile({super.key, this.chargerEtat});
 
@@ -34,6 +53,8 @@ class _HomeMachineTileState extends State<HomeMachineTile>
     with WidgetsBindingObserver {
   MachineEtat? _etat;
   bool _lance = false;
+  int? _ongletVu;
+  ValueNotifier<bool>? _visibilite;
 
   @override
   void initState() {
@@ -44,8 +65,16 @@ class _HomeMachineTileState extends State<HomeMachineTile>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _visibilite = HomeMachineVisibilite.maybeOf(context)?.visible;
+    // Les onglets restent montés : on relit quand l'Accueil redevient visible.
+    final onglet = MainNavScope.maybeOf(context)?.currentIndex;
+    final revient =
+        onglet == kTabHome && _ongletVu != null && _ongletVu != kTabHome;
+    _ongletVu = onglet;
     if (!_lance) {
       _lance = true;
+      unawaited(_relire());
+    } else if (revient) {
       unawaited(_relire());
     }
   }
@@ -81,7 +110,9 @@ class _HomeMachineTileState extends State<HomeMachineTile>
       final f = _source();
       if (f == null) return;
       final e = await f;
-      if (mounted) setState(() => _etat = e);
+      if (!mounted) return;
+      setState(() => _etat = e);
+      _visibilite?.value = e.disponible;
     } catch (_) {
       // Dernier état connu conservé, aucune erreur affichée.
     }
@@ -97,9 +128,16 @@ class _HomeMachineTileState extends State<HomeMachineTile>
     final injecte = widget.chargerEtat;
     final api = AuthScope.maybeOf(context)?.rewardsApi;
     if (injecte == null && api == null) return;
+    // L'écran est poussé hors de l'onglet : on garde ici le moyen d'y revenir.
+    final nav = MainNavScope.maybeOf(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => MachineArcanesScreen(
+          onSuite: nav == null
+              ? null
+              : (choix) => nav.goToTab(
+                  choix == 'tirage' ? kTabExplorer : kTabConsultation,
+                ),
           chargerEtat: injecte ?? () async => api!.machineEtat(await _bearer()),
           onTirer: () async => api!.machineTirer(await _bearer()),
           onEchanger: (choix, ref) async =>
@@ -119,41 +157,38 @@ class _HomeMachineTileState extends State<HomeMachineTile>
     final sousTitre = fait
         ? 'Reviens demain — ${HomeMachineTile.jetonsLibelle(etat.jetons)}'
         : 'Ton tirage du jour t’attend';
+    // Nom complet pour le lecteur d'écran ; titre court à l'écran, pour qu'il
+    // tienne sur deux lignes sans mot coupé.
     const titre = 'La Machine des Arcanes';
-    // Posée directement dans la rangée : elle apporte sa gouttière et son
-    // emplacement seulement quand elle est visible.
-    return Expanded(
-      child: Padding(
-        padding: const EdgeInsets.only(left: 10),
-        child: Stack(
-          key: const Key('accueil-machine'),
-          children: [
-            HomeDailyTile(
-              icone: IconeAuryel.etoile,
-              title: titre,
-              snippet: sousTitre,
-              semanticsLabel: '$titre. $sousTitre',
-              onTap: _ouvrir,
-            ),
-            if (!fait)
-              Positioned(
-                top: 6,
-                right: 6,
-                child: IgnorePointer(
-                  child: Container(
-                    key: const Key('accueil-machine-point'),
-                    width: 9,
-                    height: 9,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AuryelColors.gold,
-                    ),
-                  ),
+    return Stack(
+      key: const Key('accueil-machine'),
+      children: [
+        HomeDailyTile(
+          icone: IconeAuryel.etoile,
+          fond: const CarteFlottante(image: 'assets/images/tarot/la_lune.png'),
+          title: 'Machine des Arcanes',
+          snippet: sousTitre,
+          pastille: fait ? 'Reviens demain' : null,
+          semanticsLabel: '$titre. $sousTitre',
+          onTap: _ouvrir,
+        ),
+        if (!fait)
+          Positioned(
+            top: 6,
+            right: 6,
+            child: IgnorePointer(
+              child: Container(
+                key: const Key('accueil-machine-point'),
+                width: 9,
+                height: 9,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AuryelColors.gold,
                 ),
               ),
-          ],
-        ),
-      ),
+            ),
+          ),
+      ],
     );
   }
 }

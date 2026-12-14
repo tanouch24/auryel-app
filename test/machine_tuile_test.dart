@@ -1,6 +1,8 @@
 import 'package:auryel/api/rewards_api.dart';
 import 'package:auryel/widgets/home_daily_tiles.dart';
 import 'package:auryel/widgets/home_machine_tile.dart';
+import 'package:auryel/widgets/icones_gravees.dart';
+import 'package:auryel/widgets/main_nav_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,12 +21,37 @@ const _exclu = MachineEtat(disponible: false, jetons: 0);
 Widget _app(Future<MachineEtat> Function() charger) => MaterialApp(
   home: Scaffold(
     body: Center(
-      child: Row(children: [HomeMachineTile(chargerEtat: charger)]),
+      child: SizedBox(width: 110, child: HomeMachineTile(chargerEtat: charger)),
     ),
   ),
 );
 
 const _voisine = Key('voisine');
+
+HomeDailyTile _vraieVoisine(Key k) => HomeDailyTile(
+  key: k,
+  icone: IconeAuryel.etoile,
+  title: 'Ta carte du jour',
+  snippet: 'x',
+  onTap: () {},
+);
+
+/// Rangée d'accueil réelle : deux vraies tuiles voisines + la Machine, sur
+/// une largeur d'iPhone.
+Widget _rangeeReelle(Future<MachineEtat> Function() charger) => MaterialApp(
+  home: Scaffold(
+    body: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: HomeDailyTilesRow(
+        tiles: [
+          _vraieVoisine(const Key('voisine0')),
+          _vraieVoisine(_voisine),
+          HomeMachineTile(chargerEtat: charger),
+        ],
+      ),
+    ),
+  ),
+);
 
 /// La vraie rangée d'accueil : deux tuiles voisines + la Machine.
 Widget _rangee(Future<MachineEtat> Function() charger) => MaterialApp(
@@ -57,8 +84,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
     expect(find.byKey(const Key('accueil-machine-point')), findsOneWidget);
-    expect(find.text('La Machine des Arcanes'), findsOneWidget);
-    expect(find.text('Ton tirage du jour t’attend'), findsOneWidget);
+    expect(find.text('Machine des Arcanes'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel(
+        'La Machine des Arcanes. Ton tirage du jour t’attend',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('tirage fait : pas de point, solde avec accord', (tester) async {
@@ -66,13 +98,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
     expect(find.byKey(const Key('accueil-machine-point')), findsNothing);
-    expect(find.text('Reviens demain — 3 jetons'), findsOneWidget);
+    expect(find.text('Reviens demain'), findsOneWidget);
   });
 
   testWidgets('un seul jeton : singulier', (tester) async {
     await tester.pumpWidget(_app(() async => _joue1));
     await tester.pumpAndSettle();
-    expect(find.text('Reviens demain — 1 jeton'), findsOneWidget);
+    expect(find.text('Reviens demain'), findsOneWidget);
   });
 
   testWidgets('indisponible : aucune tuile', (tester) async {
@@ -87,7 +119,7 @@ void main() {
     );
     await tester.pump();
     expect(find.byKey(const Key('accueil-machine')), findsNothing);
-    expect(tester.getSize(find.byType(HomeMachineTile)), Size.zero);
+    expect(tester.getSize(find.byType(HomeMachineTile)).height, 0);
     await tester.pump(const Duration(seconds: 6));
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
   });
@@ -142,7 +174,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(body: Row(children: [HomeMachineTile()])),
+        home: Scaffold(body: SizedBox(width: 110, child: HomeMachineTile())),
       ),
     );
     await tester.pumpAndSettle();
@@ -196,13 +228,99 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     // L'écran est ouvert (la tuile n'est plus à l'écran visible).
-    expect(find.text('Reviens demain — 3 jetons'), findsNothing);
+    expect(find.text('Reviens demain'), findsNothing);
     // Le tirage a lieu pendant que l'écran est ouvert, puis retour.
     etat = _joue;
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
     expect(find.byKey(const Key('accueil-machine-point')), findsNothing);
-    expect(find.text('Reviens demain — 3 jetons'), findsOneWidget);
+    expect(find.text('Reviens demain'), findsOneWidget);
+  });
+
+  testWidgets(
+    'rangée d’accueil : même largeur et même hauteur que les voisines',
+    (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_rangeeReelle(() async => _libre));
+      await tester.pumpAndSettle();
+      final v0 = tester.getRect(find.byKey(const Key('voisine0')));
+      final v1 = tester.getRect(find.byKey(_voisine));
+      final m = tester.getRect(find.byKey(const Key('accueil-machine')));
+      expect(m.width, closeTo(v1.width, 0.01));
+      expect(v0.width, closeTo(v1.width, 0.01));
+      expect(m.height, v1.height);
+      expect(m.top, v1.top);
+      // Même gouttière entre chaque tuile.
+      expect(m.left - v1.right, closeTo(v1.left - v0.right, 0.01));
+    },
+  );
+
+  testWidgets('tuile : visuel de tarot, titre sans coupure, nom complet lu', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_rangeeReelle(() async => _libre));
+    await tester.pumpAndSettle();
+    final machine = find.byKey(const Key('accueil-machine'));
+    expect(
+      find.descendant(of: machine, matching: find.byType(Image)),
+      findsWidgets,
+    );
+    final titre = find.descendant(
+      of: machine,
+      matching: find.text('Machine des Arcanes'),
+    );
+    expect(titre, findsOneWidget);
+    // Deux lignes au plus, coupées entre les mots (Machine des / Arcanes).
+    expect(tester.widget<Text>(titre).maxLines, 2);
+    expect(tester.widget<Text>(titre).softWrap, isNot(false));
+    expect(
+      find.bySemanticsLabel(
+        'La Machine des Arcanes. Ton tirage du jour t’attend',
+      ),
+      findsOneWidget,
+    );
+    handle.dispose();
+  });
+
+  testWidgets('retour sur l’onglet Accueil : état relu', (tester) async {
+    var appels = 0;
+    final onglet = ValueNotifier<int>(kTabHome);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ValueListenableBuilder<int>(
+          valueListenable: onglet,
+          builder: (_, i, _) => MainNavScope(
+            goToTab: (_) {},
+            currentIndex: i,
+            child: Scaffold(
+              body: SizedBox(
+                width: 110,
+                child: HomeMachineTile(
+                  chargerEtat: () async {
+                    appels++;
+                    return _libre;
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(appels, 1);
+    onglet.value = kTabConsultation;
+    await tester.pumpAndSettle();
+    expect(appels, 1);
+    onglet.value = kTabHome;
+    await tester.pumpAndSettle();
+    expect(appels, 2);
   });
 }

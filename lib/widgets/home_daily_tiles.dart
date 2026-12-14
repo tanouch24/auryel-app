@@ -25,27 +25,52 @@ import '../data/tirages_du_jour.dart';
 /// Rangée de pastilles fines sous la carte du guide (24/10/2026 : ciel du
 /// jour + oui / non, ou énergie du jour seule sur iPhone) : chacune ouvre le
 /// détail existant.
-class HomeDailyTilesRow extends StatelessWidget {
+class HomeDailyTilesRow extends StatefulWidget {
   const HomeDailyTilesRow({super.key, required this.tiles});
 
   final List<Widget> tiles;
 
   @override
+  State<HomeDailyTilesRow> createState() => _HomeDailyTilesRowState();
+}
+
+class _HomeDailyTilesRowState extends State<HomeDailyTilesRow> {
+  /// La tuile Machine des Arcanes n'existe que si le serveur le dit : elle
+  /// le fait savoir ici. Visible, elle a exactement la même largeur que ses
+  /// voisines (la gouttière est hors de l'emplacement, comme pour elles) ;
+  /// absente, elle ne laisse ni emplacement ni gouttière.
+  final ValueNotifier<bool> _machineVisible = ValueNotifier<bool>(false);
+
+  @override
+  void dispose() {
+    _machineVisible.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Row(
-      key: const Key('home-daily-tiles'),
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < tiles.length; i++)
-          // Une tuile qui gère elle-même sa place (Machine des Arcanes :
-          // absente, elle ne laisse ni emplacement ni gouttière).
-          if (tiles[i] is HomeMachineTile)
-            tiles[i]
-          else ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: tiles[i]),
+    final tiles = widget.tiles;
+    return HomeMachineVisibilite(
+      visible: _machineVisible,
+      child: ValueListenableBuilder<bool>(
+        valueListenable: _machineVisible,
+        builder: (context, machine, _) => Row(
+          key: const Key('home-daily-tiles'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < tiles.length; i++) ...[
+              if (i > 0)
+                SizedBox(
+                  width: tiles[i] is HomeMachineTile && !machine ? 0 : 10,
+                ),
+              Expanded(
+                flex: tiles[i] is HomeMachineTile && !machine ? 0 : 1,
+                child: tiles[i],
+              ),
+            ],
           ],
-      ],
+        ),
+      ),
     );
   }
 }
@@ -62,7 +87,11 @@ class HomeDailyTile extends StatelessWidget {
     this.loading = false,
     this.semanticsLabel,
     this.fond,
+    this.pastille,
   });
+
+  /// Court repère en haut de la vignette à fond (« Reviens demain »).
+  final String? pastille;
 
   /// Fond animé (vidéo, carte, animation) : remplace l'icône (19/11/2026).
   final Widget? fond;
@@ -149,6 +178,23 @@ class HomeDailyTile extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           fond!,
+          if (pastille != null)
+            Positioned(
+              top: 6,
+              left: 6,
+              right: 20,
+              child: Text(
+                pastille!,
+                key: const Key('tuile-pastille'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AuryelText.body(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AuryelColors.goldLight,
+                ),
+              ),
+            ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
