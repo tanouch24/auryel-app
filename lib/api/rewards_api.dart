@@ -598,16 +598,168 @@ class MachineResultat {
     required this.tirage,
     required this.jetons,
     required this.dejaJoue,
+    this.serie,
+    this.bonusSerie = 0,
   });
 
   final MachineTirage tirage;
   final int jetons;
   final bool dejaJoue;
 
+  /// Série de jours joués (null si le serveur ne l'envoie pas).
+  final SalleSerie? serie;
+
+  /// Jetons du bonus de série crédités par ce tirage (0 sinon).
+  final int bonusSerie;
+
   factory MachineResultat.fromJson(Map<String, dynamic> j) => MachineResultat(
     tirage: MachineTirage.fromJson(j),
     jetons: (j['jetons'] as num?)?.toInt() ?? 0,
     dejaJoue: j['deja_joue'] == true,
+    serie: j['serie'] is Map
+        ? SalleSerie.fromJson(Map<String, dynamic>.from(j['serie'] as Map))
+        : null,
+    bonusSerie: _asInt(j['bonus_serie']),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// La Salle du Tarot : cinq jeux du jour autour des jetons.
+// ---------------------------------------------------------------------------
+
+/// Les jeux de la Salle, dans l'ordre d'affichage.
+const List<String> kSalleJeux = [
+  'machine',
+  'roue',
+  'gratter',
+  'coffre',
+  'pendule',
+];
+
+/// Série de jours joués d'affilée : au 7e jour, un bonus de jetons.
+class SalleSerie {
+  const SalleSerie({required this.jours, this.objectif = 7, this.bonus = 5});
+
+  final int jours;
+  final int objectif;
+  final int bonus;
+
+  factory SalleSerie.fromJson(Map<String, dynamic> j) => SalleSerie(
+    jours: _asInt(j['jours']),
+    objectif: j['objectif'] == null ? 7 : _asInt(j['objectif']),
+    bonus: j['bonus'] == null ? 5 : _asInt(j['bonus']),
+  );
+}
+
+/// Un jeu de la Salle et son état du jour.
+class SalleJeu {
+  const SalleJeu({
+    required this.jeu,
+    required this.joue,
+    this.gain = 0,
+    this.resultat,
+  });
+
+  final String jeu;
+  final bool joue;
+  final int gain;
+  final Map<String, dynamic>? resultat;
+
+  factory SalleJeu.fromJson(Map<String, dynamic> j) => SalleJeu(
+    jeu: j['jeu']?.toString() ?? '',
+    joue: j['joue'] == true,
+    gain: _asInt(j['gain']),
+    resultat: j['resultat'] is Map
+        ? Map<String, dynamic>.from(j['resultat'] as Map)
+        : null,
+  );
+}
+
+/// État de la Salle (`GET /api/app/salle`).
+class SalleEtat {
+  const SalleEtat({
+    required this.disponible,
+    required this.jetons,
+    required this.jetonsDuJourPris,
+    required this.serie,
+    this.jeux = const [],
+    this.echanges = const [],
+  });
+
+  final bool disponible;
+  final int jetons;
+  final bool jetonsDuJourPris;
+  final SalleSerie serie;
+  final List<SalleJeu> jeux;
+  final List<MachineEchangeOffre> echanges;
+
+  /// Vrai quand les cinq jeux du jour sont joués.
+  bool get toutJoue =>
+      jeux.isNotEmpty &&
+      kSalleJeux.every((id) => jeux.any((j) => j.jeu == id && j.joue));
+
+  factory SalleEtat.fromJson(Map<String, dynamic> j) {
+    final jeux = j['jeux'];
+    final echanges = j['echanges'];
+    return SalleEtat(
+      disponible: j['disponible'] == true,
+      jetons: _asInt(j['jetons']),
+      jetonsDuJourPris: j['jetons_du_jour_pris'] == true,
+      serie: j['serie'] is Map
+          ? SalleSerie.fromJson(Map<String, dynamic>.from(j['serie'] as Map))
+          : const SalleSerie(jours: 0),
+      jeux: jeux is List
+          ? jeux
+                .whereType<Map>()
+                .map((o) => SalleJeu.fromJson(Map<String, dynamic>.from(o)))
+                .toList(growable: false)
+          : const [],
+      echanges: echanges is List
+          ? echanges
+                .whereType<Map>()
+                .map(
+                  (o) => MachineEchangeOffre.fromJson(
+                    Map<String, dynamic>.from(o),
+                  ),
+                )
+                .toList(growable: false)
+          : const [],
+    );
+  }
+}
+
+/// Réponse d'une partie (`POST /api/app/salle/play`).
+class SallePartie {
+  const SallePartie({
+    required this.jeu,
+    required this.resultat,
+    required this.gain,
+    required this.jetons,
+    required this.dejaJoue,
+    required this.serie,
+    this.bonusSerie = 0,
+  });
+
+  final String jeu;
+  final Map<String, dynamic> resultat;
+  final int gain;
+  final int jetons;
+  final bool dejaJoue;
+  final SalleSerie serie;
+  final int bonusSerie;
+
+  factory SallePartie.fromJson(Map<String, dynamic> j) => SallePartie(
+    jeu: j['jeu']?.toString() ?? '',
+    resultat: j['resultat'] is Map
+        ? Map<String, dynamic>.from(j['resultat'] as Map)
+        : const {},
+    gain: _asInt(j['gain']),
+    jetons: _asInt(j['jetons']),
+    dejaJoue: j['deja_joue'] == true,
+    serie: j['serie'] is Map
+        ? SalleSerie.fromJson(Map<String, dynamic>.from(j['serie'] as Map))
+        : const SalleSerie(jours: 0),
+    bonusSerie: _asInt(j['bonus_serie']),
   );
 }
 
@@ -921,6 +1073,26 @@ class RewardsApi {
       'ref': ref,
     }, bearer: bearer);
     return MachineEchangeResultat.fromJson(j);
+  }
+
+  /// État de la Salle du Tarot (jetons, série, cinq jeux du jour).
+  Future<SalleEtat> salleEtat(String bearer) async {
+    final j = await _client.getJson('/api/app/salle', bearer: bearer);
+    return SalleEtat.fromJson(j);
+  }
+
+  /// Joue un jeu de la Salle. `choix` n'est envoyé que s'il est donné
+  /// (coffre : 0..2 ; pendule : "amour" | "travail" | "toi").
+  Future<SallePartie> salleJouer(
+    String bearer, {
+    required String jeu,
+    Object? choix,
+  }) async {
+    final j = await _client.postJson('/api/app/salle/play', {
+      'jeu': jeu,
+      'choix': ?choix,
+    }, bearer: bearer);
+    return SallePartie.fromJson(j);
   }
 
   /// Interrupteur « Offres » des notifications (10/10/2026).

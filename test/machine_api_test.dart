@@ -98,6 +98,28 @@ void main() {
       expect(r.dejaJoue, isTrue);
     });
 
+    test('série et bonus de série lus ; absents : null et 0', () {
+      final r = MachineResultat.fromJson({
+        ..._tirage,
+        'gain': 0,
+        'jetons': 18,
+        'deja_joue': false,
+        'serie': {'jours': 7, 'objectif': 7, 'bonus': 5},
+        'bonus_serie': 5,
+      });
+      expect(r.tirage.gain, 0);
+      expect(r.serie?.jours, 7);
+      expect(r.serie?.objectif, 7);
+      expect(r.bonusSerie, 5);
+      final sans = MachineResultat.fromJson({
+        ..._tirage,
+        'jetons': 1,
+        'deja_joue': false,
+      });
+      expect(sans.serie, isNull);
+      expect(sans.bonusSerie, 0);
+    });
+
     test('cartes invalides lève FormatException', () {
       expect(
         () => MachineResultat.fromJson({

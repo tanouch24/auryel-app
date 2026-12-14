@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/rewards_api.dart';
-import '../screens/machine_arcanes_screen.dart';
+import '../screens/salle_tarot_screen.dart';
 import '../state/auth_controller.dart';
 import '../theme/auryel_theme.dart';
 import 'home_daily_tiles.dart';
@@ -11,12 +11,13 @@ import 'icones_gravees.dart';
 import 'main_nav_scope.dart';
 import 'tuiles_animees.dart';
 
-/// Vignette « La Machine des Arcanes » (rituel gratuit du jour).
+/// Vignette « La Salle du Tarot » (les cinq jeux gratuits du jour ; le nom
+/// de fichier et de classe vient de la Machine des Arcanes, son premier jeu).
 ///
 /// Elle n'existe que si le serveur répond `disponible: true` : pendant le
 /// chargement, en cas d'erreur, sans session ou pour un compte exclu, elle
 /// ne prend aucune place (le serveur est la seule source : ni détresse ni âge
-/// ne sont recalculés ici). Un appui ouvre l'écran ; au retour et à chaque
+/// ne sont recalculés ici). Un appui ouvre la Salle ; au retour et à chaque
 /// retour de l'appli au premier plan, l'état est relu. Une relecture qui
 /// échoue garde le dernier état connu.
 /// Fourni par la rangée d'accueil : la tuile y publie si elle est visible.
@@ -39,8 +40,8 @@ class HomeMachineVisibilite extends InheritedWidget {
 class HomeMachineTile extends StatefulWidget {
   const HomeMachineTile({super.key, this.chargerEtat});
 
-  /// Injecté par les tests ; sinon `machineEtat` avec le jeton courant.
-  final Future<MachineEtat> Function()? chargerEtat;
+  /// Injecté par les tests ; sinon `salleEtat` avec le jeton courant.
+  final Future<SalleEtat> Function()? chargerEtat;
 
   /// « 1 jeton », « 3 jetons ».
   static String jetonsLibelle(int n) => '$n jeton${n > 1 ? 's' : ''}';
@@ -51,7 +52,7 @@ class HomeMachineTile extends StatefulWidget {
 
 class _HomeMachineTileState extends State<HomeMachineTile>
     with WidgetsBindingObserver {
-  MachineEtat? _etat;
+  SalleEtat? _etat;
   bool _lance = false;
   int? _ongletVu;
   ValueNotifier<bool>? _visibilite;
@@ -92,7 +93,7 @@ class _HomeMachineTileState extends State<HomeMachineTile>
 
   /// Source de l'état : l'injection des tests, ou le serveur avec le jeton.
   /// `null` : pas de session, donc rien à charger.
-  Future<MachineEtat>? _source() {
+  Future<SalleEtat>? _source() {
     final injecte = widget.chargerEtat;
     if (injecte != null) return injecte();
     final auth = AuthScope.maybeOf(context);
@@ -101,7 +102,7 @@ class _HomeMachineTileState extends State<HomeMachineTile>
     return () async {
       final token = await auth.currentToken();
       if (token == null || token.isEmpty) throw StateError('session');
-      return api.machineEtat(token);
+      return api.salleEtat(token);
     }();
   }
 
@@ -132,16 +133,21 @@ class _HomeMachineTileState extends State<HomeMachineTile>
     final nav = MainNavScope.maybeOf(context);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => MachineArcanesScreen(
+        builder: (_) => SalleTarotScreen(
           onSuite: nav == null
               ? null
               : (choix) => nav.goToTab(
                   choix == 'tirage' ? kTabExplorer : kTabConsultation,
                 ),
-          chargerEtat: injecte ?? () async => api!.machineEtat(await _bearer()),
-          onTirer: () async => api!.machineTirer(await _bearer()),
+          chargerEtat: injecte ?? () async => api!.salleEtat(await _bearer()),
+          onJouer: (jeu, choix) async =>
+              api!.salleJouer(await _bearer(), jeu: jeu, choix: choix),
+          chargerMachine: () async => api!.machineEtat(await _bearer()),
+          onTirerMachine: () async => api!.machineTirer(await _bearer()),
           onEchanger: (choix, ref) async =>
               api!.machineEchanger(await _bearer(), choix: choix, ref: ref),
+          // Les écrans des quatre autres jeux arrivent plus tard : « Bientôt ».
+          ecransJeux: const {},
         ),
       ),
     );
@@ -153,20 +159,19 @@ class _HomeMachineTileState extends State<HomeMachineTile>
     final etat = _etat;
     // Absente : aucun emplacement dans la rangée (voir HomeDailyTilesRow).
     if (etat == null || !etat.disponible) return const SizedBox.shrink();
-    final fait = etat.tirageDuJour != null;
+    final fait = etat.toutJoue;
     final sousTitre = fait
         ? 'Reviens demain — ${HomeMachineTile.jetonsLibelle(etat.jetons)}'
-        : 'Ton tirage du jour t’attend';
-    // Nom complet pour le lecteur d'écran ; titre court à l'écran, pour qu'il
-    // tienne sur deux lignes sans mot coupé.
-    const titre = 'La Machine des Arcanes';
+        : 'Tes jeux du jour t’attendent';
+    // Tient sur deux lignes sans mot coupé (« La Salle du / Tarot »).
+    const titre = 'La Salle du Tarot';
     return Stack(
       key: const Key('accueil-machine'),
       children: [
         HomeDailyTile(
           icone: IconeAuryel.etoile,
           fond: const CarteFlottante(image: 'assets/images/tarot/la_lune.png'),
-          title: 'Machine des Arcanes',
+          title: titre,
           snippet: sousTitre,
           pastille: fait ? 'Reviens demain' : null,
           semanticsLabel: '$titre. $sousTitre',

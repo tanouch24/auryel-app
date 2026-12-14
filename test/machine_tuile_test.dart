@@ -1,4 +1,5 @@
 import 'package:auryel/api/rewards_api.dart';
+import 'package:auryel/screens/salle_tarot_screen.dart';
 import 'package:auryel/widgets/home_daily_tiles.dart';
 import 'package:auryel/widgets/home_machine_tile.dart';
 import 'package:auryel/widgets/icones_gravees.dart';
@@ -6,19 +7,28 @@ import 'package:auryel/widgets/main_nav_scope.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _tirage = MachineTirage(
-  cartes: ['le_fou', 'la_lune', 'le_fou'],
-  figure: 'paire',
-  gain: 3,
-  message: 'Une porte s’ouvre.',
+SalleEtat _salle({
+  bool disponible = true,
+  int jetons = 10,
+  Set<String> joues = const {},
+}) => SalleEtat(
+  disponible: disponible,
+  jetons: jetons,
+  jetonsDuJourPris: joues.isNotEmpty,
+  serie: const SalleSerie(jours: 2),
+  jeux: disponible
+      ? [for (final j in kSalleJeux) SalleJeu(jeu: j, joue: joues.contains(j))]
+      : const [],
 );
 
-const _libre = MachineEtat(disponible: true, jetons: 10);
-const _joue = MachineEtat(disponible: true, jetons: 3, tirageDuJour: _tirage);
-const _joue1 = MachineEtat(disponible: true, jetons: 1, tirageDuJour: _tirage);
-const _exclu = MachineEtat(disponible: false, jetons: 0);
+final _libre = _salle();
+// Une partie jouée, pas toutes : la Salle attend encore.
+final _entame = _salle(jetons: 4, joues: {'machine'});
+final _joue = _salle(jetons: 3, joues: kSalleJeux.toSet());
+final _joue1 = _salle(jetons: 1, joues: kSalleJeux.toSet());
+final _exclu = _salle(disponible: false, jetons: 0);
 
-Widget _app(Future<MachineEtat> Function() charger) => MaterialApp(
+Widget _app(Future<SalleEtat> Function() charger) => MaterialApp(
   home: Scaffold(
     body: Center(
       child: SizedBox(width: 110, child: HomeMachineTile(chargerEtat: charger)),
@@ -38,7 +48,7 @@ HomeDailyTile _vraieVoisine(Key k) => HomeDailyTile(
 
 /// Rangée d'accueil réelle : deux vraies tuiles voisines + la Machine, sur
 /// une largeur d'iPhone.
-Widget _rangeeReelle(Future<MachineEtat> Function() charger) => MaterialApp(
+Widget _rangeeReelle(Future<SalleEtat> Function() charger) => MaterialApp(
   home: Scaffold(
     body: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -54,7 +64,7 @@ Widget _rangeeReelle(Future<MachineEtat> Function() charger) => MaterialApp(
 );
 
 /// La vraie rangée d'accueil : deux tuiles voisines + la Machine.
-Widget _rangee(Future<MachineEtat> Function() charger) => MaterialApp(
+Widget _rangee(Future<SalleEtat> Function() charger) => MaterialApp(
   home: Scaffold(
     body: HomeDailyTilesRow(
       tiles: [
@@ -84,16 +94,25 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
     expect(find.byKey(const Key('accueil-machine-point')), findsOneWidget);
-    expect(find.text('Machine des Arcanes'), findsOneWidget);
+    expect(find.text('La Salle du Tarot'), findsOneWidget);
+    expect(find.text('Machine des Arcanes'), findsNothing);
     expect(
-      find.bySemanticsLabel(
-        'La Machine des Arcanes. Ton tirage du jour t’attend',
-      ),
+      find.bySemanticsLabel('La Salle du Tarot. Tes jeux du jour t’attendent'),
       findsOneWidget,
     );
   });
 
-  testWidgets('tirage fait : pas de point, solde avec accord', (tester) async {
+  testWidgets('un jeu joué sur cinq : point toujours là, pas de « Reviens '
+      'demain »', (tester) async {
+    await tester.pumpWidget(_app(() async => _entame));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('accueil-machine-point')), findsOneWidget);
+    expect(find.text('Reviens demain'), findsNothing);
+  });
+
+  testWidgets('cinq jeux joués : pas de point, « Reviens demain »', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(() async => _joue));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
@@ -133,7 +152,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final (nom, charger) in <(String, Future<MachineEtat> Function())>[
+  for (final (nom, charger) in <(String, Future<SalleEtat> Function())>[
     ('indisponible', () async => _exclu),
     ('erreur', () async => throw Exception('réseau')),
     (
@@ -216,7 +235,7 @@ void main() {
     expect(find.byKey(const Key('accueil-machine-point')), findsOneWidget);
   });
 
-  testWidgets('retour de l’écran après un tirage : point disparu', (
+  testWidgets('la tuile ouvre la Salle du Tarot ; au retour, point disparu', (
     tester,
   ) async {
     var etat = _libre;
@@ -227,9 +246,10 @@ void main() {
     await tester.tap(find.byKey(const Key('accueil-machine')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    // L'écran est ouvert (la tuile n'est plus à l'écran visible).
+    // La Salle est ouverte (la tuile n'est plus à l'écran visible).
+    expect(find.byType(SalleTarotScreen), findsOneWidget);
     expect(find.text('Reviens demain'), findsNothing);
-    // Le tirage a lieu pendant que l'écran est ouvert, puis retour.
+    // Les cinq jeux sont joués pendant que la Salle est ouverte, puis retour.
     etat = _joue;
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
@@ -274,16 +294,14 @@ void main() {
     );
     final titre = find.descendant(
       of: machine,
-      matching: find.text('Machine des Arcanes'),
+      matching: find.text('La Salle du Tarot'),
     );
     expect(titre, findsOneWidget);
-    // Deux lignes au plus, coupées entre les mots (Machine des / Arcanes).
+    // Deux lignes au plus, coupées entre les mots (La Salle du / Tarot).
     expect(tester.widget<Text>(titre).maxLines, 2);
     expect(tester.widget<Text>(titre).softWrap, isNot(false));
     expect(
-      find.bySemanticsLabel(
-        'La Machine des Arcanes. Ton tirage du jour t’attend',
-      ),
+      find.bySemanticsLabel('La Salle du Tarot. Tes jeux du jour t’attendent'),
       findsOneWidget,
     );
     handle.dispose();

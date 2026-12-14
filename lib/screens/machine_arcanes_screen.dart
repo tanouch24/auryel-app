@@ -133,6 +133,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   _Phase _phase = _Phase.chargement;
   MachineEtat? _etat;
   int _jetons = 0;
+  int _bonusSerie = 0;
   MachineTirage? _tirage;
   bool _tirageNeuf = false;
   String? _erreur;
@@ -338,9 +339,10 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
       _tirage = tirage;
       _tirageNeuf = true;
       _jetons = resultat!.jetons;
+      _bonusSerie = resultat.bonusSerie;
       _phase = _Phase.fait;
     });
-    _jouer('gain');
+    if (tirage.gain > 0 || _bonusSerie > 0) _jouer('gain');
     _annoncer(tirage);
   }
 
@@ -362,7 +364,9 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
 
   void _annoncer(MachineTirage t) {
     final noms = t.cartes.map(_nomCarte).where((n) => n.isNotEmpty);
-    final texte = '${noms.join(', ')}. ${_libelleGain(t.gain)}. ${t.message}';
+    final gain = t.gain > 0 ? _libelleGain(t.gain) : _jetonsDejaGagnes;
+    final serie = _bonusSerie > 0 ? ' ${_libelleSerie(_bonusSerie)}.' : '';
+    final texte = '${noms.join(', ')}. $gain.$serie ${t.message}';
     SemanticsService.sendAnnouncement(
       View.of(context),
       texte,
@@ -624,6 +628,11 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
       .trim();
 
   static String _libelleGain(int n) => '+$n jeton${n > 1 ? 's' : ''}';
+
+  static const _jetonsDejaGagnes = 'Tes jetons du jour sont déjà gagnés';
+
+  static String _libelleSerie(int n) =>
+      'Série de 7 jours : +$n jeton${n > 1 ? 's' : ''}';
 
   static String _libelleSolde(int n) => '$n jeton${n > 1 ? 's' : ''}';
 
@@ -1242,7 +1251,27 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
                   color: AuryelColors.goldLight,
                 ),
               ),
+            )
+          else
+            Text(
+              _jetonsDejaGagnes,
+              key: const Key('machine-gain-pris'),
+              textAlign: TextAlign.center,
+              style: AuryelText.bodyText(color: AuryelColors.textSecondary),
             ),
+          if (_bonusSerie > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              _libelleSerie(_bonusSerie),
+              key: const Key('machine-serie'),
+              textAlign: TextAlign.center,
+              style: AuryelText.displaySerif(
+                fontSize: 20,
+                weight: 600,
+                color: AuryelColors.gold,
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: duree == Duration.zero ? 1 : 0, end: 1),

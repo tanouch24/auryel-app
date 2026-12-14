@@ -108,7 +108,8 @@ void _cartesAffichees() {
 }
 
 final _interdits = RegExp(
-  r'machine à sous|casino|jackpot|\bmises?\b|\bparis?\b|777|pièce',
+  r'machine à sous|casino|jackpot|\bmises?\b|\bparis?\b|777|pièce|loterie|'
+  r'tombola|\bloto\b|gros lot',
   caseSensitive: false,
 );
 
@@ -477,5 +478,50 @@ void main() {
       onTirer: () async => _resultat,
     );
     expect(find.byKey(const Key('machine-echanger')), findsNothing);
+  });
+
+  testWidgets('gain 0 : pas de « +0 jeton », jetons du jour déjà gagnés', (
+    t,
+  ) async {
+    const tirage0 = MachineTirage(
+      cartes: ['le_fou', 'la_lune', 'le_fou'],
+      figure: 'paire',
+      gain: 0,
+      message: 'Une porte s’ouvre aujourd’hui : avance avec confiance.',
+    );
+    await _ouvrir(
+      t,
+      onTirer: () async =>
+          const MachineResultat(tirage: tirage0, jetons: 10, dejaJoue: false),
+    );
+    await t.tap(find.byKey(const Key('machine-tirer')));
+    await t.pumpAndSettle();
+    _cartesAffichees();
+    expect(find.byKey(const Key('machine-gain')), findsNothing);
+    expect(find.textContaining('+0'), findsNothing);
+    expect(find.byKey(const Key('machine-gain-pris')), findsOneWidget);
+    expect(find.text('Tes jetons du jour sont déjà gagnés'), findsOneWidget);
+    expect(find.byKey(const Key('machine-serie')), findsNothing);
+    _aucunMotInterdit(t);
+  });
+
+  testWidgets('bonus de série : annoncé sous le gain', (t) async {
+    await _ouvrir(
+      t,
+      onTirer: () async => const MachineResultat(
+        tirage: _tirage,
+        jetons: 18,
+        dejaJoue: false,
+        serie: SalleSerie(jours: 7),
+        bonusSerie: 5,
+      ),
+    );
+    await t.tap(find.byKey(const Key('machine-tirer')));
+    await t.pumpAndSettle();
+    expect(find.text('+3 jetons'), findsOneWidget);
+    expect(
+      t.widget<Text>(find.byKey(const Key('machine-serie'))).data,
+      'Série de 7 jours : +5 jetons',
+    );
   });
 }
