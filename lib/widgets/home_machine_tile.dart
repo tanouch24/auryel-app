@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../api/rewards_api.dart';
+import '../screens/salle_coffre_screen.dart';
+import '../screens/salle_gratter_screen.dart';
 import '../screens/salle_pendule_screen.dart';
 import '../screens/salle_roue_screen.dart';
 import '../screens/salle_tarot_screen.dart';
@@ -149,11 +151,21 @@ class _HomeMachineTileState extends State<HomeMachineTile>
           onTirerMachine: () async => api!.machineTirer(await _bearer()),
           onEchanger: (choix, ref) async =>
               api!.machineEchanger(await _bearer(), choix: choix, ref: ref),
-          // Grattage et Coffre arrivent plus tard : « Bientôt ».
           ecransJeux: {
             'roue': (ctx) {
               final c = SalleContexte.maybeOf(ctx)!;
               return SalleRoueScreen(onJouer: c.onJouer, partieDuJour: c.jeu);
+            },
+            'gratter': (ctx) {
+              final c = SalleContexte.maybeOf(ctx)!;
+              return SalleGratterScreen(
+                onJouer: c.onJouer,
+                partieDuJour: c.jeu,
+              );
+            },
+            'coffre': (ctx) {
+              final c = SalleContexte.maybeOf(ctx)!;
+              return SalleCoffreScreen(onJouer: c.onJouer, partieDuJour: c.jeu);
             },
             'pendule': (ctx) {
               final c = SalleContexte.maybeOf(ctx)!;
