@@ -59,7 +59,10 @@ Widget _app({
   required Future<SalleEtat> Function() chargerEtat,
   Map<String, WidgetBuilder>? ecransJeux,
   void Function(String)? onSuite,
+  MachineEtat machine = _machineEtat,
+  GlobalKey<NavigatorState>? navigatorKey,
 }) => MaterialApp(
+  navigatorKey: navigatorKey,
   home: Builder(
     builder: (context) => Scaffold(
       body: Center(
@@ -78,7 +81,7 @@ Widget _app({
                   serie: const SalleSerie(jours: 3, objectif: 7, bonus: 5),
                   bonusSerie: 0,
                 ),
-                chargerMachine: () async => _machineEtat,
+                chargerMachine: () async => machine,
                 onTirerMachine: () async => throw StateError('non utilisé'),
                 onEchanger: (choix, ref) async => MachineEchangeResultat(
                   choix: choix,
@@ -102,13 +105,21 @@ Future<void> _ouvrir(
   required Future<SalleEtat> Function() chargerEtat,
   Map<String, WidgetBuilder>? ecransJeux,
   void Function(String)? onSuite,
+  MachineEtat machine = _machineEtat,
+  GlobalKey<NavigatorState>? navigatorKey,
 }) async {
   // 360 × 780 points.
   t.view.physicalSize = const Size(1080, 2340);
   t.view.devicePixelRatio = 3;
   addTearDown(t.view.reset);
   await t.pumpWidget(
-    _app(chargerEtat: chargerEtat, ecransJeux: ecransJeux, onSuite: onSuite),
+    _app(
+      chargerEtat: chargerEtat,
+      ecransJeux: ecransJeux,
+      onSuite: onSuite,
+      machine: machine,
+      navigatorKey: navigatorKey,
+    ),
   );
   await t.tap(find.byKey(const Key('ouvrir')));
   await t.pumpAndSettle();
@@ -426,6 +437,77 @@ void main() {
         t.widget<Text>(find.byKey(const Key('salle-resultat-gain'))).data,
         '+1 jeton',
       );
+    });
+  });
+
+  group('suite d’un échange : la Salle se ferme avant l’onglet', () {
+    testWidgets('depuis la feuille d’échange de la Salle', (t) async {
+      final nav = GlobalKey<NavigatorState>();
+      final suites = <String>[];
+      final pilePleine = <bool>[];
+      await _ouvrir(
+        t,
+        chargerEtat: () async => _etat(jetons: 12),
+        navigatorKey: nav,
+        onSuite: (c) {
+          suites.add(c);
+          pilePleine.add(nav.currentState!.canPop());
+        },
+      );
+      await t.tap(find.byKey(const Key('salle-echanger')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('echange-reponse')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('echange-confirmer')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('echange-suite-reponse')));
+      await t.pumpAndSettle();
+      expect(suites, ['reponse']);
+      // Au moment de changer d'onglet, il ne reste que l'écran d'origine.
+      expect(pilePleine, [false]);
+      expect(find.byType(SalleTarotScreen), findsNothing);
+      expect(find.byKey(const Key('echange-feuille')), findsNothing);
+      expect(find.byKey(const Key('ouvrir')), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('depuis la machine ouverte dans la Salle', (t) async {
+      final nav = GlobalKey<NavigatorState>();
+      final suites = <String>[];
+      final pilePleine = <bool>[];
+      await _ouvrir(
+        t,
+        chargerEtat: () async => _etat(jetons: 12),
+        machine: const MachineEtat(
+          disponible: true,
+          jetons: 12,
+          echanges: [MachineEchangeOffre(choix: 'reponse', cout: 10)],
+        ),
+        navigatorKey: nav,
+        onSuite: (c) {
+          suites.add(c);
+          pilePleine.add(nav.currentState!.canPop());
+        },
+      );
+      await t.tap(find.byKey(const Key('salle-jeu-machine')));
+      await t.pumpAndSettle();
+      expect(find.byType(MachineArcanesScreen), findsOneWidget);
+      await t.tap(find.byKey(const Key('machine-echanger')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('echange-reponse')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('echange-confirmer')));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const Key('echange-suite-reponse')));
+      await t.pumpAndSettle();
+      expect(suites, ['reponse']);
+      expect(pilePleine, [false]);
+      expect(find.byType(MachineArcanesScreen), findsNothing);
+      expect(find.byType(SalleTarotScreen), findsNothing);
+      expect(find.byKey(const Key('ouvrir')), findsOneWidget);
+      // L'écran d'origine reste : rien n'a été fermé en trop.
+      expect(nav.currentState!.canPop(), isFalse);
+      expect(t.takeException(), isNull);
     });
   });
 }

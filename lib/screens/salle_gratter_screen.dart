@@ -931,6 +931,10 @@ class _CarteAGratterState extends State<_CarteAGratter>
 // Dessin du voile d'or
 // -----------------------------------------------------------------------------
 
+/// Nombre de fonds de voile gardés en cache (tests).
+@visibleForTesting
+int salleGratterFondsEnCache() => _VoileDessin._fonds.length;
+
 class _VoileDessin extends CustomPainter {
   _VoileDessin(this.voile, this.reflet) : super(repaint: voile);
 
@@ -938,8 +942,20 @@ class _VoileDessin extends CustomPainter {
   final double? reflet;
 
   /// Le voile intact (guilloché, médaillon) ne dépend que de la taille :
-  /// il est dessiné une fois puis rejoué.
+  /// il est dessiné une fois puis rejoué. Le cache garde au plus
+  /// [_fondsMax] tailles ; la plus ancienne est libérée au-delà.
   static final Map<Size, ui.Picture> _fonds = {};
+  static const int _fondsMax = 4;
+
+  static ui.Picture _fondPour(Size size) {
+    final deja = _fonds.remove(size);
+    if (deja != null) return _fonds[size] = deja;
+    while (_fonds.length >= _fondsMax) {
+      final ancienne = _fonds.keys.first;
+      _fonds.remove(ancienne)!.dispose();
+    }
+    return _fonds[size] = _fond(size);
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -958,7 +974,7 @@ class _VoileDessin extends CustomPainter {
       canvas.translate(size.width / 2, size.height / 2);
       canvas.scale(1 + 0.06 * t);
       canvas.translate(-size.width / 2, -size.height / 2 - 6 * t);
-      canvas.drawPicture(_fonds.putIfAbsent(size, () => _fond(size)));
+      canvas.drawPicture(_fondPour(size));
 
       final r = reflet;
       if (r != null) _reflet(canvas, size, rr, r);

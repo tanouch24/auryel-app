@@ -351,4 +351,25 @@ void main() {
         .readAsStringSync();
     expect(_interdits.hasMatch(source), isFalse);
   });
+
+  testWidgets('cache des voiles borné, quelle que soit la largeur', (t) async {
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    for (final largeur in [320.0, 360.0, 390.0, 414.0, 600.0, 800.0]) {
+      t.view.physicalSize = Size(largeur, 900);
+      await t.pumpWidget(
+        MaterialApp(
+          home: SalleGratterScreen(
+            key: ValueKey(largeur),
+            onJouer: (_, _) async => _partie(),
+          ),
+        ),
+      );
+      await t.tap(find.byKey(const Key('gratter-commencer')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const Key('gratter-carte-0')), findsOneWidget);
+    }
+    expect(salleGratterFondsEnCache(), inInclusiveRange(1, 4));
+    expect(t.takeException(), isNull);
+  });
 }

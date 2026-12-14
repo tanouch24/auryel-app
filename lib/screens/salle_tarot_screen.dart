@@ -125,6 +125,27 @@ class _SalleTarotScreenState extends State<SalleTarotScreen> {
     Navigator.of(context).maybePop();
   }
 
+  /// Suite d'un échange (« reponse » ou « tirage ») : la Salle se ferme,
+  /// avec tout ce qui est encore ouvert au-dessus d'elle (machine, feuille),
+  /// puis l'onglet demandé s'affiche. Sans cela l'onglet s'ouvrirait
+  /// derrière la Salle.
+  void Function(String choix)? get _suite {
+    final cb = widget.onSuite;
+    if (cb == null) return null;
+    return (choix) {
+      if (mounted) {
+        final route = ModalRoute.of(context);
+        if (route != null && route.isActive) {
+          _ferme = true;
+          final nav = Navigator.of(context);
+          nav.popUntil((r) => r == route);
+          nav.pop();
+        }
+      }
+      cb(choix);
+    };
+  }
+
   Future<void> _ouvrir(String id) async {
     final etat = _etat;
     if (etat == null || _ouverture) return;
@@ -134,7 +155,7 @@ class _SalleTarotScreenState extends State<SalleTarotScreen> {
         chargerEtat: widget.chargerMachine,
         onTirer: widget.onTirerMachine,
         onEchanger: widget.onEchanger,
-        onSuite: widget.onSuite,
+        onSuite: _suite,
       );
     } else {
       final ecran = widget.ecransJeux?[id];
@@ -169,7 +190,7 @@ class _SalleTarotScreenState extends State<SalleTarotScreen> {
       jetons: etat.jetons,
       offres: etat.echanges,
       onEchanger: widget.onEchanger,
-      onSuite: widget.onSuite,
+      onSuite: _suite,
       onEtatObsolete: _charger,
     );
     if (!mounted) return;
