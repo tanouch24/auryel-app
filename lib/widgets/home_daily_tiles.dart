@@ -178,23 +178,6 @@ class HomeDailyTile extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           fond!,
-          if (pastille != null)
-            Positioned(
-              top: 6,
-              left: 6,
-              right: 20,
-              child: Text(
-                pastille!,
-                key: const Key('tuile-pastille'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AuryelText.body(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AuryelColors.goldLight,
-                ),
-              ),
-            ),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -205,6 +188,41 @@ class HomeDailyTile extends StatelessWidget {
               ),
             ),
           ),
+          // Après le dégradé : l'étiquette a son propre fond, lisible sur
+          // une carte claire.
+          if (pastille != null)
+            Positioned(
+              top: 6,
+              left: 4,
+              right: 4,
+              // Rétrécit au lieu de couper (tuile étroite, gros caractères).
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.topLeft,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: const Color(0xCC0B0816),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 1,
+                    ),
+                    child: Text(
+                      pastille!,
+                      key: const Key('tuile-pastille'),
+                      maxLines: 1,
+                      style: AuryelText.body(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: AuryelColors.goldLight,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           Align(
             alignment: Alignment.bottomCenter,
             child: Padding(

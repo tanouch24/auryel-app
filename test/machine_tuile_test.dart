@@ -5,6 +5,7 @@ import 'package:auryel/widgets/home_machine_tile.dart';
 import 'package:auryel/widgets/icones_gravees.dart';
 import 'package:auryel/widgets/main_nav_scope.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 SalleEtat _salle({
@@ -107,23 +108,37 @@ void main() {
     await tester.pumpWidget(_app(() async => _entame));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine-point')), findsOneWidget);
-    expect(find.text('Reviens demain'), findsNothing);
+    expect(find.text('À demain'), findsNothing);
   });
 
-  testWidgets('cinq jeux joués : pas de point, « Reviens demain »', (
-    tester,
-  ) async {
+  testWidgets('cinq jeux joués : pas de point, « À demain »', (tester) async {
     await tester.pumpWidget(_app(() async => _joue));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
     expect(find.byKey(const Key('accueil-machine-point')), findsNothing);
-    expect(find.text('Reviens demain'), findsOneWidget);
+    expect(find.text('À demain'), findsOneWidget);
+  });
+
+  testWidgets('tuile étroite : l’étiquette n’est pas coupée', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 76,
+            child: HomeMachineTile(chargerEtat: () async => _joue),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final texte = tester.renderObject<RenderParagraph>(find.text('À demain'));
+    expect(texte.didExceedMaxLines, isFalse);
   });
 
   testWidgets('un seul jeton : singulier', (tester) async {
     await tester.pumpWidget(_app(() async => _joue1));
     await tester.pumpAndSettle();
-    expect(find.text('Reviens demain'), findsOneWidget);
+    expect(find.text('À demain'), findsOneWidget);
   });
 
   testWidgets('indisponible : aucune tuile', (tester) async {
@@ -255,7 +270,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('accueil-machine')), findsOneWidget);
     expect(find.byKey(const Key('accueil-machine-point')), findsNothing);
-    expect(find.text('Reviens demain'), findsOneWidget);
+    expect(find.text('À demain'), findsOneWidget);
   });
 
   testWidgets(

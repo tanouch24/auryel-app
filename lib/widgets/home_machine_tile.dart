@@ -200,7 +200,7 @@ class _HomeMachineTileState extends State<HomeMachineTile>
           fond: const CarteFlottante(image: 'assets/images/tarot/la_lune.png'),
           title: titre,
           snippet: sousTitre,
-          pastille: fait ? 'Reviens demain' : null,
+          pastille: fait ? 'À demain' : null,
           semanticsLabel: '$titre. $sousTitre',
           onTap: _ouvrir,
         ),
