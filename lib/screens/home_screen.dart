@@ -33,6 +33,7 @@ import '../widgets/daily_message_sheet.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/home_consult_sections.dart';
 import '../widgets/home_daily_tiles.dart';
+import '../widgets/home_machine_tile.dart';
 import '../widgets/home_guide_card.dart';
 import '../widgets/home_sky_card.dart';
 import '../widgets/home_widget_banner.dart';
@@ -181,6 +182,7 @@ class HomeScreen extends StatelessWidget {
                               HomeSkyCard(loader: skyLoader, compact: true),
                             const HomeCardOfDayTile(),
                             if (tirageVisible('oui_non')) const HomeYesNoTile(),
+                            const HomeMachineTile(),
                           ],
                     ),
                     const SizedBox(height: 12),
