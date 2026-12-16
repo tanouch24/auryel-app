@@ -1581,7 +1581,7 @@ class _Sons {
       try {
         final p = AudioPlayer();
         _lecteurs[nom] = p;
-        _preparer(p);
+        _pret.add(_preparer(p));
       } catch (_) {
         // Plateforme sans audio : silence.
       }
@@ -1589,6 +1589,7 @@ class _Sons {
   }
 
   final Map<String, AudioPlayer> _lecteurs = {};
+  final List<Future<void>> _pret = [];
 
   Future<void> _preparer(AudioPlayer p) async {
     try {
@@ -1630,5 +1631,17 @@ class _Sons {
     for (final p in _lecteurs.values) {
       p.dispose().catchError((Object _) {});
     }
+    _rendreLeSon();
+  }
+
+  /// Sur iPhone, le réglage d'un lecteur vaut pour toute l'appli : sans ce
+  /// retour, méditations et voix resteraient « ambient » (muettes en
+  /// silencieux) après la machine.
+  Future<void> _rendreLeSon() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      await Future.wait(_pret);
+      await AudioPlayer.global.setAudioContext(AudioContext());
+    } catch (_) {}
   }
 }
