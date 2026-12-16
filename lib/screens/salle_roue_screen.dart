@@ -407,9 +407,20 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
           _chapeau(),
           const SizedBox(height: 14),
           LayoutBuilder(
-            builder: (context, c) {
-              final largeur = math.min(c.maxWidth, 340.0);
-              return Semantics(
+            builder: (context, c) => TweenAnimationBuilder<double>(
+              // Au résultat, la roue se resserre pour que le signe, le message
+              // et le gain tiennent au-dessus des boutons.
+              tween: Tween(
+                end: math.min(
+                  c.maxWidth,
+                  _etape == _Etape.fait ? 236.0 : 340.0,
+                ),
+              ),
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 500),
+              curve: Curves.easeInOutCubic,
+              builder: (context, largeur, _) => Semantics(
                 image: true,
                 label: _nomSigne == null
                     ? 'La roue du zodiaque'
@@ -422,8 +433,8 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
                     child: CustomPaint(painter: _RoueDessin(_scene)),
                   ),
                 ),
-              );
-            },
+              ),
+            ),
           ),
           const SizedBox(height: 18),
           if (_etape == _Etape.erreur && _erreur != null)

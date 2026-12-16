@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/rewards_api.dart';
 import 'package:auryel/screens/salle_roue_screen.dart';
+import 'package:auryel/widgets/salle_commun.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,6 +59,44 @@ Future<void> _ouvrir(WidgetTester t, Widget ecran) async {
 }
 
 void main() {
+  testWidgets('résultat : tient sur un écran de téléphone', (t) async {
+    t.view.physicalSize = const Size(1206, 2622);
+    t.view.devicePixelRatio = 3;
+    t.view.padding = const FakeViewPadding(top: 186, bottom: 102);
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      MaterialApp(
+        home: SalleContexte(
+          jeu: const SalleJeu(jeu: 'roue', joue: true),
+          jetons: 7,
+          onJouer: (_, _) async => _partie(),
+          onParler: (_) {},
+          child: SalleRoueScreen(
+            onJouer: (_, _) async => _partie(),
+            partieDuJour: const SalleJeu(
+              jeu: 'roue',
+              joue: true,
+              gain: 2,
+              resultat: {
+                'signe': 'lion',
+                'message':
+                    'Le Lion veille sur toi : ose demander ce que tu attends.',
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('salle-parler')), findsOneWidget);
+    // Tout tient au-dessus des boutons : rien à faire défiler.
+    final pos = t
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    expect(pos.maxScrollExtent, 0);
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('état initial : roue, aiguille, bouton, aucun résultat', (
     t,
   ) async {

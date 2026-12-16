@@ -326,9 +326,11 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
         const ecart = 34.0;
         final largeur = math.min(c.maxWidth, 396.0);
         // Une carte en haut, deux en bas : de grandes cartes, faciles à gratter.
-        // Sur un écran court, les trois tiennent côte à côte, sans être coupées.
-        final enLigne = MediaQuery.sizeOf(context).height < 820;
-        const ecartLigne = 12.0;
+        // Sur un écran court, et une fois le résultat affiché (il faut la place
+        // du message et du gain), les trois tiennent côte à côte.
+        final enLigne =
+            _etape == _Etape.fait || MediaQuery.sizeOf(context).height < 820;
+        const ecartLigne = 22.0; // le cadre doré déborde de la carte
         final w = enLigne
             ? math.min((largeur - 2 * ecartLigne) / 3, 136.0)
             : math.min((largeur - ecart) / 2, 136.0);
