@@ -472,7 +472,10 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
           onTap: _lancer,
         );
       case _Etape.fait:
-        return null;
+        return SalleSortie.dansLeSalon(
+          context,
+          'Mon énergie du jour : ${_titre ?? 'le pendule'}. « $_message »',
+        );
     }
   }
 }

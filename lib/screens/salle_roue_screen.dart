@@ -453,7 +453,12 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
           onTap: _lancer,
         );
       case _Etape.fait:
-        return null;
+        final signe = _nomSigne;
+        return SalleSortie.dansLeSalon(
+          context,
+          '${signe == null ? 'La roue m’a dit' : 'La roue s’est arrêtée sur $signe'}'
+          ' : « $_message »',
+        );
     }
   }
 }

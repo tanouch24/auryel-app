@@ -3,7 +3,9 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../api/rewards_api.dart';
+import '../config/app_mode.dart';
 import '../theme/auryel_theme.dart';
+import 'gold_button.dart';
 
 /// Joue un jeu de la Salle du Tarot : `jeu` parmi roue, gratter, coffre,
 /// pendule ; `choix` seulement pour le coffre (0..2) et le pendule.
@@ -21,6 +23,7 @@ class SalleContexte extends InheritedWidget {
     required this.jeu,
     required this.jetons,
     required this.onJouer,
+    this.onParler,
     required super.child,
   });
 
@@ -28,12 +31,18 @@ class SalleContexte extends InheritedWidget {
   final int jetons;
   final SalleJouer onJouer;
 
+  /// « En parler à mon guide » : ouvre la conversation avec cette phrase.
+  final void Function(String aDire)? onParler;
+
   static SalleContexte? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SalleContexte>();
 
   @override
   bool updateShouldNotify(SalleContexte old) =>
-      old.jeu != jeu || old.jetons != jetons || old.onJouer != onJouer;
+      old.jeu != jeu ||
+      old.jetons != jetons ||
+      old.onJouer != onJouer ||
+      old.onParler != onParler;
 }
 
 /// Le décor commun des écrans de la Salle : fond nuit violette semé
@@ -279,4 +288,70 @@ class SalleResultat extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bouton discret à filet doré, sous le bouton principal.
+class SalleBoutonFilet extends StatelessWidget {
+  const SalleBoutonFilet({super.key, required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: OutlinedButton(
+      onPressed: onTap,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(50),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        side: BorderSide(color: AuryelColors.gold.withValues(alpha: 0.6)),
+        shape: const StadiumBorder(),
+        foregroundColor: AuryelColors.goldLight,
+      ),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: AuryelText.body(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: AuryelColors.goldLight,
+        ),
+      ),
+    ),
+  );
+}
+
+/// La sortie d'une table : retour au salon, ou en parler à son guide.
+class SalleSortie extends StatelessWidget {
+  const SalleSortie({super.key, required this.aDire, required this.onParler});
+
+  final String aDire;
+  final void Function(String aDire) onParler;
+
+  /// Null hors du salon : l'écran du jeu reste alors tel quel.
+  static Widget? dansLeSalon(BuildContext context, String aDire) {
+    final parler = SalleContexte.maybeOf(context)?.onParler;
+    if (parler == null) return null;
+    return SalleSortie(aDire: aDire, onParler: parler);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AuryelGoldButton(
+        key: const Key('salle-retour-salon'),
+        label: 'Retour au salon',
+        height: 50,
+        onTap: () => Navigator.of(context).maybePop(),
+      ),
+      const SizedBox(height: 10),
+      SalleBoutonFilet(
+        key: const Key('salle-parler'),
+        label: coachText('En parler à mon guide'),
+        onTap: () => onParler('$aDire Tu en penses quoi ?'),
+      ),
+    ],
+  );
 }

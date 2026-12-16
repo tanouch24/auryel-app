@@ -124,6 +124,7 @@ flutter:
     - assets/videos/accueil/
     - assets/images/tarot/
     - assets/images/explorer/
+    - assets/images/salle/
     - assets/images/tarot_card_back.webp
     - assets/images/tarot_table_blank.webp
     - assets/wake_sounds/

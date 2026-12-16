@@ -9,6 +9,7 @@ import '../data/tirages_du_jour.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/premium_decor.dart';
+import '../widgets/salle_commun.dart';
 import '../widgets/tarot_card_back.dart';
 import 'onboarding/jeux/jeux_widgets.dart';
 
@@ -19,7 +20,10 @@ import '../data/heure_paris.dart';
 /// limite (le même que le tarot payant). La carte du jour est gardée sur le
 /// téléphone : la rouvrir le même jour montre la même carte.
 class CarteDuJourScreen extends StatefulWidget {
-  const CarteDuJourScreen({super.key, this.random, this.now});
+  const CarteDuJourScreen({super.key, this.random, this.now, this.onParler});
+
+  /// Donné par le salon : la sortie devient « Retour au salon » / guide.
+  final void Function(String aDire)? onParler;
 
   /// Tests : tirage et date figés.
   final Random? random;
@@ -131,11 +135,19 @@ class _CarteDuJourScreenState extends State<CarteDuJourScreen> {
                               '${carte.interpretation}\nTa prochaine carte '
                               't’attend demain.',
                             ),
-                            bas: AuryelGoldButton(
-                              key: const Key('carte-du-jour-fermer'),
-                              label: 'Fermer',
-                              onTap: () => Navigator.of(context).maybePop(),
-                            ),
+                            bas: widget.onParler == null
+                                ? AuryelGoldButton(
+                                    key: const Key('carte-du-jour-fermer'),
+                                    label: 'Fermer',
+                                    onTap: () =>
+                                        Navigator.of(context).maybePop(),
+                                  )
+                                : SalleSortie(
+                                    onParler: widget.onParler!,
+                                    aDire:
+                                        'Ma carte du jour : ${carte.name}. '
+                                        '« ${coachText(carte.interpretation)} »',
+                                  ),
                           ),
                   ),
                 ],

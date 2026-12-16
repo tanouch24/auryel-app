@@ -507,7 +507,11 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
           ),
         );
       case _Etape.fait:
-        return null;
+        return SalleSortie.dansLeSalon(
+          context,
+          'Mes cartes du jour : ${_cartes.map(_nomArcane).join(', ')}. '
+          '« $_message »',
+        );
     }
   }
 }

@@ -2,13 +2,50 @@ import 'dart:io';
 
 import 'package:auryel/api/api_client.dart';
 import 'package:auryel/api/rewards_api.dart';
+import 'package:auryel/data/tirages_du_jour.dart';
+import 'package:auryel/screens/carte_du_jour_screen.dart';
 import 'package:auryel/screens/machine_arcanes_screen.dart';
+import 'package:auryel/screens/salle_assise_screen.dart';
+import 'package:auryel/screens/salle_coffre_screen.dart';
+import 'package:auryel/screens/salle_gratter_screen.dart';
+import 'package:auryel/screens/salle_pendule_screen.dart';
+import 'package:auryel/screens/salle_roue_screen.dart';
 import 'package:auryel/screens/salle_tarot_screen.dart';
 import 'package:auryel/widgets/salle_commun.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
+/// Les jeux connus du serveur.
 const _ordre = ['machine', 'roue', 'gratter', 'coffre', 'pendule'];
+
+/// Les six tables du salon : la carte du jour s'ajoute, dans l'appli.
+const _tables = ['carte', 'roue', 'coffre', 'gratter', 'pendule', 'machine'];
+
+const _phrases = {
+  'carte': ('Tu es à la table de la carte', 'Une carte pour ta journée.'),
+  'roue': (
+    'Tu es à la table de la roue',
+    'Le signe qui veille sur toi aujourd’hui.',
+  ),
+  'coffre': (
+    'Tu es à la table du coffre',
+    'Trois coffres, un seul choix, une carte pour toi.',
+  ),
+  'gratter': (
+    'Tu es à la table des cartes à gratter',
+    'Trois mots t’attendent sous l’or.',
+  ),
+  'pendule': (
+    'Tu es à la table du pendule',
+    'Choisis ce qui t’occupe, le pendule te guide.',
+  ),
+  'machine': (
+    'Tu es à la table de la machine',
+    'Trois arcanes s’alignent et t’apportent un message.',
+  ),
+};
 
 SalleEtat _etat({
   bool disponible = true,
@@ -61,6 +98,7 @@ Widget _app({
   void Function(String)? onSuite,
   MachineEtat machine = _machineEtat,
   GlobalKey<NavigatorState>? navigatorKey,
+  void Function(String)? onParler,
 }) => MaterialApp(
   navigatorKey: navigatorKey,
   home: Builder(
@@ -89,6 +127,7 @@ Widget _app({
                   dejaFait: false,
                 ),
                 onSuite: onSuite,
+                onParler: onParler,
                 ecransJeux: ecransJeux,
               ),
             ),
@@ -107,6 +146,7 @@ Future<void> _ouvrir(
   void Function(String)? onSuite,
   MachineEtat machine = _machineEtat,
   GlobalKey<NavigatorState>? navigatorKey,
+  void Function(String)? onParler,
 }) async {
   // 360 × 780 points.
   t.view.physicalSize = const Size(1080, 2340);
@@ -119,6 +159,7 @@ Future<void> _ouvrir(
       onSuite: onSuite,
       machine: machine,
       navigatorKey: navigatorKey,
+      onParler: onParler,
     ),
   );
   await t.tap(find.byKey(const Key('ouvrir')));
@@ -127,6 +168,25 @@ Future<void> _ouvrir(
 
 Finder _dans(String cle, Finder f) =>
     find.descendant(of: find.byKey(Key(cle)), matching: f);
+
+/// Toucher une table : on s'assoit.
+Future<void> _asseoir(WidgetTester t, String id) async {
+  final table = find.byKey(Key('salle-jeu-$id'));
+  await t.ensureVisible(table);
+  await t.pumpAndSettle();
+  await t.tap(table);
+  await t.pumpAndSettle();
+}
+
+/// S'asseoir puis « Jouer ». La machine et la carte animent en continu ou
+/// lisent le téléphone : quelques images suffisent.
+Future<void> _jouer(WidgetTester t, String id) async {
+  await _asseoir(t, id);
+  await t.tap(find.byKey(const Key('salle-jouer')));
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 500));
+  await t.pump(const Duration(milliseconds: 500));
+}
 
 final _interdits = RegExp(
   r'machine à sous|casino|jackpot|\bmises?\b|\bparis?\b|777|pièce|loterie|'
@@ -151,7 +211,9 @@ final _tousLesEcrans = <String, WidgetBuilder>{
 };
 
 void main() {
-  testWidgets('la salle : titre, solde, série, info et cinq cartes', (t) async {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+
+  testWidgets('le salon : titre, solde, série, info et six tables', (t) async {
     await _ouvrir(
       t,
       chargerEtat: () async => _etat(),
@@ -171,52 +233,35 @@ void main() {
       t.widget<Text>(find.byKey(const Key('salle-info-jetons'))).data,
       'Tes jetons du jour sont gagnés',
     );
-    for (final j in _ordre) {
-      expect(find.byKey(Key('salle-jeu-$j')), findsOneWidget, reason: j);
-    }
-    for (final (j, nom) in const [
-      ('machine', 'La Machine des Arcanes'),
-      ('roue', 'La Roue du Zodiaque'),
-      ('gratter', 'Les Cartes à gratter'),
-      ('coffre', 'Le Coffre aux Arcanes'),
-      ('pendule', 'Le Pendule'),
+    for (final (j, nom, etat) in const [
+      ('carte', 'Une carte', 'À jouer'),
+      ('roue', 'La roue', 'Jouée'),
+      ('coffre', 'Le coffre', 'À jouer'),
+      ('gratter', 'À gratter', 'À jouer'),
+      ('pendule', 'Le pendule', 'À jouer'),
+      ('machine', 'La machine', 'Jouée'),
     ]) {
-      expect(_dans('salle-jeu-$j', find.text(nom)), findsOneWidget);
+      expect(_dans('salle-jeu-$j', find.text(nom)), findsOneWidget, reason: j);
+      expect(_dans('salle-jeu-$j', find.text(etat)), findsOneWidget, reason: j);
     }
-    expect(
-      _dans('salle-jeu-machine', find.text('Reviens demain')),
-      findsOneWidget,
-    );
-    expect(
-      _dans('salle-jeu-roue', find.text('Reviens demain')),
-      findsOneWidget,
-    );
-    for (final j in ['gratter', 'coffre', 'pendule']) {
-      expect(_dans('salle-jeu-$j', find.text('À jouer')), findsOneWidget);
-    }
-    // Un dessin propre à chaque carte.
-    for (final j in _ordre) {
-      expect(
-        _dans('salle-jeu-$j', find.byKey(Key('salle-dessin-$j'))),
-        findsOneWidget,
-      );
-    }
-    // Trois cartes à gratter : texte au pluriel ; pendule : un domaine.
-    expect(
-      _dans(
-        'salle-jeu-gratter',
-        find.text('Gratte les cartes, les arcanes cachés se dévoilent.'),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      _dans(
-        'salle-jeu-pendule',
-        find.text('Choisis un domaine, le pendule te guide.'),
-      ),
-      findsOneWidget,
-    );
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('le solde n’est jamais coupé, même à trois chiffres', (t) async {
+    for (final jetons in [4, 120]) {
+      await _ouvrir(t, chargerEtat: () async => _etat(jetons: jetons));
+      final solde = t.renderObject<RenderParagraph>(
+        find.byKey(const Key('salle-solde')),
+      );
+      expect(solde.didExceedMaxLines, isFalse, reason: '$jetons jetons');
+      await t.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('la carte du jour déjà tirée : table « Jouée »', (t) async {
+    await TiragesDuJour.marquer(TiragesDuJour.carteDuJour);
+    await _ouvrir(t, chargerEtat: () async => _etat(joues: {}));
+    expect(_dans('salle-jeu-carte', find.text('Jouée')), findsOneWidget);
   });
 
   testWidgets('jetons du jour pas encore pris : invitation', (t) async {
@@ -232,16 +277,48 @@ void main() {
     for (final j in ['roue', 'gratter', 'coffre', 'pendule']) {
       expect(_dans('salle-jeu-$j', find.text('Bientôt')), findsOneWidget);
     }
-    // La machine a toujours son écran.
-    expect(_dans('salle-jeu-machine', find.text('Bientôt')), findsNothing);
-    await t.ensureVisible(find.byKey(const Key('salle-jeu-gratter')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('salle-jeu-gratter')));
-    await t.pumpAndSettle();
+    // La carte et la machine ont toujours leur écran.
+    for (final j in ['carte', 'machine']) {
+      expect(_dans('salle-jeu-$j', find.text('Bientôt')), findsNothing);
+    }
+    await _asseoir(t, 'gratter');
+    expect(find.byType(SalleAssiseScreen), findsNothing);
     expect(find.byType(SalleTarotScreen), findsOneWidget);
   });
 
-  testWidgets('un jeu branché s’ouvre ; au retour, l’état est relu', (t) async {
+  testWidgets('chaque table : on s’assoit, avec deux retours', (t) async {
+    var lectures = 0;
+    await _ouvrir(
+      t,
+      chargerEtat: () async {
+        lectures++;
+        return _etat();
+      },
+      ecransJeux: _tousLesEcrans,
+    );
+    for (final j in _tables) {
+      for (final retour in [
+        find.byKey(const Key('salle-assise-retour')),
+        find.byTooltip('Retour'),
+      ]) {
+        await _asseoir(t, j);
+        expect(find.byKey(const Key('salle-assise')), findsOneWidget);
+        final (titre, phrase) = _phrases[j]!;
+        expect(find.text(titre), findsOneWidget, reason: j);
+        expect(find.text(phrase), findsOneWidget, reason: j);
+        expect(find.byKey(const Key('salle-jouer')), findsOneWidget);
+        _aucunMotInterdit(t);
+        expect(t.takeException(), isNull, reason: j);
+        await t.tap(retour.last);
+        await t.pumpAndSettle();
+        expect(find.byType(SalleAssiseScreen), findsNothing);
+        expect(find.byType(SalleTarotScreen), findsOneWidget);
+      }
+    }
+    expect(lectures, 1 + _tables.length * 2);
+  });
+
+  testWidgets('« Jouer » ouvre le jeu ; le retour ramène au salon', (t) async {
     var lectures = 0;
     await _ouvrir(
       t,
@@ -252,15 +329,16 @@ void main() {
       ecransJeux: _tousLesEcrans,
     );
     expect(lectures, 1);
-    await t.ensureVisible(find.byKey(const Key('salle-jeu-coffre')));
-    await t.tap(find.byKey(const Key('salle-jeu-coffre')));
-    await t.pumpAndSettle();
+    await _jouer(t, 'coffre');
     expect(find.byKey(const Key('ecran-coffre')), findsOneWidget);
     expect(find.text('contexte coffre false'), findsOneWidget);
-    // Le cadre commun a un bouton retour.
+    // La table n'est plus dessous : on relit seulement à la fin.
+    expect(find.byType(SalleAssiseScreen), findsNothing);
+    expect(lectures, 1);
     await t.tap(find.byTooltip('Retour'));
     await t.pumpAndSettle();
     expect(find.byType(SalleTarotScreen), findsOneWidget);
+    expect(find.byType(SalleAssiseScreen), findsNothing);
     expect(lectures, 2);
   });
 
@@ -270,14 +348,11 @@ void main() {
       chargerEtat: () async => _etat(),
       ecransJeux: _tousLesEcrans,
     );
-    await t.ensureVisible(find.byKey(const Key('salle-jeu-roue')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('salle-jeu-roue')));
-    await t.pumpAndSettle();
+    await _jouer(t, 'roue');
     expect(find.text('contexte roue true'), findsOneWidget);
   });
 
-  testWidgets('la carte machine ouvre la Machine des Arcanes', (t) async {
+  testWidgets('la table machine ouvre la Machine des Arcanes', (t) async {
     var lectures = 0;
     await _ouvrir(
       t,
@@ -286,15 +361,164 @@ void main() {
         return _etat();
       },
     );
-    await t.tap(find.byKey(const Key('salle-jeu-machine')));
-    // La machine anime ses ampoules en continu : pas de pumpAndSettle.
-    await t.pump();
-    await t.pump(const Duration(milliseconds: 500));
+    await _jouer(t, 'machine');
     expect(find.byType(MachineArcanesScreen), findsOneWidget);
     t.state<NavigatorState>(find.byType(Navigator)).pop();
     await t.pumpAndSettle();
     expect(find.byType(SalleTarotScreen), findsOneWidget);
     expect(lectures, 2);
+  });
+
+  testWidgets('la table « Une carte » : la carte du jour puis les deux '
+      'boutons', (t) async {
+    final dits = <String>[];
+    await _ouvrir(t, chargerEtat: () async => _etat(), onParler: dits.add);
+    await _jouer(t, 'carte');
+    await t.pumpAndSettle();
+    expect(find.byType(CarteDuJourScreen), findsOneWidget);
+    await t.tap(find.byKey(const Key('carte-du-jour-reveler')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const Key('carte-du-jour-fermer')), findsNothing);
+    await t.tap(find.byKey(const Key('salle-parler')));
+    await t.pumpAndSettle();
+    expect(dits.single, contains('Ma carte du jour'));
+    expect(dits.single, contains('Tu en penses quoi ?'));
+    await t.tap(find.byKey(const Key('salle-retour-salon')));
+    await t.pumpAndSettle();
+    expect(find.byType(SalleTarotScreen), findsOneWidget);
+    expect(_dans('salle-jeu-carte', find.text('Jouée')), findsOneWidget);
+  });
+
+  testWidgets('la machine du jour tirée : les deux boutons', (t) async {
+    final dits = <String>[];
+    await _ouvrir(
+      t,
+      chargerEtat: () async => _etat(),
+      machine: const MachineEtat(
+        disponible: true,
+        jetons: 4,
+        tirageDuJour: MachineTirage(
+          cartes: ['le_monde', 'la_force', 'l_ermite'],
+          figure: 'rien',
+          gain: 0,
+          message: 'Avance sans crainte.',
+        ),
+      ),
+      onParler: dits.add,
+    );
+    await _jouer(t, 'machine');
+    await t.ensureVisible(find.byKey(const Key('salle-parler')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('salle-parler')));
+    await t.pump();
+    expect(dits.single, contains('Avance sans crainte.'));
+    expect(dits.single, contains('Tu en penses quoi ?'));
+    expect(find.text('À demain'), findsNothing);
+    await t.ensureVisible(find.byKey(const Key('salle-retour-salon')));
+    await t.pump();
+    await t.tap(find.byKey(const Key('salle-retour-salon')));
+    await t.pumpAndSettle();
+    expect(find.byType(SalleTarotScreen), findsOneWidget);
+  });
+
+  group('après un jeu : retour au salon et guide', () {
+    Future<SallePartie> jamais(String jeu, Object? choix) async =>
+        throw StateError('non utilisé');
+
+    final cas = <(String, Widget, String)>[
+      (
+        'roue',
+        SalleRoueScreen(
+          onJouer: jamais,
+          partieDuJour: const SalleJeu(
+            jeu: 'roue',
+            joue: true,
+            resultat: {
+              'signe': 'poissons',
+              'message': 'Les Poissons te portent.',
+            },
+          ),
+        ),
+        'Les Poissons te portent.',
+      ),
+      (
+        'gratter',
+        SalleGratterScreen(
+          onJouer: jamais,
+          partieDuJour: const SalleJeu(
+            jeu: 'gratter',
+            joue: true,
+            resultat: {
+              'cartes': ['le_monde', 'la_force', 'l_ermite'],
+              'mots': ['Accomplissement', 'Courage', 'Sagesse'],
+              'message': 'Tu as tout ce qu’il faut en toi.',
+            },
+          ),
+        ),
+        'Tu as tout ce qu’il faut en toi.',
+      ),
+      (
+        'coffre',
+        SalleCoffreScreen(
+          onJouer: jamais,
+          partieDuJour: const SalleJeu(
+            jeu: 'coffre',
+            joue: true,
+            resultat: {
+              'cartes': ['le_monde', 'la_force', 'l_ermite'],
+              'choix': 1,
+              'message': 'Ta force tranquille te porte.',
+            },
+          ),
+        ),
+        'Ta force tranquille te porte.',
+      ),
+      (
+        'pendule',
+        SallePenduleScreen(
+          onJouer: jamais,
+          partieDuJour: const SalleJeu(
+            jeu: 'pendule',
+            joue: true,
+            resultat: {
+              'domaine': 'travail',
+              'energie': 'patience',
+              'titre': 'La patience',
+              'message': 'Ce que tu construis prend racine.',
+            },
+          ),
+        ),
+        'Ce que tu construis prend racine.',
+      ),
+    ];
+
+    for (final (id, ecran, message) in cas) {
+      testWidgets(id, (t) async {
+        t.view.physicalSize = const Size(1080, 2340);
+        t.view.devicePixelRatio = 3;
+        addTearDown(t.view.reset);
+        final dits = <String>[];
+        await t.pumpWidget(
+          MaterialApp(
+            home: SalleContexte(
+              jeu: SalleJeu(jeu: id, joue: true),
+              jetons: 4,
+              onJouer: jamais,
+              onParler: dits.add,
+              child: ecran,
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.byKey(const Key('salle-retour-salon')), findsOneWidget);
+        await t.tap(find.byKey(const Key('salle-parler')));
+        await t.pump();
+        expect(dits.single, contains(message));
+        expect(dits.single, contains('Tu en penses quoi ?'));
+        _aucunMotInterdit(t);
+        expect(t.takeException(), isNull);
+      });
+    }
   });
 
   testWidgets('Échanger ouvre la feuille d’échange', (t) async {
@@ -361,6 +585,7 @@ void main() {
     _aucunMotInterdit(t);
     for (final f in [
       'lib/screens/salle_tarot_screen.dart',
+      'lib/screens/salle_assise_screen.dart',
       'lib/widgets/salle_commun.dart',
     ]) {
       final source = File(f).readAsStringSync();
@@ -489,7 +714,8 @@ void main() {
           pilePleine.add(nav.currentState!.canPop());
         },
       );
-      await t.tap(find.byKey(const Key('salle-jeu-machine')));
+      await _asseoir(t, 'machine');
+      await t.tap(find.byKey(const Key('salle-jouer')));
       await t.pumpAndSettle();
       expect(find.byType(MachineArcanesScreen), findsOneWidget);
       await t.tap(find.byKey(const Key('machine-echanger')));

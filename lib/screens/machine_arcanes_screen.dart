@@ -17,6 +17,7 @@ import '../data/tarot_deck.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
 import '../widgets/machine_echange_sheet.dart';
+import '../widgets/salle_commun.dart';
 
 /// La Machine des Arcanes : le rituel gratuit du jour.
 ///
@@ -704,7 +705,14 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
                           const SizedBox(height: 14),
                           _zoneResultat(reduit),
                           const SizedBox(height: 12),
-                          _bouton(),
+                          (_phase == _Phase.fait && _tirage != null
+                                  ? SalleSortie.dansLeSalon(
+                                      context,
+                                      'Les arcanes du jour : '
+                                      '« ${_tirage!.message} »',
+                                    )
+                                  : null) ??
+                              _bouton(),
                         ],
                       ),
                     ),

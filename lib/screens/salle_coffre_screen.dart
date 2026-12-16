@@ -228,6 +228,11 @@ class _SalleCoffreScreenState extends State<SalleCoffreScreen>
               label: 'Réessayer',
               onTap: () => _choisir(_touche ?? 0),
             )
+          : fait
+          ? SalleSortie.dansLeSalon(
+              context,
+              'Mon arcane du jour : $nom. « $_message »',
+            )
           : null,
       child: Column(
         children: [
