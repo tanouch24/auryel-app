@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -82,6 +83,10 @@ class _PenduleScene extends ChangeNotifier {
   double eclat = 0;
   int? gagnante;
 
+  /// Images rendues en 3D : le portique et le cadran, puis le cristal.
+  ui.Image? fond;
+  ui.Image? cristal;
+
   void maj() => notifyListeners();
 }
 
@@ -118,11 +123,32 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
   @override
   void initState() {
     super.initState();
+    _chargerImages();
     final p = widget.partieDuJour;
     if (p != null && p.joue) {
       final r = p.resultat ?? const {};
       _poserResultat(r, gain: p.gain, bonusSerie: 0);
     }
+  }
+
+  Future<void> _chargerImages() async {
+    Future<ui.Image?> charger(String nom) async {
+      try {
+        final data = await rootBundle.load('assets/images/jeux/$nom.webp');
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        return (await codec.getNextFrame()).image;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final fond = await charger('pendule-fond');
+    final cristal = await charger('pendule-cristal');
+    if (!mounted) return;
+    _scene
+      ..fond = fond
+      ..cristal = cristal
+      ..maj();
   }
 
   @override
@@ -626,328 +652,67 @@ class _PenduleDessin extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final s = size.width / 320;
     final pivot = Offset(size.width / 2, 26 * s);
-    final rInt = 158 * s; // bord intérieur du cadran
-    final rExt = 200 * s; // bord extérieur du cadran
-    final rChaine = 112 * s; // bas de la chaîne
-    final rPointe = 148 * s; // pointe du cristal
+    final qualite = Paint()..filterQuality = FilterQuality.medium;
 
-    _cadran(canvas, pivot, rInt, rExt, s);
-    _potence(canvas, pivot, s);
+    final fond = scene.fond;
+    if (fond != null) {
+      canvas.drawImageRect(
+        fond,
+        Rect.fromLTWH(0, 0, fond.width.toDouble(), fond.height.toDouble()),
+        Offset.zero & size,
+        qualite,
+      );
+    }
+    _energies(canvas, pivot, s);
 
+    final cristal = scene.cristal;
+    if (cristal == null) return;
     canvas.save();
     canvas.translate(pivot.dx, pivot.dy);
     canvas.rotate(-scene.angle);
-    _chaine(canvas, rChaine, s);
-    _cristal(canvas, rChaine, rPointe, s);
-    canvas.restore();
-
-    // Rivet du pivot, au-dessus de la chaîne.
+    // Lueur autour du cristal, plus forte à la réponse.
     canvas.drawCircle(
-      pivot,
-      7 * s,
+      Offset(0, 138 * s),
+      (22 + 14 * scene.eclat) * s,
       Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.3, -0.4),
-          colors: [Color(0xFFFFF4D2), Color(0xFFC6A24E), Color(0xFF6E531E)],
-        ).createShader(Rect.fromCircle(center: pivot, radius: 7 * s)),
-    );
-    canvas.drawCircle(pivot, 2.6 * s, Paint()..color = const Color(0xFF6A44D0));
-  }
-
-  /// Angle du pendule (0 = bas) vers un point du plan : x = sin, y = cos.
-  Offset _point(Offset pivot, double a, double r) =>
-      pivot + Offset(math.sin(a), math.cos(a)) * r;
-
-  void _cadran(
-    Canvas canvas,
-    Offset pivot,
-    double rInt,
-    double rExt,
-    double s,
-  ) {
-    final bord = _ouverture + 0.11;
-    // Arc de laiton : du côté gauche (+bord) au côté droit (-bord).
-    Path secteur(double r1, double r2) {
-      final path = Path();
-      const pas = 40;
-      for (var k = 0; k <= pas; k++) {
-        final a = bord - 2 * bord * k / pas;
-        final p = _point(pivot, a, r2);
-        k == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
-      }
-      for (var k = pas; k >= 0; k--) {
-        final a = bord - 2 * bord * k / pas;
-        final p = _point(pivot, a, r1);
-        path.lineTo(p.dx, p.dy);
-      }
-      return path..close();
-    }
-
-    final plaque = secteur(rInt, rExt);
-    final zone = Rect.fromCircle(center: pivot, radius: rExt);
-
-    // Halo violet sous le cadran.
-    canvas.drawPath(
-      plaque,
-      Paint()
-        ..color = const Color(0xFF6A44D0).withValues(alpha: 0.5)
+        ..color = const Color(0xFF8E6BFF)
+            .withValues(alpha: 0.35 + 0.45 * scene.eclat)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 16 * s),
     );
-    // Cadre de laiton puis fond nuit.
-    canvas.drawPath(
-      secteur(rInt - 5 * s, rExt + 5 * s),
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-          colors: [
-            Color(0xFF6E531E),
-            Color(0xFFC6A24E),
-            Color(0xFFF6E3A6),
-            Color(0xFFC6A24E),
-            Color(0xFF8A6A2A),
-          ],
-          stops: [0, .25, .5, .75, 1],
-        ).createShader(zone),
+    // L'image couvre 64 x 160 points sous le pivot.
+    canvas.drawImageRect(
+      cristal,
+      Rect.fromLTWH(0, 0, cristal.width.toDouble(), cristal.height.toDouble()),
+      Rect.fromLTWH(-32 * s, 0, 64 * s, 160 * s),
+      qualite,
     );
-    canvas.drawPath(
-      plaque,
-      Paint()
-        ..shader = RadialGradient(
-          colors: const [
-            Color(0xFF341F78),
-            Color(0xFF1C1146),
-            Color(0xFF120A22),
-          ],
-          stops: const [0.75, 0.88, 1],
-        ).createShader(zone),
-    );
-    final filet = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1
-      ..color = const Color(0xFF5A4318);
-    canvas.drawPath(secteur(rInt - 5 * s, rExt + 5 * s), filet);
-    canvas.drawPath(plaque, filet..color = const Color(0xFF8A6A2A));
+    canvas.restore();
+  }
 
-    // Graduations fines.
-    final grad = Paint()
-      ..strokeWidth = 1
-      ..color = AuryelColors.gold.withValues(alpha: 0.55);
-    const n = 30;
-    for (var k = 0; k <= n; k++) {
-      final a = -bord + 2 * bord * k / n;
-      final long = k % 5 == 0 ? 7 * s : 4 * s;
-      canvas.drawLine(
-        _point(pivot, a, rInt + 1),
-        _point(pivot, a, rInt + 1 + long),
-        grad,
-      );
-    }
-
-    // Les six énergies, gravées le long de l'arc.
-    final taille = (13.5 * s).clamp(11.0, 15.0);
-    final rTexte = (rInt + rExt) / 2 + 3 * s;
+  /// Les six énergies, gravées dans les quartiers du cadran.
+  void _energies(Canvas canvas, Offset pivot, double s) {
+    final taille = (10.8 * s).clamp(9.5, 13.0);
     for (var i = 0; i < kPenduleEnergies.length; i++) {
       final a = _angleEnergie(i);
+      final centre = pivot + Offset(math.sin(a), math.cos(a)) * (185 * s);
       final vif = scene.gagnante == i && scene.eclat > 0;
       if (vif) {
-        final centre = _point(pivot, a, rTexte);
         canvas.drawCircle(
           centre,
-          26 * s,
+          28 * s,
           Paint()
             ..color = const Color(0xFFFFD27A)
-                .withValues(alpha: 0.38 * scene.eclat)
+                .withValues(alpha: 0.5 * scene.eclat)
             ..maskFilter = MaskFilter.blur(BlurStyle.normal, 14 * s),
         );
       }
       final tp = _libelle(kPenduleEnergies[i].$2, taille, vif);
-      // Repère : le point d'or sur le bord intérieur.
-      canvas.drawCircle(
-        _point(pivot, a, rInt + 12 * s),
-        (vif ? 3.2 : 2.2) * s,
-        Paint()..color = vif ? const Color(0xFFFFF4D2) : AuryelColors.gold,
-      );
       canvas.save();
-      final centre = _point(pivot, a, rTexte + 4 * s);
       canvas.translate(centre.dx, centre.dy);
       canvas.rotate(-a);
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();
     }
-  }
-
-  void _potence(Canvas canvas, Offset pivot, double s) {
-    // Barre de laiton horizontale qui tient le pendule.
-    final barre = RRect.fromRectAndRadius(
-      Rect.fromCenter(
-        center: pivot.translate(0, -12 * s),
-        width: 120 * s,
-        height: 9 * s,
-      ),
-      Radius.circular(4.5 * s),
-    );
-    canvas.drawRRect(
-      barre.shift(Offset(0, 3 * s)),
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.5)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 * s),
-    );
-    canvas.drawRRect(
-      barre,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFF6E3A6), Color(0xFFC6A24E), Color(0xFF6E531E)],
-        ).createShader(barre.outerRect),
-    );
-    for (final dx in [-56.0, 56.0]) {
-      final bout = pivot.translate(dx * s, -12 * s);
-      canvas.drawCircle(
-        bout,
-        6 * s,
-        Paint()
-          ..shader = const RadialGradient(
-            center: Alignment(-0.3, -0.4),
-            colors: [Color(0xFFD9CCFF), Color(0xFF6A44D0), Color(0xFF1C1146)],
-          ).createShader(Rect.fromCircle(center: bout, radius: 6 * s)),
-      );
-    }
-    // Attache entre la barre et le pivot.
-    canvas.drawRect(
-      Rect.fromCenter(
-        center: pivot.translate(0, -6 * s),
-        width: 4 * s,
-        height: 12 * s,
-      ),
-      Paint()..color = const Color(0xFF8A6A2A),
-    );
-  }
-
-  void _chaine(Canvas canvas, double longueur, double s) {
-    final maillon = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.8 * s
-      ..shader = const LinearGradient(
-        colors: [Color(0xFF8A6A2A), Color(0xFFF6E3A6), Color(0xFF8A6A2A)],
-      ).createShader(Rect.fromLTWH(-4 * s, 0, 8 * s, longueur));
-    final pas = 7.5 * s;
-    var y = 6 * s;
-    var k = 0;
-    while (y < longueur - 2 * s) {
-      final centre = Offset(0, y + pas / 2);
-      final r = k.isEven
-          ? Rect.fromCenter(center: centre, width: 5.2 * s, height: pas + 2 * s)
-          : Rect.fromCenter(
-              center: centre,
-              width: 1.8 * s,
-              height: pas + 2 * s,
-            );
-      canvas.drawOval(r, maillon);
-      y += pas;
-      k++;
-    }
-  }
-
-  void _cristal(Canvas canvas, double haut, double pointe, double s) {
-    final eclat = scene.eclat;
-    // Bélière d'or.
-    final beliere = Rect.fromCenter(
-      center: Offset(0, haut + 2 * s),
-      width: 9 * s,
-      height: 7 * s,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(beliere, Radius.circular(2.5 * s)),
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [Color(0xFF8A6A2A), Color(0xFFF6E3A6), Color(0xFF8A6A2A)],
-        ).createShader(beliere),
-    );
-
-    final h0 = haut + 5 * s; // haut du cristal
-    final h1 = haut + 13 * s; // épaules
-    final w = 11 * s;
-
-    // Lueur.
-    canvas.drawCircle(
-      Offset(0, (h1 + pointe) / 2),
-      (20 + 10 * eclat) * s,
-      Paint()
-        ..color = const Color(0xFF8E6BFF).withValues(alpha: 0.35 + 0.4 * eclat)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, (14 + 8 * eclat) * s),
-    );
-
-    final gauche = Path()
-      ..moveTo(-w * 0.45, h0)
-      ..lineTo(-w, h1)
-      ..lineTo(0, pointe)
-      ..lineTo(0, h0)
-      ..close();
-    final droite = Path()
-      ..moveTo(w * 0.45, h0)
-      ..lineTo(w, h1)
-      ..lineTo(0, pointe)
-      ..lineTo(0, h0)
-      ..close();
-    final dessus = Path()
-      ..moveTo(-w * 0.45, h0)
-      ..lineTo(w * 0.45, h0)
-      ..lineTo(w, h1)
-      ..lineTo(0, h1 + 3 * s)
-      ..lineTo(-w, h1)
-      ..close();
-    final zone = Rect.fromLTRB(-w, h0, w, pointe);
-    canvas.drawPath(
-      gauche,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFFB79CFF), Color(0xFF6A44D0), Color(0xFF2A1858)],
-        ).createShader(zone),
-    );
-    canvas.drawPath(
-      droite,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF8E6BFF), Color(0xFF4A2E9A), Color(0xFF1C1146)],
-        ).createShader(zone),
-    );
-    canvas.drawPath(
-      dessus,
-      Paint()..color = const Color(0xFFD9CCFF).withValues(alpha: 0.85),
-    );
-    final arete = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.9
-      ..color = const Color(0xFFF1EBFF).withValues(alpha: 0.7);
-    canvas.drawLine(Offset(0, h1 + 3 * s), Offset(0, pointe), arete);
-    canvas.drawLine(Offset(-w, h1), Offset(0, h1 + 3 * s), arete);
-    canvas.drawLine(Offset(w, h1), Offset(0, h1 + 3 * s), arete);
-    canvas.drawPath(
-      Path()
-        ..moveTo(-w * 0.45, h0)
-        ..lineTo(-w, h1)
-        ..lineTo(0, pointe)
-        ..lineTo(w, h1)
-        ..lineTo(w * 0.45, h0)
-        ..close(),
-      arete..color = const Color(0xFF2A1858),
-    );
-    // Étincelle au bout.
-    final p = Offset(0, pointe);
-    final etincelle = Paint()
-      ..color = const Color(0xFFFFF4D2).withValues(alpha: 0.5 + 0.5 * eclat);
-    canvas.drawCircle(p, (1.8 + 1.5 * eclat) * s, etincelle);
-    canvas.drawCircle(
-      Offset(-w * 0.35, h1 + 2 * s),
-      1.6 * s,
-      Paint()..color = Colors.white.withValues(alpha: 0.9),
-    );
   }
 
   @override

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -83,6 +84,9 @@ class _RoueScene extends ChangeNotifier {
   bool fete = false;
   int? gagnant;
 
+  /// Images de la roue en relief (rendus 3D) : cadre, disque, moyeu, aiguille.
+  final Map<String, ui.Image> images = {};
+
   void maj() => notifyListeners();
 }
 
@@ -115,6 +119,7 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
   @override
   void initState() {
     super.initState();
+    _chargerImages();
     final p = widget.partieDuJour;
     if (p != null && p.joue) {
       final r = p.resultat ?? const {};
@@ -127,8 +132,30 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
     }
   }
 
+  Future<void> _chargerImages() async {
+    for (final nom in const ['cadre', 'disque', 'moyeu', 'aiguille']) {
+      try {
+        final data = await rootBundle.load('assets/images/jeux/roue-$nom.webp');
+        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+        final image = (await codec.getNextFrame()).image;
+        codec.dispose();
+        if (!mounted) {
+          image.dispose();
+          return;
+        }
+        _scene.images[nom] = image;
+        _scene.maj();
+      } catch (_) {
+        // Image absente : la roue reste vide, le tirage fonctionne quand même.
+      }
+    }
+  }
+
   @override
   void dispose() {
+    for (final image in _scene.images.values) {
+      image.dispose();
+    }
     _ticker.dispose();
     _scene.dispose();
     super.dispose();
@@ -508,48 +535,10 @@ class _ErreurDouce extends StatelessWidget {
 // Dessin
 // -----------------------------------------------------------------------------
 
-const List<String> _policesSymboles = [
-  'AuryelZodiaque',
-  'Noto Sans Symbols',
-  'Noto Sans Symbols 2',
-  'Apple Symbols',
-  'Segoe UI Symbol',
-];
-
 class _RoueDessin extends CustomPainter {
   _RoueDessin(this.scene) : super(repaint: scene);
 
   final _RoueScene scene;
-
-  static final Map<String, TextPainter> _glyphes = {};
-
-  static TextPainter _glyphe(String g, double taille, bool vif) {
-    final cle = '$g|${taille.toStringAsFixed(1)}|$vif';
-    return _glyphes.putIfAbsent(cle, () {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: g,
-          style: TextStyle(
-            fontFamily: 'AuryelZodiaque',
-            fontFamilyFallback: _policesSymboles,
-            fontSize: taille,
-            height: 1,
-            color: vif ? const Color(0xFFFFF4D2) : AuryelColors.goldLight,
-            shadows: [
-              Shadow(
-                color: const Color(0xFFFFB84D)
-                    .withValues(alpha: vif ? 1 : 0.55),
-                blurRadius: vif ? 14 : 7,
-              ),
-            ],
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      );
-      tp.layout();
-      return tp;
-    });
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -573,13 +562,24 @@ class _RoueDessin extends CustomPainter {
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.05),
     );
 
-    _cadre(canvas, c, r, rRoue);
+    // Les images sont rendues pour une roue de 340 de large (r = 170).
+    final u = r / 170;
+    _calque(
+      canvas,
+      'cadre',
+      Rect.fromLTWH(c.dx - r, c.dy - 184 * u, 340 * u, 354 * u),
+    );
     _ampoules(canvas, c, r * 0.915, r);
 
     canvas.save();
     canvas.translate(c.dx, c.dy);
     canvas.rotate(scene.angle);
-    _roue(canvas, rRoue);
+    _calque(
+      canvas,
+      'disque',
+      Rect.fromCircle(center: Offset.zero, radius: 144 * u),
+    );
+    _caseGagnante(canvas, rRoue);
     canvas.restore();
 
     // Reflet fixe sur le verre de la roue.
@@ -591,68 +591,64 @@ class _RoueDessin extends CustomPainter {
           center: const Alignment(-0.45, -0.6),
           radius: 0.9,
           colors: [
-            Colors.white.withValues(alpha: 0.10),
+            Colors.white.withValues(alpha: 0.08),
             Colors.white.withValues(alpha: 0.0),
           ],
         ).createShader(Rect.fromCircle(center: c, radius: rRoue)),
     );
 
-    _moyeu(canvas, c, rRoue);
+    _calque(canvas, 'moyeu', Rect.fromCircle(center: c, radius: 40 * u));
     _aiguille(canvas, c, r, rRoue);
   }
 
-  void _cadre(Canvas canvas, Offset c, double r, double rRoue) {
-    final ext = r * 0.985;
-    final rect = Rect.fromCircle(center: c, radius: ext);
-    canvas.drawCircle(
-      c,
-      ext,
-      Paint()
-        ..shader = const SweepGradient(
-          colors: [
-            Color(0xFFF6E3A6),
-            Color(0xFFC6A24E),
-            Color(0xFF8A6A2A),
-            Color(0xFFC6A24E),
-            Color(0xFFF6E3A6),
-            Color(0xFF6E531E),
-            Color(0xFFC6A24E),
-            Color(0xFFF6E3A6),
-          ],
-          stops: [0, .14, .3, .45, .58, .74, .88, 1],
-          transform: GradientRotation(-math.pi / 3),
-        ).createShader(rect),
+  void _calque(Canvas canvas, String nom, Rect dans) {
+    final image = scene.images[nom];
+    if (image == null) return;
+    canvas.drawImageRect(
+      image,
+      Rect.fromLTWH(0, 0, image.width.toDouble(), image.height.toDouble()),
+      dans,
+      Paint()..filterQuality = FilterQuality.medium,
     );
-    // Gorge sombre où courent les ampoules.
-    final gorge = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = r * 0.075
-      ..shader = RadialGradient(
-        colors: const [Color(0xFF1C1146), Color(0xFF2A1A12), Color(0xFF1C1146)],
-        stops: const [0.86, 0.92, 0.98],
-      ).createShader(rect);
-    canvas.drawCircle(c, r * 0.915, gorge);
-    final filet = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2
-      ..color = const Color(0xFF5A4318);
-    canvas.drawCircle(c, ext, filet);
-    canvas.drawCircle(c, r * 0.955, filet);
-    canvas.drawCircle(c, r * 0.875, filet);
-    canvas.drawCircle(
-      c,
-      rRoue + 1.5,
+  }
+
+  void _caseGagnante(Canvas canvas, double rr) {
+    final i = scene.gagnant;
+    if (i == null || scene.enJeu) return;
+    final disque = Rect.fromCircle(center: Offset.zero, radius: rr);
+    final debut = -math.pi / 2 + i * _secteur - _secteur / 2;
+    canvas.drawArc(
+      disque,
+      debut,
+      _secteur,
+      true,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFFD27A).withValues(alpha: 0.0),
+            const Color(0xFFFFD27A).withValues(alpha: 0.4),
+          ],
+          stops: const [0.25, 1],
+        ).createShader(disque),
+    );
+    canvas.drawArc(
+      disque,
+      debut,
+      _secteur,
+      true,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 3
-        ..color = const Color(0xFF3B2A10),
+        ..strokeWidth = 2.5
+        ..color = const Color(0xFFFFE7A8),
     );
   }
 
   void _ampoules(Canvas canvas, Offset c, double rayon, double r) {
     const n = 24;
-    final douille = Paint()..color = const Color(0xFF3B2A10);
-    final eteinte = Paint()..color = const Color(0xFF8A6A2A);
+    // L'ampoule est déjà dans l'image : on l'assombrit ou on l'allume.
+    final eteinte = Paint()
+      ..color = const Color(0xFF160B06).withValues(alpha: 0.62);
     final coeur = Paint()..color = const Color(0xFFFFF8DC);
     final fete = scene.fete;
     final halo = Paint()
@@ -673,272 +669,24 @@ class _RoueDessin extends CustomPainter {
       } else {
         allumee = i.isEven || scene.gagnant != null;
       }
-      canvas.drawCircle(p, taille * 1.35, douille);
       if (allumee) {
-        canvas.drawCircle(p, taille * 2.3, halo);
-        canvas.drawCircle(p, taille, coeur);
+        canvas.drawCircle(p, taille * 2.0, halo);
+        canvas.drawCircle(p, taille * 0.8, coeur);
       } else {
-        canvas.drawCircle(p, taille, eteinte);
+        canvas.drawCircle(p, taille * 1.05, eteinte);
       }
     }
-  }
-
-  void _roue(Canvas canvas, double rr) {
-    final disque = Rect.fromCircle(center: Offset.zero, radius: rr);
-    for (var i = 0; i < 12; i++) {
-      final debut = -math.pi / 2 + i * _secteur - _secteur / 2;
-      final base = i.isEven ? const Color(0xFF3E2590) : const Color(0xFF1A1036);
-      canvas.drawArc(
-        disque,
-        debut,
-        _secteur,
-        true,
-        Paint()
-          ..shader = RadialGradient(
-            colors: [
-              const Color(0xFF120A22),
-              base,
-              Color.lerp(base, Colors.white, 0.06)!,
-            ],
-            stops: const [0.18, 0.78, 1],
-          ).createShader(disque),
-      );
-      if (scene.gagnant == i && !scene.enJeu) {
-        canvas.drawArc(
-          disque,
-          debut,
-          _secteur,
-          true,
-          Paint()
-            ..shader = RadialGradient(
-              colors: [
-                const Color(0xFFFFD27A).withValues(alpha: 0.0),
-                const Color(0xFFFFD27A).withValues(alpha: 0.42),
-              ],
-              stops: const [0.25, 1],
-            ).createShader(disque),
-        );
-      }
-    }
-
-    // Anneau intérieur et cercle des étoiles.
-    final orFin = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.4
-      ..color = AuryelColors.gold.withValues(alpha: 0.85);
-    canvas.drawCircle(Offset.zero, rr * 0.5, orFin);
-    canvas.drawCircle(Offset.zero, rr * 0.985, orFin..strokeWidth = 2);
-
-    // Rayons dorés entre les cases et picots.
-    final rayon = Paint()
-      ..strokeWidth = 1.8
-      ..strokeCap = StrokeCap.round
-      ..shader = LinearGradient(
-        colors: const [Color(0xFF8A6A2A), Color(0xFFF6E3A6), Color(0xFF8A6A2A)],
-      ).createShader(disque);
-    final picot = Paint()
-      ..shader = const RadialGradient(
-        colors: [Color(0xFFFFF4D2), Color(0xFFC6A24E), Color(0xFF6E531E)],
-      ).createShader(Rect.fromCircle(center: Offset.zero, radius: rr));
-    for (var i = 0; i < 12; i++) {
-      final a = -math.pi / 2 + i * _secteur + _secteur / 2;
-      final u = Offset(math.cos(a), math.sin(a));
-      canvas.drawLine(u * rr * 0.27, u * rr * 0.985, rayon);
-      canvas.drawCircle(
-        u * rr * 0.93,
-        rr * 0.03,
-        Paint()..color = const Color(0xFF3B2A10),
-      );
-      canvas.drawCircle(
-        u * rr * 0.93,
-        rr * 0.022,
-        Paint()..color = const Color(0xFFE4CE88),
-      );
-    }
-
-    // Petites étoiles du cercle intérieur.
-    for (var i = 0; i < 12; i++) {
-      final a = -math.pi / 2 + i * _secteur;
-      final p = Offset(math.cos(a), math.sin(a)) * rr * 0.39;
-      _etoile(
-        canvas,
-        p,
-        rr * (scene.gagnant == i && !scene.enJeu ? 0.05 : 0.032),
-        picot,
-      );
-    }
-
-    // Les symboles, debout quand leur case passe en haut.
-    final taille = (rr * 0.2).roundToDouble();
-    for (var i = 0; i < 12; i++) {
-      final vif = scene.gagnant == i && !scene.enJeu;
-      final tp = _glyphe(kRoueSignes[i].$3, taille, vif);
-      canvas.save();
-      canvas.rotate(i * _secteur);
-      tp.paint(canvas, Offset(-tp.width / 2, -rr * 0.725 - tp.height / 2));
-      canvas.restore();
-    }
-
-    // Étoile à huit branches autour du moyeu : on voit la roue tourner.
-    final branche = Paint()..color = AuryelColors.gold.withValues(alpha: 0.9);
-    for (var i = 0; i < 8; i++) {
-      final a = i * math.pi / 4;
-      final u = Offset(math.cos(a), math.sin(a));
-      final n = Offset(-u.dy, u.dx);
-      final long = i.isEven ? rr * 0.36 : rr * 0.3;
-      canvas.drawPath(
-        Path()
-          ..moveTo(
-            (u * rr * 0.2 + n * rr * 0.035).dx,
-            (u * rr * 0.2 + n * rr * 0.035).dy,
-          )
-          ..lineTo((u * long).dx, (u * long).dy)
-          ..lineTo(
-            (u * rr * 0.2 - n * rr * 0.035).dx,
-            (u * rr * 0.2 - n * rr * 0.035).dy,
-          )
-          ..close(),
-        branche,
-      );
-    }
-  }
-
-  void _etoile(Canvas canvas, Offset p, double t, Paint paint) {
-    final path = Path();
-    for (var k = 0; k < 8; k++) {
-      final a = -math.pi / 2 + k * math.pi / 4;
-      final l = k.isEven ? t : t * 0.38;
-      final q = p + Offset(math.cos(a), math.sin(a)) * l;
-      k == 0 ? path.moveTo(q.dx, q.dy) : path.lineTo(q.dx, q.dy);
-    }
-    canvas.drawPath(path..close(), paint);
-  }
-
-  void _moyeu(Canvas canvas, Offset c, double rr) {
-    final rm = rr * 0.22;
-    canvas.drawCircle(
-      c.translate(0, rm * 0.12),
-      rm * 1.05,
-      Paint()
-        ..color = Colors.black.withValues(alpha: 0.55)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, rm * 0.25),
-    );
-    final rect = Rect.fromCircle(center: c, radius: rm);
-    canvas.drawCircle(
-      c,
-      rm,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.35, -0.45),
-          colors: [
-            Color(0xFFFFF4D2),
-            Color(0xFFE4CE88),
-            Color(0xFFC6A24E),
-            Color(0xFF6E531E),
-          ],
-          stops: [0, 0.3, 0.65, 1],
-        ).createShader(rect),
-    );
-    canvas.drawCircle(
-      c,
-      rm,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..color = const Color(0xFF5A4318),
-    );
-    canvas.drawCircle(
-      c,
-      rm * 0.72,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = const Color(0xFF8A6A2A),
-    );
-    // Pierre violette au centre.
-    final rp = rm * 0.46;
-    canvas.drawCircle(
-      c,
-      rp * 1.5,
-      Paint()
-        ..color = const Color(0xFF8E6BFF)
-            .withValues(alpha: scene.fete ? 0.8 : 0.45)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, rp * 0.8),
-    );
-    canvas.drawCircle(
-      c,
-      rp,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.3, -0.4),
-          colors: [
-            Color(0xFFD9CCFF),
-            Color(0xFF8E6BFF),
-            Color(0xFF4A2E9A),
-            Color(0xFF1C1146),
-          ],
-          stops: [0, 0.25, 0.7, 1],
-        ).createShader(Rect.fromCircle(center: c, radius: rp)),
-    );
-    canvas.drawCircle(
-      c.translate(-rp * 0.32, -rp * 0.36),
-      rp * 0.2,
-      Paint()..color = Colors.white.withValues(alpha: 0.8),
-    );
   }
 
   void _aiguille(Canvas canvas, Offset c, double r, double rr) {
-    final pivot = Offset(c.dx, c.dy - r * 0.955);
-    final pointe = c.dy - rr * 0.83;
-    final longueur = pointe - pivot.dy;
-    final l = r * 0.085;
+    final u = r / 170;
     canvas.save();
-    canvas.translate(pivot.dx, pivot.dy);
+    canvas.translate(c.dx, c.dy - r * 0.955);
     canvas.rotate(scene.aiguille);
-    final corps = Path()
-      ..moveTo(-l, 0)
-      ..quadraticBezierTo(-l * 0.9, longueur * 0.45, 0, longueur)
-      ..quadraticBezierTo(l * 0.9, longueur * 0.45, l, 0)
-      ..arcToPoint(Offset(-l, 0), radius: Radius.circular(l), clockwise: false)
-      ..close();
-    canvas.drawShadow(corps, Colors.black, 4, false);
-    canvas.drawPath(
-      corps,
-      Paint()
-        ..shader = const LinearGradient(
-          colors: [
-            Color(0xFF8A6A2A),
-            Color(0xFFF6E3A6),
-            Color(0xFFC6A24E),
-            Color(0xFF6E531E),
-          ],
-          stops: [0, 0.4, 0.6, 1],
-        ).createShader(Rect.fromLTRB(-l, -l, l, longueur)),
-    );
-    canvas.drawPath(
-      corps,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = const Color(0xFF5A4318),
-    );
-    // Arête centrale.
-    canvas.drawLine(
-      Offset(0, l * 0.4),
-      Offset(0, longueur * 0.86),
-      Paint()
-        ..strokeWidth = 1
-        ..color = const Color(0xFFFFF4D2).withValues(alpha: 0.7),
-    );
-    // Rivet violet.
-    canvas.drawCircle(
-      Offset.zero,
-      l * 0.5,
-      Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.3, -0.4),
-          colors: [Color(0xFFD9CCFF), Color(0xFF6A44D0), Color(0xFF1C1146)],
-        ).createShader(Rect.fromCircle(center: Offset.zero, radius: l * 0.5)),
+    _calque(
+      canvas,
+      'aiguille',
+      Rect.fromLTWH(-18 * u, -16 * u, 36 * u, 68 * u),
     );
     canvas.restore();
   }

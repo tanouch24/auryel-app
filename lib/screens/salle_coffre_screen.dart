@@ -16,6 +16,12 @@ const String _dos = 'assets/images/tarot_card_back.webp';
 /// Proportions des images d'arcanes (215 × 379).
 const double _ratio = 215 / 379;
 
+/// Le coffre en 3D : des calques rendus au même cadrage, superposés.
+String _calque(String nom) => 'assets/images/jeux/coffre-$nom.webp';
+const int _poses = 12;
+String _poseCouvercle(int i) =>
+    _calque('couvercle-${i.toString().padLeft(2, '0')}');
+
 String _nomArcane(String cle) =>
     kTarotMajorArcana
         .where((a) => a.key == cle)
@@ -88,6 +94,17 @@ class _SalleCoffreScreenState extends State<SalleCoffreScreen>
       _poserResultat(p.resultat ?? const {}, gain: p.gain, bonusSerie: 0);
       _etape = _Etape.fait;
       _ouverture.value = 1;
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    for (final nom in [_calque('face'), _calque('fond')]) {
+      precacheImage(AssetImage(nom), context);
+    }
+    for (var i = 0; i <= _poses; i++) {
+      precacheImage(AssetImage(_poseCouvercle(i)), context);
     }
   }
 
@@ -304,22 +321,27 @@ class _SalleCoffreScreenState extends State<SalleCoffreScreen>
     );
   }
 
+  /// Deux coffres devant, un au-dessus : ils sont grands sur un téléphone.
   Widget _rangee() {
     return LayoutBuilder(
       builder: (context, c) {
         const ecart = 8.0;
         final largeur = math.min(c.maxWidth, 420.0);
-        final cw = (largeur - 2 * ecart) / 3;
-        final geo = _Geo(cw);
+        final geo = _Geo((largeur - ecart) / 2);
         return SizedBox(
           width: largeur,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Column(
             children: [
-              for (var i = 0; i < 3; i++) ...[
-                if (i > 0) const SizedBox(width: ecart),
-                _coffre(i, geo),
-              ],
+              _coffre(0, geo),
+              const SizedBox(height: ecart),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _coffre(1, geo),
+                  const SizedBox(width: ecart),
+                  _coffre(2, geo),
+                ],
+              ),
             ],
           ),
         );
@@ -420,11 +442,10 @@ class _SalleCoffreScreenState extends State<SalleCoffreScreen>
                         child: Stack(
                           clipBehavior: Clip.none,
                           children: [
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: _CoffreDessin(scene, avant: false),
-                              ),
-                            ),
+                            _peint(scene, _Plan.arriere),
+                            if (scene.couvercleDerriere) _couvercle(scene),
+                            _image(geo, _calque('fond')),
+                            _peint(scene, _Plan.dedans),
                             if (montee > 0 && cle.isNotEmpty)
                               Positioned.fill(
                                 child: ClipRect(
@@ -449,11 +470,9 @@ class _SalleCoffreScreenState extends State<SalleCoffreScreen>
                                   ),
                                 ),
                               ),
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: _CoffreDessin(scene, avant: true),
-                              ),
-                            ),
+                            _image(geo, _calque('face')),
+                            if (!scene.couvercleDerriere) _couvercle(scene),
+                            _peint(scene, _Plan.devant),
                           ],
                         ),
                       ),
@@ -489,6 +508,29 @@ class _SalleCoffreScreenState extends State<SalleCoffreScreen>
     );
   }
 }
+
+Widget _peint(_Scene s, _Plan plan) =>
+    Positioned.fill(child: CustomPaint(painter: _CoffreDessin(s, plan)));
+
+/// Un calque du coffre : toile de 2,5 × 3 demi-largeurs, le bord avant haut
+/// du corps à 1,9 du haut.
+Widget _image(_Geo g, String nom) {
+  final u = g.w / 2;
+  return Positioned(
+    left: g.cx - 1.25 * u,
+    top: g.haut - 1.9 * u,
+    width: 2.5 * u,
+    height: 3 * u,
+    child: Image.asset(
+      nom,
+      fit: BoxFit.fill,
+      gaplessPlayback: true,
+      filterQuality: FilterQuality.medium,
+    ),
+  );
+}
+
+Widget _couvercle(_Scene s) => _image(s.geo, _poseCouvercle(s.pose));
 
 /// Un message d'erreur doux, sans alarme.
 class _ErreurDouce extends StatelessWidget {
@@ -578,11 +620,7 @@ class _JusquA extends CustomClipper<Rect> {
 /// de face, un peu d'en haut ; x vers la droite, y vers le haut, z vers le
 /// fond.
 class _Geo {
-  _Geo(this.cw)
-    : w = cw * 0.9,
-      d = cw * 0.9 * 0.5,
-      hc = cw * 0.9 * 0.5,
-      hk = cw * 0.9 * 0.26 {
+  _Geo(this.cw) : w = cw * 0.9, d = cw * 0.9 * 0.5, hc = cw * 0.9 * 0.5 {
     carteW = w * 0.62;
     carteH = carteW / _ratio;
     carteHautFin = 6;
@@ -599,8 +637,8 @@ class _Geo {
 
   final double cw;
 
-  /// Largeur, profondeur, hauteur du corps, hauteur du couvercle.
-  final double w, d, hc, hk;
+  /// Largeur, profondeur, hauteur du corps.
+  final double w, d, hc;
   late final double carteW, carteH, carteHautFin, carteHautDepart;
 
   /// Ordonnée écran du bord avant haut du corps, du pied, de la colonne.
@@ -608,12 +646,8 @@ class _Geo {
 
   double get cx => cw / 2;
 
-  Offset p(double x, double y, double z) {
-    final k = 1 - 0.12 * (z / d).clamp(-0.5, 2.5);
-    return Offset(cx + x * k, haut - y * _cosE - z * _sinE);
-  }
-
-  Offset get vue => Offset(_sinE, -_cosE);
+  Offset p(double x, double y, double z) =>
+      Offset(cx + x, haut - y * _cosE - z * _sinE);
 }
 
 /// État d'un coffre à un instant donné.
@@ -638,46 +672,40 @@ class _Scene {
   /// 1 : coffre touché, en attente (serrure qui luit).
   final double eveil;
 
-  double get angle => couvercle * 105 * math.pi / 180;
+  /// Image du couvercle la plus proche de son ouverture.
+  int get pose => (couvercle * _poses).round().clamp(0, _poses);
+
+  bool get couvercleDerriere => pose * 105 / _poses > 62;
 }
 
+/// Lumières : derrière le coffre, dans le coffre, devant lui.
+enum _Plan { arriere, dedans, devant }
+
 class _CoffreDessin extends CustomPainter {
-  _CoffreDessin(this.s, {required this.avant});
+  _CoffreDessin(this.s, this.plan);
 
   final _Scene s;
+  final _Plan plan;
 
-  /// Calque avant (face du coffre, couvercle fermé) ou arrière (ombre,
-  /// intérieur, lueur, couvercle ouvert). La carte passe entre les deux.
-  final bool avant;
-
-  // Bois teinté violet, laiton.
-  static const _boisClair = Color(0xFF6A4785);
-  static const _bois = Color(0xFF4A2F5E);
-  static const _boisSombre = Color(0xFF2E1D3D);
-  static const _boisNoir = Color(0xFF1A1024);
-  static const _laitonOmbre = Color(0xFF6E531E);
-  static const _laiton = Color(0xFFC6A24E);
-  static const _laitonClair = Color(0xFFF6E3A6);
   static const _or = Color(0xFFFFC96B);
   static const _creme = Color(0xFFFFF4D2);
 
   _Geo get g => s.geo;
 
-  bool get _couvercleDerriere => s.angle > 62 * math.pi / 180;
-
   @override
   void paint(Canvas canvas, Size size) {
-    if (avant) {
-      _face(canvas);
-      if (!_couvercleDerriere) _couvercle(canvas);
-      _serrure(canvas);
-      if (s.lueur > 0) _rebord(canvas);
-    } else {
-      _ombre(canvas);
-      if (s.lueur > 0) _rayons(canvas);
-      if (_couvercleDerriere) _couvercle(canvas);
-      _interieur(canvas);
-      if (s.lueur > 0) _paillettes(canvas);
+    switch (plan) {
+      case _Plan.arriere:
+        _ombre(canvas);
+        if (s.lueur > 0) _rayons(canvas);
+      case _Plan.dedans:
+        if (s.lueur > 0) {
+          _interieur(canvas);
+          _paillettes(canvas);
+        }
+      case _Plan.devant:
+        _serrure(canvas);
+        if (s.lueur > 0) _rebord(canvas);
     }
   }
 
@@ -764,40 +792,23 @@ class _CoffreDessin extends CustomPainter {
     }
   }
 
+  /// La lumière qui monte du fond de l'ouverture.
   void _interieur(Canvas canvas) {
-    final w2 = g.w / 2 - 2;
-    final a = g.p(-w2, 0, 1);
-    final b = g.p(w2, 0, 1);
-    final c = g.p(w2, 0, g.d - 1);
-    final d = g.p(-w2, 0, g.d - 1);
-    final bouche = Path()
-      ..moveTo(a.dx, a.dy)
-      ..lineTo(b.dx, b.dy)
-      ..lineTo(c.dx, c.dy)
-      ..lineTo(d.dx, d.dy)
-      ..close();
-    final zone = bouche.getBounds();
-    canvas.drawPath(bouche, Paint()..color = _boisNoir);
-    // Paroi du fond, éclairée de l'intérieur.
-    canvas.drawPath(
-      bouche,
+    final a = g.p(-g.w / 2 + 4, 0, 1);
+    final c = g.p(g.w / 2 - 4, 0, g.d - 1);
+    final zone = Rect.fromLTRB(a.dx, c.dy, c.dx, a.dy);
+    canvas.drawRect(
+      zone,
       Paint()
+        ..blendMode = BlendMode.plus
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color.lerp(_boisSombre, _or, 0.55 * s.lueur)!,
-            Color.lerp(_boisNoir, _creme, 0.75 * s.lueur)!,
+            _or.withValues(alpha: 0.2 * s.lueur),
+            _creme.withValues(alpha: 0.7 * s.lueur),
           ],
         ).createShader(zone),
-    );
-    // Rebord de laiton de l'ouverture.
-    canvas.drawPath(
-      bouche,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = _laiton,
     );
   }
 
@@ -834,338 +845,26 @@ class _CoffreDessin extends CustomPainter {
   /// Couvercle bombé, découpé en lattes ; il pivote autour de la charnière
   /// (arrière du corps). Seules les faces tournées vers nous sont peintes :
   /// le couvercle est convexe, l'ordre ne compte pas.
-  void _couvercle(Canvas canvas) {
-    const n = 12;
-    final a = s.angle;
-    final ca = math.cos(a);
-    final sa = math.sin(a);
-    final d = g.d;
-    final h = g.hk;
-
-    // Profil (y, z) du couvercle fermé, de l'avant vers l'arrière.
-    Offset tourne(double y, double z) =>
-        Offset(y * ca + (d - z) * sa, d + y * sa - (d - z) * ca);
-    Offset normale(double ny, double nz) =>
-        Offset(ny * ca - nz * sa, ny * sa + nz * ca);
-
-    final profil = <Offset>[
-      for (var j = 0; j <= n; j++)
-        Offset(
-          h * math.sin(math.pi * j / n),
-          d * (1 - math.cos(math.pi * j / n)) / 2,
-        ),
-    ];
-    final vue = g.vue;
-    const lumiere = Offset(0.8, -0.6);
-
-    Path quad(Offset p0, Offset p1, double x0, double x1) {
-      final a0 = g.p(x0, p0.dx, p0.dy);
-      final a1 = g.p(x1, p0.dx, p0.dy);
-      final b1 = g.p(x1, p1.dx, p1.dy);
-      final b0 = g.p(x0, p1.dx, p1.dy);
-      return Path()
-        ..moveTo(a0.dx, a0.dy)
-        ..lineTo(a1.dx, a1.dy)
-        ..lineTo(b1.dx, b1.dy)
-        ..lineTo(b0.dx, b0.dy)
-        ..close();
-    }
-
-    final w2 = g.w / 2;
-
-    // Dessous du couvercle (visible une fois ouvert).
-    final nDessous = normale(-1, 0);
-    if (nDessous.dx * vue.dx + nDessous.dy * vue.dy > 0) {
-      final p0 = tourne(0, 0);
-      final p1 = tourne(0, d);
-      final dessous = quad(p0, p1, -w2, w2);
-      final zone = dessous.getBounds();
-      canvas.drawPath(
-        dessous,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.bottomCenter,
-            end: Alignment.topCenter,
-            colors: [
-              Color.lerp(_boisSombre, _or, 0.6 * s.lueur)!,
-              Color.lerp(_boisNoir, _bois, 0.5 + 0.5 * s.lueur)!,
-            ],
-          ).createShader(zone),
-      );
-      // Velours violet bordé de laiton.
-      final interieur = quad(
-        Offset.lerp(p0, p1, 0.12)!,
-        Offset.lerp(p0, p1, 0.88)!,
-        -w2 * 0.84,
-        w2 * 0.84,
-      );
-      canvas.drawPath(
-        interieur,
-        Paint()
-          ..color = Color.lerp(
-            const Color(0xFF2A1858),
-            const Color(0xFF8E6BFF),
-            0.35 * s.lueur,
-          )!,
-      );
-      canvas.drawPath(
-        interieur,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1
-          ..color = _laiton.withValues(alpha: 0.8),
-      );
-      canvas.drawPath(
-        dessous,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.4
-          ..color = _laitonOmbre,
-      );
-    }
-
-    // Lattes du dessus.
-    for (var j = 0; j < n; j++) {
-      final q0 = profil[j];
-      final q1 = profil[j + 1];
-      final mid = Offset.lerp(q0, q1, 0.5)!;
-      var ny = mid.dx - h * 0.1;
-      var nz = mid.dy - d / 2;
-      final l = math.sqrt(ny * ny + nz * nz);
-      ny /= l;
-      nz /= l;
-      final nr = normale(ny, nz);
-      if (nr.dx * vue.dx + nr.dy * vue.dy <= 0) continue;
-      final p0 = tourne(q0.dx, q0.dy);
-      final p1 = tourne(q1.dx, q1.dy);
-      final eclaire =
-          (0.45 + 0.55 * math.max(0, nr.dx * lumiere.dx + nr.dy * lumiere.dy))
-              .clamp(0.0, 1.0);
-      final bois = Color.lerp(_boisSombre, _boisClair, eclaire)!;
-      final laiton = Color.lerp(_laitonOmbre, _laitonClair, eclaire)!;
-      final bord = j == 0 || j == n - 1;
-      canvas.drawPath(
-        quad(p0, p1, -w2, w2),
-        Paint()..color = bord ? laiton : bois,
-      );
-      if (!bord) {
-        // Joints des lattes.
-        if (j.isEven) {
-          final a0 = g.p(-w2, p0.dx, p0.dy);
-          final a1 = g.p(w2, p0.dx, p0.dy);
-          canvas.drawLine(
-            a0,
-            a1,
-            Paint()
-              ..strokeWidth = 0.6
-              ..color = _boisNoir.withValues(alpha: 0.6),
-          );
-        }
-        // Sangles et embouts de laiton.
-        for (final (x0, x1) in [
-          (-w2, -w2 * 0.9),
-          (-w2 * 0.62, -w2 * 0.46),
-          (w2 * 0.46, w2 * 0.62),
-          (w2 * 0.9, w2),
-        ]) {
-          canvas.drawPath(quad(p0, p1, x0, x1), Paint()..color = laiton);
-        }
-      }
-    }
-    // Rivets sur les sangles, sur la latte la plus tournée vers nous.
-    var meilleure = -1.0;
-    var jm = 1;
-    for (var j = 1; j < n - 1; j++) {
-      final mid = Offset.lerp(profil[j], profil[j + 1], 0.5)!;
-      final nr = normale(mid.dx - h * 0.1, mid.dy - d / 2);
-      final dot = nr.dx * vue.dx + nr.dy * vue.dy;
-      if (dot > meilleure) {
-        meilleure = dot;
-        jm = j;
-      }
-    }
-    final pm = tourne(profil[jm].dx, profil[jm].dy);
-    for (final x in [-w2 * 0.54, w2 * 0.54]) {
-      _rivet(canvas, g.p(x, pm.dx, pm.dy), g.w * 0.025);
-    }
-  }
-
-  // ---------------------------------------------------------------- avant
-
-  void _face(Canvas canvas) {
-    final w2 = g.w / 2;
-    final rect = Rect.fromLTRB(g.cx - w2, g.haut, g.cx + w2, g.basCorps);
-    final rr = RRect.fromRectAndCorners(
-      rect,
-      bottomLeft: const Radius.circular(3),
-      bottomRight: const Radius.circular(3),
-    );
-    // Bois.
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [_boisClair, _bois, _boisSombre],
-          stops: [0, 0.45, 1],
-        ).createShader(rect),
-    );
-    // Planches et veinage.
-    final joint = Paint()
-      ..strokeWidth = 0.8
-      ..color = _boisNoir.withValues(alpha: 0.7);
-    final reflet = Paint()
-      ..strokeWidth = 0.6
-      ..color = _boisClair.withValues(alpha: 0.5);
-    for (final f in [0.36, 0.68]) {
-      final y = rect.top + rect.height * f;
-      canvas.drawLine(Offset(rect.left, y), Offset(rect.right, y), joint);
-      canvas.drawLine(
-        Offset(rect.left, y + 1),
-        Offset(rect.right, y + 1),
-        reflet,
-      );
-    }
-    final veine = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 0.5
-      ..color = _boisNoir.withValues(alpha: 0.35);
-    for (var k = 0; k < 5; k++) {
-      final y = rect.top + rect.height * (0.12 + k * 0.19);
-      final chemin = Path()..moveTo(rect.left, y);
-      for (var x = 0.0; x <= rect.width; x += 4) {
-        chemin.lineTo(
-          rect.left + x,
-          y + math.sin(x / rect.width * math.pi * (2 + k % 2) + k) * 1.4,
-        );
-      }
-      canvas.drawPath(chemin, veine);
-    }
-
-    // Bandeaux de laiton haut et bas.
-    final bande = rect.height * 0.13;
-    _laitonRect(
-      canvas,
-      Rect.fromLTRB(
-        rect.left - 1,
-        rect.top - 0.5,
-        rect.right + 1,
-        rect.top + bande,
-      ),
-    );
-    _laitonRect(
-      canvas,
-      Rect.fromLTRB(
-        rect.left - 1,
-        rect.bottom - bande,
-        rect.right + 1,
-        rect.bottom,
-      ),
-    );
-    // Sangles verticales, dans le prolongement de celles du couvercle.
-    for (final (x0, x1) in [(-w2 * 0.62, -w2 * 0.46), (w2 * 0.46, w2 * 0.62)]) {
-      _laitonRect(
-        canvas,
-        Rect.fromLTRB(g.cx + x0, rect.top, g.cx + x1, rect.bottom),
-      );
-    }
-    // Équerres d'angle.
-    final eq = g.w * 0.13;
-    for (final (cx, cy, sx, sy) in [
-      (rect.left, rect.top, 1.0, 1.0),
-      (rect.right, rect.top, -1.0, 1.0),
-      (rect.left, rect.bottom, 1.0, -1.0),
-      (rect.right, rect.bottom, -1.0, -1.0),
-    ]) {
-      final equerre = Path()
-        ..moveTo(cx, cy)
-        ..lineTo(cx + sx * eq, cy)
-        ..lineTo(cx + sx * eq, cy + sy * eq * 0.3)
-        ..lineTo(cx + sx * eq * 0.3, cy + sy * eq * 0.3)
-        ..lineTo(cx + sx * eq * 0.3, cy + sy * eq)
-        ..lineTo(cx, cy + sy * eq)
-        ..close();
-      _laitonPath(canvas, equerre);
-      _rivet(
-        canvas,
-        Offset(cx + sx * eq * 0.17, cy + sy * eq * 0.17),
-        g.w * 0.022,
-      );
-    }
-    // Rivets des bandeaux.
-    for (final f in [0.2, 0.8]) {
-      for (final y in [rect.top + bande / 2, rect.bottom - bande / 2]) {
-        _rivet(canvas, Offset(rect.left + rect.width * f, y), g.w * 0.02);
-      }
-    }
-    // Liseré sombre.
-    canvas.drawRRect(
-      rr,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = _boisNoir,
-    );
-  }
-
+  /// La serrure luit quand on a touché le coffre.
   void _serrure(Canvas canvas) {
-    final rw = g.w * 0.2;
-    final rh = g.hc * _Geo._cosE * 0.5;
-    final ouvert = s.couvercle > 0.02;
-    final top = g.haut - (ouvert ? 0 : rh * 0.35);
-    final r = Rect.fromLTWH(g.cx - rw / 2, top, rw, rh);
-    final plaque = Path()
-      ..moveTo(r.left, r.top)
-      ..lineTo(r.right, r.top)
-      ..lineTo(r.right, r.top + r.height * 0.62)
-      ..quadraticBezierTo(r.right, r.bottom, r.center.dx, r.bottom)
-      ..quadraticBezierTo(r.left, r.bottom, r.left, r.top + r.height * 0.62)
-      ..close();
-    canvas.drawPath(
-      plaque.shift(const Offset(0, 1.5)),
-      Paint()..color = Colors.black.withValues(alpha: 0.45),
-    );
-    _laitonPath(canvas, plaque);
-    canvas.drawPath(
-      plaque,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8
-        ..color = _laitonOmbre,
-    );
-    // Trou de serrure, qui luit quand on a touché le coffre.
-    final c = Offset(r.center.dx, r.top + r.height * 0.42);
-    final rt = rw * 0.13;
-    final trou = Path()
-      ..addOval(Rect.fromCircle(center: c, radius: rt))
-      ..moveTo(c.dx - rt * 0.55, c.dy)
-      ..lineTo(c.dx - rt * 0.9, c.dy + rt * 2.6)
-      ..lineTo(c.dx + rt * 0.9, c.dy + rt * 2.6)
-      ..lineTo(c.dx + rt * 0.55, c.dy)
-      ..close();
     final lueur = math.max(s.eveil, s.lueur);
-    canvas.drawPath(
-      trou,
-      Paint()..color = Color.lerp(const Color(0xFF120A22), _or, lueur)!,
+    if (lueur <= 0) return;
+    final c = Offset(g.cx, g.haut + g.w * 0.125);
+    final r = g.w * 0.17;
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..blendMode = BlendMode.plus
+        ..shader = RadialGradient(
+          colors: [
+            _creme.withValues(alpha: 0.8 * lueur),
+            _or.withValues(alpha: 0.4 * lueur),
+            _or.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.35, 1],
+        ).createShader(Rect.fromCircle(center: c, radius: r)),
     );
-    if (lueur > 0) {
-      canvas.drawCircle(
-        c.translate(0, rt),
-        rw * 0.6,
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..shader =
-              RadialGradient(
-                colors: [
-                  _or.withValues(alpha: 0.5 * lueur),
-                  _or.withValues(alpha: 0),
-                ],
-              ).createShader(
-                Rect.fromCircle(center: c.translate(0, rt), radius: rw * 0.6),
-              ),
-      );
-    }
   }
 
   /// Lumière qui déborde du rebord avant de l'ouverture.
@@ -1189,45 +888,9 @@ class _CoffreDessin extends CustomPainter {
     );
   }
 
-  // ---------------------------------------------------------------- laiton
-
-  void _laitonRect(Canvas canvas, Rect r) =>
-      _laitonPath(canvas, Path()..addRect(r));
-
-  void _laitonPath(Canvas canvas, Path p) {
-    final zone = p.getBounds();
-    canvas.drawPath(
-      p,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [_laitonClair, _laiton, _laitonOmbre, _laiton],
-          stops: [0, 0.35, 0.7, 1],
-        ).createShader(zone.inflate(2)),
-    );
-  }
-
-  void _rivet(Canvas canvas, Offset c, double r) {
-    canvas.drawCircle(
-      c.translate(0.4, 0.6),
-      r,
-      Paint()..color = Colors.black.withValues(alpha: 0.4),
-    );
-    canvas.drawCircle(
-      c,
-      r,
-      Paint()
-        ..shader = RadialGradient(
-          center: const Alignment(-0.4, -0.4),
-          colors: const [_creme, _laiton, _laitonOmbre],
-        ).createShader(Rect.fromCircle(center: c, radius: r)),
-    );
-  }
-
   @override
   bool shouldRepaint(_CoffreDessin old) =>
-      old.avant != avant ||
+      old.plan != plan ||
       old.s.couvercle != s.couvercle ||
       old.s.lueur != s.lueur ||
       old.s.temps != s.temps ||

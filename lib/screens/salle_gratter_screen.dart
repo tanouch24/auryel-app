@@ -21,6 +21,8 @@ const String _dos = 'assets/images/tarot_card_back.webp';
 
 /// Proportions des images d'arcanes (215 × 379).
 const double _ratio = 215 / 379;
+const _cadre = 'assets/images/jeux/gratter-cadre.webp';
+const _feuille = 'assets/images/jeux/gratter-or.webp';
 
 String _nomArcane(String cle) =>
     kTarotMajorArcana
@@ -321,11 +323,50 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
     final distribuees = _etape == _Etape.grattage || _etape == _Etape.fait;
     return LayoutBuilder(
       builder: (context, c) {
-        const ecart = 12.0;
+        const ecart = 34.0;
         final largeur = math.min(c.maxWidth, 396.0);
-        final w = (largeur - 2 * ecart) / 3;
+        // Une carte en haut, deux en bas : de grandes cartes, faciles à gratter.
+        final w = math.min((largeur - ecart) / 2, 136.0);
         final h = w / _ratio;
         final n = distribuees ? _cartes.length : 3;
+        Widget place(int i) => SizedBox(
+          width: w,
+          child: Column(
+            children: [
+              SizedBox(
+                width: w,
+                height: h,
+                child: distribuees
+                    ? _carteDistribuee(i, n, w, h, reduit)
+                    : _dosEnEventail(i, n),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 28,
+                child: distribuees
+                    ? AnimatedOpacity(
+                        opacity: _devoilees[i] ? 1 : 0,
+                        duration: reduit
+                            ? Duration.zero
+                            : const Duration(milliseconds: 500),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            _mot(i),
+                            maxLines: 1,
+                            style: AuryelText.displaySerif(
+                              fontSize: 21,
+                              weight: 600,
+                              color: AuryelColors.goldLight,
+                            ),
+                          ),
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
+        );
         return Stack(
           clipBehavior: Clip.none,
           alignment: Alignment.center,
@@ -347,54 +388,25 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
                 ),
               ),
             ),
-            SizedBox(
-              width: largeur,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (var i = 0; i < n; i++) ...[
-                    if (i > 0) const SizedBox(width: ecart),
-                    SizedBox(
-                      width: w,
-                      child: Column(
-                        children: [
-                          SizedBox(
-                            width: w,
-                            height: h,
-                            child: distribuees
-                                ? _carteDistribuee(i, n, w, h, reduit)
-                                : _dosEnEventail(i, n),
-                          ),
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            height: 28,
-                            child: distribuees
-                                ? AnimatedOpacity(
-                                    opacity: _devoilees[i] ? 1 : 0,
-                                    duration: reduit
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 500),
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        _mot(i),
-                                        maxLines: 1,
-                                        style: AuryelText.displaySerif(
-                                          fontSize: 21,
-                                          weight: 600,
-                                          color: AuryelColors.goldLight,
-                                        ),
-                                      ),
-                                    ),
-                                  )
-                                : null,
-                          ),
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: SizedBox(
+                width: largeur,
+                child: Column(
+                  children: [
+                    place(0),
+                    const SizedBox(height: 20),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 1; i < n; i++) ...[
+                          if (i > 1) const SizedBox(width: ecart),
+                          place(i),
                         ],
-                      ),
+                      ],
                     ),
                   ],
-                ],
+                ),
               ),
             ),
           ],
@@ -403,14 +415,16 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
     );
   }
 
+  double _decal(int i) => i == 0 ? 0 : (i == 1 ? -0.6 : 0.6);
+
   /// Avant la donne : trois dos de carte en léger éventail.
   Widget _dosEnEventail(int i, int n) {
-    final decal = i - (n - 1) / 2;
+    final decal = _decal(i);
     return Transform.translate(
       offset: Offset(0, decal.abs() * 8),
       child: Transform.rotate(
         angle: decal * 0.07,
-        child: const ExcludeSemantics(child: _DosCarte()),
+        child: const ExcludeSemantics(child: _Encadree(child: _DosCarte())),
       ),
     );
   }
@@ -418,7 +432,7 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
   /// Pendant la donne : la carte se retourne (dos → voile d'or) puis se
   /// redresse ; un reflet passe ensuite sur le voile.
   Widget _carteDistribuee(int i, int n, double w, double h, bool reduit) {
-    final decal = i - (n - 1) / 2;
+    final decal = _decal(i);
     final debut = i * 0.12;
     final retour = Interval(debut, debut + 0.4, curve: Curves.easeInOutCubic);
     final reflet = Interval(0.5 + i * 0.1, 0.8 + i * 0.1);
@@ -441,18 +455,20 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
               alignment: Alignment.center,
               transform: face,
               child: dos
-                  ? const ExcludeSemantics(child: _DosCarte())
-                  : _CarteAGratter(
-                      key: Key('gratter-carte-$i'),
-                      index: i,
-                      cle: _cartes[i],
-                      mot: _mot(i),
-                      devoilee: _devoilees[i],
-                      actif: _etape == _Etape.grattage,
-                      reduit: reduit,
-                      fete: _fete,
-                      reflet: (r > 0 && r < 1) ? r : null,
-                      onDevoilee: () => _devoiler(i),
+                  ? const ExcludeSemantics(child: _Encadree(child: _DosCarte()))
+                  : _Encadree(
+                      child: _CarteAGratter(
+                        key: Key('gratter-carte-$i'),
+                        index: i,
+                        cle: _cartes[i],
+                        mot: _mot(i),
+                        devoilee: _devoilees[i],
+                        actif: _etape == _Etape.grattage,
+                        reduit: reduit,
+                        fete: _fete,
+                        reflet: (r > 0 && r < 1) ? r : null,
+                        onDevoilee: () => _devoiler(i),
+                      ),
                     ),
             ),
           ),
@@ -544,6 +560,40 @@ class _DosCarte extends StatelessWidget {
           child: Image(image: AssetImage(_dos), fit: BoxFit.cover),
         ),
       ),
+    );
+  }
+}
+
+/// Le cadre d'or en relief, posé autour d'une carte sans gêner le doigt.
+class _Encadree extends StatelessWidget {
+  const _Encadree({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, c) {
+        final m = c.maxWidth * 0.075;
+        return Stack(
+          clipBehavior: Clip.none,
+          fit: StackFit.expand,
+          children: [
+            child,
+            Positioned(
+              left: -m,
+              right: -m,
+              top: -m,
+              bottom: -m,
+              child: const IgnorePointer(
+                child: ExcludeSemantics(
+                  child: Image(image: AssetImage(_cadre), fit: BoxFit.fill),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -673,6 +723,26 @@ class _CarteAGratterState extends State<_CarteAGratter>
     }
   }
 
+  ImageStream? _flux;
+  late final ImageStreamListener _ecoute = ImageStreamListener(
+    (info, _) {
+      _VoileDessin.poser(info.image.clone());
+      info.dispose();
+      if (mounted) _voile.maj();
+    },
+    onError: (_, _) {}, // le voile peint reste en place
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final flux = const AssetImage(_feuille)
+        .resolve(createLocalImageConfiguration(context));
+    if (flux.key == _flux?.key) return;
+    _flux?.removeListener(_ecoute);
+    _flux = flux..addListener(_ecoute);
+  }
+
   @override
   void didUpdateWidget(_CarteAGratter old) {
     super.didUpdateWidget(old);
@@ -691,6 +761,7 @@ class _CarteAGratterState extends State<_CarteAGratter>
 
   @override
   void dispose() {
+    _flux?.removeListener(_ecoute);
     _ticker.dispose();
     _effacement.dispose();
     _voile.dispose();
@@ -951,6 +1022,63 @@ class _VoileDessin extends CustomPainter {
   static final Map<Size, ui.Picture> _fonds = {};
   static const int _fondsMax = 4;
 
+  static ui.Image? _or;
+
+  /// La feuille d'or est arrivée : les voiles en cache sont à refaire.
+  static void poser(ui.Image image) {
+    for (final f in _fonds.values) {
+      f.dispose();
+    }
+    _fonds.clear();
+    _or?.dispose();
+    _or = image;
+  }
+
+  static ui.Picture _fondSculpte(ui.Image or, Size size) {
+    final rec = ui.PictureRecorder();
+    final canvas = Canvas(rec);
+    final w = size.width;
+    final h = size.height;
+    final zone = Offset.zero & size;
+    canvas.clipRRect(RRect.fromRectAndRadius(zone, const Radius.circular(8)));
+    canvas.drawImageRect(
+      or,
+      Rect.fromLTWH(0, 0, or.width.toDouble(), or.height.toDouble()),
+      zone,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+    final tp = TextPainter(
+      text: TextSpan(
+        text: 'À GRATTER',
+        style: AuryelText.displaySerif(
+          fontSize: (w * 0.11).clamp(9.0, 15.0),
+          weight: 700,
+          color: const Color(0xFFFFF0C2),
+          letterSpacing: 1.6,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    final plaque = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(w / 2, h * 0.765),
+        width: tp.width + 18,
+        height: tp.height + 6,
+      ),
+      const Radius.circular(20),
+    );
+    canvas.drawRRect(plaque, Paint()..color = const Color(0xF01C0D4E));
+    canvas.drawRRect(
+      plaque,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..color = const Color(0xFFF2CC72),
+    );
+    tp.paint(canvas, Offset((w - tp.width) / 2, h * 0.765 - tp.height / 2));
+    return rec.endRecording();
+  }
+
   static ui.Picture _fondPour(Size size) {
     final deja = _fonds.remove(size);
     if (deja != null) return _fonds[size] = deja;
@@ -1092,6 +1220,8 @@ class _VoileDessin extends CustomPainter {
   /// Le voile d'or intact : feuille métallique, guilloché en rosace, double
   /// filet gravé, médaillon à l'étoile et mention « à gratter ».
   static ui.Picture _fond(Size size) {
+    final or = _or;
+    if (or != null) return _fondSculpte(or, size);
     final rec = ui.PictureRecorder();
     final canvas = Canvas(rec);
     final w = size.width;
