@@ -708,8 +708,16 @@ class _PenduleDessin extends CustomPainter {
       }
       final tp = _libelle(kPenduleEnergies[i].$2, taille, vif);
       canvas.save();
-      canvas.translate(centre.dx, centre.dy);
+      // Aux deux bouts de l’arc, le mot rentre vers le milieu de sa case.
+      final bout = i == 0 || i == kPenduleEnergies.length - 1;
+      final mot = bout
+          ? pivot + Offset(math.sin(a * 0.92), math.cos(a * 0.92)) * (187 * s)
+          : centre;
+      canvas.translate(mot.dx, mot.dy);
       canvas.rotate(-a);
+      // Un mot long (« Renouveau ») rétrécit pour rester dans sa case.
+      final large = 40 * s;
+      if (tp.width > large) canvas.scale(large / tp.width);
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();
     }

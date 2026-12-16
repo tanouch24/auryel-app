@@ -326,7 +326,12 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
         const ecart = 34.0;
         final largeur = math.min(c.maxWidth, 396.0);
         // Une carte en haut, deux en bas : de grandes cartes, faciles à gratter.
-        final w = math.min((largeur - ecart) / 2, 136.0);
+        // Sur un écran court, les trois tiennent côte à côte, sans être coupées.
+        final enLigne = MediaQuery.sizeOf(context).height < 820;
+        const ecartLigne = 12.0;
+        final w = enLigne
+            ? math.min((largeur - 2 * ecartLigne) / 3, 136.0)
+            : math.min((largeur - ecart) / 2, 136.0);
         final h = w / _ratio;
         final n = distribuees ? _cartes.length : 3;
         Widget place(int i) => SizedBox(
@@ -394,13 +399,13 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
                 width: largeur,
                 child: Column(
                   children: [
-                    place(0),
-                    const SizedBox(height: 20),
+                    if (!enLigne) ...[place(0), const SizedBox(height: 20)],
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        for (var i = 1; i < n; i++) ...[
-                          if (i > 1) const SizedBox(width: ecart),
+                        for (var i = enLigne ? 0 : 1; i < n; i++) ...[
+                          if (i > (enLigne ? 0 : 1))
+                            SizedBox(width: enLigne ? ecartLigne : ecart),
                           place(i),
                         ],
                       ],

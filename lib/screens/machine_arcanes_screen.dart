@@ -185,6 +185,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
       r.arret?.dispose();
     }
     _sons?.dispose();
+    _defilement.dispose();
     super.dispose();
   }
 
@@ -279,6 +280,8 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   // Tirage
   // ---------------------------------------------------------------------------
 
+  final ScrollController _defilement = ScrollController();
+
   Future<void> _tirer() async {
     if (!_peutTirer) return;
     _verrou = true;
@@ -345,6 +348,25 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     });
     if (tirage.gain > 0 || _bonusSerie > 0) _jouer('gain');
     _annoncer(tirage);
+    _montrerResultat(reduit);
+  }
+
+  /// Sur un petit écran, le message et le bouton arrivent sous le bord : la
+  /// page descend d’elle-même jusqu’à eux.
+  void _montrerResultat(bool reduit) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_defilement.hasClients) return;
+      final bas = _defilement.position.maxScrollExtent;
+      if (reduit) {
+        _defilement.jumpTo(bas);
+      } else {
+        _defilement.animateTo(
+          bas,
+          duration: const Duration(milliseconds: 700),
+          curve: Curves.easeInOutCubic,
+        );
+      }
+    });
   }
 
   /// Tirage serveur, rejoué après une coupure (jamais après une réponse
@@ -691,6 +713,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
                   _entete(),
                   Expanded(
                     child: SingleChildScrollView(
+                      controller: _defilement,
                       padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
                       child: Column(
                         children: [
@@ -741,15 +764,17 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
             ),
           ),
           Expanded(
-            child: Text(
-              'La Machine des Arcanes',
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AuryelText.displaySerif(
-                fontSize: 27,
-                weight: 600,
-                color: AuryelColors.goldLight,
+            // Le titre rétrécit sur les écrans étroits au lieu d’être coupé.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'La Machine des Arcanes',
+                maxLines: 1,
+                style: AuryelText.displaySerif(
+                  fontSize: 27,
+                  weight: 600,
+                  color: AuryelColors.goldLight,
+                ),
               ),
             ),
           ),
@@ -784,10 +809,19 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     }
     return Column(
       children: [
-        AspectRatio(
-          aspectRatio: _planche.width / _planche.height,
-          child: FittedBox(
-            child: SizedBox.fromSize(size: _planche, child: _coffre()),
+        // Sur un écran court, la machine rétrécit un peu : les rouleaux
+        // restent visibles quand la page descend jusqu’au message.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height < 820
+                ? MediaQuery.sizeOf(context).height * 0.45
+                : double.infinity,
+          ),
+          child: AspectRatio(
+            aspectRatio: _planche.width / _planche.height,
+            child: FittedBox(
+              child: SizedBox.fromSize(size: _planche, child: _coffre()),
+            ),
           ),
         ),
         const SizedBox(height: 10),
