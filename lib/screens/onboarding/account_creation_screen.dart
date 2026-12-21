@@ -436,7 +436,7 @@ class _AccountCreationScreenState extends State<AccountCreationScreen> {
           : 'Ton compte',
       subtitle: widget.returnToAssignment
           ? coachText(
-              'Ton guide se souviendra de toi et du fil de ton histoire, à chaque retour.',
+              'Tu retrouves ton guide et l’historique de tes lectures, à chaque retour.',
             )
           : coachText('Pour retrouver ton guide et tes échanges.'),
       ctaLabel: _ctaLabel,

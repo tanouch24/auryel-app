@@ -40,8 +40,8 @@ class AuryelExperienceScreen extends StatelessWidget {
   static String get _slogan => pourIphone(
     'Auryel réinvente la voyance et la méditation pour en faire une '
         'véritable expérience quotidienne, personnelle et immersive.',
-    'Auryel t’accompagne chaque jour avec des coachs qui se souviennent de '
-        'toi, des moments de réflexion et des jeux.',
+    'Auryel t’accompagne chaque jour avec des coachs, ton historique de '
+        'lectures, des moments de réflexion et des jeux.',
   );
 
   static List<_ExperienceBlock> get _blocks => <_ExperienceBlock>[
