@@ -1,3 +1,4 @@
+import 'package:auryel/config/app_mode.dart';
 import 'package:auryel/screens/onboarding/email_auth_screen.dart';
 import 'package:auryel/web/install_nudge.dart';
 import 'package:auryel/web/web_push_logic.dart';
@@ -115,6 +116,10 @@ void main() {
   testWidgets('connexion après « Ouvrir dans Safari » : consigne claire', (
     t,
   ) async {
+    // Écran seul, sans l'état de l'appli : on teste la consigne, pas le lien
+    // « Continuer sans compte » (désormais aussi sur Android, 21/12/2026).
+    debugSetWebSansCompte(false);
+    addTearDown(() => debugSetWebSansCompte(null));
     await t.pumpWidget(
       const MaterialApp(home: EmailAuthScreen(notice: kSafariLoginNotice)),
     );
