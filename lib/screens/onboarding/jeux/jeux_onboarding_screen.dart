@@ -455,7 +455,7 @@ class _JeuxOnboardingScreenState extends State<JeuxOnboardingScreen> {
           titre: 'Et si Auryel pouvait deviner ce que tu gardes pour toi ?',
           texte: widget.introTexte ?? 'Pense à une personne qui a marqué ta vie. Garde son prénom secret.',
           bas: AuryelGoldButton(
-            label: 'Je suis prêt(e)',
+            label: 'C’est parti',
             onTap: () => _aller(_Phase.sexe),
           ),
         );

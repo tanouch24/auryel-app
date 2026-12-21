@@ -178,7 +178,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('arrivee-manque')));
       await tester.pumpAndSettle();
-      expect(find.text('Je suis prêt(e)'), findsOneWidget);
+      expect(find.text('C’est parti'), findsOneWidget);
       expect(
         find.text(
           'Pense à une personne qui a marqué ta vie. Garde son prénom secret.',

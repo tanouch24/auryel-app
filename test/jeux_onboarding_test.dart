@@ -45,7 +45,7 @@ void main() {
     await taille(tester);
     await tester.pumpWidget(const MaterialApp(home: JeuxOnboardingScreen()));
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text('Je suis prêt(e)'));
+    await tester.tap(find.text('C’est parti'));
     await tester.pumpAndSettle();
     expect(find.text('Je me rapproche de cette personne…'), findsOneWidget);
     expect(find.text('Cette personne est…'), findsOneWidget);
