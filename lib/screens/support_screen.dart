@@ -69,9 +69,11 @@ class _SupportScreenState extends State<SupportScreen> {
     final token = await auth.currentToken();
     if (!mounted) return;
     if (api == null || token == null || token.isEmpty) {
-      setState(() => _error =
-          'Impossible d’envoyer ton message pour le moment. Réessaie plus '
-          'tard.');
+      setState(
+        () => _error =
+            'Impossible d’envoyer ton message pour le moment. Réessaie plus '
+            'tard.',
+      );
       return;
     }
     setState(() {
@@ -278,38 +280,35 @@ class _SupportScreenState extends State<SupportScreen> {
   }
 
   Widget _label(String text) => Text(
-        text,
-        style: AuryelText.body(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w600,
-          color: AuryelColors.gold,
-          letterSpacing: 1.4,
-        ),
-      );
+    text,
+    style: AuryelText.body(
+      fontSize: 10.5,
+      fontWeight: FontWeight.w600,
+      color: AuryelColors.gold,
+      letterSpacing: 1.4,
+    ),
+  );
 
   InputDecoration _fieldDecoration(String hint) => InputDecoration(
-        hintText: hint,
-        hintStyle: AuryelText.body(
-          fontSize: 14,
-          color: AuryelColors.textMuted,
-        ),
-        filled: true,
-        fillColor: AuryelColors.surface,
-        counterText: '',
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AuryelColors.warmBorder),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AuryelColors.gold, width: 1.4),
-        ),
-        disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AuryelColors.warmBorder),
-        ),
-      );
+    hintText: hint,
+    hintStyle: AuryelText.body(fontSize: 14, color: AuryelColors.textMuted),
+    filled: true,
+    fillColor: AuryelColors.surface,
+    counterText: '',
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AuryelColors.warmBorder),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AuryelColors.gold, width: 1.4),
+    ),
+    disabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: const BorderSide(color: AuryelColors.warmBorder),
+    ),
+  );
 }
 
 class _SentView extends StatelessWidget {

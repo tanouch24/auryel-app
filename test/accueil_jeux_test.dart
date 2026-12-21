@@ -50,7 +50,10 @@ void main() {
         theme: 'theme_amour',
       ),
     );
-    await api.sendMessage(bearer: 't', message: 'Que se passe-t-il avec Lucie ?');
+    await api.sendMessage(
+      bearer: 't',
+      message: 'Que se passe-t-il avec Lucie ?',
+    );
     await api.sendMessage(bearer: 't', message: 'Et ensuite ?');
     expect(corps[0]['accueil'], {
       'sexe': 'femme',
@@ -69,4 +72,3 @@ void main() {
     expect(AccueilJeuxStore.aEnvoyer(), isNull);
   });
 }
-

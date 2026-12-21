@@ -117,22 +117,29 @@ void main() {
           headers: {'content-type': 'application/json'},
         );
 
-    test('getWallet appelle GET /api/app/rewards/wallet avec le Bearer', () async {
-      String? seenPath;
-      String? seenAuth;
-      final client = ApiClient(
-        httpClient: MockClient((req) async {
-          seenPath = req.url.path;
-          seenAuth = req.headers['Authorization'];
-          return jsonResp({'stars_balance': 12, 'rules': [], 'recent_transactions': []});
-        }),
-        baseUrl: 'http://test.local',
-      );
-      final wallet = await RewardsApi(client).getWallet('tok-abc');
-      expect(seenPath, '/api/app/rewards/wallet');
-      expect(seenAuth, 'Bearer tok-abc');
-      expect(wallet.starsBalance, 12);
-    });
+    test(
+      'getWallet appelle GET /api/app/rewards/wallet avec le Bearer',
+      () async {
+        String? seenPath;
+        String? seenAuth;
+        final client = ApiClient(
+          httpClient: MockClient((req) async {
+            seenPath = req.url.path;
+            seenAuth = req.headers['Authorization'];
+            return jsonResp({
+              'stars_balance': 12,
+              'rules': [],
+              'recent_transactions': [],
+            });
+          }),
+          baseUrl: 'http://test.local',
+        );
+        final wallet = await RewardsApi(client).getWallet('tok-abc');
+        expect(seenPath, '/api/app/rewards/wallet');
+        expect(seenAuth, 'Bearer tok-abc');
+        expect(wallet.starsBalance, 12);
+      },
+    );
 
     test('claimAction poste { action_key } et rien d\'autre — AUCUN montant '
         'n\'est jamais envoyé par Flutter', () async {
@@ -151,9 +158,8 @@ void main() {
         }),
         baseUrl: 'http://test.local',
       );
-      final result = await RewardsApi(
-        client,
-      ).claimAction(bearer: 'tok', actionKey: 'wake_completed');
+      final result = await RewardsApi(client)
+          .claimAction(bearer: 'tok', actionKey: 'wake_completed');
 
       expect(seenPath, '/api/app/rewards/claim');
       expect(sentBody, {'action_key': 'wake_completed'});
@@ -163,15 +169,18 @@ void main() {
       expect(result.starsAwarded, 5);
     });
 
-    test('getWallet propage une erreur réseau (jamais un solde inventé)', () async {
-      final client = ApiClient(
-        httpClient: MockClient((req) async => http.Response('boom', 500)),
-        baseUrl: 'http://test.local',
-      );
-      expect(
-        () => RewardsApi(client).getWallet('tok'),
-        throwsA(isA<ApiException>()),
-      );
-    });
+    test(
+      'getWallet propage une erreur réseau (jamais un solde inventé)',
+      () async {
+        final client = ApiClient(
+          httpClient: MockClient((req) async => http.Response('boom', 500)),
+          baseUrl: 'http://test.local',
+        );
+        expect(
+          () => RewardsApi(client).getWallet('tok'),
+          throwsA(isA<ApiException>()),
+        );
+      },
+    );
   });
 }

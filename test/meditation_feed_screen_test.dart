@@ -165,8 +165,7 @@ class _FakeSurface implements RelaxationVideoSurface {
   @override
   Future<void> pause() async {}
   @override
-  Widget? buildView() =>
-      _ready ? const ColoredBox(color: Colors.black) : null;
+  Widget? buildView() => _ready ? const ColoredBox(color: Colors.black) : null;
   @override
   void dispose() => _ready = false;
 }
@@ -247,8 +246,9 @@ class _GatedSurface implements RelaxationVideoSurface {
   @override
   Future<void> pause() async => calls.add('pause');
   @override
-  Widget? buildView() =>
-      _ready ? const ColoredBox(key: Key('gated-surface-view'), color: Colors.black) : null;
+  Widget? buildView() => _ready
+      ? const ColoredBox(key: Key('gated-surface-view'), color: Colors.black)
+      : null;
   @override
   void dispose() => calls.add('dispose');
 }
@@ -410,9 +410,7 @@ void main() {
   );
 
   testWidgets('sans ContentScope -> repli embarqué, aucun crash', (t) async {
-    await t.pumpWidget(
-      const MaterialApp(home: MeditationFeedScreen()),
-    );
+    await t.pumpWidget(const MaterialApp(home: MeditationFeedScreen()));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
     expect(find.byType(MeditationFeedScreen), findsOneWidget);
@@ -434,9 +432,7 @@ void main() {
   group('Indication de swipe (1er usage uniquement)', () {
     testWidgets('jamais montrée -> visible à l\'ouverture', (t) async {
       final repo = _repoWithMeditations([_m('a'), _m('b'), _m('c')]);
-      await t.pumpWidget(
-        _host(repo, hintStore: _FakeHintStore(shown: false)),
-      );
+      await t.pumpWidget(_host(repo, hintStore: _FakeHintStore(shown: false)));
       await t.pumpAndSettle();
 
       expect(
@@ -624,12 +620,18 @@ void main() {
         }
 
         for (final s in env.surfaces) {
-          loadCalls.addAll((s as _GatedSurface).calls.where((c) => c.startsWith('load:')));
+          loadCalls.addAll(
+            (s as _GatedSurface).calls.where((c) => c.startsWith('load:')),
+          );
         }
         // Un catalogue à 1 SEULE vidéo cassée : elle n'est tentée qu'une
         // fois (jamais reproposée par un réapprovisionnement suivant),
         // ensuite le pool abandonne proprement (catalogue épuisé).
-        expect(loadCalls.length, 1, reason: 'jamais de boucle sur une vidéo cassée');
+        expect(
+          loadCalls.length,
+          1,
+          reason: 'jamais de boucle sur une vidéo cassée',
+        );
       },
     );
 

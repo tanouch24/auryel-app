@@ -223,10 +223,7 @@ void main() {
     // Étape 5 (11/11/2026) : on vend des consultations, plus des heures.
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
     expect(find.textContaining('20 min'), findsNothing);
-    expect(
-      find.textContaining('100 réponses chaque mois'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('100 réponses chaque mois'), findsOneWidget);
     expect(find.textContaining('5,49 €', findRichText: true), findsWidgets);
     expect(find.textContaining('heure'), findsNothing);
     expect(find.text('Continuer avec Premium'), findsOneWidget);
@@ -243,10 +240,7 @@ void main() {
     await t.pump();
 
     expect(find.byKey(const Key('premium-plan')), findsOneWidget);
-    expect(
-      find.textContaining('100 réponses chaque mois'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('100 réponses chaque mois'), findsOneWidget);
     // Audit C44 : magasin absent -> aucun montant inventé.
     expect(find.textContaining('6,99 €', findRichText: true), findsNothing);
     expect(

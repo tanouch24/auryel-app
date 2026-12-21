@@ -47,7 +47,8 @@ class SupportApi {
       'subject': subject.trim(),
       'message': message.trim(),
       'category': category.wire,
-      if (appVersion != null && appVersion.isNotEmpty) 'app_version': appVersion,
+      if (appVersion != null && appVersion.isNotEmpty)
+        'app_version': appVersion,
       if (platform != null && platform.isNotEmpty) 'platform': platform,
     };
     await _client.postJson('/api/app/support', body, bearer: bearer);

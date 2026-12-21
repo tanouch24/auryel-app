@@ -28,8 +28,8 @@ class NotificationCoordinator {
     PushTokenRegistrar registrar = const NoopPushTokenRegistrar(),
     this.router = const NotificationRouter(),
     bool Function()? isSignedIn,
-  })  : _registrar = registrar,
-        _isSignedIn = isSignedIn ?? (() => false);
+  }) : _registrar = registrar,
+       _isSignedIn = isSignedIn ?? (() => false);
 
   final AuryelNotificationService service;
   final NotificationRouter router;

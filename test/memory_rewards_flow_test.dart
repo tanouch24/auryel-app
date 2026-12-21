@@ -17,8 +17,11 @@ import 'package:auryel/state/memory_rewards_controller.dart';
 const _base = 'http://test.local';
 
 http.Response _json(Map<String, dynamic> body, [int status = 200]) =>
-    http.Response(jsonEncode(body), status,
-        headers: {'content-type': 'application/json'});
+    http.Response(
+      jsonEncode(body),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
 
 /// Serveur factice : start renvoie toujours un game_id ; complete et progress
 /// sont pilotés par [onComplete] / [progressBody].
@@ -32,36 +35,38 @@ class _FakeServer {
   String? lastStartDifficulty;
 
   MemoryApi get api => MemoryApi(
-        ApiClient(
-          baseUrl: _base,
-          httpClient: MockClient((req) async {
-            if (req.url.path.endsWith('/start')) {
-              startCalls++;
-              final b = jsonDecode(req.body) as Map<String, dynamic>;
-              lastStartDifficulty = b['difficulty'] as String?;
-              return _json({
-                'game_id': 'game-$startCalls',
-                'difficulty': b['difficulty'],
-                'threshold_seconds': 20,
+    ApiClient(
+      baseUrl: _base,
+      httpClient: MockClient((req) async {
+        if (req.url.path.endsWith('/start')) {
+          startCalls++;
+          final b = jsonDecode(req.body) as Map<String, dynamic>;
+          lastStartDifficulty = b['difficulty'] as String?;
+          return _json({
+            'game_id': 'game-$startCalls',
+            'difficulty': b['difficulty'],
+            'threshold_seconds': 20,
+            'stars_reward': 15,
+            'pair_count': 4,
+          });
+        }
+        if (req.url.path.endsWith('/complete')) {
+          completeCalls++;
+          final fn = onComplete;
+          if (fn == null) return _json(const {'error': 'x'}, 503);
+          return _json(fn(lastStartDifficulty ?? 'easy'));
+        }
+        return _json(
+          progressBody ??
+              const {
+                'eligible_today': true,
                 'stars_reward': 15,
-                'pair_count': 4,
-              });
-            }
-            if (req.url.path.endsWith('/complete')) {
-              completeCalls++;
-              final fn = onComplete;
-              if (fn == null) return _json(const {'error': 'x'}, 503);
-              return _json(fn(lastStartDifficulty ?? 'easy'));
-            }
-            return _json(progressBody ??
-                const {
-                  'eligible_today': true,
-                  'stars_reward': 15,
-                  'difficulties': [],
-                });
-          }),
-        ),
-      );
+                'difficulties': [],
+              },
+        );
+      }),
+    ),
+  );
 }
 
 Widget _host(MemoryRewardsController controller, {MemoryStats? stats}) =>
@@ -121,17 +126,19 @@ void main() {
     expect(s.lastStartDifficulty, 'easy');
   });
 
-  testWidgets('victoire sous le seuil -> « Bravo » + Étoiles gagnées', (t) async {
+  testWidgets('victoire sous le seuil -> « Bravo » + Étoiles gagnées', (
+    t,
+  ) async {
     final s = _FakeServer()
       ..onComplete = (_) => {
-            'status': 'completed',
-            'difficulty': 'easy',
-            'elapsed_seconds': 12,
-            'reward_credited': true,
-            'stars_awarded': 15,
-            'stars_reward': 15,
-            'outcome': 'rewarded',
-          };
+        'status': 'completed',
+        'difficulty': 'easy',
+        'elapsed_seconds': 12,
+        'reward_credited': true,
+        'stars_awarded': 15,
+        'stars_reward': 15,
+        'outcome': 'rewarded',
+      };
     await t.pumpWidget(_host(_controller(s)));
     await t.pumpAndSettle();
     await _startLevel(t, 'Facile');
@@ -140,8 +147,10 @@ void main() {
     expect(s.completeCalls, 1);
     expect(find.text('Bravo'), findsOneWidget);
     expect(find.text('Ta partie est terminée.'), findsOneWidget);
-    expect(find.textContaining('Les jeux restent des fonctionnalités de contenu.'),
-        findsOneWidget);
+    expect(
+      find.textContaining('Les jeux restent des fonctionnalités de contenu.'),
+      findsOneWidget,
+    );
     expect(find.text('Rejouer'), findsOneWidget);
     expect(find.text('Changer de niveau'), findsOneWidget);
     // Pas de vocabulaire casino / jackpot.
@@ -149,18 +158,19 @@ void main() {
     expect(find.textContaining('€'), findsNothing);
   });
 
-  testWidgets('victoire trop lente -> message seuil, aucune promesse tenue',
-      (t) async {
+  testWidgets('victoire trop lente -> message seuil, aucune promesse tenue', (
+    t,
+  ) async {
     final s = _FakeServer()
       ..onComplete = (_) => {
-            'status': 'completed',
-            'difficulty': 'easy',
-            'elapsed_seconds': 30,
-            'reward_credited': false,
-            'stars_awarded': 0,
-            'stars_reward': 15,
-            'outcome': 'time_limit_exceeded',
-          };
+        'status': 'completed',
+        'difficulty': 'easy',
+        'elapsed_seconds': 30,
+        'reward_credited': false,
+        'stars_awarded': 0,
+        'stars_reward': 15,
+        'outcome': 'time_limit_exceeded',
+      };
     await t.pumpWidget(_host(_controller(s)));
     await t.pumpAndSettle();
     await _startLevel(t, 'Facile');
@@ -175,31 +185,34 @@ void main() {
   });
 
   testWidgets(
-      'récompense déjà obtenue aujourd’hui -> message, aucun cooldown 7 j',
-      (t) async {
-    final s = _FakeServer()
-      ..onComplete = (_) => {
-            'status': 'completed',
-            'difficulty': 'easy',
-            'reward_credited': false,
-            'stars_awarded': 0,
-            'stars_reward': 15,
-            'outcome': 'daily_limit_reached',
-          };
-    await t.pumpWidget(_host(_controller(s)));
-    await t.pumpAndSettle();
-    await _startLevel(t, 'Facile');
-    await _winCurrentGame(t);
+    'récompense déjà obtenue aujourd’hui -> message, aucun cooldown 7 j',
+    (t) async {
+      final s = _FakeServer()
+        ..onComplete = (_) => {
+          'status': 'completed',
+          'difficulty': 'easy',
+          'reward_credited': false,
+          'stars_awarded': 0,
+          'stars_reward': 15,
+          'outcome': 'daily_limit_reached',
+        };
+      await t.pumpWidget(_host(_controller(s)));
+      await t.pumpAndSettle();
+      await _startLevel(t, 'Facile');
+      await _winCurrentGame(t);
 
-    expect(find.text('Partie terminée'), findsOneWidget);
-    expect(find.text('Cette partie est déjà terminée.'),
-        findsOneWidget);
-    expect(find.text('Reviens demain pour une nouvelle partie.'),
-        findsOneWidget);
-  });
+      expect(find.text('Partie terminée'), findsOneWidget);
+      expect(find.text('Cette partie est déjà terminée.'), findsOneWidget);
+      expect(
+        find.text('Reviens demain pour une nouvelle partie.'),
+        findsOneWidget,
+      );
+    },
+  );
 
-  testWidgets('échec réseau sur complete -> fin neutre, jeu rejouable',
-      (t) async {
+  testWidgets('échec réseau sur complete -> fin neutre, jeu rejouable', (
+    t,
+  ) async {
     final s = _FakeServer(); // onComplete null -> 503
     await t.pumpWidget(_host(_controller(s)));
     await t.pumpAndSettle();
@@ -215,9 +228,9 @@ void main() {
     expect(_state(t).debugGame.isWon, isFalse);
   });
 
-  testWidgets(
-      'menu : seuils 20/40/80 sans récompense Stars visible',
-      (t) async {
+  testWidgets('menu : seuils 20/40/80 sans récompense Stars visible', (
+    t,
+  ) async {
     final future = DateTime.now().add(const Duration(days: 1));
     final s = _FakeServer(
       progressBody: {
@@ -249,17 +262,20 @@ void main() {
       t.view.physicalSize = Size(w, 900);
       addTearDown(t.view.reset);
 
-      final s = _FakeServer(progressBody: {
-        'eligible_today': false,
-        'stars_reward': 15,
-        'next_reset_at':
-            DateTime.now().add(const Duration(days: 1)).toIso8601String(),
-        'difficulties': [
-          {'difficulty': 'easy', 'threshold_seconds': 20, 'pair_count': 4},
-          {'difficulty': 'medium', 'threshold_seconds': 40, 'pair_count': 6},
-          {'difficulty': 'hard', 'threshold_seconds': 80, 'pair_count': 8},
-        ],
-      });
+      final s = _FakeServer(
+        progressBody: {
+          'eligible_today': false,
+          'stars_reward': 15,
+          'next_reset_at': DateTime.now()
+              .add(const Duration(days: 1))
+              .toIso8601String(),
+          'difficulties': [
+            {'difficulty': 'easy', 'threshold_seconds': 20, 'pair_count': 4},
+            {'difficulty': 'medium', 'threshold_seconds': 40, 'pair_count': 6},
+            {'difficulty': 'hard', 'threshold_seconds': 80, 'pair_count': 8},
+          ],
+        },
+      );
       await t.pumpWidget(_host(_controller(s)));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull, reason: '${w.toInt()} dp');

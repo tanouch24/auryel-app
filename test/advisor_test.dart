@@ -24,8 +24,11 @@ void main() {
       'et 10 clés distinctes', () {
     final ascii = RegExp(r'^[a-z]+$');
     for (final a in kAdvisors) {
-      expect(ascii.hasMatch(a.guideKey), isTrue,
-          reason: '${a.name} -> ${a.guideKey}');
+      expect(
+        ascii.hasMatch(a.guideKey),
+        isTrue,
+        reason: '${a.name} -> ${a.guideKey}',
+      );
     }
     // Séléra/Maïa/Kaël/Théa/Raphaël ont des accents : la clé n'en a jamais.
     expect(advisorByNameOrNull('Séléna')!.guideKey, 'selena');

@@ -220,18 +220,12 @@ void main() {
       ecransJeux: _tousLesEcrans,
     );
     expect(find.text('La Salle du Tarot'), findsOneWidget);
-    expect(
-      t.widget<Text>(find.byKey(const Key('salle-solde'))).data,
-      '4 jetons',
-    );
-    expect(find.byKey(const Key('salle-echanger')), findsOneWidget);
+    expect(find.byKey(const Key('salle-solde')), findsNothing);
+    expect(find.byKey(const Key('salle-echanger')), findsNothing);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(
       t.widget<Text>(find.byKey(const Key('salle-serie'))).data,
-      'Jour 3 sur 7 — 5 jetons au 7e jour',
-    );
-    expect(
-      t.widget<Text>(find.byKey(const Key('salle-info-jetons'))).data,
-      'Tes jetons du jour sont gagnés',
+      'Jour 3 sur 7',
     );
     for (final (j, nom, etat) in const [
       ('carte', 'Une carte', 'À jouer'),
@@ -247,29 +241,10 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('le solde n’est jamais coupé, même à trois chiffres', (t) async {
-    for (final jetons in [4, 120]) {
-      await _ouvrir(t, chargerEtat: () async => _etat(jetons: jetons));
-      final solde = t.renderObject<RenderParagraph>(
-        find.byKey(const Key('salle-solde')),
-      );
-      expect(solde.didExceedMaxLines, isFalse, reason: '$jetons jetons');
-      await t.pumpWidget(const SizedBox());
-    }
-  });
-
   testWidgets('la carte du jour déjà tirée : table « Jouée »', (t) async {
     await TiragesDuJour.marquer(TiragesDuJour.carteDuJour);
     await _ouvrir(t, chargerEtat: () async => _etat(joues: {}));
     expect(_dans('salle-jeu-carte', find.text('Jouée')), findsOneWidget);
-  });
-
-  testWidgets('jetons du jour pas encore pris : invitation', (t) async {
-    await _ouvrir(t, chargerEtat: () async => _etat(pris: false, joues: {}));
-    expect(
-      t.widget<Text>(find.byKey(const Key('salle-info-jetons'))).data,
-      'Le premier jeu du jour t’offre des jetons',
-    );
   });
 
   testWidgets('sans écran de jeu branché : « Bientôt »', (t) async {
@@ -521,19 +496,6 @@ void main() {
     }
   });
 
-  testWidgets('Échanger ouvre la feuille d’échange', (t) async {
-    await _ouvrir(t, chargerEtat: () async => _etat());
-    await t.tap(find.byKey(const Key('salle-echanger')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('echange-feuille')), findsOneWidget);
-    expect(find.byKey(const Key('echange-reponse')), findsOneWidget);
-  });
-
-  testWidgets('sans offre : pas de bouton Échanger', (t) async {
-    await _ouvrir(t, chargerEtat: () async => _etat(echanges: const []));
-    expect(find.byKey(const Key('salle-echanger')), findsNothing);
-  });
-
   testWidgets('indisponible : l’écran se ferme', (t) async {
     await _ouvrir(t, chargerEtat: () async => _etat(disponible: false));
     expect(find.byType(SalleTarotScreen), findsNothing);
@@ -572,7 +534,7 @@ void main() {
   testWidgets('série vide : texte d’encouragement', (t) async {
     await _ouvrir(t, chargerEtat: () async => _etat(jours: 0, joues: {}));
     final s = t.widget<Text>(find.byKey(const Key('salle-serie'))).data!;
-    expect(s, contains('5 jetons au 7e jour'));
+    expect(s, 'Commence ta série du jour');
     expect(s, isNot(contains('Jour 0')));
   });
 
@@ -616,7 +578,7 @@ void main() {
   group('SalleResultat', () {
     Widget hote(Widget w) => MaterialApp(home: Scaffold(body: w));
 
-    testWidgets('gain et série affichés', (t) async {
+    testWidgets('aucun jeton affiché, même avec un gain serveur', (t) async {
       await t.pumpWidget(
         hote(
           const SalleResultat(
@@ -633,14 +595,9 @@ void main() {
         _dans('salle-resultat-message', find.text('Le Lion veille sur toi.')),
         findsOneWidget,
       );
-      expect(
-        t.widget<Text>(find.byKey(const Key('salle-resultat-gain'))).data,
-        '+2 jetons',
-      );
-      expect(
-        t.widget<Text>(find.byKey(const Key('salle-resultat-serie'))).data,
-        'Série de 7 jours : +5 jetons',
-      );
+      expect(find.byKey(const Key('salle-resultat-gain')), findsNothing);
+      expect(find.byKey(const Key('salle-resultat-serie')), findsNothing);
+      expect(find.textContaining('jeton'), findsNothing);
     });
 
     testWidgets('gain 0 : aucun « +0 », pas de ligne de série', (t) async {
@@ -651,89 +608,6 @@ void main() {
       expect(find.byKey(const Key('salle-resultat-gain')), findsNothing);
       expect(find.byKey(const Key('salle-resultat-serie')), findsNothing);
       expect(find.textContaining('+0'), findsNothing);
-    });
-
-    testWidgets('un seul jeton : singulier', (t) async {
-      await t.pumpWidget(
-        hote(const SalleResultat(message: 'Avance.', gain: 1, bonusSerie: 0)),
-      );
-      await t.pumpAndSettle();
-      expect(
-        t.widget<Text>(find.byKey(const Key('salle-resultat-gain'))).data,
-        '+1 jeton',
-      );
-    });
-  });
-
-  group('suite d’un échange : la Salle se ferme avant l’onglet', () {
-    testWidgets('depuis la feuille d’échange de la Salle', (t) async {
-      final nav = GlobalKey<NavigatorState>();
-      final suites = <String>[];
-      final pilePleine = <bool>[];
-      await _ouvrir(
-        t,
-        chargerEtat: () async => _etat(jetons: 12),
-        navigatorKey: nav,
-        onSuite: (c) {
-          suites.add(c);
-          pilePleine.add(nav.currentState!.canPop());
-        },
-      );
-      await t.tap(find.byKey(const Key('salle-echanger')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('echange-reponse')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('echange-confirmer')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('echange-suite-reponse')));
-      await t.pumpAndSettle();
-      expect(suites, ['reponse']);
-      // Au moment de changer d'onglet, il ne reste que l'écran d'origine.
-      expect(pilePleine, [false]);
-      expect(find.byType(SalleTarotScreen), findsNothing);
-      expect(find.byKey(const Key('echange-feuille')), findsNothing);
-      expect(find.byKey(const Key('ouvrir')), findsOneWidget);
-      expect(t.takeException(), isNull);
-    });
-
-    testWidgets('depuis la machine ouverte dans la Salle', (t) async {
-      final nav = GlobalKey<NavigatorState>();
-      final suites = <String>[];
-      final pilePleine = <bool>[];
-      await _ouvrir(
-        t,
-        chargerEtat: () async => _etat(jetons: 12),
-        machine: const MachineEtat(
-          disponible: true,
-          jetons: 12,
-          echanges: [MachineEchangeOffre(choix: 'reponse', cout: 10)],
-        ),
-        navigatorKey: nav,
-        onSuite: (c) {
-          suites.add(c);
-          pilePleine.add(nav.currentState!.canPop());
-        },
-      );
-      await _asseoir(t, 'machine');
-      await t.tap(find.byKey(const Key('salle-jouer')));
-      await t.pumpAndSettle();
-      expect(find.byType(MachineArcanesScreen), findsOneWidget);
-      await t.tap(find.byKey(const Key('machine-echanger')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('echange-reponse')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('echange-confirmer')));
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const Key('echange-suite-reponse')));
-      await t.pumpAndSettle();
-      expect(suites, ['reponse']);
-      expect(pilePleine, [false]);
-      expect(find.byType(MachineArcanesScreen), findsNothing);
-      expect(find.byType(SalleTarotScreen), findsNothing);
-      expect(find.byKey(const Key('ouvrir')), findsOneWidget);
-      // L'écran d'origine reste : rien n'a été fermé en trop.
-      expect(nav.currentState!.canPop(), isFalse);
-      expect(t.takeException(), isNull);
     });
   });
 }

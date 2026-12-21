@@ -277,28 +277,27 @@ void main() {
     expect(chat.initialMessage, 'Je viens de terminer mon réveil Auryel.');
   });
 
-  testWidgets(
-    '« Parler à mon guide » ouvre le SÉLECTEUR (jamais un guide '
-    'imposé) puis, sans fil existant, `openAdvisor` -> ChatScreen',
-    (tester) async {
-      final e = _env();
-      await _pump(tester, e);
+  testWidgets('« Parler à mon guide » ouvre le SÉLECTEUR (jamais un guide '
+      'imposé) puis, sans fil existant, `openAdvisor` -> ChatScreen', (
+    tester,
+  ) async {
+    final e = _env();
+    await _pump(tester, e);
 
-      await tester.tap(find.text('Parler à mon guide'));
-      await tester.pumpAndSettle();
-      expect(find.byType(AdvisorSelectorScreen), findsOneWidget);
+    await tester.tap(find.text('Parler à mon guide'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AdvisorSelectorScreen), findsOneWidget);
 
-      await tester.tap(find.text('Parler avec Séléna'));
-      await tester.pumpAndSettle();
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Parler avec Séléna'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
 
-      expect(e.openBodies.single, {'advisor_id': 'selena'});
-      final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
-      expect(chat.consultationId, 'c-open-selena');
-      expect(chat.advisor.name, 'Séléna');
-    },
-  );
+    expect(e.openBodies.single, {'advisor_id': 'selena'});
+    final chat = tester.widget<ChatScreen>(find.byType(ChatScreen));
+    expect(chat.consultationId, 'c-open-selena');
+    expect(chat.advisor.name, 'Séléna');
+  });
 
   testWidgets('un fil existant pour ce guide est REPRIS (jamais de 2e '
       '`POST /open`)', (tester) async {

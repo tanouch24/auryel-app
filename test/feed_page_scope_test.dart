@@ -51,26 +51,25 @@ void main() {
     expect(FeedPageScope.maybeOf(ctx), isNull);
   });
 
-  testWidgets(
-    'updateShouldNotify -> true si activeIndex OU pageIndex change',
-    (t) async {
-      final widgetA = FeedPageScope(
-        pageIndex: 0,
-        activeIndex: 0,
-        child: Container(),
-      );
-      final widgetB = FeedPageScope(
-        pageIndex: 0,
-        activeIndex: 1,
-        child: Container(),
-      );
-      final widgetC = FeedPageScope(
-        pageIndex: 0,
-        activeIndex: 0,
-        child: Container(),
-      );
-      expect(widgetB.updateShouldNotify(widgetA), isTrue);
-      expect(widgetC.updateShouldNotify(widgetA), isFalse);
-    },
-  );
+  testWidgets('updateShouldNotify -> true si activeIndex OU pageIndex change', (
+    t,
+  ) async {
+    final widgetA = FeedPageScope(
+      pageIndex: 0,
+      activeIndex: 0,
+      child: Container(),
+    );
+    final widgetB = FeedPageScope(
+      pageIndex: 0,
+      activeIndex: 1,
+      child: Container(),
+    );
+    final widgetC = FeedPageScope(
+      pageIndex: 0,
+      activeIndex: 0,
+      child: Container(),
+    );
+    expect(widgetB.updateShouldNotify(widgetA), isTrue);
+    expect(widgetC.updateShouldNotify(widgetA), isFalse);
+  });
 }

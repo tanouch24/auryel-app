@@ -67,7 +67,9 @@ class RelaxationVideo {
     if (id.isEmpty) return null;
     if (!(url.startsWith('http://') || url.startsWith('https://'))) return null;
 
-    final rawTitle = (j['title'] is String) ? (j['title'] as String).trim() : '';
+    final rawTitle = (j['title'] is String)
+        ? (j['title'] as String).trim()
+        : '';
     final rawCat = (j['category'] is String)
         ? (j['category'] as String).trim()
         : '';

@@ -19,8 +19,10 @@ void main() {
     expect(AuryelText.bodyText().fontFamily, 'Inter');
     expect(AuryelText.bodySecondary().fontFamily, 'Inter');
     expect(AuryelText.button().fontFamily, 'Inter');
-    expect(AuryelText.navLabel(color: const Color(0xFFFFFFFF)).fontFamily,
-        'Inter');
+    expect(
+      AuryelText.navLabel(color: const Color(0xFFFFFFFF)).fontFamily,
+      'Inter',
+    );
     expect(AuryelText.overline().fontFamily, 'Inter');
   });
 
@@ -29,8 +31,10 @@ void main() {
     expect(fallback, isNotEmpty);
     for (final f in fallback) {
       expect(f.toLowerCase().contains('http'), isFalse);
-      expect(f.toLowerCase().contains('serif') && f.toLowerCase() != 'sans-serif',
-          isFalse);
+      expect(
+        f.toLowerCase().contains('serif') && f.toLowerCase() != 'sans-serif',
+        isFalse,
+      );
       expect(f.toLowerCase(), isNot(contains('cormorant')));
     }
   });
@@ -48,8 +52,9 @@ void main() {
     }
   });
 
-  testWidgets('un écran sous AuryelTheme hérite bien de la famille Inter',
-      (tester) async {
+  testWidgets('un écran sous AuryelTheme hérite bien de la famille Inter', (
+    tester,
+  ) async {
     late TextStyle resolved;
     await tester.pumpWidget(
       MaterialApp(
@@ -65,8 +70,7 @@ void main() {
     expect(resolved.fontFamily, 'Inter');
   });
 
-  test('pubspec : Inter est déclarée en asset LOCAL (4 graisses), pas google_fonts',
-      () {
+  test('pubspec : Inter est déclarée en asset LOCAL (4 graisses), pas google_fonts', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
 
     // Famille déclarée.
@@ -84,7 +88,12 @@ void main() {
     }
 
     // Graisses 400 / 500 / 600 / 700.
-    for (final w in const ['weight: 400', 'weight: 500', 'weight: 600', 'weight: 700']) {
+    for (final w in const [
+      'weight: 400',
+      'weight: 500',
+      'weight: 600',
+      'weight: 700',
+    ]) {
       expect(pubspec, contains(w));
     }
 
@@ -100,10 +109,16 @@ void main() {
     final importRe = RegExp(r'''import\s+['"]package:google_fonts''');
     for (final f in dartFiles) {
       final src = f.readAsStringSync();
-      expect(importRe.hasMatch(src), isFalse,
-          reason: '${f.path} importe google_fonts');
-      expect(src.contains('GoogleFonts.'), isFalse,
-          reason: '${f.path} utilise GoogleFonts');
+      expect(
+        importRe.hasMatch(src),
+        isFalse,
+        reason: '${f.path} importe google_fonts',
+      );
+      expect(
+        src.contains('GoogleFonts.'),
+        isFalse,
+        reason: '${f.path} utilise GoogleFonts',
+      );
     }
   });
 }

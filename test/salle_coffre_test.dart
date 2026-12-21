@@ -110,7 +110,7 @@ void main() {
         ['coffre', i],
       ]);
       expect(find.textContaining('Une porte s’ouvre'), findsOneWidget);
-      expect(find.text('+2 jetons'), findsOneWidget);
+      expect(find.textContaining('jeton'), findsNothing);
       // Le titre du résultat : l'arcane du coffre choisi.
       const noms = ["L'Étoile", 'Le Soleil', 'La Lune'];
       expect(find.text(noms[i]), findsWidgets);
@@ -203,7 +203,7 @@ void main() {
     );
     expect(appels, 0);
     expect(find.text('Ta force tranquille te porte.'), findsOneWidget);
-    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.text('La Force'), findsWidgets);
     await t.tap(find.byKey(const Key('coffre-0')));
     await t.pumpAndSettle();
@@ -248,7 +248,7 @@ void main() {
     await t.pump();
     expect(find.text('Déjà ouvert.'), findsOneWidget);
     await t.pumpAndSettle();
-    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(
       t.getSemantics(find.byKey(const Key('coffre-0'))).label,
       contains('ton coffre'),

@@ -245,100 +245,121 @@ void main() {
     );
 
     // ---- LOT 11 : contrat serveur RÉEL = clé `meditations` ----
-    test('LOT11 — contrat production {version, catalog_version, meditations:[…]}'
-        ' est parsé', () async {
-      final api = _api(
-        MockClient(
-          (_) async => _json({
-            'version': 1,
-            'catalog_version': 'abc',
-            'meditations': [
+    test(
+      'LOT11 — contrat production {version, catalog_version, meditations:[…]}'
+      ' est parsé',
+      () async {
+        final api = _api(
+          MockClient(
+            (_) async => _json(
               {
-                'id': 'quand-tu-attends-un-message',
-                'slug': 'quand-tu-attends-un-message',
-                'title': 'Quand tu attends un message',
-                'audio_url':
-                    'https://pub-xxx.r2.dev/m%C3%A9ditations/21-quand-tu-attends-un-message.mp3',
-                'category': 'amour',
-                'duration_seconds': 0,
+                'version': 1,
+                'catalog_version': 'abc',
+                'meditations': [
+                  {
+                    'id': 'quand-tu-attends-un-message',
+                    'slug': 'quand-tu-attends-un-message',
+                    'title': 'Quand tu attends un message',
+                    'audio_url': 'https://pub-xxx.r2.dev/m%C3%A9ditations/21-quand-tu-attends-un-message.mp3',
+                    'category': 'amour',
+                    'duration_seconds': 0,
+                  },
+                ],
               },
-            ],
-          }, 200, {'etag': 'abc'}),
-        ),
-      );
-      final res = await api.meditations();
-      expect(res.ok, isTrue);
-      expect(res.items, hasLength(1));
-      expect(res.items.single.id, 'quand-tu-attends-un-message');
-      expect(
-        res.items.single.playbackSource,
-        startsWith('https://pub-xxx.r2.dev/'),
-      );
-      expect(res.catalogVersion, 'abc');
-    });
+              200,
+              {'etag': 'abc'},
+            ),
+          ),
+        );
+        final res = await api.meditations();
+        expect(res.ok, isTrue);
+        expect(res.items, hasLength(1));
+        expect(res.items.single.id, 'quand-tu-attends-un-message');
+        expect(
+          res.items.single.playbackSource,
+          startsWith('https://pub-xxx.r2.dev/'),
+        );
+        expect(res.catalogVersion, 'abc');
+      },
+    );
 
-    test('LOT11 — 50 entrées sous la clé `meditations` sont TOUTES parsées',
-        () async {
-      final fifty = [
-        for (var i = 1; i <= 50; i++)
-          {
-            'id': 'med-$i',
-            'slug': 'med-$i',
-            'title': 'Méditation $i',
-            'audio_url': 'https://pub-xxx.r2.dev/m%C3%A9ditations/$i.mp3',
-            'sort_order': i,
-          },
-      ];
-      final api = _api(
-        MockClient(
-          (_) async => _json({'catalog_version': 'v50', 'meditations': fifty}),
-        ),
-      );
-      final res = await api.meditations();
-      expect(res.items, hasLength(50));
-      expect(res.items.first.id, 'med-1');
-      expect(res.items.last.id, 'med-50');
-    });
+    test(
+      'LOT11 — 50 entrées sous la clé `meditations` sont TOUTES parsées',
+      () async {
+        final fifty = [
+          for (var i = 1; i <= 50; i++)
+            {
+              'id': 'med-$i',
+              'slug': 'med-$i',
+              'title': 'Méditation $i',
+              'audio_url': 'https://pub-xxx.r2.dev/m%C3%A9ditations/$i.mp3',
+              'sort_order': i,
+            },
+        ];
+        final api = _api(
+          MockClient(
+            (_) async =>
+                _json({'catalog_version': 'v50', 'meditations': fifty}),
+          ),
+        );
+        final res = await api.meditations();
+        expect(res.items, hasLength(50));
+        expect(res.items.first.id, 'med-1');
+        expect(res.items.last.id, 'med-50');
+      },
+    );
 
-    test('LOT11 — repli : ancienne réponse avec `items` reste acceptée',
-        () async {
-      final api = _api(
-        MockClient(
-          (_) async => _json({
-            'catalog_version': 'legacy',
-            'items': [
-              {
-                'id': 'legacy-1',
-                'title': 'Ancienne clé',
-                'audio_url': 'https://cdn/legacy.m4a',
-              },
-            ],
-          }),
-        ),
-      );
-      final res = await api.meditations();
-      expect(res.items, hasLength(1));
-      expect(res.items.single.id, 'legacy-1');
-    });
+    test(
+      'LOT11 — repli : ancienne réponse avec `items` reste acceptée',
+      () async {
+        final api = _api(
+          MockClient(
+            (_) async => _json({
+              'catalog_version': 'legacy',
+              'items': [
+                {
+                  'id': 'legacy-1',
+                  'title': 'Ancienne clé',
+                  'audio_url': 'https://cdn/legacy.m4a',
+                },
+              ],
+            }),
+          ),
+        );
+        final res = await api.meditations();
+        expect(res.items, hasLength(1));
+        expect(res.items.single.id, 'legacy-1');
+      },
+    );
 
-    test('LOT11 — `meditations` prioritaire sur `items` si les deux présents',
-        () async {
-      final api = _api(
-        MockClient(
-          (_) async => _json({
-            'catalog_version': 'both',
-            'meditations': [
-              {'id': 'new', 'title': 'Nouvelle', 'audio_url': 'https://cdn/n.m4a'},
-            ],
-            'items': [
-              {'id': 'old', 'title': 'Ancienne', 'audio_url': 'https://cdn/o.m4a'},
-            ],
-          }),
-        ),
-      );
-      final res = await api.meditations();
-      expect(res.items.map((m) => m.id), ['new']);
-    });
+    test(
+      'LOT11 — `meditations` prioritaire sur `items` si les deux présents',
+      () async {
+        final api = _api(
+          MockClient(
+            (_) async => _json({
+              'catalog_version': 'both',
+              'meditations': [
+                {
+                  'id': 'new',
+                  'title': 'Nouvelle',
+                  'audio_url': 'https://cdn/n.m4a',
+                },
+              ],
+              'items': [
+                {
+                  'id': 'old',
+                  'title': 'Ancienne',
+                  'audio_url': 'https://cdn/o.m4a',
+                },
+              ],
+            }),
+          ),
+        );
+        final res = await api.meditations();
+        expect(res.items.map((m) => m.id), ['new']);
+      },
+    );
   });
 
   group('ContentApi.meditationVideos — catalogue serveur dynamique', () {
@@ -349,15 +370,43 @@ void main() {
           httpClient: MockClient((_) async {
             final entries = revision == 0
                 ? [
-                    {'id': 'a', 'title': 'A', 'video_url': 'https://cdn/a.mp4', 'object_key': 'meditations/a.mp4'},
-                    {'id': 'b', 'title': 'B', 'video_url': 'https://cdn/b.mp4', 'object_key': 'meditations/b.mp4'},
+                    {
+                      'id': 'a',
+                      'title': 'A',
+                      'video_url': 'https://cdn/a.mp4',
+                      'object_key': 'meditations/a.mp4',
+                    },
+                    {
+                      'id': 'b',
+                      'title': 'B',
+                      'video_url': 'https://cdn/b.mp4',
+                      'object_key': 'meditations/b.mp4',
+                    },
                   ]
                 : [
-                    {'id': 'a', 'title': 'A', 'video_url': 'https://cdn/a.mp4', 'object_key': 'meditations/a.mp4'},
-                    {'id': 'b', 'title': 'B', 'video_url': 'https://cdn/b.mp4', 'object_key': 'meditations/b.mp4'},
-                    {'id': 'c', 'title': 'C', 'video_url': 'https://cdn/c.mp4', 'object_key': 'meditations/c.mp4'},
+                    {
+                      'id': 'a',
+                      'title': 'A',
+                      'video_url': 'https://cdn/a.mp4',
+                      'object_key': 'meditations/a.mp4',
+                    },
+                    {
+                      'id': 'b',
+                      'title': 'B',
+                      'video_url': 'https://cdn/b.mp4',
+                      'object_key': 'meditations/b.mp4',
+                    },
+                    {
+                      'id': 'c',
+                      'title': 'C',
+                      'video_url': 'https://cdn/c.mp4',
+                      'object_key': 'meditations/c.mp4',
+                    },
                   ];
-            return _json({'catalog_version': 'v$revision', 'meditation_videos': entries});
+            return _json({
+              'catalog_version': 'v$revision',
+              'meditation_videos': entries,
+            });
           }),
           baseUrl: 'http://test.local',
         ),
@@ -369,20 +418,45 @@ void main() {
       expect(refreshed.videos.map((v) => v.id), ['a', 'b', 'c']);
     });
 
-    test('accepte les deux préfixes Méditations et refuse Wake/Ebooks', () async {
-      final api = _api(
-        MockClient((_) async => _json({
-          'catalog_version': 'mixed',
-          'meditation_videos': [
-            {'id': 'wake', 'title': 'Wake', 'video_url': 'https://cdn/w.mp4', 'object_key': 'wake-videos/w.mp4'},
-            {'id': 'ebook', 'title': 'Ebook', 'video_url': 'https://cdn/e.mp4', 'object_key': 'ebooks/file.pdf'},
-            {'id': 'med', 'title': 'Med', 'video_url': 'https://cdn/m.mp4', 'object_key': 'meditations/m.mp4'},
-            {'id': 'accented', 'title': 'Accentué', 'video_url': 'https://cdn/a.mp4', 'object_key': 'méditations/a.mp4'},
-          ],
-        })),
-      );
-      final result = await api.meditationVideos();
-      expect(result.videos.map((v) => v.id), ['med', 'accented']);
-    });
+    test(
+      'accepte les deux préfixes Méditations et refuse Wake/Ebooks',
+      () async {
+        final api = _api(
+          MockClient(
+            (_) async => _json({
+              'catalog_version': 'mixed',
+              'meditation_videos': [
+                {
+                  'id': 'wake',
+                  'title': 'Wake',
+                  'video_url': 'https://cdn/w.mp4',
+                  'object_key': 'wake-videos/w.mp4',
+                },
+                {
+                  'id': 'ebook',
+                  'title': 'Ebook',
+                  'video_url': 'https://cdn/e.mp4',
+                  'object_key': 'ebooks/file.pdf',
+                },
+                {
+                  'id': 'med',
+                  'title': 'Med',
+                  'video_url': 'https://cdn/m.mp4',
+                  'object_key': 'meditations/m.mp4',
+                },
+                {
+                  'id': 'accented',
+                  'title': 'Accentué',
+                  'video_url': 'https://cdn/a.mp4',
+                  'object_key': 'méditations/a.mp4',
+                },
+              ],
+            }),
+          ),
+        );
+        final result = await api.meditationVideos();
+        expect(result.videos.map((v) => v.id), ['med', 'accented']);
+      },
+    );
   });
 }

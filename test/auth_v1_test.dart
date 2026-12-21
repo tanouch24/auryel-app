@@ -296,9 +296,7 @@ void main() {
   // R9/R10 — password_not_set : message spécifique, aucun faux reset
   // -------------------------------------------------------------------------
   testWidgets('9/10 — 409 password_not_set : message legacy + « Définir mon '
-      'mot de passe » ouvre la demande de lien par e-mail', (
-    t,
-  ) async {
+      'mot de passe » ouvre la demande de lien par e-mail', (t) async {
     final b = _build((_) async => _json({'error': 'password_not_set'}, 409));
     await t.pumpWidget(_wrap(const EmailAuthScreen(), b));
     await _typeLogin(t);

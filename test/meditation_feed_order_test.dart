@@ -6,13 +6,16 @@ import 'package:auryel/data/meditation_feed_order.dart';
 
 void main() {
   group('MeditationFeedOrder.shuffle', () {
-    test('contient exactement les mêmes éléments (aucune perte, aucun ajout)', () {
-      final order = MeditationFeedOrder(random: Random(1));
-      final items = List.generate(12, (i) => 'm$i');
-      final shuffled = order.shuffle(items);
-      expect(shuffled.toSet(), items.toSet());
-      expect(shuffled.length, items.length);
-    });
+    test(
+      'contient exactement les mêmes éléments (aucune perte, aucun ajout)',
+      () {
+        final order = MeditationFeedOrder(random: Random(1));
+        final items = List.generate(12, (i) => 'm$i');
+        final shuffled = order.shuffle(items);
+        expect(shuffled.toSet(), items.toSet());
+        expect(shuffled.length, items.length);
+      },
+    );
 
     test('ne modifie jamais la liste reçue', () {
       final order = MeditationFeedOrder(random: Random(2));
@@ -35,7 +38,9 @@ void main() {
         final items = List.generate(10, (i) => 'm$i');
         final seen = <String>{};
         for (var seed = 0; seed < 30; seed++) {
-          seen.add(MeditationFeedOrder(random: Random(seed)).shuffle(items).join(','));
+          seen.add(
+            MeditationFeedOrder(random: Random(seed)).shuffle(items).join(','),
+          );
         }
         expect(seen.length, greaterThan(1));
       },
@@ -60,30 +65,30 @@ void main() {
   });
 
   group('MeditationFeedOrder.reshuffle — jointure entre deux tours', () {
-    test('contient toujours exactement les mêmes éléments que le catalogue', () {
-      final order = MeditationFeedOrder(random: Random(4));
-      final items = List.generate(8, (i) => 'm$i');
-      final next = order.reshuffle(items, 'm3');
-      expect(next.toSet(), items.toSet());
-      expect(next.length, items.length);
-    });
-
     test(
-      'le 1er élément du nouveau tour n\'est JAMAIS le dernier élément du '
-      'tour précédent (anti-répétition immédiate à la jointure)',
+      'contient toujours exactement les mêmes éléments que le catalogue',
       () {
-        for (var seed = 0; seed < 200; seed++) {
-          final order = MeditationFeedOrder(random: Random(seed));
-          final items = List.generate(6, (i) => 'm$i');
-          final next = order.reshuffle(items, 'm2');
-          expect(
-            next.first,
-            isNot('m2'),
-            reason: 'seed=$seed a produit une répétition immédiate',
-          );
-        }
+        final order = MeditationFeedOrder(random: Random(4));
+        final items = List.generate(8, (i) => 'm$i');
+        final next = order.reshuffle(items, 'm3');
+        expect(next.toSet(), items.toSet());
+        expect(next.length, items.length);
       },
     );
+
+    test('le 1er élément du nouveau tour n\'est JAMAIS le dernier élément du '
+        'tour précédent (anti-répétition immédiate à la jointure)', () {
+      for (var seed = 0; seed < 200; seed++) {
+        final order = MeditationFeedOrder(random: Random(seed));
+        final items = List.generate(6, (i) => 'm$i');
+        final next = order.reshuffle(items, 'm2');
+        expect(
+          next.first,
+          isNot('m2'),
+          reason: 'seed=$seed a produit une répétition immédiate',
+        );
+      }
+    });
 
     test('previousLast == null -> comportement d\'un simple shuffle', () {
       final order = MeditationFeedOrder(random: Random(5));

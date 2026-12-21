@@ -278,47 +278,44 @@ void main() {
   // -------------------------------------------------------------------------
   // 16 — AUCUN champ installation_id envoyé par register / login
   // -------------------------------------------------------------------------
-  test(
-    '16 — register/login envoient installation_id, rien de plus',
-    () async {
-      final bodies = <String, Map<String, dynamic>>{};
-      final client = ApiClient(
-        httpClient: MockClient((req) async {
-          if (req.method == 'POST' && req.body.isNotEmpty) {
-            bodies[req.url.path] = jsonDecode(req.body) as Map<String, dynamic>;
-          }
-          if (req.url.path == '/api/account') {
-            return _json({'user_id': 'A', 'email': 'nina@example.com'});
-          }
-          return _json({'token': 'tok-A'});
-        }),
-        baseUrl: 'http://test.local',
-      );
-      final auth = AuthController(
-        repository: AuthRepository(
-          api: AuthApi(client),
-          tokenStore: InMemoryTokenStore(),
-        ),
-        profileApi: ProfileApi(client),
-        consultationApi: ConsultationApi(client),
-        tirageApi: TirageApi(client),
-        installationIdStore: InMemoryInstallationIdStore(),
-      );
+  test('16 — register/login envoient installation_id, rien de plus', () async {
+    final bodies = <String, Map<String, dynamic>>{};
+    final client = ApiClient(
+      httpClient: MockClient((req) async {
+        if (req.method == 'POST' && req.body.isNotEmpty) {
+          bodies[req.url.path] = jsonDecode(req.body) as Map<String, dynamic>;
+        }
+        if (req.url.path == '/api/account') {
+          return _json({'user_id': 'A', 'email': 'nina@example.com'});
+        }
+        return _json({'token': 'tok-A'});
+      }),
+      baseUrl: 'http://test.local',
+    );
+    final auth = AuthController(
+      repository: AuthRepository(
+        api: AuthApi(client),
+        tokenStore: InMemoryTokenStore(),
+      ),
+      profileApi: ProfileApi(client),
+      consultationApi: ConsultationApi(client),
+      tirageApi: TirageApi(client),
+      installationIdStore: InMemoryInstallationIdStore(),
+    );
 
-      await auth.registerWithPassword('nina@example.com', 'motdepasse1');
-      await auth.loginWithPassword('nina@example.com', 'motdepasse1');
+    await auth.registerWithPassword('nina@example.com', 'motdepasse1');
+    await auth.loginWithPassword('nina@example.com', 'motdepasse1');
 
-      for (final path in ['/api/app/auth/register', '/api/app/auth/login']) {
-        final b = bodies[path]!;
-        expect(b.keys.toSet(), {
-          'email',
-          'password',
-          'installation_id',
-        }, reason: path);
-        expect(isValidInstallationId(b['installation_id'] as String), isTrue);
-      }
-    },
-  );
+    for (final path in ['/api/app/auth/register', '/api/app/auth/login']) {
+      final b = bodies[path]!;
+      expect(b.keys.toSet(), {
+        'email',
+        'password',
+        'installation_id',
+      }, reason: path);
+      expect(isValidInstallationId(b['installation_id'] as String), isTrue);
+    }
+  });
 
   // -------------------------------------------------------------------------
   // 17/18 — aucune permission AD_ID, aucun package de fingerprint appareil

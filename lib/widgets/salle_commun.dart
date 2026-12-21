@@ -259,31 +259,6 @@ class SalleResultat extends StatelessWidget {
               style: AuryelText.quote(fontSize: 20),
             ),
           ),
-          if (gain > 0) ...[
-            const SizedBox(height: 14),
-            Text(
-              '+${salleJetonsLibelle(gain)}',
-              key: const Key('salle-resultat-gain'),
-              style: AuryelText.displaySerif(
-                fontSize: 34,
-                weight: 600,
-                color: AuryelColors.goldLight,
-              ),
-            ),
-          ],
-          if (bonusSerie > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Série de 7 jours : +${salleJetonsLibelle(bonusSerie)}',
-              key: const Key('salle-resultat-serie'),
-              textAlign: TextAlign.center,
-              style: AuryelText.displaySerif(
-                fontSize: 20,
-                weight: 600,
-                color: AuryelColors.gold,
-              ),
-            ),
-          ],
         ],
       ),
     );

@@ -134,10 +134,12 @@ class _MeditationLibraryScreenState extends State<MeditationLibraryScreen> {
   }
 
   void _open(MeditationItem item) {
-    unawaited(FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-      'content_opened',
-      properties: {'content_type': 'meditation', 'content_id': item.id},
-    ));
+    unawaited(
+      FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+        'content_opened',
+        properties: {'content_type': 'meditation', 'content_id': item.id},
+      ),
+    );
     // FEED MÉDITATION — un tap explicite dans la bibliothèque ouvre
     // désormais le feed vertical directement sur cette séance (réaction
     // immédiate : autoplay dès la 1ʳᵉ page, voir

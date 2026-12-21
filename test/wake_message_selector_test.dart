@@ -31,12 +31,15 @@ void main() {
       expect(m!.audioUrl, isNull);
     });
 
-    test('id ou text manquant/vide -> null (entrée ignorée, jamais de crash)', () {
-      expect(WakeMessage.tryFromJson({'text': 'Bonjour'}), isNull);
-      expect(WakeMessage.tryFromJson({'id': 'abc'}), isNull);
-      expect(WakeMessage.tryFromJson({'id': '  ', 'text': 'x'}), isNull);
-      expect(WakeMessage.tryFromJson({'id': 'abc', 'text': ''}), isNull);
-    });
+    test(
+      'id ou text manquant/vide -> null (entrée ignorée, jamais de crash)',
+      () {
+        expect(WakeMessage.tryFromJson({'text': 'Bonjour'}), isNull);
+        expect(WakeMessage.tryFromJson({'id': 'abc'}), isNull);
+        expect(WakeMessage.tryFromJson({'id': '  ', 'text': 'x'}), isNull);
+        expect(WakeMessage.tryFromJson({'id': 'abc', 'text': ''}), isNull);
+      },
+    );
   });
 
   group('WakeMessageCatalog (repli embarqué)', () {
@@ -56,12 +59,16 @@ void main() {
 
   group('WakeMessageHistory', () {
     test('vide au départ', () async {
-      final h = WakeMessageHistory(prefs: await SharedPreferences.getInstance());
+      final h = WakeMessageHistory(
+        prefs: await SharedPreferences.getInstance(),
+      );
       expect(await h.recent(), isEmpty);
     });
 
     test('push ajoute en tête, sans doublon', () async {
-      final h = WakeMessageHistory(prefs: await SharedPreferences.getInstance());
+      final h = WakeMessageHistory(
+        prefs: await SharedPreferences.getInstance(),
+      );
       await h.push('a');
       await h.push('b');
       await h.push('a'); // déjà présent -> remonte en tête, pas de doublon
@@ -80,7 +87,9 @@ void main() {
     });
 
     test('push d\'un identifiant vide -> ignoré', () async {
-      final h = WakeMessageHistory(prefs: await SharedPreferences.getInstance());
+      final h = WakeMessageHistory(
+        prefs: await SharedPreferences.getInstance(),
+      );
       await h.push('');
       expect(await h.recent(), isEmpty);
     });
@@ -121,26 +130,32 @@ void main() {
   });
 
   group('WakeMessageSelector.pick (avec historique)', () {
-    test('anti-répétition : ne rejoue pas les ~20 derniers tant que possible', () async {
-      final history = WakeMessageHistory(
-        prefs: await SharedPreferences.getInstance(),
-        keep: 20,
-      );
-      final selector = WakeMessageSelector(random: Random(1), history: history);
-      final catalog = _catalog(25);
-
-      final picked = <String>{};
-      for (var i = 0; i < 20; i++) {
-        final m = await selector.pick(catalog);
-        expect(m, isNotNull);
-        expect(
-          picked.contains(m!.id),
-          isFalse,
-          reason: 'répétition avant que les 20 derniers soient épuisés',
+    test(
+      'anti-répétition : ne rejoue pas les ~20 derniers tant que possible',
+      () async {
+        final history = WakeMessageHistory(
+          prefs: await SharedPreferences.getInstance(),
+          keep: 20,
         );
-        picked.add(m.id);
-      }
-    });
+        final selector = WakeMessageSelector(
+          random: Random(1),
+          history: history,
+        );
+        final catalog = _catalog(25);
+
+        final picked = <String>{};
+        for (var i = 0; i < 20; i++) {
+          final m = await selector.pick(catalog);
+          expect(m, isNotNull);
+          expect(
+            picked.contains(m!.id),
+            isFalse,
+            reason: 'répétition avant que les 20 derniers soient épuisés',
+          );
+          picked.add(m.id);
+        }
+      },
+    );
 
     test('met à jour l\'historique après chaque sélection', () async {
       final history = WakeMessageHistory(
@@ -156,7 +171,9 @@ void main() {
     test('catalogue vide -> null, jamais d\'exception', () async {
       final selector = WakeMessageSelector(
         random: Random(3),
-        history: WakeMessageHistory(prefs: await SharedPreferences.getInstance()),
+        history: WakeMessageHistory(
+          prefs: await SharedPreferences.getInstance(),
+        ),
       );
       expect(await selector.pick(const []), isNull);
     });

@@ -133,7 +133,7 @@ void main() {
       },
     );
     expect(_tirerActif(t), isTrue);
-    expect(find.text('10 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     // Les jetons du jour ont pu être pris par un autre jeu : rien de promis.
     expect(
       find.text("Chaque jour, trois arcanes t'apportent un message."),
@@ -163,11 +163,8 @@ void main() {
       _dans('machine-message', find.textContaining('Une porte s’ouvre')),
       findsOneWidget,
     );
-    expect(
-      t.widget<Text>(find.byKey(const Key('machine-solde'))).data,
-      '13 jetons',
-    );
-    expect(find.text('+3 jetons'), findsOneWidget);
+    expect(find.byKey(const Key('machine-solde')), findsNothing);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(_tirerActif(t), isFalse);
   });
 
@@ -244,7 +241,7 @@ void main() {
     await t.pumpAndSettle();
     expect(appels, 2);
     _cartesAffichees();
-    expect(find.text('+3 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.textContaining('Connexion perdue'), findsNothing);
   });
 
@@ -285,7 +282,7 @@ void main() {
     await t.tap(find.byKey(const Key('machine-tirer')));
     await t.pumpAndSettle();
     _cartesAffichees();
-    expect(find.text('+3 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.textContaining('Connexion perdue'), findsNothing);
   });
 
@@ -304,10 +301,7 @@ void main() {
     _cartesAffichees();
     expect(_tirerActif(t), isFalse);
     expect(find.textContaining('Reviens demain'), findsOneWidget);
-    expect(
-      t.widget<Text>(find.byKey(const Key('machine-solde'))).data,
-      '13 jetons',
-    );
+    expect(find.byKey(const Key('machine-solde')), findsNothing);
     await t.drag(
       find.byKey(const Key('machine-manche')),
       const Offset(0, 200),
@@ -328,7 +322,7 @@ void main() {
     await t.pump();
     await t.pump();
     _cartesAffichees();
-    expect(find.text('+3 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
   });
 
   testWidgets('403 détresse : l’écran se ferme sans message', (t) async {
@@ -377,7 +371,7 @@ void main() {
     await t.tap(find.text('Réessayer'));
     await t.pumpAndSettle();
     _aucunMotInterdit(t);
-    expect(find.byKey(const Key('machine-echanger')), findsOneWidget);
+    expect(find.byKey(const Key('machine-echanger')), findsNothing);
 
     final source = File('lib/screens/machine_arcanes_screen.dart')
         .readAsStringSync();
@@ -430,101 +424,7 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('403 premium_reply_only : l’état est relu à la fermeture', (
-    t,
-  ) async {
-    var lectures = 0;
-    await _ouvrir(
-      t,
-      chargerEtat: () async {
-        lectures++;
-        return _etatLibre;
-      },
-      onTirer: () async => _resultat,
-      onEchanger: (c, r) async => throw ApiForbiddenException(const {
-        'error': 'premium_reply_only',
-      }, code: 'premium_reply_only'),
-    );
-    expect(lectures, 1);
-    await t.tap(find.byKey(const Key('machine-echanger')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('echange-reponse')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('echange-confirmer')));
-    await t.pumpAndSettle();
-    expect(
-      find.text('Avec Premium, tes jetons se changent en réponses.'),
-      findsOneWidget,
-    );
-    expect(lectures, 1); // pas avant la fermeture
-    await t.tap(find.byKey(const Key('echange-fermer')));
-    await t.pumpAndSettle();
-    expect(lectures, 2);
-    expect(find.byType(MachineArcanesScreen), findsOneWidget);
-  });
-
-  testWidgets('échange réussi : « Parler à ton guide » ferme et route', (
-    t,
-  ) async {
-    final suites = <String>[];
-    await _ouvrir(
-      t,
-      onTirer: () async => _resultat,
-      onSuite: suites.add,
-      onEchanger: (c, r) async =>
-          MachineEchangeResultat(choix: c, jetons: 0, dejaFait: false),
-    );
-    await t.tap(find.byKey(const Key('machine-echanger')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('echange-reponse')));
-    await t.pumpAndSettle();
-    await t.tap(find.byKey(const Key('echange-confirmer')));
-    await t.pumpAndSettle();
-    expect(
-      t.widget<Text>(find.byKey(const Key('machine-solde'))).data,
-      '0 jeton',
-    );
-    await t.tap(find.byKey(const Key('echange-suite-reponse')));
-    await t.pumpAndSettle();
-    expect(suites, ['reponse']);
-    expect(find.byType(MachineArcanesScreen), findsNothing);
-  });
-
-  testWidgets('liste d’offres vide : le bouton Échanger est absent', (t) async {
-    await _ouvrir(
-      t,
-      etat: const MachineEtat(disponible: true, jetons: 10),
-      onTirer: () async => _resultat,
-    );
-    expect(find.byKey(const Key('machine-echanger')), findsNothing);
-  });
-
-  testWidgets('gain 0 : pas de « +0 jeton », jetons du jour déjà gagnés', (
-    t,
-  ) async {
-    const tirage0 = MachineTirage(
-      cartes: ['le_fou', 'la_lune', 'le_fou'],
-      figure: 'paire',
-      gain: 0,
-      message: 'Une porte s’ouvre aujourd’hui : avance avec confiance.',
-    );
-    await _ouvrir(
-      t,
-      onTirer: () async =>
-          const MachineResultat(tirage: tirage0, jetons: 10, dejaJoue: false),
-    );
-    await t.tap(find.byKey(const Key('machine-tirer')));
-    await t.pumpAndSettle();
-    _cartesAffichees();
-    expect(find.byKey(const Key('machine-gain')), findsNothing);
-    expect(find.textContaining('+0'), findsNothing);
-    expect(find.byKey(const Key('machine-gain-pris')), findsOneWidget);
-    expect(find.text('Tes jetons du jour sont déjà gagnés'), findsOneWidget);
-    expect(find.byKey(const Key('machine-serie')), findsNothing);
-    _aucunMotInterdit(t);
-  });
-
-  testWidgets('bonus de série : annoncé sous le gain', (t) async {
+  testWidgets('aucun jeton affiché, ni gain ni série', (t) async {
     await _ouvrir(
       t,
       onTirer: () async => const MachineResultat(
@@ -537,10 +437,11 @@ void main() {
     );
     await t.tap(find.byKey(const Key('machine-tirer')));
     await t.pumpAndSettle();
-    expect(find.text('+3 jetons'), findsOneWidget);
-    expect(
-      t.widget<Text>(find.byKey(const Key('machine-serie'))).data,
-      'Série de 7 jours : +5 jetons',
-    );
+    _cartesAffichees();
+    expect(find.textContaining('jeton'), findsNothing);
+    expect(find.byKey(const Key('machine-gain')), findsNothing);
+    expect(find.byKey(const Key('machine-solde')), findsNothing);
+    expect(find.byKey(const Key('machine-serie')), findsNothing);
+    _aucunMotInterdit(t);
   });
 }

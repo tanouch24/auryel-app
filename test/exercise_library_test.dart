@@ -42,7 +42,13 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   test('la séance quotidienne est stable, distincte et équilibrée', () {
     final source = [
-      for (final category in ['breathing', 'relaxation', 'stretching', 'mobility', 'sleep'])
+      for (final category in [
+        'breathing',
+        'relaxation',
+        'stretching',
+        'mobility',
+        'sleep',
+      ])
         for (var i = 0; i < 10; i++)
           Exercise.tryFromJson(_exercise(category, i))!,
     ];
@@ -52,7 +58,10 @@ void main() {
     expect(day1, orderedEquals(day1Again));
     expect(day1, hasLength(5));
     expect(day1.map((e) => e.category).toSet(), hasLength(5));
-    expect(day2.map((e) => e.slug), isNot(orderedEquals(day1.map((e) => e.slug))));
+    expect(
+      day2.map((e) => e.slug),
+      isNot(orderedEquals(day1.map((e) => e.slug))),
+    );
   });
 
   test('Exercise parse ses champs et rejette une étape malformée', () {
@@ -148,9 +157,21 @@ void main() {
             (_) async => http.Response(
               jsonEncode({
                 'exercises': [
-                  for (final category in ['breathing', 'relaxation', 'stretching', 'mobility', 'sleep'])
+                  for (final category in [
+                    'breathing',
+                    'relaxation',
+                    'stretching',
+                    'mobility',
+                    'sleep',
+                  ])
                     _exercise(category, 0),
-                  for (final category in ['breathing', 'relaxation', 'stretching', 'mobility', 'sleep'])
+                  for (final category in [
+                    'breathing',
+                    'relaxation',
+                    'stretching',
+                    'mobility',
+                    'sleep',
+                  ])
                     _exercise(category, 1),
                 ],
               }),
@@ -179,7 +200,9 @@ void main() {
     await tester.tap(find.text('Pratique 1').first);
     await tester.pumpAndSettle();
     expect(find.byType(ExerciseDetailScreen), findsOneWidget);
-    final detailImageFrame = tester.widget<AspectRatio>(find.byType(AspectRatio));
+    final detailImageFrame = tester.widget<AspectRatio>(
+      find.byType(AspectRatio),
+    );
     expect(detailImageFrame.aspectRatio, closeTo(4 / 5, 0.001));
     await tester.scrollUntilVisible(
       find.text('Commencer'),
@@ -211,7 +234,9 @@ void main() {
                 );
               }
               return http.Response(
-                jsonEncode({'exercises': [_exercise('breathing', 0)]}),
+                jsonEncode({
+                  'exercises': [_exercise('breathing', 0)],
+                }),
                 200,
                 headers: {'content-type': 'application/json'},
               );
@@ -235,8 +260,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(meditationCalls, 1);
-      expect(find.text('Aucune vidéo n’est disponible pour le moment.'),
-          findsOneWidget);
+      expect(
+        find.text('Aucune vidéo n’est disponible pour le moment.'),
+        findsOneWidget,
+      );
     },
   );
 }

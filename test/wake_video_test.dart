@@ -41,20 +41,17 @@ void main() {
     ];
     final ids = List.generate(
       7,
-      (i) => WakeVideoDailySelection.pick(
-        catalog,
-        DateTime(2026, 9, 20 + i),
-      ).id,
+      (i) =>
+          WakeVideoDailySelection.pick(catalog, DateTime(2026, 9, 20 + i)).id,
     );
     expect(ids, everyElement(isNot(WakeVideoCatalog.pilot.id)));
   });
 
   test('pilote conservé comme fallback si aucune vraie vidéo existe', () {
     expect(
-      WakeVideoDailySelection.pick(
-        [WakeVideoCatalog.pilot],
-        DateTime(2026, 9, 20),
-      ).id,
+      WakeVideoDailySelection.pick([
+        WakeVideoCatalog.pilot,
+      ], DateTime(2026, 9, 20)).id,
       WakeVideoCatalog.pilot.id,
     );
   });

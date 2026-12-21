@@ -345,9 +345,8 @@ void main() {
       httpClient: MockClient((request) async {
         if (request.method == 'GET') return http.Response('{}', 404);
         final body = String.fromCharCodes(request.bodyBytes);
-        final match = RegExp(
-          r'name="idempotency_key"\r\n\r\n([^\r]+)',
-        ).firstMatch(body);
+        final match = RegExp(r'name="idempotency_key"\r\n\r\n([^\r]+)')
+            .firstMatch(body);
         keys.add(match?.group(1) ?? '');
         if (keys.length == 1) {
           return http.Response(

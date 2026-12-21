@@ -54,26 +54,32 @@ void main() {
     await t.pump();
 
     expect(find.text('Défi du jour'), findsOneWidget);
-    expect(find.text('Termine un mini-jeu aujourd’hui pour le plaisir.'), findsOneWidget);
+    expect(
+      find.text('Termine un mini-jeu aujourd’hui pour le plaisir.'),
+      findsOneWidget,
+    );
     expect(find.text('Le Jeu Auryel'), findsOneWidget);
     expect(find.text('Suite intuitive'), findsOneWidget);
     expect(find.text('Carte cachée'), findsOneWidget);
     expect(find.textContaining('sans gain ni récompense'), findsOneWidget);
   });
 
-  testWidgets('un ancien statut de récompense ne réapparaît pas dans les jeux', (t) async {
-    final c = _controller(eligibleToday: false, starsReward: 15);
-    addTearDown(c.dispose);
-    await t.pumpWidget(_host(c));
-    await t.pump();
-    await t.pump();
+  testWidgets(
+    'un ancien statut de récompense ne réapparaît pas dans les jeux',
+    (t) async {
+      final c = _controller(eligibleToday: false, starsReward: 15);
+      addTearDown(c.dispose);
+      await t.pumpWidget(_host(c));
+      await t.pump();
+      await t.pump();
 
-    expect(find.text('Récompense du jour obtenue ✓'), findsNothing);
-    // Les 3 jeux restent accessibles malgré la récompense déjà obtenue.
-    expect(find.text('Le Jeu Auryel'), findsOneWidget);
-    expect(find.text('Suite intuitive'), findsOneWidget);
-    expect(find.text('Carte cachée'), findsOneWidget);
-  });
+      expect(find.text('Récompense du jour obtenue ✓'), findsNothing);
+      // Les 3 jeux restent accessibles malgré la récompense déjà obtenue.
+      expect(find.text('Le Jeu Auryel'), findsOneWidget);
+      expect(find.text('Suite intuitive'), findsOneWidget);
+      expect(find.text('Carte cachée'), findsOneWidget);
+    },
+  );
 
   testWidgets('tap sur chaque jeu ouvre le bon écran', (t) async {
     final c = _controller(eligibleToday: true);

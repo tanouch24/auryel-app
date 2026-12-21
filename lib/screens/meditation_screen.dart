@@ -358,10 +358,12 @@ class _MeditationScreenState extends State<MeditationScreen>
     });
     if (!_completionLogged) {
       _completionLogged = true;
-      unawaited(FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-        'content_completed',
-        properties: {'content_type': 'meditation', 'content_id': _item.id},
-      ));
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+          'content_completed',
+          properties: {'content_type': 'meditation', 'content_id': _item.id},
+        ),
+      );
     }
   }
 
@@ -566,10 +568,12 @@ class _MeditationScreenState extends State<MeditationScreen>
     });
     if (ok) {
       _completionLogged = false;
-      unawaited(FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-        'content_started',
-        properties: {'content_type': 'meditation', 'content_id': item.id},
-      ));
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+          'content_started',
+          properties: {'content_type': 'meditation', 'content_id': item.id},
+        ),
+      );
     }
   }
 
@@ -625,10 +629,12 @@ class _MeditationScreenState extends State<MeditationScreen>
     });
     if (ok) {
       _completionLogged = false;
-      unawaited(FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-        'content_started',
-        properties: {'content_type': 'meditation', 'content_id': _item.id},
-      ));
+      unawaited(
+        FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
+          'content_started',
+          properties: {'content_type': 'meditation', 'content_id': _item.id},
+        ),
+      );
     }
     // AUCUN repli mission ici : le démarrage de l'audio, à lui seul, ne coche
     // JAMAIS « Prends ton temps ». Seul un démarrage vidéo RÉELLEMENT

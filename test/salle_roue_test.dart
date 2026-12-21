@@ -129,7 +129,7 @@ void main() {
     ]);
     expect(find.text('Lion'), findsOneWidget);
     expect(find.textContaining('Le Lion veille'), findsOneWidget);
-    expect(find.text('+2 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.byKey(const Key('roue-lancer')), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -169,7 +169,7 @@ void main() {
     expect(appels, 0);
     expect(find.text('Poissons'), findsOneWidget);
     expect(find.text('Les Poissons te portent.'), findsOneWidget);
-    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.byKey(const Key('roue-lancer')), findsNothing);
   });
 
@@ -226,7 +226,7 @@ void main() {
     await t.pump();
     expect(appels, 1);
     expect(find.text('Poissons'), findsOneWidget);
-    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.byKey(const Key('roue-lancer')), findsNothing);
     await t.pumpAndSettle();
   });
@@ -288,7 +288,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.text('Lion'), findsOneWidget);
-    expect(find.text('+2 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
   });
 
   testWidgets('aucun mot interdit, aucun débordement à 360 px', (t) async {

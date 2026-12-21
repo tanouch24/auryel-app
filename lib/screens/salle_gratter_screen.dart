@@ -250,7 +250,6 @@ class _SalleGratterScreenState extends State<SalleGratterScreen>
       [
         for (var i = 0; i < _cartes.length; i++)
           '${_nomArcane(_cartes[i])} : ${_mot(i)}',
-        if (_gain > 0) '+${salleJetonsLibelle(_gain)}',
         _message,
       ].join('. '),
     );

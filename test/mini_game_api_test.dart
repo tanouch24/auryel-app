@@ -10,8 +10,11 @@ import 'package:auryel/api/mini_game_api.dart';
 const _base = 'http://test.local';
 
 http.Response _json(Map<String, dynamic> body, [int status = 200]) =>
-    http.Response(jsonEncode(body), status,
-        headers: {'content-type': 'application/json'});
+    http.Response(
+      jsonEncode(body),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
 
 ApiClient _client(Future<http.Response> Function(http.Request) handler) =>
     ApiClient(httpClient: MockClient(handler), baseUrl: _base);
@@ -69,16 +72,18 @@ void main() {
     test('start : POST { game_key } seulement', () async {
       http.Request? seen;
       Map<String, dynamic>? body;
-      final api = MiniGameApi(_client((req) async {
-        seen = req;
-        body = jsonDecode(req.body) as Map<String, dynamic>;
-        return _json({
-          'session_id': 's-9',
-          'game_key': 'hidden_card',
-          'started_at': '2026-09-15T12:00:00+00:00',
-          'expires_at': '2026-09-15T12:05:00+00:00',
-        });
-      }));
+      final api = MiniGameApi(
+        _client((req) async {
+          seen = req;
+          body = jsonDecode(req.body) as Map<String, dynamic>;
+          return _json({
+            'session_id': 's-9',
+            'game_key': 'hidden_card',
+            'started_at': '2026-09-15T12:00:00+00:00',
+            'expires_at': '2026-09-15T12:05:00+00:00',
+          });
+        }),
+      );
       final s = await api.start(bearer: 'tok', gameKey: 'hidden_card');
       expect(seen!.method, 'POST');
       expect(seen!.url.path, '/api/app/minigame/start');
@@ -90,16 +95,18 @@ void main() {
     test('finish : POST { session_id } UNIQUEMENT — aucun résultat de '
         'performance envoyé', () async {
       Map<String, dynamic>? body;
-      final api = MiniGameApi(_client((req) async {
-        body = jsonDecode(req.body) as Map<String, dynamic>;
-        return _json({
-          'status': 'completed',
-          'outcome': 'rewarded',
-          'awarded': true,
-          'stars_awarded': 15,
-          'new_balance': 15,
-        });
-      }));
+      final api = MiniGameApi(
+        _client((req) async {
+          body = jsonDecode(req.body) as Map<String, dynamic>;
+          return _json({
+            'status': 'completed',
+            'outcome': 'rewarded',
+            'awarded': true,
+            'stars_awarded': 15,
+            'new_balance': 15,
+          });
+        }),
+      );
       final r = await api.finish(bearer: 'tok', sessionId: 's-1');
       expect(body, {'session_id': 's-1'});
       expect(body!.containsKey('correct'), isFalse);

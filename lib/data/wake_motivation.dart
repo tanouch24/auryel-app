@@ -57,7 +57,8 @@ class WakeMotivationCatalog {
           );
         })
         .toList(growable: false);
-    if (items.length != 50 || items.map((item) => item.id).toSet().length != 50) {
+    if (items.length != 50 ||
+        items.map((item) => item.id).toSet().length != 50) {
       throw const FormatException('Catalogue Réveil invalide');
     }
     for (var index = 0; index < items.length; index++) {
@@ -65,12 +66,16 @@ class WakeMotivationCatalog {
       final line = phraseLines[index];
       final separator = line.indexOf('—');
       final lineId = separator > 0 ? line.substring(0, separator).trim() : '';
-      final lineText = separator > 0 ? line.substring(separator + 1).trim() : '';
+      final lineText = separator > 0
+          ? line.substring(separator + 1).trim()
+          : '';
       if (items[index].id != expectedId ||
           lineId != (index + 1).toString().padLeft(3, '0') ||
           lineText != items[index].text ||
           items[index].audioAsset != '$_audioPrefix$expectedId.mp3') {
-        throw FormatException('Désynchronisation de la motivation ${index + 1}');
+        throw FormatException(
+          'Désynchronisation de la motivation ${index + 1}',
+        );
       }
     }
     return items;

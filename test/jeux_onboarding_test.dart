@@ -51,15 +51,22 @@ void main() {
     expect(find.text('Cette personne est…'), findsOneWidget);
     await tester.tap(find.byKey(const Key('jeux-femme')));
     await tester.pumpAndSettle();
-    expect(find.text('Quel âge a-t-elle, ou avait-elle, à peu près\u00a0?'), findsOneWidget);
+    expect(
+      find.text('Quel âge a-t-elle, ou avait-elle, à peu près\u00a0?'),
+      findsOneWidget,
+    );
     expect(find.text('25 à 34 ans'), findsOneWidget);
     expect(find.text('Je me rapproche de cette personne…'), findsOneWidget);
   });
 
-  testWidgets('passer le prénom : carte puis les 3 thèmes sur le même écran', (tester) async {
+  testWidgets('passer le prénom : carte puis les 3 thèmes sur le même écran', (
+    tester,
+  ) async {
     await taille(tester);
     await tester.pumpWidget(
-      MaterialApp(home: JeuxOnboardingScreen(suite: (_) => const Text('SUITE'))),
+      MaterialApp(
+        home: JeuxOnboardingScreen(suite: (_) => const Text('SUITE')),
+      ),
     );
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byKey(const Key('jeux-passer')));
@@ -70,15 +77,23 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2000));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('jeux-carte-nom')), findsOneWidget);
-    expect(find.textContaining('Cette carte n’est pas un hasard'), findsOneWidget);
-    expect(find.text('Qu’aimerais-tu éclaircir aujourd’hui\u00a0?'), findsOneWidget);
+    expect(
+      find.textContaining('Cette carte n’est pas un hasard'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Qu’aimerais-tu éclaircir aujourd’hui\u00a0?'),
+      findsOneWidget,
+    );
     await tester.tap(find.byKey(const Key('jeux-theme-theme_avenir')));
     await tester.pumpAndSettle();
     expect(find.text('SUITE'), findsOneWidget);
     expect(await JeuxOnboardingMemo.faits(), isTrue);
   });
 
-  testWidgets('guide + question sur un écran, puis directement la suite', (tester) async {
+  testWidgets('guide + question sur un écran, puis directement la suite', (
+    tester,
+  ) async {
     await taille(tester);
     await tester.pumpWidget(
       MaterialApp(
@@ -94,8 +109,16 @@ void main() {
     expect(find.byKey(const Key('entree-phrase-guide')), findsOneWidget);
     expect(find.text('Quelle question veux-tu poser ?'), findsOneWidget);
     expect(find.byKey(const Key('entree-sujet-amour')), findsNothing);
-    expect(find.text('Tes 3 premières réponses sont offertes, sans obligation d’achat.'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('entree-question')), 'Va-t-il revenir vers moi ?');
+    expect(
+      find.text(
+        'Tes 3 premières réponses sont offertes, sans obligation d’achat.',
+      ),
+      findsOneWidget,
+    );
+    await tester.enterText(
+      find.byKey(const Key('entree-question')),
+      'Va-t-il revenir vers moi ?',
+    );
     await tester.pump();
     await tester.tap(find.text('Commencer ma guidance offerte'));
     await tester.pumpAndSettle();
@@ -119,8 +142,12 @@ void main() {
   });
 
   test('thèmes : amour = Séléna, avenir = Myriam, personne = Cassandre', () {
-    expect([for (final t in kEntreeThemes) t.guideKey], ['selena', 'myriam', 'cassandre']);
+    expect(
+      [for (final t in kEntreeThemes) t.guideKey],
+      ['selena', 'myriam', 'cassandre'],
+    );
   });
 }
 
-TarotArcana _carte(String key) => kTarotMajorArcana.firstWhere((c) => c.key == key);
+TarotArcana _carte(String key) =>
+    kTarotMajorArcana.firstWhere((c) => c.key == key);

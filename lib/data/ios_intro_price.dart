@@ -68,9 +68,8 @@ Future<String?> lirePrixPremierMoisApple(String productId) async {
 /// de premier mois que la personne ne paierait pas.
 Future<bool> lireEligibiliteOffreApple(String productId) async {
   try {
-    return await SK2Product.isIntroductoryOfferEligible(
-      productId,
-    ).timeout(const Duration(seconds: 8));
+    return await SK2Product.isIntroductoryOfferEligible(productId)
+        .timeout(const Duration(seconds: 8));
   } catch (_) {
     return false;
   }

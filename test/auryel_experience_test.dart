@@ -90,7 +90,9 @@ void main() {
     expect(find.text(_slogan), findsOneWidget);
   });
 
-  testWidgets('C — les 5 fonctionnalités principales sont présentées', (t) async {
+  testWidgets('C — les 5 fonctionnalités principales sont présentées', (
+    t,
+  ) async {
     t.view.devicePixelRatio = 1.0;
     t.view.physicalSize = const Size(
       384,

@@ -532,29 +532,26 @@ void main() {
     expect(surface.disposed, isTrue);
   });
 
-  testWidgets(
-    'CORRECTIF « double dispose » — un `audioOverride` fourni (feed) '
-    'n\'est JAMAIS disposé par l\'écran lui-même : la propriété reste à '
-    'l\'appelant (planterait un vrai lecteur disposé 2 fois, observé en '
-    'conditions réelles Samsung)',
-    (t) async {
-      final a = _FakeAudio();
-      await t.pumpWidget(_host(a, item: _libItem()));
-      await t.pumpAndSettle();
-      await t.ensureVisible(find.bySemanticsLabel('Lancer le moment'));
-      await t.tap(find.bySemanticsLabel('Lancer le moment'));
-      await t.pumpAndSettle();
+  testWidgets('CORRECTIF « double dispose » — un `audioOverride` fourni (feed) '
+      'n\'est JAMAIS disposé par l\'écran lui-même : la propriété reste à '
+      'l\'appelant (planterait un vrai lecteur disposé 2 fois, observé en '
+      'conditions réelles Samsung)', (t) async {
+    final a = _FakeAudio();
+    await t.pumpWidget(_host(a, item: _libItem()));
+    await t.pumpAndSettle();
+    await t.ensureVisible(find.bySemanticsLabel('Lancer le moment'));
+    await t.tap(find.bySemanticsLabel('Lancer le moment'));
+    await t.pumpAndSettle();
 
-      await t.pumpWidget(const SizedBox());
-      await t.pumpAndSettle();
+    await t.pumpWidget(const SizedBox());
+    await t.pumpAndSettle();
 
-      expect(
-        a.calls,
-        isNot(contains('dispose')),
-        reason: 'l’écran ne possède pas cet audio : il ne le dispose pas',
-      );
-    },
-  );
+    expect(
+      a.calls,
+      isNot(contains('dispose')),
+      reason: 'l’écran ne possède pas cet audio : il ne le dispose pas',
+    );
+  });
 
   // =========================================================================
   // Petits écrans Android
@@ -566,29 +563,26 @@ void main() {
     Size(360, 640),
     Size(412, 915),
   ]) {
-    testWidgets(
-      'aucun overflow à ${size.width.toInt()}×${size.height.toInt()} '
-      '(scène + contrôles, visuel auto-sélectionné)',
-      (t) async {
-        t.view.physicalSize = size;
-        t.view.devicePixelRatio = 1.0;
-        addTearDown(t.view.resetPhysicalSize);
-        addTearDown(t.view.resetDevicePixelRatio);
+    testWidgets('aucun overflow à ${size.width.toInt()}×${size.height.toInt()} '
+        '(scène + contrôles, visuel auto-sélectionné)', (t) async {
+      t.view.physicalSize = size;
+      t.view.devicePixelRatio = 1.0;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
 
-        final a = _FakeAudio();
-        await t.pumpWidget(
-          _host(
-            a,
-            item: _libItem(),
-            content: _repoWithVideos([for (var i = 0; i < 12; i++) _v('v$i')]),
-            surfaceFactory: () => _FakeSurface(),
-          ),
-        );
-        await t.pumpAndSettle();
-        expect(t.takeException(), isNull);
-        expect(find.byKey(_kStageKey), findsOneWidget);
-      },
-    );
+      final a = _FakeAudio();
+      await t.pumpWidget(
+        _host(
+          a,
+          item: _libItem(),
+          content: _repoWithVideos([for (var i = 0; i < 12; i++) _v('v$i')]),
+          surfaceFactory: () => _FakeSurface(),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.byKey(_kStageKey), findsOneWidget);
+    });
   }
 
   // =========================================================================

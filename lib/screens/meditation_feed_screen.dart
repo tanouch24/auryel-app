@@ -180,7 +180,10 @@ class _MeditationFeedScreenState extends State<MeditationFeedScreen> {
 
   /// Délai COURT par candidat (préférer une autre vidéo déjà rapide plutôt
   /// que d'attendre — jamais plusieurs secondes d'attente visible).
-  static const _kVideoCandidateTimeout = Duration(seconds: 2, milliseconds: 500);
+  static const _kVideoCandidateTimeout = Duration(
+    seconds: 2,
+    milliseconds: 500,
+  );
 
   /// Borne la préparation audio de la même façon (réseau lent -> le `play()`
   /// normal, un peu plus lent, prendra simplement le relais à l'activation).
@@ -391,7 +394,8 @@ class _MeditationFeedScreenState extends State<MeditationFeedScreen> {
           );
           if (picked == null) break;
           final surface =
-              widget.videoSurfaceFactory?.call() ?? VideoPlayerRelaxationSurface();
+              widget.videoSurfaceFactory?.call() ??
+              VideoPlayerRelaxationSurface();
           bool ok;
           try {
             ok = await _withOwnTimeout(

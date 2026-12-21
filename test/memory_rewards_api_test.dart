@@ -80,32 +80,35 @@ void main() {
       expect(r.isDailyLimitReached, isFalse);
     });
 
-    test('MemoryCompleteResult : temps dépassé / plafond quotidien / expiré', () {
-      final t = MemoryCompleteResult.fromJson(const {
-        'status': 'completed',
-        'difficulty': 'medium',
-        'elapsed_seconds': 55,
-        'reward_credited': false,
-        'stars_awarded': 0,
-        'outcome': 'time_limit_exceeded',
-      });
-      expect(t.isTimeExceeded, isTrue);
-      expect(t.rewardCredited, isFalse);
+    test(
+      'MemoryCompleteResult : temps dépassé / plafond quotidien / expiré',
+      () {
+        final t = MemoryCompleteResult.fromJson(const {
+          'status': 'completed',
+          'difficulty': 'medium',
+          'elapsed_seconds': 55,
+          'reward_credited': false,
+          'stars_awarded': 0,
+          'outcome': 'time_limit_exceeded',
+        });
+        expect(t.isTimeExceeded, isTrue);
+        expect(t.rewardCredited, isFalse);
 
-      final c = MemoryCompleteResult.fromJson(const {
-        'status': 'completed',
-        'reward_credited': false,
-        'outcome': 'daily_limit_reached',
-      });
-      expect(c.isDailyLimitReached, isTrue);
+        final c = MemoryCompleteResult.fromJson(const {
+          'status': 'completed',
+          'reward_credited': false,
+          'outcome': 'daily_limit_reached',
+        });
+        expect(c.isDailyLimitReached, isTrue);
 
-      final e = MemoryCompleteResult.fromJson(const {
-        'status': 'expired',
-        'reward_credited': false,
-        'outcome': 'expired',
-      });
-      expect(e.isExpired, isTrue);
-    });
+        final e = MemoryCompleteResult.fromJson(const {
+          'status': 'expired',
+          'reward_credited': false,
+          'outcome': 'expired',
+        });
+        expect(e.isExpired, isTrue);
+      },
+    );
 
     test('MemoryProgress.fromJson + valeurs par défaut (plafond PARTAGÉ, plus '
         'de fenêtre par difficulté)', () {
@@ -140,17 +143,19 @@ void main() {
     test('start : POST { difficulty } seulement', () async {
       http.Request? seen;
       Map<String, dynamic>? body;
-      final api = MemoryApi(_client((req) async {
-        seen = req;
-        body = jsonDecode(req.body) as Map<String, dynamic>;
-        return _json({
-          'game_id': 'g-9',
-          'difficulty': 'hard',
-          'threshold_seconds': 80,
-          'stars_reward': 15,
-          'pair_count': 8,
-        });
-      }));
+      final api = MemoryApi(
+        _client((req) async {
+          seen = req;
+          body = jsonDecode(req.body) as Map<String, dynamic>;
+          return _json({
+            'game_id': 'g-9',
+            'difficulty': 'hard',
+            'threshold_seconds': 80,
+            'stars_reward': 15,
+            'pair_count': 8,
+          });
+        }),
+      );
       final s = await api.start(bearer: 'tok', difficulty: 'hard');
       expect(seen!.method, 'POST');
       expect(seen!.url.path, '/api/app/memory/start');
@@ -160,40 +165,47 @@ void main() {
       expect(s.starsReward, 15);
     });
 
-    test('complete : POST { game_id } UNIQUEMENT — aucun elapsed_seconds', () async {
-      Map<String, dynamic>? body;
-      http.Request? seen;
-      final api = MemoryApi(_client((req) async {
-        seen = req;
-        body = jsonDecode(req.body) as Map<String, dynamic>;
-        return _json({
-          'status': 'completed',
-          'difficulty': 'easy',
-          'elapsed_seconds': 15,
-          'reward_credited': true,
-          'stars_awarded': 15,
-          'outcome': 'rewarded',
-        });
-      }));
-      final r = await api.complete(bearer: 'tok', gameId: 'g-1');
-      expect(seen!.url.path, '/api/app/memory/complete');
-      expect(body, {'game_id': 'g-1'});
-      expect(body!.containsKey('elapsed_seconds'), isFalse);
-      expect(body!.containsKey('stars_awarded'), isFalse);
-      expect(r.rewardCredited, isTrue);
-    });
+    test(
+      'complete : POST { game_id } UNIQUEMENT — aucun elapsed_seconds',
+      () async {
+        Map<String, dynamic>? body;
+        http.Request? seen;
+        final api = MemoryApi(
+          _client((req) async {
+            seen = req;
+            body = jsonDecode(req.body) as Map<String, dynamic>;
+            return _json({
+              'status': 'completed',
+              'difficulty': 'easy',
+              'elapsed_seconds': 15,
+              'reward_credited': true,
+              'stars_awarded': 15,
+              'outcome': 'rewarded',
+            });
+          }),
+        );
+        final r = await api.complete(bearer: 'tok', gameId: 'g-1');
+        expect(seen!.url.path, '/api/app/memory/complete');
+        expect(body, {'game_id': 'g-1'});
+        expect(body!.containsKey('elapsed_seconds'), isFalse);
+        expect(body!.containsKey('stars_awarded'), isFalse);
+        expect(r.rewardCredited, isTrue);
+      },
+    );
 
     test('getProgress : GET, lecture seule', () async {
       http.Request? seen;
-      final api = MemoryApi(_client((req) async {
-        seen = req;
-        return _json({
-          'eligible_today': true,
-          'stars_reward': 15,
-          'next_reset_at': null,
-          'difficulties': const [],
-        });
-      }));
+      final api = MemoryApi(
+        _client((req) async {
+          seen = req;
+          return _json({
+            'eligible_today': true,
+            'stars_reward': 15,
+            'next_reset_at': null,
+            'difficulties': const [],
+          });
+        }),
+      );
       await api.getProgress('tok');
       expect(seen!.method, 'GET');
       expect(seen!.url.path, '/api/app/memory/progress');
@@ -210,44 +222,58 @@ void main() {
       Map<String, dynamic>? progress,
       int completeStatus = 200,
     }) {
-      return MemoryApi(_client((req) async {
-        if (req.url.path.endsWith('/start')) return _json(start ?? const {});
-        if (req.url.path.endsWith('/complete')) {
-          return _json(complete ?? const {}, completeStatus);
-        }
-        return _json(progress ??
-            const {
-              'eligible_today': true,
-              'stars_reward': 15,
-              'difficulties': [],
-            });
-      }));
+      return MemoryApi(
+        _client((req) async {
+          if (req.url.path.endsWith('/start')) return _json(start ?? const {});
+          if (req.url.path.endsWith('/complete')) {
+            return _json(complete ?? const {}, completeStatus);
+          }
+          return _json(
+            progress ??
+                const {
+                  'eligible_today': true,
+                  'stars_reward': 15,
+                  'difficulties': [],
+                },
+          );
+        }),
+      );
     }
 
-    test('refresh charge la progression PARTAGÉE (eligibleToday/starsReward)',
-        () async {
-      final c = MemoryRewardsController(
-        api: apiThatReturns(progress: const {
-          'eligible_today': false,
-          'stars_reward': 15,
-          'next_reset_at': '2026-09-16T00:00:00+00:00',
-          'difficulties': [
-            {'difficulty': 'easy', 'threshold_seconds': 20, 'pair_count': 4},
-          ],
-        }),
-        tokenProvider: () async => 'tok',
-      );
-      await c.refresh();
-      expect(c.loading, isFalse);
-      expect(c.eligibleToday, isFalse);
-      expect(c.starsReward, 15);
-      expect(c.nextResetAt, '2026-09-16T00:00:00+00:00');
-      expect(c.error, isNull);
-    });
+    test(
+      'refresh charge la progression PARTAGÉE (eligibleToday/starsReward)',
+      () async {
+        final c = MemoryRewardsController(
+          api: apiThatReturns(
+            progress: const {
+              'eligible_today': false,
+              'stars_reward': 15,
+              'next_reset_at': '2026-09-16T00:00:00+00:00',
+              'difficulties': [
+                {
+                  'difficulty': 'easy',
+                  'threshold_seconds': 20,
+                  'pair_count': 4,
+                },
+              ],
+            },
+          ),
+          tokenProvider: () async => 'tok',
+        );
+        await c.refresh();
+        expect(c.loading, isFalse);
+        expect(c.eligibleToday, isFalse);
+        expect(c.starsReward, 15);
+        expect(c.nextResetAt, '2026-09-16T00:00:00+00:00');
+        expect(c.error, isNull);
+      },
+    );
 
     test('startGame renvoie la session ; null si pas de token', () async {
       final c = MemoryRewardsController(
-        api: apiThatReturns(start: const {'game_id': 'g-1', 'difficulty': 'easy'}),
+        api: apiThatReturns(
+          start: const {'game_id': 'g-1', 'difficulty': 'easy'},
+        ),
         tokenProvider: () async => 'tok',
       );
       final s = await c.startGame('easy');
@@ -262,13 +288,15 @@ void main() {
 
     test('completeGame renvoie le verdict serveur', () async {
       final c = MemoryRewardsController(
-        api: apiThatReturns(complete: const {
-          'status': 'completed',
-          'difficulty': 'easy',
-          'reward_credited': true,
-          'stars_awarded': 15,
-          'outcome': 'rewarded',
-        }),
+        api: apiThatReturns(
+          complete: const {
+            'status': 'completed',
+            'difficulty': 'easy',
+            'reward_credited': true,
+            'stars_awarded': 15,
+            'outcome': 'rewarded',
+          },
+        ),
         tokenProvider: () async => 'tok',
       );
       final r = await c.completeGame('g-1');
@@ -278,7 +306,9 @@ void main() {
 
     test('completeGame : erreur réseau -> null, non bloquant', () async {
       final c = MemoryRewardsController(
-        api: MemoryApi(_client((_) async => _json(const {'error': 'boom'}, 503))),
+        api: MemoryApi(
+          _client((_) async => _json(const {'error': 'boom'}, 503)),
+        ),
         tokenProvider: () async => 'tok',
       );
       final r = await c.completeGame('g-1');

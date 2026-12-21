@@ -30,7 +30,7 @@ abstract class AppReviewService {
 /// (`appStoreId`). Le chemin nominal reste `requestReview()`.
 class InAppReviewService implements AppReviewService {
   InAppReviewService({InAppReview? plugin, this.appStoreId})
-      : _plugin = plugin ?? InAppReview.instance;
+    : _plugin = plugin ?? InAppReview.instance;
 
   final InAppReview _plugin;
 

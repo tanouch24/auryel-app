@@ -138,8 +138,8 @@ void main() {
     await _confirm(tester);
     await tester.pumpAndSettle();
 
-      expect(e.msgBodies.single['message'], 'bonjour');
-      expect(e.msgBodies.single['idempotency_key'], isA<String>());
+    expect(e.msgBodies.single['message'], 'bonjour');
+    expect(e.msgBodies.single['idempotency_key'], isA<String>());
   });
 
   testWidgets(

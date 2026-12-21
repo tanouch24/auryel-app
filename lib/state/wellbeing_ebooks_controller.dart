@@ -96,7 +96,9 @@ class WellbeingEbooksController extends ChangeNotifier {
   void _debugError(Object error) {
     if (!kDebugMode) return;
     if (error is ApiException) {
-      debugPrint('[ebooks] erreur HTTP ${error.statusCode} code=${error.code ?? "none"}');
+      debugPrint(
+        '[ebooks] erreur HTTP ${error.statusCode} code=${error.code ?? "none"}',
+      );
     } else {
       debugPrint('[ebooks] erreur ${error.runtimeType}');
     }

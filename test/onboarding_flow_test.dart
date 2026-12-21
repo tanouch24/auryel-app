@@ -71,7 +71,10 @@ void main() {
     expect(_date, findsOneWidget);
 
     await _fill(tester, 'Alice', '17 mai 2000');
-    expect(find.text('Date retenue : 17 mai 2000'), findsOneWidget); // confirmation lisible
+    expect(
+      find.text('Date retenue : 17 mai 2000'),
+      findsOneWidget,
+    ); // confirmation lisible
     await _tapContinue(tester);
 
     // 11/11/2026 : plus d'écran d'accord IA, on passe à l'attribution.

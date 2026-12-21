@@ -91,7 +91,12 @@ void main() {
   group('RelaxationVideo.tryFromJson — tolérant', () {
     test('entrée complète', () {
       final v = RelaxationVideo.tryFromJson(
-        _video('ocean-1', category: 'ocean', compat: ['sommeil'], generic: false),
+        _video(
+          'ocean-1',
+          category: 'ocean',
+          compat: ['sommeil'],
+          generic: false,
+        ),
       )!;
       expect(v.slug, 'ocean-1');
       expect(v.category, 'ocean');
@@ -143,7 +148,10 @@ void main() {
   group('RelaxationVideoSelector — choix auto + anti-répétition', () {
     test('0 vidéo -> null', () {
       expect(
-        RelaxationVideoSelector().choose(const [], meditationCategory: 'sommeil'),
+        RelaxationVideoSelector().choose(
+          const [],
+          meditationCategory: 'sommeil',
+        ),
         isNull,
       );
     });
@@ -162,10 +170,7 @@ void main() {
       final sel = RelaxationVideoSelector(random: Random(1));
       // seul `a` est compatible sommeil
       for (var i = 0; i < 20; i++) {
-        expect(
-          sel.choose([a, b], meditationCategory: 'sommeil')!.slug,
-          'a',
-        );
+        expect(sel.choose([a, b], meditationCategory: 'sommeil')!.slug, 'a');
       }
       // rien de compatible avec 'motivation' -> repli sur le catalogue entier
       final pick = sel.choose([a, b], meditationCategory: 'motivation');
@@ -174,12 +179,10 @@ void main() {
 
     test('Random injecté -> choix déterministe', () {
       final cat = [for (var i = 0; i < 5; i++) _rv('v$i')];
-      final p1 = RelaxationVideoSelector(
-        random: Random(42),
-      ).choose(cat, meditationCategory: 'calm');
-      final p2 = RelaxationVideoSelector(
-        random: Random(42),
-      ).choose(cat, meditationCategory: 'calm');
+      final p1 = RelaxationVideoSelector(random: Random(42))
+          .choose(cat, meditationCategory: 'calm');
+      final p2 = RelaxationVideoSelector(random: Random(42))
+          .choose(cat, meditationCategory: 'calm');
       expect(p1!.slug, p2!.slug);
     });
 
@@ -198,42 +201,44 @@ void main() {
 
     test('catalogue <= historique -> répétition intelligente autorisée', () {
       final cat = [_rv('v0'), _rv('v1')];
-      final p = RelaxationVideoSelector(random: Random(1)).choose(
-        cat,
-        meditationCategory: 'calm',
-        avoid: ['v0', 'v1', 'v2'],
-      );
-      expect(p, isNotNull); // ne renvoie jamais null si le catalogue est non vide
+      final p = RelaxationVideoSelector(random: Random(1))
+          .choose(cat, meditationCategory: 'calm', avoid: ['v0', 'v1', 'v2']);
+      expect(
+        p,
+        isNotNull,
+      ); // ne renvoie jamais null si le catalogue est non vide
     });
 
-    test('pick() persiste l\'historique (max 3) via SharedPreferences', () async {
-      final history = RelaxationVideoHistory(
-        prefs: await SharedPreferences.getInstance(),
-      );
-      final sel = RelaxationVideoSelector(
-        random: Random(3),
-        history: history,
-      );
-      final cat = [for (var i = 0; i < 8; i++) _rv('v$i')];
-      final seen = <String>[];
-      for (var i = 0; i < 5; i++) {
-        final p = await sel.pick(cat, meditationCategory: 'calm');
-        seen.add(p!.slug);
-      }
-      final recent = await history.recent();
-      expect(recent.length, 3);
-      expect(recent.first, seen.last); // le plus récent en tête
-      // pas de répétition immédiate d'un des 2 précédents
-      for (var i = 2; i < seen.length; i++) {
-        expect(seen.sublist(i - 2, i).contains(seen[i]), false);
-      }
-    });
+    test(
+      'pick() persiste l\'historique (max 3) via SharedPreferences',
+      () async {
+        final history = RelaxationVideoHistory(
+          prefs: await SharedPreferences.getInstance(),
+        );
+        final sel = RelaxationVideoSelector(
+          random: Random(3),
+          history: history,
+        );
+        final cat = [for (var i = 0; i < 8; i++) _rv('v$i')];
+        final seen = <String>[];
+        for (var i = 0; i < 5; i++) {
+          final p = await sel.pick(cat, meditationCategory: 'calm');
+          seen.add(p!.slug);
+        }
+        final recent = await history.recent();
+        expect(recent.length, 3);
+        expect(recent.first, seen.last); // le plus récent en tête
+        // pas de répétition immédiate d'un des 2 précédents
+        for (var i = 2; i < seen.length; i++) {
+          expect(seen.sublist(i - 2, i).contains(seen[i]), false);
+        }
+      },
+    );
   });
 
   group('ContentApi.relaxationVideos', () {
-    ContentApi api(MockClient c) => ContentApi(
-      ApiClient(httpClient: c, baseUrl: 'http://test.local'),
-    );
+    ContentApi api(MockClient c) =>
+        ContentApi(ApiClient(httpClient: c, baseUrl: 'http://test.local'));
 
     test('200 -> videos + catalogVersion + etag', () async {
       final res = await api(
@@ -272,18 +277,20 @@ void main() {
     });
 
     test('hors-2xx -> status renvoyé, liste vide, aucune exception', () async {
-      final res = await api(
-        MockClient((_) async => _json({}, 503)),
-      ).relaxationVideos();
+      final res = await api(MockClient((_) async => _json({}, 503)))
+          .relaxationVideos();
       expect(res.ok, false);
       expect(res.status, 503);
       expect(res.videos, isEmpty);
     });
 
-    test('réseau KO -> exception absorbée en amont par le repository', () async {
-      final r = _repo((_) async => throw http.ClientException('offline'));
-      expect(await r.relaxationVideos(), isEmpty);
-    });
+    test(
+      'réseau KO -> exception absorbée en amont par le repository',
+      () async {
+        final r = _repo((_) async => throw http.ClientException('offline'));
+        expect(await r.relaxationVideos(), isEmpty);
+      },
+    );
   });
 
   group('ContentRepository.relaxationVideos — serveur -> cache -> vide', () {
@@ -320,19 +327,25 @@ void main() {
       expect((await r2.relaxationVideos()).single.slug, 'a');
     });
 
-    test('aucun serveur + aucun cache -> liste vide (jamais null, jamais throw)', () async {
-      final r = _repo((_) async => _json({}, 404), withApi: false);
-      expect(await r.relaxationVideos(), isEmpty);
-    });
+    test(
+      'aucun serveur + aucun cache -> liste vide (jamais null, jamais throw)',
+      () async {
+        final r = _repo((_) async => _json({}, 404), withApi: false);
+        expect(await r.relaxationVideos(), isEmpty);
+      },
+    );
 
-    test('serveur renvoie une 16e vidéo -> reconnue sans changement d\'app', () async {
-      final many = [for (var i = 1; i <= 16; i++) _video('relaxation-$i')];
-      final r = _repo(
-        (_) async => _json({'catalog_version': 'v16', 'videos': many}),
-      );
-      final list = await r.relaxationVideos();
-      expect(list, hasLength(16));
-      expect(list.last.slug, 'relaxation-16');
-    });
+    test(
+      'serveur renvoie une 16e vidéo -> reconnue sans changement d\'app',
+      () async {
+        final many = [for (var i = 1; i <= 16; i++) _video('relaxation-$i')];
+        final r = _repo(
+          (_) async => _json({'catalog_version': 'v16', 'videos': many}),
+        );
+        final list = await r.relaxationVideos();
+        expect(list, hasLength(16));
+        expect(list.last.slug, 'relaxation-16');
+      },
+    );
   });
 }

@@ -1744,26 +1744,23 @@ void main() {
   });
 
   group('iPhone : prix du premier mois (18/11/2026)', () {
-    test(
-      'iOS : le prix du premier mois n’est plus lu (6,99 € partout, 03/12/2026)',
-      () async {
-        final lus = <String>[];
-        final rig = _rig(
-          platform: TargetPlatform.iOS,
-          handler: _happy,
-          introPriceReader: (id) async {
-            lus.add(id);
-            return '2,99 €';
-          },
-        );
-        rig.gateway.products = [_product()];
-        await rig.controller.initialize();
-        await pumpEventQueue();
-        expect(lus, isEmpty);
-        expect(rig.controller.offreMensuelle?.prixPremierMois, isNull);
-        expect(rig.controller.offreMensuelle?.prixMensuel, '4,99 €');
-      },
-    );
+    test('iOS : le prix du premier mois n’est plus lu (6,99 € partout, 03/12/2026)', () async {
+      final lus = <String>[];
+      final rig = _rig(
+        platform: TargetPlatform.iOS,
+        handler: _happy,
+        introPriceReader: (id) async {
+          lus.add(id);
+          return '2,99 €';
+        },
+      );
+      rig.gateway.products = [_product()];
+      await rig.controller.initialize();
+      await pumpEventQueue();
+      expect(lus, isEmpty);
+      expect(rig.controller.offreMensuelle?.prixPremierMois, isNull);
+      expect(rig.controller.offreMensuelle?.prixMensuel, '4,99 €');
+    });
 
     test('iOS sans offre de lancement : prix normal seulement', () async {
       final rig = _rig(

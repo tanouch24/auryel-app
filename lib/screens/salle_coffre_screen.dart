@@ -220,11 +220,7 @@ class _SalleCoffreScreenState extends State<SalleCoffreScreen>
     final nom = _nomArcane(_carte(_choix));
     SemanticsService.sendAnnouncement(
       View.of(context),
-      [
-        if (nom.isNotEmpty) 'Ton coffre révèle $nom',
-        if (_gain > 0) '+${salleJetonsLibelle(_gain)}',
-        _message,
-      ].join('. '),
+      [if (nom.isNotEmpty) 'Ton coffre révèle $nom', _message].join('. '),
       TextDirection.ltr,
     ).catchError((Object _) {});
   }

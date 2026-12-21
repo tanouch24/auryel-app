@@ -25,9 +25,8 @@ class WakeVideo {
 
   bool get hasLocalPath => localPath != null && localPath!.isNotEmpty;
 
-  bool get isPilot => remoteUrl.endsWith(
-    '/wake-videos/auryel-reveil-video-test-01.mp4',
-  );
+  bool get isPilot =>
+      remoteUrl.endsWith('/wake-videos/auryel-reveil-video-test-01.mp4');
 
   WakeVideo withLocalPath(String path) => WakeVideo(
     id: id,

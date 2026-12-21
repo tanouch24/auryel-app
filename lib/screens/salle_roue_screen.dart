@@ -380,11 +380,7 @@ class _SalleRoueScreenState extends State<SalleRoueScreen>
   }
 
   void _annoncer() {
-    final morceaux = [
-      ?_nomSigne,
-      if (_gain > 0) '+${salleJetonsLibelle(_gain)}',
-      ?_message,
-    ];
+    final morceaux = [?_nomSigne, ?_message];
     SemanticsService.sendAnnouncement(
       View.of(context),
       morceaux.join('. '),

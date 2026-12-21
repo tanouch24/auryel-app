@@ -12,8 +12,12 @@ void main() {
   late PrenomEngine femmes;
 
   setUpAll(() {
-    hommes = PrenomEngine.fromJson(File('assets/prenoms/prenoms_hommes.json').readAsStringSync());
-    femmes = PrenomEngine.fromJson(File('assets/prenoms/prenoms_femmes.json').readAsStringSync());
+    hommes = PrenomEngine.fromJson(
+      File('assets/prenoms/prenoms_hommes.json').readAsStringSync(),
+    );
+    femmes = PrenomEngine.fromJson(
+      File('assets/prenoms/prenoms_femmes.json').readAsStringSync(),
+    );
   });
 
   test('données chargées', () {
@@ -22,12 +26,20 @@ void main() {
   });
 
   test('prénoms courants trouvés, entre 4 et 8 questions', () {
-    for (final (prenom, tranche) in [('Nicolas', 4), ('Thomas', 2), ('Christophe', 6)]) {
+    for (final (prenom, tranche) in [
+      ('Nicolas', 4),
+      ('Thomas', 2),
+      ('Christophe', 6),
+    ]) {
       final r = hommes.simuler(prenom, tranche);
       expect([r.premier, r.second], contains(prenom), reason: prenom);
       expect(r.questions, inInclusiveRange(5, 9)); // âge compris
     }
-    for (final (prenom, tranche) in [('Marie', 6), ('Camille', 2), ('Nathalie', 6)]) {
+    for (final (prenom, tranche) in [
+      ('Marie', 6),
+      ('Camille', 2),
+      ('Nathalie', 6),
+    ]) {
       final r = femmes.simuler(prenom, tranche);
       expect([r.premier, r.second], contains(prenom), reason: prenom);
     }

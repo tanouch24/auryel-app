@@ -70,7 +70,10 @@ class WakeMessageSelector {
 
   /// Sélection pure (sans historique) — testable sans I/O. [avoid] liste les
   /// identifiants à éviter si possible.
-  WakeMessage? choose(List<WakeMessage> catalog, {List<String> avoid = const []}) {
+  WakeMessage? choose(
+    List<WakeMessage> catalog, {
+    List<String> avoid = const [],
+  }) {
     if (catalog.isEmpty) return null;
     if (catalog.length == 1) return catalog.first;
 

@@ -27,8 +27,15 @@ void main() {
     for (final e in litteraux) {
       expect(kEtapesJeux.containsKey(e), isTrue, reason: e);
     }
-    for (final e in ['prenom_debut', 'carte_debut', 'portrait_pret', 'portrait_echec',
-        'arrivee_amour', 'theme_theme_avenir', 'fin']) {
+    for (final e in [
+      'prenom_debut',
+      'carte_debut',
+      'portrait_pret',
+      'portrait_echec',
+      'arrivee_amour',
+      'theme_theme_avenir',
+      'fin',
+    ]) {
       expect(kEtapesJeux.containsKey(e), isTrue, reason: e);
     }
   });

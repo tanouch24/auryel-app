@@ -69,9 +69,7 @@ Future<void> _open(WidgetTester t) async {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  testWidgets('feed vertical : 10 guides, 1 visible, titre affiché', (
-    t,
-  ) async {
+  testWidgets('feed vertical : 10 guides, 1 visible, titre affiché', (t) async {
     await t.pumpWidget(
       _host(audio: _FakeAudio(), title: 'Avec qui veux-tu en parler ?'),
     );
@@ -97,9 +95,7 @@ void main() {
     expect(find.text('Parler avec Luna'), findsOneWidget);
   });
 
-  testWidgets('tap CTA -> renvoie le guide choisi (Navigator.pop)', (
-    t,
-  ) async {
+  testWidgets('tap CTA -> renvoie le guide choisi (Navigator.pop)', (t) async {
     AdvisorInfo? picked;
     await t.pumpWidget(_host(audio: _FakeAudio(), onPicked: (a) => picked = a));
     await _open(t);
@@ -178,29 +174,26 @@ void main() {
   // CTA IMMÉDIATEMENT VISIBLE : sur un petit écran + barre système simulée,
   // le bouton « Parler avec … » tient ENTIÈREMENT dans la fenêtre sans scroll.
   for (final h in const [640.0, 720.0]) {
-    testWidgets(
-      'CTA « Parler avec Séléna » visible sans scroll à '
-      '360×${h.toInt()} dp (+ inset système)',
-      (t) async {
-        t.view.devicePixelRatio = 1.0;
-        t.view.physicalSize = Size(360, h);
-        t.view.viewPadding = const FakeViewPadding(bottom: 48, top: 24);
-        t.view.padding = const FakeViewPadding(bottom: 48, top: 24);
-        addTearDown(t.view.reset);
+    testWidgets('CTA « Parler avec Séléna » visible sans scroll à '
+        '360×${h.toInt()} dp (+ inset système)', (t) async {
+      t.view.devicePixelRatio = 1.0;
+      t.view.physicalSize = Size(360, h);
+      t.view.viewPadding = const FakeViewPadding(bottom: 48, top: 24);
+      t.view.padding = const FakeViewPadding(bottom: 48, top: 24);
+      addTearDown(t.view.reset);
 
-        await t.pumpWidget(_host(audio: _FakeAudio()));
-        await _open(t);
+      await t.pumpWidget(_host(audio: _FakeAudio()));
+      await _open(t);
 
-        final cta = find.text('Parler avec Séléna');
-        expect(cta, findsOneWidget);
-        final bottom = t.getBottomLeft(cta).dy;
-        expect(
-          bottom,
-          lessThanOrEqualTo(h - 48),
-          reason: 'CTA masqué par la barre système Android',
-        );
-        expect(t.takeException(), isNull);
-      },
-    );
+      final cta = find.text('Parler avec Séléna');
+      expect(cta, findsOneWidget);
+      final bottom = t.getBottomLeft(cta).dy;
+      expect(
+        bottom,
+        lessThanOrEqualTo(h - 48),
+        reason: 'CTA masqué par la barre système Android',
+      );
+      expect(t.takeException(), isNull);
+    });
   }
 }

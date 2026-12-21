@@ -31,10 +31,10 @@ class ApiConfig {
   static const String debugFallbackBaseUrl = 'http://10.0.2.2:8000';
 
   static String get baseUrl => resolveBaseUrl(
-        hasOverride: _hasOverride,
-        override: _override,
-        isReleaseLike: kReleaseMode || kProfileMode,
-      );
+    hasOverride: _hasOverride,
+    override: _override,
+    isReleaseLike: kReleaseMode || kProfileMode,
+  );
 
   /// Logique pure et testable, indépendante des constantes de build.
   static String resolveBaseUrl({
@@ -46,7 +46,8 @@ class ApiConfig {
 
     if (!isReleaseLike) {
       // DEBUG : permissif. Override si fourni (non vide), sinon repli local.
-      if (hasOverride && trimmed.isNotEmpty) return _stripTrailingSlash(trimmed);
+      if (hasOverride && trimmed.isNotEmpty)
+        return _stripTrailingSlash(trimmed);
       return debugFallbackBaseUrl;
     }
 

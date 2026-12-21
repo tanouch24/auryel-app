@@ -16,25 +16,25 @@ import 'package:auryel/data/meditation_audio.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('dispose() appelé deux fois ne lève JAMAIS (idempotent, aucune erreur '
+      'asynchrone non rattrapée)', () async {
+    final audio = AudioPlayersMeditationAudio();
+    audio.dispose();
+    audio.dispose(); // 2ᵉ appel — ne doit jamais planter.
+    // Laisse une chance à une éventuelle erreur asynchrone non rattrapée
+    // de se manifester avant la fin du test (le framework de test échoue
+    // sur toute exception de zone non gérée).
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(true, isTrue); // atteint ce point -> aucune exception échappée
+  });
+
   test(
-    'dispose() appelé deux fois ne lève JAMAIS (idempotent, aucune erreur '
-    'asynchrone non rattrapée)',
+    'play() après dispose() ne lève jamais (best-effort, renvoie false)',
     () async {
       final audio = AudioPlayersMeditationAudio();
       audio.dispose();
-      audio.dispose(); // 2ᵉ appel — ne doit jamais planter.
-      // Laisse une chance à une éventuelle erreur asynchrone non rattrapée
-      // de se manifester avant la fin du test (le framework de test échoue
-      // sur toute exception de zone non gérée).
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      expect(true, isTrue); // atteint ce point -> aucune exception échappée
+      final ok = await audio.play('https://cdn.auryel.app/x.mp3');
+      expect(ok, isFalse);
     },
   );
-
-  test('play() après dispose() ne lève jamais (best-effort, renvoie false)', () async {
-    final audio = AudioPlayersMeditationAudio();
-    audio.dispose();
-    final ok = await audio.play('https://cdn.auryel.app/x.mp3');
-    expect(ok, isFalse);
-  });
 }

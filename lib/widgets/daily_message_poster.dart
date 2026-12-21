@@ -139,24 +139,25 @@ class _Halo extends StatelessWidget {
 }
 
 Widget _rule(double width, {double alpha = 0.5}) => Container(
-      width: width,
-      height: 2,
-      color: AuryelColors.gold.withValues(alpha: alpha),
-    );
+  width: width,
+  height: 2,
+  color: AuryelColors.gold.withValues(alpha: alpha),
+);
 
 Widget _diamond({double size = 20}) => Transform.rotate(
-      angle: 0.785398,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          gradient: AuryelColors.goldGradient,
-          borderRadius: BorderRadius.circular(size * 0.2),
-        ),
-      ),
-    );
+  angle: 0.785398,
+  child: Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      gradient: AuryelColors.goldGradient,
+      borderRadius: BorderRadius.circular(size * 0.2),
+    ),
+  ),
+);
 
-Widget _wordmark({double fontSize = 68, double letterSpacing = 16}) => ShaderMask(
+Widget _wordmark({double fontSize = 68, double letterSpacing = 16}) =>
+    ShaderMask(
       shaderCallback: (b) => AuryelColors.goldGradient.createShader(b),
       child: Text(
         'AURYEL',
@@ -173,30 +174,29 @@ Widget _messageText({
   required DailyMessage m,
   required double fontSize,
   TextAlign align = TextAlign.center,
-}) =>
-    RichText(
-      textAlign: align,
-      text: TextSpan(
+}) => RichText(
+  textAlign: align,
+  text: TextSpan(
+    style: AuryelText.display(
+      fontSize: fontSize,
+      fontWeight: FontWeight.w500,
+      height: 1.34,
+    ),
+    children: [
+      TextSpan(text: m.leadText),
+      TextSpan(
+        text: m.accentText,
         style: AuryelText.display(
           fontSize: fontSize,
           fontWeight: FontWeight.w500,
+          fontStyle: FontStyle.italic,
+          color: AuryelColors.goldLight,
           height: 1.34,
         ),
-        children: [
-          TextSpan(text: m.leadText),
-          TextSpan(
-            text: m.accentText,
-            style: AuryelText.display(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w500,
-              fontStyle: FontStyle.italic,
-              color: AuryelColors.goldLight,
-              height: 1.34,
-            ),
-          ),
-        ],
       ),
-    );
+    ],
+  ),
+);
 
 // --- Variante 1 : CLASSIQUE (wordmark en tête, message centré) --------------
 class _ClassicLayout extends StatelessWidget {

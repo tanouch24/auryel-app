@@ -15,9 +15,11 @@ class _Launcher implements LegalLinkLauncher {
 
 Future<_Launcher> _pump(WidgetTester t) async {
   final l = _Launcher();
-  await t.pumpWidget(MaterialApp(
-    home: Scaffold(body: AbonnementApresSuppression(launcher: l)),
-  ));
+  await t.pumpWidget(
+    MaterialApp(
+      home: Scaffold(body: AbonnementApresSuppression(launcher: l)),
+    ),
+  );
   return l;
 }
 

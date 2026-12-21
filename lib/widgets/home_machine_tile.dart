@@ -191,9 +191,7 @@ class _HomeMachineTileState extends State<HomeMachineTile>
     // Absente : aucun emplacement dans la rangée (voir HomeDailyTilesRow).
     if (etat == null || !etat.disponible) return const SizedBox.shrink();
     final fait = etat.toutJoue;
-    final sousTitre = fait
-        ? 'Reviens demain — ${HomeMachineTile.jetonsLibelle(etat.jetons)}'
-        : 'Tes jeux du jour t’attendent';
+    final sousTitre = fait ? 'Reviens demain' : 'Tes jeux du jour t’attendent';
     // Tient sur deux lignes sans mot coupé (« La Salle du / Tarot »).
     const titre = 'La Salle du Tarot';
     if (widget.grande) return _grande(etat, fait, sousTitre, titre);
@@ -289,9 +287,7 @@ class _HomeMachineTileState extends State<HomeMachineTile>
                     ),
                   ),
                   child: Text(
-                    fait
-                        ? 'À demain'
-                        : '6 jeux gratuits · ${HomeMachineTile.jetonsLibelle(etat.jetons)}',
+                    fait ? 'À demain' : '6 jeux gratuits',
                     style: AuryelText.body(
                       fontSize: 13,
                       color: AuryelColors.goldLight,

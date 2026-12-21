@@ -83,7 +83,8 @@ class ExplorerDuJour {
       final feature = await api.dailyFeature(bearer: token);
       // 03/12/2026 : la carte du jour et le Oui/Non ont déjà leur tuile sur
       // l'Accueil ; on ne les repropose pas en suggestion (doublon).
-      final brute = feature.suggestion != null &&
+      final brute =
+          feature.suggestion != null &&
               kDejaSurAccueil.contains(feature.suggestion!.type)
           ? null
           : feature.suggestion;

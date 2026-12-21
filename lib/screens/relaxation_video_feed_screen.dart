@@ -87,21 +87,23 @@ class _RelaxationVideoFeedScreenState extends State<RelaxationVideoFeedScreen> {
               surfaceFactory: widget.surfaceFactory,
               onStarted: () => unawaited(
                 FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-                  'content_started',
-                  properties: {
-                    'content_type': 'relaxation_video',
-                    'content_id': _items[index].id,
-                  },
-                ) ?? Future<void>.value(),
+                      'content_started',
+                      properties: {
+                        'content_type': 'relaxation_video',
+                        'content_id': _items[index].id,
+                      },
+                    ) ??
+                    Future<void>.value(),
               ),
               onVideoCompleted: () => unawaited(
                 FirstPartyAnalyticsScope.maybeReadOf(context)?.log(
-                  'content_completed',
-                  properties: {
-                    'content_type': 'relaxation_video',
-                    'content_id': _items[index].id,
-                  },
-                ) ?? Future<void>.value(),
+                      'content_completed',
+                      properties: {
+                        'content_type': 'relaxation_video',
+                        'content_id': _items[index].id,
+                      },
+                    ) ??
+                    Future<void>.value(),
               ),
               onCompleted: _advance,
             ),

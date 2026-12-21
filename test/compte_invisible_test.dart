@@ -121,9 +121,7 @@ void main() {
     await b.auth.continueAsGuest();
     await expectLater(
       b.auth.convertGuest('pris@example.com', 'motdepasse1'),
-      throwsA(
-        isA<ApiException>().having((e) => e.code, 'code', 'email_taken'),
-      ),
+      throwsA(isA<ApiException>().having((e) => e.code, 'code', 'email_taken')),
     );
     expect(b.auth.isGuest, isTrue);
   });
@@ -163,9 +161,7 @@ void main() {
     expect(find.byType(CreerCompteScreen), findsOneWidget);
   });
 
-  testWidgets('après la 1re réponse : proposée une seule fois', (
-    tester,
-  ) async {
+  testWidgets('après la 1re réponse : proposée une seule fois', (tester) async {
     final b = _build();
     await b.auth.continueAsGuest();
     late BuildContext ctx;

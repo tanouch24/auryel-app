@@ -19,8 +19,11 @@ import 'package:auryel/state/auth_controller.dart';
 
 const _base = 'http://test.local';
 
-http.Response _json(Map<String, dynamic> b, [int s = 200]) =>
-    http.Response(jsonEncode(b), s, headers: {'content-type': 'application/json'});
+http.Response _json(Map<String, dynamic> b, [int s = 200]) => http.Response(
+  jsonEncode(b),
+  s,
+  headers: {'content-type': 'application/json'},
+);
 
 class _Cap {
   int calls = 0;
@@ -31,7 +34,9 @@ class _Cap {
   Duration delay = Duration.zero;
 }
 
-({SupportApi api, AuthController auth, _Cap cap}) _harness({String? token = 'tk'}) {
+({SupportApi api, AuthController auth, _Cap cap}) _harness({
+  String? token = 'tk',
+}) {
   final cap = _Cap();
   final client = ApiClient(
     baseUrl: _base,
@@ -60,9 +65,9 @@ class _Cap {
 }
 
 Widget _wrap(AuthController auth, SupportApi api) => AuthScope(
-      controller: auth,
-      child: MaterialApp(home: SupportScreen(apiOverride: api)),
-    );
+  controller: auth,
+  child: MaterialApp(home: SupportScreen(apiOverride: api)),
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -87,14 +92,19 @@ void main() {
     await t.pumpAndSettle();
     expect(h.cap.calls, 0);
     // sujet seul -> toujours pas
-    await t.enterText(find.widgetWithText(TextField, 'Résume ton problème'), 's');
+    await t.enterText(
+      find.widgetWithText(TextField, 'Résume ton problème'),
+      's',
+    );
     await t.pump();
     await t.tap(find.text('Envoyer'));
     await t.pumpAndSettle();
     expect(h.cap.calls, 0);
     // + message -> OK
     await t.enterText(
-        find.widgetWithText(TextField, 'Explique ce qui se passe'), 'm');
+      find.widgetWithText(TextField, 'Explique ce qui se passe'),
+      'm',
+    );
     await t.pump();
     await t.tap(find.text('Envoyer'));
     await t.pumpAndSettle();
@@ -107,10 +117,13 @@ void main() {
     await t.pumpWidget(_wrap(h.auth, h.api));
     await t.pumpAndSettle();
     await t.enterText(
-        find.widgetWithText(TextField, 'Résume ton problème'), '  Bug appli  ');
+      find.widgetWithText(TextField, 'Résume ton problème'),
+      '  Bug appli  ',
+    );
     await t.enterText(
-        find.widgetWithText(TextField, 'Explique ce qui se passe'),
-        'ça plante au démarrage');
+      find.widgetWithText(TextField, 'Explique ce qui se passe'),
+      'ça plante au démarrage',
+    );
     await t.pump();
     await t.tap(find.text('Envoyer'));
     await t.pumpAndSettle();
@@ -123,21 +136,34 @@ void main() {
     expect(h.cap.body!['platform'], isNotNull);
     expect(h.cap.body!['app_version'], isNotNull);
     // 12 — aucune donnée sensible
-    for (final k in ['password', 'token', 'bearer', 'date_naissance',
-        'birthDate', 'consultation', 'messages', 'email']) {
+    for (final k in [
+      'password',
+      'token',
+      'bearer',
+      'date_naissance',
+      'birthDate',
+      'consultation',
+      'messages',
+      'email',
+    ]) {
       expect(h.cap.body!.containsKey(k), isFalse, reason: k);
     }
   });
 
-  testWidgets('9 — succès -> confirmation « Ton message a bien été envoyé »',
-      (t) async {
+  testWidgets('9 — succès -> confirmation « Ton message a bien été envoyé »', (
+    t,
+  ) async {
     final h = _harness();
     await t.pumpWidget(_wrap(h.auth, h.api));
     await t.pumpAndSettle();
     await t.enterText(
-        find.widgetWithText(TextField, 'Résume ton problème'), 's');
+      find.widgetWithText(TextField, 'Résume ton problème'),
+      's',
+    );
     await t.enterText(
-        find.widgetWithText(TextField, 'Explique ce qui se passe'), 'm');
+      find.widgetWithText(TextField, 'Explique ce qui se passe'),
+      'm',
+    );
     await t.pump();
     await t.tap(find.text('Envoyer'));
     await t.pumpAndSettle();
@@ -145,37 +171,50 @@ void main() {
     expect(find.text('Retour'), findsOneWidget);
   });
 
-  testWidgets('10 — échec réseau -> message d’erreur, pas de fausse confirmation',
-      (t) async {
-    final h = _harness()..cap.throws = ApiException(503, code: 'support_unavailable');
-    await t.pumpWidget(_wrap(h.auth, h.api));
-    await t.pumpAndSettle();
-    await t.enterText(
-        find.widgetWithText(TextField, 'Résume ton problème'), 's');
-    await t.enterText(
-        find.widgetWithText(TextField, 'Explique ce qui se passe'), 'm');
-    await t.pump();
-    await t.tap(find.text('Envoyer'));
-    await t.pumpAndSettle();
-    expect(
-      find.textContaining('Impossible d’envoyer ton message'),
-      findsOneWidget,
-    );
-    expect(find.text('Ton message a bien été envoyé.'), findsNothing);
-  });
+  testWidgets(
+    '10 — échec réseau -> message d’erreur, pas de fausse confirmation',
+    (t) async {
+      final h = _harness()
+        ..cap.throws = ApiException(503, code: 'support_unavailable');
+      await t.pumpWidget(_wrap(h.auth, h.api));
+      await t.pumpAndSettle();
+      await t.enterText(
+        find.widgetWithText(TextField, 'Résume ton problème'),
+        's',
+      );
+      await t.enterText(
+        find.widgetWithText(TextField, 'Explique ce qui se passe'),
+        'm',
+      );
+      await t.pump();
+      await t.tap(find.text('Envoyer'));
+      await t.pumpAndSettle();
+      expect(
+        find.textContaining('Impossible d’envoyer ton message'),
+        findsOneWidget,
+      );
+      expect(find.text('Ton message a bien été envoyé.'), findsNothing);
+    },
+  );
 
   testWidgets('11 — double tap -> un seul envoi', (t) async {
     final h = _harness()..cap.delay = const Duration(milliseconds: 200);
     await t.pumpWidget(_wrap(h.auth, h.api));
     await t.pumpAndSettle();
     await t.enterText(
-        find.widgetWithText(TextField, 'Résume ton problème'), 's');
+      find.widgetWithText(TextField, 'Résume ton problème'),
+      's',
+    );
     await t.enterText(
-        find.widgetWithText(TextField, 'Explique ce qui se passe'), 'm');
+      find.widgetWithText(TextField, 'Explique ce qui se passe'),
+      'm',
+    );
     await t.pump();
-    await t.tap(find.text('Envoi…').evaluate().isEmpty
-        ? find.text('Envoyer')
-        : find.text('Envoi…'));
+    await t.tap(
+      find.text('Envoi…').evaluate().isEmpty
+          ? find.text('Envoyer')
+          : find.text('Envoi…'),
+    );
     await t.pump(const Duration(milliseconds: 20));
     // 2e tap pendant l'envoi
     final btn = find.text('Envoi…');
@@ -184,8 +223,9 @@ void main() {
     expect(h.cap.calls, 1);
   });
 
-  testWidgets('5/16 — longueurs limites : maxLength appliqué, pas d’overflow',
-      (t) async {
+  testWidgets('5/16 — longueurs limites : maxLength appliqué, pas d’overflow', (
+    t,
+  ) async {
     for (final w in const [360.0, 384.0, 430.0]) {
       final h = _harness();
       t.view.physicalSize = Size(w, 900);
@@ -194,11 +234,14 @@ void main() {
       await t.pumpWidget(_wrap(h.auth, h.api));
       await t.pumpAndSettle();
       await t.enterText(
-          find.widgetWithText(TextField, 'Résume ton problème'), 'x' * 300);
+        find.widgetWithText(TextField, 'Résume ton problème'),
+        'x' * 300,
+      );
       await t.pump();
       expect(t.takeException(), isNull, reason: '${w.toInt()} dp');
       final field = t.widget<TextField>(
-          find.widgetWithText(TextField, 'Résume ton problème'));
+        find.widgetWithText(TextField, 'Résume ton problème'),
+      );
       expect(field.maxLength, 140);
     }
   });

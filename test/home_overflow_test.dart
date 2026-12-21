@@ -18,23 +18,25 @@ import 'package:auryel/widgets/tarot_fan.dart';
 const _widths = <double>[360, 375, 390, 430];
 
 AuryelState _state() => AuryelState(
-      repository: LocalOnboardingRepository(),
-      initial: OnboardingRecord(
-        userId: 'u',
-        selectedAdvisor: 'Séléna',
-        firstName: 'N',
-        birthDate: DateTime(1994, 1, 1),
-        portraitData: 'x',
-        portraitFeedback: 'y',
-        onboardingCompleted: true,
-      ),
-    );
+  repository: LocalOnboardingRepository(),
+  initial: OnboardingRecord(
+    userId: 'u',
+    selectedAdvisor: 'Séléna',
+    firstName: 'N',
+    birthDate: DateTime(1994, 1, 1),
+    portraitData: 'x',
+    portraitFeedback: 'y',
+    onboardingCompleted: true,
+  ),
+);
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   for (final w in _widths) {
-    testWidgets('Accueil : aucun overflow à ${w.toInt()} px de large', (t) async {
+    testWidgets('Accueil : aucun overflow à ${w.toInt()} px de large', (
+      t,
+    ) async {
       t.view.devicePixelRatio = 1.0;
       t.view.physicalSize = Size(w, 900);
       addTearDown(t.view.reset);
@@ -48,11 +50,16 @@ void main() {
       await t.pump();
       await t.pump(const Duration(seconds: 1));
 
-      expect(t.takeException(), isNull,
-          reason: 'RenderFlex/overflow à ${w.toInt()} px');
+      expect(
+        t.takeException(),
+        isNull,
+        reason: 'RenderFlex/overflow à ${w.toInt()} px',
+      );
     });
 
-    testWidgets('TarotFan : aucun overflow à ${w.toInt()} px de large', (t) async {
+    testWidgets('TarotFan : aucun overflow à ${w.toInt()} px de large', (
+      t,
+    ) async {
       await t.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -71,9 +78,13 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(t.takeException(), isNull,
-          reason: 'TarotFan overflow à ${w.toInt()} px (cartes de bord '
-              'inclinées / agrandies)');
+      expect(
+        t.takeException(),
+        isNull,
+        reason:
+            'TarotFan overflow à ${w.toInt()} px (cartes de bord '
+            'inclinées / agrandies)',
+      );
     });
   }
 }

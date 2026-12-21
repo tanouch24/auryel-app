@@ -111,7 +111,7 @@ void main() {
       ]);
       expect(find.text('La clarté'), findsOneWidget);
       expect(find.textContaining('Ce qui était flou'), findsOneWidget);
-      expect(find.text('+2 jetons'), findsOneWidget);
+      expect(find.textContaining('jeton'), findsNothing);
       expect(find.byKey(const Key('pendule-lancer')), findsNothing);
       expect(t.takeException(), isNull);
     });
@@ -156,7 +156,7 @@ void main() {
     expect(appels, 0);
     expect(find.text('La patience'), findsOneWidget);
     expect(find.text('Ce que tu construis prend racine.'), findsOneWidget);
-    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.byKey(const Key('pendule-lancer')), findsNothing);
   });
 

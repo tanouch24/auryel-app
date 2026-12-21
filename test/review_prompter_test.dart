@@ -40,14 +40,20 @@ void main() {
     expect(r.requests, 2);
   });
 
-  test('fenêtre native indisponible : rien, et pas de délai consommé', () async {
-    final r = _FakeRequester(available: false);
-    final p = ReviewPrompter(requester: r, clock: () => DateTime(2026, 10, 8));
-    await p.onExplorerResultViewed();
-    expect(await p.onExplorerResultViewed(), isFalse);
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt(ReviewPrompter.kLastPromptKey), isNull);
-    r.available = true;
-    expect(await p.onExplorerResultViewed(), isTrue);
-  });
+  test(
+    'fenêtre native indisponible : rien, et pas de délai consommé',
+    () async {
+      final r = _FakeRequester(available: false);
+      final p = ReviewPrompter(
+        requester: r,
+        clock: () => DateTime(2026, 10, 8),
+      );
+      await p.onExplorerResultViewed();
+      expect(await p.onExplorerResultViewed(), isFalse);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getInt(ReviewPrompter.kLastPromptKey), isNull);
+      r.available = true;
+      expect(await p.onExplorerResultViewed(), isTrue);
+    },
+  );
 }

@@ -141,7 +141,10 @@ void main() {
       await _bootSplash(tester);
       // 17/11/2026 : « Qu'est-ce qui t'amène ? » d'abord, puis les jeux.
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('Qu’est-ce qui t’amène aujourd’hui\u00a0?'), findsOneWidget);
+      expect(
+        find.text('Qu’est-ce qui t’amène aujourd’hui\u00a0?'),
+        findsOneWidget,
+      );
       expect(find.byKey(const Key('arrivee-amour')), findsOneWidget);
       expect(find.text('Choisis ton guide'), findsNothing);
     },
@@ -150,7 +153,9 @@ void main() {
   testWidgets(
     'Splash : jeux déjà faits -> entrée en 4 écrans (question d’abord)',
     (tester) async {
-      SharedPreferences.setMockInitialValues({'onboarding_jeux_faits_v1': true});
+      SharedPreferences.setMockInitialValues({
+        'onboarding_jeux_faits_v1': true,
+      });
       final state = AuryelState(repository: LocalOnboardingRepository());
       await tester.pumpWidget(_app(state: state, auth: _auth()));
       await _bootSplash(tester);

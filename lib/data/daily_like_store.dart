@@ -7,7 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// [likedDaysCount] plus tard si besoin ; B8.2 ne fait que persister l'état.
 class DailyLikeStore {
   DailyLikeStore({this.bucket = 'message', SharedPreferences? prefs})
-      : _injected = prefs;
+    : _injected = prefs;
 
   /// Espace de nommage : « message » (message du jour, accueil + feuille) ou
   /// « tarot » (tirage du jour). Deux compteurs indépendants, même mécanique.

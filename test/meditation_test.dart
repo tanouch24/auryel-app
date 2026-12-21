@@ -339,26 +339,28 @@ void main() {
     );
   });
 
-  testWidgets('erreur audio asynchrone : écran vivant, message sobre et retry',
-      (t) async {
-    final a = _FakeMeditationAudio();
-    await t.pumpWidget(_host(a));
-    await t.pumpAndSettle();
+  testWidgets(
+    'erreur audio asynchrone : écran vivant, message sobre et retry',
+    (t) async {
+      final a = _FakeMeditationAudio();
+      await t.pumpWidget(_host(a));
+      await t.pumpAndSettle();
 
-    await t.ensureVisible(find.bySemanticsLabel('Lancer le moment'));
-    await t.tap(find.bySemanticsLabel('Lancer le moment'));
-    await t.pump();
-    a.emitError();
-    await t.pump();
+      await t.ensureVisible(find.bySemanticsLabel('Lancer le moment'));
+      await t.tap(find.bySemanticsLabel('Lancer le moment'));
+      await t.pump();
+      a.emitError();
+      await t.pump();
 
-    expect(t.takeException(), isNull);
-    expect(
-      find.textContaining('Impossible de lancer cet audio'),
-      findsOneWidget,
-    );
-    expect(find.byType(MeditationScreen), findsOneWidget);
-    expect(find.bySemanticsLabel('Lancer le moment'), findsOneWidget);
-  });
+      expect(t.takeException(), isNull);
+      expect(
+        find.textContaining('Impossible de lancer cet audio'),
+        findsOneWidget,
+      );
+      expect(find.byType(MeditationScreen), findsOneWidget);
+      expect(find.bySemanticsLabel('Lancer le moment'), findsOneWidget);
+    },
+  );
 
   testWidgets('14 — aucun chevauchement logique avec Consultation : Méditation '
       'ne joue jamais en autoplay', (t) async {

@@ -16,7 +16,6 @@ import '../api/rewards_api.dart';
 import '../data/tarot_deck.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
-import '../widgets/machine_echange_sheet.dart';
 import '../widgets/salle_commun.dart';
 
 /// La Machine des Arcanes : le rituel gratuit du jour.
@@ -132,8 +131,6 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   int _finFete = 0;
 
   _Phase _phase = _Phase.chargement;
-  MachineEtat? _etat;
-  int _jetons = 0;
   int _bonusSerie = 0;
   MachineTirage? _tirage;
   bool _tirageNeuf = false;
@@ -234,8 +231,6 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
       }
       final t = etat.tirageDuJour;
       setState(() {
-        _etat = etat;
-        _jetons = etat.jetons;
         if (t != null) {
           _tirage = t;
           _tirageNeuf = false;
@@ -342,8 +337,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
     setState(() {
       _tirage = tirage;
       _tirageNeuf = true;
-      _jetons = resultat!.jetons;
-      _bonusSerie = resultat.bonusSerie;
+      _bonusSerie = resultat!.bonusSerie;
       _phase = _Phase.fait;
     });
     if (tirage.gain > 0 || _bonusSerie > 0) _jouer('gain');
@@ -387,9 +381,7 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
 
   void _annoncer(MachineTirage t) {
     final noms = t.cartes.map(_nomCarte).where((n) => n.isNotEmpty);
-    final gain = t.gain > 0 ? _libelleGain(t.gain) : _jetonsDejaGagnes;
-    final serie = _bonusSerie > 0 ? ' ${_libelleSerie(_bonusSerie)}.' : '';
-    final texte = '${noms.join(', ')}. $gain.$serie ${t.message}';
+    final texte = '${noms.join(', ')}. ${t.message}';
     SemanticsService.sendAnnouncement(
       View.of(context),
       texte,
@@ -580,58 +572,6 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
   }
 
   // ---------------------------------------------------------------------------
-  // Échange (feuille branchée par la suite, avec `widget.onEchanger`)
-  // ---------------------------------------------------------------------------
-
-  /// Ouvre la feuille d'échange. Elle reçoit `widget.onEchanger` et
-  /// `_etat!.echanges`, puis rend la main à [_apresEchange].
-  Future<void> _ouvrirEchange() async {
-    final etat = _etat;
-    if (etat == null || etat.echanges.isEmpty) return;
-    var etatObsolete = false;
-    await montrerMachineEchange(
-      context,
-      jetons: _jetons,
-      offres: etat.echanges,
-      retryDelays: widget.retryDelays,
-      onSuite: widget.onSuite == null
-          ? null
-          : (choix) {
-              _fermer();
-              widget.onSuite?.call(choix);
-            },
-      onEtatObsolete: () => etatObsolete = true,
-      // Le solde de l'écran suit chaque échange réussi, feuille ouverte.
-      onEchanger: (choix, ref) async {
-        final r = await widget.onEchanger(choix, ref);
-        _apresEchange(r);
-        return r;
-      },
-    );
-    // Premium : les offres ont changé côté serveur, on relit l'état.
-    if (etatObsolete) await _relireEtat();
-  }
-
-  /// Relecture discrète de l'état (solde, offres) : aucun écran de chargement,
-  /// une erreur garde l'état connu.
-  Future<void> _relireEtat() async {
-    try {
-      final etat = await widget.chargerEtat();
-      if (!mounted) return;
-      setState(() {
-        _etat = etat;
-        _jetons = etat.jetons;
-      });
-    } catch (_) {}
-  }
-
-  /// Nouveau solde après un échange réussi.
-  void _apresEchange(MachineEchangeResultat r) {
-    if (!mounted) return;
-    setState(() => _jetons = r.jetons);
-  }
-
-  // ---------------------------------------------------------------------------
   // Textes
   // ---------------------------------------------------------------------------
 
@@ -649,15 +589,6 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
       .replaceAllMapped(RegExp(r'([.!?…»])(?=[A-ZÀ-ÖØ-Þ«])'), (x) => '${x[1]} ')
       .replaceAll(RegExp(r'\s*\n+\s*'), ' ')
       .trim();
-
-  static String _libelleGain(int n) => '+$n jeton${n > 1 ? 's' : ''}';
-
-  static const _jetonsDejaGagnes = 'Tes jetons du jour sont déjà gagnés';
-
-  static String _libelleSerie(int n) =>
-      'Série de 7 jours : +$n jeton${n > 1 ? 's' : ''}';
-
-  static String _libelleSolde(int n) => '$n jeton${n > 1 ? 's' : ''}';
 
   static String _titreFigure(String figure) => switch (figure) {
     'triple' => "Les trois arcanes s'alignent",
@@ -824,8 +755,6 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        _solde(),
       ],
     );
   }
@@ -1199,42 +1128,6 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
             style: AuryelText.overline(color: AuryelColors.gold),
           ),
           const SizedBox(height: 6),
-          if (t.gain > 0)
-            TweenAnimationBuilder<double>(
-              tween: Tween(begin: duree == Duration.zero ? 1 : 0.6, end: 1),
-              duration: duree,
-              curve: Curves.easeOutBack,
-              builder: (_, s, child) => Transform.scale(scale: s, child: child),
-              child: Text(
-                _libelleGain(t.gain),
-                key: const Key('machine-gain'),
-                style: AuryelText.displaySerif(
-                  fontSize: 38,
-                  weight: 600,
-                  color: AuryelColors.goldLight,
-                ),
-              ),
-            )
-          else
-            Text(
-              _jetonsDejaGagnes,
-              key: const Key('machine-gain-pris'),
-              textAlign: TextAlign.center,
-              style: AuryelText.bodyText(color: AuryelColors.textSecondary),
-            ),
-          if (_bonusSerie > 0) ...[
-            const SizedBox(height: 8),
-            Text(
-              _libelleSerie(_bonusSerie),
-              key: const Key('machine-serie'),
-              textAlign: TextAlign.center,
-              style: AuryelText.displaySerif(
-                fontSize: 20,
-                weight: 600,
-                color: AuryelColors.gold,
-              ),
-            ),
-          ],
           const SizedBox(height: 14),
           TweenAnimationBuilder<double>(
             tween: Tween(begin: duree == Duration.zero ? 1 : 0, end: 1),
@@ -1301,70 +1194,6 @@ class _MachineArcanesScreenState extends State<MachineArcanesScreen>
         label: _libelleBouton,
         enabled: actif,
         onTap: enErreurChargement ? _charger : _tirer,
-      ),
-    );
-  }
-
-  /// Le bac à jetons, au pied de la machine.
-  Widget _solde() {
-    final peutEchanger = _etat?.echanges.isNotEmpty ?? false;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF040207), Color(0xFF1D1426)],
-        ),
-        border: Border.all(color: const Color(0xFF8E96A3), width: 1.5),
-      ),
-      child: Row(
-        children: [
-          const CustomPaint(size: Size(44, 38), painter: _JetonsDessin()),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Tes jetons', style: AuryelText.overline()),
-                const SizedBox(height: 2),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _libelleSolde(_jetons),
-                    key: const Key('machine-solde'),
-                    style: AuryelText.cardTitle(color: AuryelColors.goldLight),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // Sans offre du serveur, le bouton n'est pas affiché.
-          if (peutEchanger)
-            TextButton(
-              key: const Key('machine-echanger'),
-              onPressed: _ouvrirEchange,
-              style: TextButton.styleFrom(
-                backgroundColor: AuryelColors.gold,
-                foregroundColor: const Color(0xFF2A1D05),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                  side: const BorderSide(color: AuryelColors.goldLight),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-              ),
-              child: Text(
-                'Échanger',
-                style: AuryelText.body(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: const Color(0xFF2A1D05),
-                ),
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -1473,64 +1302,6 @@ class _AmpoulesDessin extends CustomPainter {
       old.finFete != finFete ||
       old.fige != fige ||
       old.feteFigee != feteFigee;
-}
-
-/// Trois jetons d'or, dans le bac.
-class _JetonsDessin extends CustomPainter {
-  const _JetonsDessin();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    void jeton(Offset c, double r) {
-      canvas.drawCircle(
-        c.translate(0, 2.5),
-        r,
-        Paint()
-          ..color = Colors.black.withValues(alpha: 0.6)
-          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
-      );
-      canvas.drawCircle(
-        c,
-        r,
-        Paint()
-          ..shader = ui.Gradient.radial(
-            c.translate(-r * 0.35, -r * 0.4),
-            r * 1.5,
-            const [
-              Color(0xFFFFF1C8),
-              AuryelColors.goldLight,
-              AuryelColors.gold,
-              AuryelColors.goldDark,
-            ],
-            const [0, 0.25, 0.6, 1],
-          ),
-      );
-      final trait = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = const Color(0xFF7A5C22);
-      canvas.drawCircle(c, r, trait);
-      canvas.drawCircle(c, r * 0.7, trait);
-      final etoile = Path();
-      for (var k = 0; k < 8; k++) {
-        final rr = k.isEven ? r * 0.46 : r * 0.15;
-        final a = -math.pi / 2 + k * math.pi / 4;
-        final p = c + Offset(math.cos(a), math.sin(a)) * rr;
-        k == 0 ? etoile.moveTo(p.dx, p.dy) : etoile.lineTo(p.dx, p.dy);
-      }
-      etoile.close();
-      canvas.drawPath(etoile, Paint()..color = const Color(0xFF7A5C22));
-    }
-
-    final w = size.width;
-    final h = size.height;
-    jeton(Offset(w * 0.28, h * 0.64), 11.5);
-    jeton(Offset(w * 0.72, h * 0.66), 11.5);
-    jeton(Offset(w * 0.5, h * 0.36), 12.5);
-  }
-
-  @override
-  bool shouldRepaint(_JetonsDessin old) => false;
 }
 
 /// Repère triangulaire de la ligne d'arrêt.

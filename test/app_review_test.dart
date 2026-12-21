@@ -66,12 +66,14 @@ void main() {
     expect(out, AppReviewOutcome.openedStore);
   });
 
-  test('4bis — appStoreId non inventé : null tant qu’il n’est pas fourni',
-      () async {
-    final fake = _FakeInAppReview(available: false);
-    await InAppReviewService(plugin: fake).rate();
-    expect(fake.lastAppStoreId, isNull);
-  });
+  test(
+    '4bis — appStoreId non inventé : null tant qu’il n’est pas fourni',
+    () async {
+      final fake = _FakeInAppReview(available: false);
+      await InAppReviewService(plugin: fake).rate();
+      expect(fake.lastAppStoreId, isNull);
+    },
+  );
 
   test('5 — exception plugin -> pas de crash, repli store', () async {
     final fake = _FakeInAppReview(available: true, throwOnRequest: true);
@@ -81,12 +83,14 @@ void main() {
     expect(out, AppReviewOutcome.openedStore);
   });
 
-  test('5bis — tout échoue -> AppReviewOutcome.unavailable, aucune exception',
-      () async {
-    final fake = _FailingInAppReview();
-    final out = await InAppReviewService(plugin: fake).rate();
-    expect(out, AppReviewOutcome.unavailable);
-  });
+  test(
+    '5bis — tout échoue -> AppReviewOutcome.unavailable, aucune exception',
+    () async {
+      final fake = _FailingInAppReview();
+      final out = await InAppReviewService(plugin: fake).rate();
+      expect(out, AppReviewOutcome.unavailable);
+    },
+  );
 
   test('6/8 — le service ne touche NI wallet NI abonnement NI récompense : '
       'sa seule surface est rate()', () {
@@ -97,14 +101,16 @@ void main() {
     expect(svc.calls, 0);
   });
 
-  testWidgets('7 — aucun wording « 5 étoiles » / gating dans le code du service',
-      (t) async {
-    // Le service n'affiche aucun texte ; le bouton est neutre (« Noter
-    // l'appli »). Ce test documente l'absence de wording orienté.
-    final fake = _FakeInAppReview(available: true);
-    await InAppReviewService(plugin: fake).rate();
-    expect(fake.requestCalls, 1);
-  });
+  testWidgets(
+    '7 — aucun wording « 5 étoiles » / gating dans le code du service',
+    (t) async {
+      // Le service n'affiche aucun texte ; le bouton est neutre (« Noter
+      // l'appli »). Ce test documente l'absence de wording orienté.
+      final fake = _FakeInAppReview(available: true);
+      await InAppReviewService(plugin: fake).rate();
+      expect(fake.requestCalls, 1);
+    },
+  );
 }
 
 class _FailingInAppReview implements InAppReview {
@@ -116,6 +122,5 @@ class _FailingInAppReview implements InAppReview {
   Future<void> openStoreListing({
     String? appStoreId,
     String? microsoftStoreId,
-  }) async =>
-      throw Exception('x');
+  }) async => throw Exception('x');
 }

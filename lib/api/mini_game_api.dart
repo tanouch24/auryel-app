@@ -35,12 +35,13 @@ class MiniGameSession {
   final String? startedAt;
   final String? expiresAt;
 
-  factory MiniGameSession.fromJson(Map<String, dynamic> json) => MiniGameSession(
-    sessionId: (json['session_id'] ?? '').toString(),
-    gameKey: (json['game_key'] ?? '').toString(),
-    startedAt: _asStrOrNull(json['started_at']),
-    expiresAt: _asStrOrNull(json['expires_at']),
-  );
+  factory MiniGameSession.fromJson(Map<String, dynamic> json) =>
+      MiniGameSession(
+        sessionId: (json['session_id'] ?? '').toString(),
+        gameKey: (json['game_key'] ?? '').toString(),
+        startedAt: _asStrOrNull(json['started_at']),
+        expiresAt: _asStrOrNull(json['expires_at']),
+      );
 }
 
 /// Résultat serveur d'une session terminée.
@@ -72,7 +73,9 @@ class MiniGameResult {
     outcome: _asStrOrNull(json['outcome']),
     awarded: json['awarded'] == true,
     starsAwarded: _asInt(json['stars_awarded']),
-    newBalance: json['new_balance'] == null ? null : _asInt(json['new_balance']),
+    newBalance: json['new_balance'] == null
+        ? null
+        : _asInt(json['new_balance']),
   );
 }
 

@@ -42,7 +42,9 @@ AuthController _auth() {
 
 Widget _host(MiniGameApi api, {Random? random}) => AuthScope(
   controller: _auth(),
-  child: MaterialApp(home: HiddenCardScreen(random: random, miniGameApi: api)),
+  child: MaterialApp(
+    home: HiddenCardScreen(random: random, miniGameApi: api),
+  ),
 );
 
 void main() {
@@ -127,7 +129,10 @@ void main() {
     await t.pumpWidget(_host(api, random: Random(2)));
     await t.pump();
     // Encore en phase de révélation : les cartes ne sont pas cliquables.
-    await t.tap(find.byIcon(PhosphorIconsRegular.question).first, warnIfMissed: false);
+    await t.tap(
+      find.byIcon(PhosphorIconsRegular.question).first,
+      warnIfMissed: false,
+    );
     await t.pump();
 
     expect(finishCalled, isFalse);

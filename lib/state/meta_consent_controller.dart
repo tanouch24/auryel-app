@@ -13,11 +13,9 @@ import '../analytics/meta_events.dart';
 ///   (activation / purge SDK).
 /// - Révocable à tout moment depuis « Mon compte ».
 class MetaConsentController extends ChangeNotifier {
-  MetaConsentController({
-    required MetaEvents events,
-    SharedPreferences? prefs,
-  })  : _events = events,
-        _prefs = prefs;
+  MetaConsentController({required MetaEvents events, SharedPreferences? prefs})
+    : _events = events,
+      _prefs = prefs;
 
   static const String storageKey = 'auryel_meta_consent_v1';
 
@@ -83,9 +81,7 @@ class AnalyticsScope extends InheritedNotifier<MetaConsentController> {
   final MetaEvents events;
 
   static MetaEvents eventsOf(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<AnalyticsScope>()
-          ?.events ??
+      context.dependOnInheritedWidgetOfExactType<AnalyticsScope>()?.events ??
       const NoopMetaEvents();
 
   static MetaConsentController? consentOf(BuildContext context) =>

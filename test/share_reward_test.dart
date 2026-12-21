@@ -133,10 +133,16 @@ void main() {
     await t.pumpWidget(_host(reward: reward));
     await t.pumpAndSettle();
     // avant partage : cache local visible
-    expect(find.textContaining('/ 30 jours'), findsNothing); // compteur retiré 02/12
+    expect(
+      find.textContaining('/ 30 jours'),
+      findsNothing,
+    ); // compteur retiré 02/12
 
     await _tapShare(t);
-    expect(find.textContaining('/ 30 jours'), findsNothing); // compteur retiré 02/12
+    expect(
+      find.textContaining('/ 30 jours'),
+      findsNothing,
+    ); // compteur retiré 02/12
     expect(find.textContaining('3 / 30 jours'), findsNothing);
   });
 
@@ -206,7 +212,10 @@ void main() {
 
     expect(t.takeException(), isNull);
     // cache local incrémenté à 3, aucune valeur serveur affichée
-    expect(find.textContaining('/ 30 jours'), findsNothing); // compteur retiré 02/12
+    expect(
+      find.textContaining('/ 30 jours'),
+      findsNothing,
+    ); // compteur retiré 02/12
   });
 
   testWidgets('L28 — deux partages : la progression UI suit le serveur, '
@@ -221,11 +230,17 @@ void main() {
     await t.pumpAndSettle();
 
     await _tapShare(t);
-    expect(find.textContaining('/ 30 jours'), findsNothing); // compteur retiré 02/12
+    expect(
+      find.textContaining('/ 30 jours'),
+      findsNothing,
+    ); // compteur retiré 02/12
 
     await _tapShare(t);
     // le serveur renvoie toujours 5 -> l\'UI reste à 5 (pas 6, pas 10).
-    expect(find.textContaining('/ 30 jours'), findsNothing); // compteur retiré 02/12
+    expect(
+      find.textContaining('/ 30 jours'),
+      findsNothing,
+    ); // compteur retiré 02/12
   });
 
   testWidgets('L-repo — repository non câblé : recordShare() -> null, '
@@ -234,6 +249,9 @@ void main() {
     await t.pumpWidget(_host(reward: reward));
     await t.pumpAndSettle();
     await _tapShare(t);
-    expect(find.textContaining('/ 30 jours'), findsNothing); // compteur retiré 02/12
+    expect(
+      find.textContaining('/ 30 jours'),
+      findsNothing,
+    ); // compteur retiré 02/12
   });
 }

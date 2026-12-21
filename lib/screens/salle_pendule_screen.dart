@@ -366,11 +366,7 @@ class _SallePenduleScreenState extends State<SallePenduleScreen>
   }
 
   void _annoncer() {
-    final morceaux = [
-      ?_titre,
-      if (_gain > 0) '+${salleJetonsLibelle(_gain)}',
-      ?_message,
-    ];
+    final morceaux = [?_titre, ?_message];
     SemanticsService.sendAnnouncement(
       View.of(context),
       morceaux.join('. '),

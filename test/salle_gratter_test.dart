@@ -197,7 +197,7 @@ void main() {
     expect(mot('Joie').opacity, 1);
     expect(mot('Intuition').opacity, 1);
     expect(find.textContaining('Ta journée s’éclaire'), findsOneWidget);
-    expect(find.text('+2 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.byKey(const Key('gratter-tout')), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -214,7 +214,7 @@ void main() {
       expect(o.opacity, 1);
     }
     expect(find.textContaining('Ta journée s’éclaire'), findsOneWidget);
-    expect(find.text('+2 jetons'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(t.takeException(), isNull);
   });
 
@@ -257,7 +257,7 @@ void main() {
     expect(find.text('Courage'), findsOneWidget);
     expect(find.text('Sagesse'), findsOneWidget);
     expect(find.text('Tu as tout ce qu’il faut en toi.'), findsOneWidget);
-    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(find.byKey(const Key('gratter-commencer')), findsNothing);
     expect(find.byKey(const Key('gratter-tout')), findsNothing);
     expect(t.takeException(), isNull);
@@ -311,7 +311,7 @@ void main() {
     expect(find.text('Prends ton temps aujourd’hui.'), findsOneWidget);
     expect(find.byKey(const Key('gratter-tout')), findsNothing);
     await t.pumpAndSettle();
-    expect(find.text('+1 jeton'), findsOneWidget);
+    expect(find.textContaining('jeton'), findsNothing);
     expect(t.takeException(), isNull);
   });
 

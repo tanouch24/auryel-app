@@ -7,7 +7,6 @@ import '../api/rewards_api.dart';
 import '../data/tirages_du_jour.dart';
 import '../theme/auryel_theme.dart';
 import '../widgets/gold_button.dart';
-import '../widgets/machine_echange_sheet.dart';
 import '../widgets/salle_commun.dart';
 import 'carte_du_jour_screen.dart';
 import 'consultation_screen.dart';
@@ -229,21 +228,6 @@ class _SalleTarotScreenState extends State<SalleTarotScreen> {
     await _charger();
   }
 
-  Future<void> _echanger() async {
-    final etat = _etat;
-    if (etat == null) return;
-    await montrerMachineEchange(
-      context,
-      jetons: etat.jetons,
-      offres: etat.echanges,
-      onEchanger: widget.onEchanger,
-      onSuite: _suite,
-      onEtatObsolete: _charger,
-    );
-    if (!mounted) return;
-    await _charger();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -319,10 +303,9 @@ class _SalleTarotScreenState extends State<SalleTarotScreen> {
   }
 
   String _texteSerie(SalleSerie s) {
-    final fin = '${s.bonus} jetons au ${s.objectif}e jour';
-    if (s.jours <= 0) return 'Commence ta série — $fin';
+    if (s.jours <= 0) return 'Commence ta série du jour';
     final j = math.min(s.jours, s.objectif);
-    return 'Jour $j sur ${s.objectif} — $fin';
+    return 'Jour $j sur ${s.objectif}';
   }
 
   Widget _salon(SalleEtat etat) {
@@ -330,52 +313,62 @@ class _SalleTarotScreenState extends State<SalleTarotScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 2, 18, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(16, 10, 12, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20),
+              color: const Color(0x99120A1E),
+              border: Border.all(
+                color: AuryelColors.gold.withValues(alpha: 0.5),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AuryelColors.gold.withValues(alpha: 0.12),
+                  blurRadius: 16,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
                   children: [
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          salleJetonsLibelle(etat.jetons),
-                          key: const Key('salle-solde'),
-                          maxLines: 1,
-                          style: AuryelText.displaySerif(
-                            fontSize: 22,
-                            weight: 600,
-                            color: AuryelColors.goldLight,
-                          ),
+                    Expanded(
+                      child: Text(
+                        _texteSerie(s),
+                        key: const Key('salle-serie'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AuryelText.displaySerif(
+                          fontSize: 20,
+                          weight: 600,
+                          color: AuryelColors.goldLight,
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    if (etat.echanges.isNotEmpty)
-                      _BoutonEchanger(onTap: _echanger),
                   ],
                 ),
-              ),
-              Semantics(
-                label: _texteSerie(s),
-                excludeSemantics: true,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (var i = 0; i < s.objectif; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 4),
-                        child: _PerleSerie(
-                          allumee: i < s.jours,
-                          derniere: i == s.objectif - 1,
+                const SizedBox(height: 8),
+                Semantics(
+                  label: _texteSerie(s),
+                  excludeSemantics: true,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < s.objectif; i++)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          child: _PerleSerie(
+                            allumee: i < s.jours,
+                            derniere: i == s.objectif - 1,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         Expanded(
@@ -409,32 +402,6 @@ class _SalleTarotScreenState extends State<SalleTarotScreen> {
                 ),
               ),
             ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
-          child: Column(
-            children: [
-              Text(
-                _texteSerie(s),
-                key: const Key('salle-serie'),
-                textAlign: TextAlign.center,
-                style: AuryelText.body(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: AuryelColors.textCream,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                etat.jetonsDuJourPris
-                    ? 'Tes jetons du jour sont gagnés'
-                    : 'Le premier jeu du jour t’offre des jetons',
-                key: const Key('salle-info-jetons'),
-                textAlign: TextAlign.center,
-                style: AuryelText.bodySecondary(),
-              ),
-            ],
           ),
         ),
       ],
@@ -515,45 +482,6 @@ class _PlaceTable extends StatelessWidget {
                   ],
                 ),
               ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _BoutonEchanger extends StatelessWidget {
-  const _BoutonEchanger({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        key: const Key('salle-echanger'),
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: Ink(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: AuryelColors.goldMetalGradient,
-            boxShadow: [
-              BoxShadow(
-                color: AuryelColors.gold.withValues(alpha: 0.25),
-                blurRadius: 10,
-              ),
-            ],
-          ),
-          child: Text(
-            'Échanger',
-            style: AuryelText.body(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AuryelColors.backgroundDeep,
             ),
           ),
         ),

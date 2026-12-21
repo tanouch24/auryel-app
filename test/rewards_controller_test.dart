@@ -76,24 +76,35 @@ void main() {
       expect(c.error, isNull);
     });
 
-    test('erreur réseau : dernier wallet connu CONSERVÉ, jamais remis à 0', () async {
-      var first = true;
-      final c = _rig((_) async {
-        if (first) {
-          first = false;
-          return _json({'stars_balance': 99, 'rules': [], 'recent_transactions': []});
-        }
-        return http.Response('boom', 500);
-      });
-      addTearDown(c.dispose);
+    test(
+      'erreur réseau : dernier wallet connu CONSERVÉ, jamais remis à 0',
+      () async {
+        var first = true;
+        final c = _rig((_) async {
+          if (first) {
+            first = false;
+            return _json({
+              'stars_balance': 99,
+              'rules': [],
+              'recent_transactions': [],
+            });
+          }
+          return http.Response('boom', 500);
+        });
+        addTearDown(c.dispose);
 
-      await c.refresh();
-      expect(c.starsBalance, 99);
+        await c.refresh();
+        expect(c.starsBalance, 99);
 
-      await c.refresh();
-      expect(c.starsBalance, 99, reason: 'échec réseau -> dernier wallet connu conservé');
-      expect(c.error, isNotNull);
-    });
+        await c.refresh();
+        expect(
+          c.starsBalance,
+          99,
+          reason: 'échec réseau -> dernier wallet connu conservé',
+        );
+        expect(c.error, isNotNull);
+      },
+    );
 
     test('sans token (déconnecté) -> ne fait aucun appel réseau', () async {
       final hits = <String>[];
@@ -131,7 +142,11 @@ void main() {
           });
         }
         // GET /wallet — confirme le solde serveur après le claim.
-        return _json({'stars_balance': 5, 'rules': [], 'recent_transactions': []});
+        return _json({
+          'stars_balance': 5,
+          'rules': [],
+          'recent_transactions': [],
+        });
       }, hits: hits);
       addTearDown(c.dispose);
       await c.refresh(); // état initial : wallet = 0
@@ -159,7 +174,11 @@ void main() {
             'new_balance': 5,
           });
         }
-        return _json({'stars_balance': 5, 'rules': [], 'recent_transactions': []});
+        return _json({
+          'stars_balance': 5,
+          'rules': [],
+          'recent_transactions': [],
+        });
       });
       addTearDown(c.dispose);
       await c.refresh();
@@ -167,14 +186,21 @@ void main() {
       final result = await c.claim('wake_completed');
 
       expect(result!.awarded, isFalse);
-      expect(c.starsBalance, 5, reason: 'awarded=false ne modifie jamais le solde affiché');
+      expect(
+        c.starsBalance,
+        5,
+        reason: 'awarded=false ne modifie jamais le solde affiché',
+      );
     });
 
-    test('échec réseau -> renvoie null, jamais d\'exception non rattrapée', () async {
-      final c = _rig((_) async => http.Response('boom', 500));
-      addTearDown(c.dispose);
-      final result = await c.claim('wake_completed');
-      expect(result, isNull);
-    });
+    test(
+      'échec réseau -> renvoie null, jamais d\'exception non rattrapée',
+      () async {
+        final c = _rig((_) async => http.Response('boom', 500));
+        addTearDown(c.dispose);
+        final result = await c.claim('wake_completed');
+        expect(result, isNull);
+      },
+    );
   });
 }

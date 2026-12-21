@@ -9,11 +9,15 @@ import 'package:auryel/data/prenom_engine.dart';
 void main() {
   test('âges larges : hommes et femmes, au moins 90 % en 2 essais', () {
     for (final f in ['prenoms_hommes', 'prenoms_femmes']) {
-      final m = PrenomEngine.fromJson(File('assets/prenoms/$f.json').readAsStringSync());
+      final m = PrenomEngine.fromJson(
+        File('assets/prenoms/$f.json').readAsStringSync(),
+      );
       final rnd = Random(11);
       var ok1 = 0, ok2 = 0, total = 0, q = 0;
       for (var t = 0; t < PrenomEngine.nbTranches; t++) {
-        final groupe = PrenomEngine.agesLarges.firstWhere((g) => g.$2.contains(t)).$2;
+        final groupe = PrenomEngine.agesLarges
+            .firstWhere((g) => g.$2.contains(t))
+            .$2;
         for (var k = 0; k < 15; k++) {
           final prenom = m.tirerPrenom(t, rnd);
           final key = PrenomEngine.normaliser(prenom);
@@ -32,7 +36,9 @@ void main() {
         }
       }
       // ignore: avoid_print
-      print('$f : $ok1/$total au 1er, $ok2/$total en 2 essais, ${(q / total).toStringAsFixed(1)} questions');
+      print(
+        '$f : $ok1/$total au 1er, $ok2/$total en 2 essais, ${(q / total).toStringAsFixed(1)} questions',
+      );
       expect(ok2 / total, greaterThanOrEqualTo(0.9));
     }
   });

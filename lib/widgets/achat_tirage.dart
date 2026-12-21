@@ -82,9 +82,9 @@ Future<bool> verifierAccesExperience(
       return true;
     }
     if (statut.isPremium || statut.dailyQuotaExhausted) {
-      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-        SnackBar(content: Text(messageQuotaExplorer(context))),
-      );
+      ScaffoldMessenger.maybeOf(
+        context,
+      )?.showSnackBar(SnackBar(content: Text(messageQuotaExplorer(context))));
       return false;
     }
     return ouvrirAchatTirage(context, experienceType: experienceType);

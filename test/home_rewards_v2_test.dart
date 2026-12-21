@@ -58,7 +58,10 @@ void main() {
     expect(find.byKey(const Key('home-stars-pill')), findsNothing);
     expect(find.byKey(const Key('home-premium-offer')), findsNothing);
     expect(find.byKey(const Key('home-guide-hero')), findsOneWidget);
-    expect(find.byKey(const Key('home-guide-consultation-cta')), findsOneWidget);
+    expect(
+      find.byKey(const Key('home-guide-consultation-cta')),
+      findsOneWidget,
+    );
     expect(find.textContaining('⭐'), findsNothing);
 
     expect(find.byType(RewardsWalletScreen), findsNothing);

@@ -5,10 +5,7 @@ import 'package:auryel/ads/ad_service.dart';
 void main() {
   test('iOS sans App ID désactive entièrement les publicités', () {
     expect(
-      adsConfiguredForPlatform(
-        platform: TargetPlatform.iOS,
-        iosAppId: '',
-      ),
+      adsConfiguredForPlatform(platform: TargetPlatform.iOS, iosAppId: ''),
       isFalse,
     );
   });
@@ -25,10 +22,7 @@ void main() {
 
   test('Android conserve son comportement sans configuration iOS', () {
     expect(
-      adsConfiguredForPlatform(
-        platform: TargetPlatform.android,
-        iosAppId: '',
-      ),
+      adsConfiguredForPlatform(platform: TargetPlatform.android, iosAppId: ''),
       isTrue,
     );
   });

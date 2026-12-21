@@ -41,7 +41,9 @@ AuthController _auth() {
 
 Widget _host(MiniGameApi api, {Random? random}) => AuthScope(
   controller: _auth(),
-  child: MaterialApp(home: SequenceRecallScreen(random: random, miniGameApi: api)),
+  child: MaterialApp(
+    home: SequenceRecallScreen(random: random, miniGameApi: api),
+  ),
 );
 
 void main() {
@@ -54,10 +56,7 @@ void main() {
             startCalled = true;
             final body = jsonDecode(req.body) as Map<String, dynamic>;
             expect(body['game_key'], 'sequence_recall');
-            return _json({
-              'session_id': 's-1',
-              'game_key': 'sequence_recall',
-            });
+            return _json({'session_id': 's-1', 'game_key': 'sequence_recall'});
           }
           return _json({'status': 'completed', 'awarded': false});
         }),
@@ -78,7 +77,10 @@ void main() {
         ApiClient(
           httpClient: MockClient((req) async {
             if (req.url.path.endsWith('/start')) {
-              return _json({'session_id': 's-1', 'game_key': 'sequence_recall'});
+              return _json({
+                'session_id': 's-1',
+                'game_key': 'sequence_recall',
+              });
             }
             finishCalled = true;
             return _json({
@@ -99,7 +101,10 @@ void main() {
 
       // Tape 4 fois n'importe quel symbole (même faux, la manche compte).
       for (var i = 0; i < 4; i++) {
-        await t.tap(find.bySemanticsLabel('Symbole lune').first, warnIfMissed: false);
+        await t.tap(
+          find.bySemanticsLabel('Symbole lune').first,
+          warnIfMissed: false,
+        );
         await t.pump();
       }
       await t.pump(const Duration(milliseconds: 50));
@@ -123,7 +128,10 @@ void main() {
         ApiClient(
           httpClient: MockClient((req) async {
             if (req.url.path.endsWith('/start')) {
-              return _json({'session_id': 's-1', 'game_key': 'sequence_recall'});
+              return _json({
+                'session_id': 's-1',
+                'game_key': 'sequence_recall',
+              });
             }
             finishCalled = true;
             return _json({'status': 'completed', 'awarded': false});
