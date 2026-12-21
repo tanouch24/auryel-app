@@ -55,12 +55,13 @@ bool get aiConsentRequired => iosApp;
 /// Entrée sans inscription (règle Apple 5.1.1(v), 20/11/2026) : sur iPhone,
 /// et depuis le 22/11/2026 sur la version web (décision de Nathanyel), la 1re
 /// réponse se lit sans compte ; la suite demande un compte (serveur :
-/// `account_required`). Android : compte avant la 1re réponse.
-bool get entreeSansCompte => iosApp || (_webOverride ?? kIsWeb);
+/// `account_required`). Android : aligné le 21/12/2026 (audit des 54 applis,
+/// priorité 1 : répondre vite), la 1re réponse se lit aussi sans compte.
+bool get entreeSansCompte => _webOverride ?? true;
 
 bool? _webOverride;
 
-/// Tests uniquement : force « version web » pour l'entrée sans compte.
+/// Tests uniquement : `false` = ancien parcours « compte avant la 1re réponse ».
 @visibleForTesting
 void debugSetWebSansCompte(bool? value) => _webOverride = value;
 

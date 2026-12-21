@@ -49,6 +49,7 @@ import 'wellbeing_program_screen.dart';
 import 'wake_settings_screen.dart';
 import '../data/gender_prefs.dart';
 import '../widgets/gender_choice.dart';
+import 'comment_ca_marche_screen.dart';
 import 'legal_document_screen.dart';
 import 'notification_settings_screen.dart';
 import 'readings_screen.dart';
@@ -716,6 +717,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     _Group(
                       title: _L.groupHelp,
                       rows: [
+                        _row(
+                          key: const Key('profil-row-comment-ca-marche'),
+                          label: kCommentCaMarcheTitre,
+                          icon: PhosphorIconsRegular.info,
+                          onTap: () => _push(const CommentCaMarcheScreen()),
+                        ),
                         _row(
                           key: const Key('profil-row-support'),
                           label: 'Signaler un problème',
