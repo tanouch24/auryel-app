@@ -168,6 +168,10 @@ class HomeScreen extends StatelessWidget {
                       onglet: kTabHome,
                       compact: true,
                     ),
+                    const SizedBox(height: 18),
+                    // 21/12/2026 : la Salle du Tarot en grand, au-dessus
+                    // des tuiles du jour (la petite tuile de la rangée est retirée).
+                    const HomeMachineTile(grande: true),
                     const SizedBox(height: 22),
                     Text(
                       'AUJOURD’HUI POUR TOI',
@@ -182,7 +186,6 @@ class HomeScreen extends StatelessWidget {
                               HomeSkyCard(loader: skyLoader, compact: true),
                             const HomeCardOfDayTile(),
                             if (tirageVisible('oui_non')) const HomeYesNoTile(),
-                            const HomeMachineTile(),
                           ],
                     ),
                     const SizedBox(height: 12),

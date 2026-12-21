@@ -43,7 +43,11 @@ class HomeMachineVisibilite extends InheritedWidget {
 }
 
 class HomeMachineTile extends StatefulWidget {
-  const HomeMachineTile({super.key, this.chargerEtat});
+  const HomeMachineTile({super.key, this.chargerEtat, this.grande = false});
+
+  /// 21/12/2026 : grande carte d'accueil (image du salon, jetons, bouton
+  /// « Entrer ») au lieu de la petite tuile de la rangée.
+  final bool grande;
 
   /// Injecté par les tests ; sinon `salleEtat` avec le jeton courant.
   final Future<SalleEtat> Function()? chargerEtat;
@@ -192,6 +196,7 @@ class _HomeMachineTileState extends State<HomeMachineTile>
         : 'Tes jeux du jour t’attendent';
     // Tient sur deux lignes sans mot coupé (« La Salle du / Tarot »).
     const titre = 'La Salle du Tarot';
+    if (widget.grande) return _grande(etat, fait, sousTitre, titre);
     return Stack(
       key: const Key('accueil-machine'),
       children: [
@@ -221,6 +226,153 @@ class _HomeMachineTileState extends State<HomeMachineTile>
             ),
           ),
       ],
+    );
+  }
+
+  Widget _grande(SalleEtat etat, bool fait, String sousTitre, String titre) {
+    return Semantics(
+      button: true,
+      label: '$titre. $sousTitre',
+      excludeSemantics: true,
+      child: GestureDetector(
+        key: const Key('accueil-machine'),
+        onTap: _ouvrir,
+        child: Container(
+          height: 210,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(
+              color: AuryelColors.gold.withValues(alpha: 0.55),
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: AuryelColors.gold.withValues(alpha: 0.18),
+                blurRadius: 24,
+                spreadRadius: 1,
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                'assets/images/salle/salon-m.webp',
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, -0.35),
+                errorBuilder: (_, _, _) =>
+                    const ColoredBox(color: Color(0xFF1B1030)),
+              ),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0x00000000), Color(0xE6120A1E)],
+                    stops: [0.25, 1],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 14,
+                left: 14,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xB3120A1E),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AuryelColors.gold.withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Text(
+                    fait
+                        ? 'À demain'
+                        : '6 jeux gratuits · ${HomeMachineTile.jetonsLibelle(etat.jetons)}',
+                    style: AuryelText.body(
+                      fontSize: 13,
+                      color: AuryelColors.goldLight,
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 18,
+                right: 18,
+                bottom: 16,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            titre,
+                            style: AuryelText.displaySerif(
+                              fontSize: 28,
+                              weight: 600,
+                              color: AuryelColors.goldLight,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            sousTitre,
+                            style: AuryelText.body(
+                              fontSize: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFE9CB7E), Color(0xFFB8934A)],
+                        ),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Text(
+                        fait ? 'Revoir' : 'Entrer',
+                        style: AuryelText.body(
+                          fontSize: 15,
+                          color: const Color(0xFF1B1030),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (!fait)
+                Positioned(
+                  top: 20,
+                  right: 18,
+                  child: IgnorePointer(
+                    child: Container(
+                      key: const Key('accueil-machine-point'),
+                      width: 10,
+                      height: 10,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AuryelColors.gold,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
