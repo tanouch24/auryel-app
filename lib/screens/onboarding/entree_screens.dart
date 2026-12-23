@@ -28,6 +28,7 @@ import '../../widgets/auth_fields.dart';
 import '../../widgets/google_sign_in_button.dart';
 import '../../data/ai_consent_store.dart';
 import '../../data/invitation_auto.dart';
+import '../../data/partner_link_auto.dart';
 import '../../state/auryel_state.dart';
 import '../../state/auth_controller.dart';
 import '../../theme/auryel_theme.dart';
@@ -1375,6 +1376,8 @@ Future<String?> ouvrirPremiereReponseEntree(
   if (nouveauCompte) {
     // Installée par le lien d'une amie : 3 réponses offertes (étape 8).
     await InvitationAuto.appliquer(auth);
+    // Installée par un lien partenaire : code appliqué tout seul.
+    await PartnerLinkAuto.appliquer(auth);
     await auth.syncGuide(guide: guide.guideKey);
     if (saisie.prenom.isNotEmpty) await state.setFirstName(saisie.prenom);
     state.selectAdvisor(guide.name);
